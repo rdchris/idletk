@@ -78,8 +78,8 @@ function pie(id,data,total,prefix,onSelect,formulaFor){
   function showSlice(point){
     const slice=at(point);
     if(!slice){hideFormula();return}
-    const body=formulaFor?formulaFor(slice.name):
-      fmt.format(slice.damage)+' damage · '+(100*slice.damage/total).toFixed(1)+'% of total';
+    const amount=fmt.format(slice.damage)+' damage · '+(100*slice.damage/total).toFixed(1)+'% of '+(prefix==='actor'?'party damage':'character damage');
+    const body=formulaFor?amount+'\n'+formulaFor(slice.name):amount;
     showFormula(slice.name,body,point.clientX,point.clientY);
   }
   el.onpointermove=event=>{
@@ -200,40 +200,7 @@ function rankTable(body,entries,{prefix,total,ms,meta,selectedName,base,ref,acti
   for(const tr of old.values())tr.remove();
 }
 
-const drawSources=mountDamageViews($('damageViews'),()=>draw(true),displayValue);
-function draw(force=false){
-  if(document.hidden||$('liveView').hidden)return;
-  const sec=Math.floor(elapsed()/1000);
-  if(!force&&($('hunt').value||(!updated&&sec===sampleSecond)))return;
-  updated=false;sampleSecond=sec;
-  const hunt=current(),side=$('direction').value,ref=saved.find(s=>s.id===$('compare').value);
-  const charts=chartSwitch.getAttribute('aria-pressed')==='true';
-  document.body.classList.toggle('comparing',!!ref);
-  setText($('snapshotTools').querySelector('summary'),ref?'Comparing with '+ref.name:'Hunt tools');
-  $('partyPanel').classList.toggle('outgoing',side==='Outgoing');
-  const rows=hunt.rows.filter(r=>r.side===side),base=(ref?.rows||[]).filter(r=>r.side===side);
-  const party=group(rows,'actor'),baseParty=group(base,'actor');
-  if(side==='Outgoing'){for(const [name,meta] of Object.entries(hunt.people)){
-    if(meta.roster&&!party.some(p=>p.name===name))party.push({name,damage:0,hits:0,peak:0})}}
-  if(!party.some(p=>p.name===selected)){selected=party[0]?.name||'';skillFilter=''}
-  const total=party.reduce((n,x)=>n+x.damage,0),hits=party.reduce((n,x)=>n+x.hits,0);
-  setText($('killRate'),Number.isFinite(hunt.kills)&&hunt.elapsed?(hunt.kills*60000/hunt.elapsed).toFixed(1):'—');
-  setNumber($('xp'),hunt.xp);
-  const xpRate=hunt.elapsed&&Number.isFinite(hunt.xp)?hunt.xp*3600000/hunt.elapsed:null;
-  setText($('xpRate'),xpRate===null?'':displayValue(xpRate)+' / hr');
-  $('xpRate').title=xpRate===null?'':fmt.format(xpRate)+' XP per hour';
-  setNumber($('total'),total);setNumber($('hits'),hits);setNumber($('dps'),hunt.elapsed?rate(total,hunt.elapsed):null);
-  setText($('elapsed'),duration(hunt.elapsed));
-  setText($('dpsLabel'),side==='Outgoing'?'Party DPS':side==='Incoming'?'Incoming DPS':'Self cost / sec');
-  setText($('partyTitle'),side==='Outgoing'?'Party damage':side==='Incoming'?'Damage taken':'Self cost');
-  setText($('partySummary'),$('partyTitle').textContent);
-  $('damageViews').hidden=side!=='Outgoing';
-  if(side==='Outgoing')drawSources(rows,hunt.elapsed,total,$('hunt').value?Object.entries(hunt.analysis||{}):huntAnalysis);
-  showPace(hunt,side);
-  $('removeHunt').disabled=!$('hunt').value;
-  $('export').disabled=!hunt.rows.length;$('save').disabled=!live.rows.size||!!$('hunt').value;
-  const actorDamage=party.find(x=>x.name===selected)?.damage||0;
-  const sub=rows.filter(r=>r.actor===selected),skills=group(sub,'skill'),baseSkills=group(base.filter(r=>r.actor===selected),'skill');
+function drawBreakdown(hunt,side,ref,charts,total,party,baseParty,actorDamage,skills,baseSkills){
   const focused=document.activeElement,focusRegion=focused?.closest?.('#party,#skills,#loadout')?.id,focusLabel=focused?.textContent;
   const body=$('party');
   rankTable(body,party,{prefix:'actor',total,ms:hunt.elapsed,meta:hunt.people,selectedName:selected,base:baseParty,ref,action:chooseActor,side});
@@ -285,6 +252,47 @@ function draw(force=false){
   setText($('skillChartTitle'),selected?selected+' · Skill share':'Skill share');
   $('skillPie').hidden=!charts||!actorDamage;
   if(!$('skillPie').hidden)pie('skillPie',skills,actorDamage,'skill',chooseSkill,name=>formula(name,meta,'skill',side));
+  if(focusRegion&&focusLabel&&document.activeElement!==focused){const next=[...$(focusRegion).querySelectorAll('button')].find(b=>b.textContent===focusLabel);next?.focus({preventScroll:true})}
+}
+
+const drawSources=mountDamageViews($('damageViews'),()=>draw(true),displayValue);
+function draw(force=false){
+  if(document.hidden||$('liveView').hidden)return;
+  const sec=Math.floor(elapsed()/1000);
+  if(!force&&($('hunt').value||(!updated&&sec===sampleSecond)))return;
+  updated=false;sampleSecond=sec;
+  const hunt=current(),side=$('direction').value,ref=saved.find(s=>s.id===$('compare').value);
+  const charts=chartSwitch.getAttribute('aria-pressed')==='true';
+  document.body.classList.toggle('comparing',!!ref);
+  setText($('snapshotTools').querySelector('summary'),ref?'Comparing with '+ref.name:'Hunt tools');
+  $('partyPanel').classList.toggle('outgoing',side==='Outgoing');
+  const rows=hunt.rows.filter(r=>r.side===side),base=(ref?.rows||[]).filter(r=>r.side===side);
+  const party=group(rows,'actor'),baseParty=group(base,'actor');
+  if(side==='Outgoing'){for(const [name,meta] of Object.entries(hunt.people)){
+    if(meta.roster&&!party.some(p=>p.name===name))party.push({name,damage:0,hits:0,peak:0})}}
+  if(!party.some(p=>p.name===selected)){selected=party[0]?.name||'';skillFilter=''}
+  const total=party.reduce((n,x)=>n+x.damage,0),hits=party.reduce((n,x)=>n+x.hits,0);
+  setText($('killRate'),Number.isFinite(hunt.kills)&&hunt.elapsed?(hunt.kills*60000/hunt.elapsed).toFixed(1):'—');
+  setNumber($('xp'),hunt.xp);
+  const xpRate=hunt.elapsed&&Number.isFinite(hunt.xp)?hunt.xp*3600000/hunt.elapsed:null;
+  setText($('xpRate'),xpRate===null?'':displayValue(xpRate)+' / hr');
+  $('xpRate').title=xpRate===null?'':fmt.format(xpRate)+' XP per hour';
+  setNumber($('total'),total);setNumber($('hits'),hits);setNumber($('dps'),hunt.elapsed?rate(total,hunt.elapsed):null);
+  setText($('elapsed'),duration(hunt.elapsed));
+  setText($('dpsLabel'),side==='Outgoing'?'Party DPS':side==='Incoming'?'Incoming DPS':'Self cost / sec');
+  setText($('partyTitle'),side==='Outgoing'?'Party damage':side==='Incoming'?'Damage taken':'Self cost');
+  setText($('partySummary'),$('partyTitle').textContent);
+  $('damageViews').hidden=side!=='Outgoing';
+  if(side==='Outgoing')drawSources(rows,hunt.elapsed,total,$('hunt').value?Object.entries(hunt.analysis||{}):huntAnalysis);
+  showPace(hunt,side);
+  $('removeHunt').disabled=!$('hunt').value;
+  $('export').disabled=!hunt.rows.length;$('save').disabled=!live.rows.size||!!$('hunt').value;
+  const actorDamage=party.find(x=>x.name===selected)?.damage||0;
+  const sub=rows.filter(r=>r.actor===selected);
+  if($('partyBreakdown').open){
+    const skills=group(sub,'skill'),baseSkills=group(base.filter(r=>r.actor===selected),'skill');
+    drawBreakdown(hunt,side,ref,charts,total,party,baseParty,actorDamage,skills,baseSkills);
+  }
   $('trendActor').textContent=selected?' · '+selected:'';
   if($('graph').open)drawTrend(hunt,selected,side);
   $('logActor').textContent=[selected,skillFilter].filter(Boolean).join(' · ');
@@ -299,13 +307,14 @@ function draw(force=false){
     const stats=$('hunt').value?hunt.analysis?.[selected]:huntAnalysis.has(selected)?freezeStats(huntAnalysis.get(selected),hunt.elapsed):null;
     renderAnalysis($('advancedStats'),stats,selected,hunt.elapsed);
   }
-  if(focusRegion&&focusLabel&&document.activeElement!==focused){const next=[...$(focusRegion).querySelectorAll('button')].find(b=>b.textContent===focusLabel);next?.focus({preventScroll:true})}
+
 
 }
+$('partyBreakdown').ontoggle=()=>{hideFormula();draw(true)};
 $('graph').ontoggle=()=>draw(true);
 $('detail').ontoggle=()=>draw(true);
 for(const id of ['direction','hunt','compare'])$(id).onchange=()=>{if(id!=='compare'){selected='';skillFilter=''}updated=true;draw(true)};
-$('save').onclick=()=>{$('huntName').value='Hunt '+new Date().toLocaleString();$('saveDialog').showModal();$('huntName').select()};
+$('save').onclick=()=>{$('saveDialog').returnValue='';$('huntName').value='Hunt '+new Date().toLocaleString();$('saveDialog').showModal();$('huntName').select()};
 $('saveDialog').onclose=()=>{
   if($('saveDialog').returnValue!=='save')return;
   const name=$('huntName').value.trim();if(!name)return;

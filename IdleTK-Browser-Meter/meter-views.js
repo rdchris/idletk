@@ -3,7 +3,12 @@ const archiveFrame=$('archiveView');
 const viewButtons=[...viewBar.querySelectorAll('[data-view]')];
 const availableViews=new Set(viewButtons.map(button=>button.dataset.view));
 
+const viewSelect=$('viewSelect');
+viewSelect.replaceChildren(...viewButtons.map(button=>new Option(button.textContent,button.dataset.view)));
+viewSelect.onchange=()=>selectView(viewSelect.value);
+
 function markView(view){
+  viewSelect.value=view;
   for(const button of viewButtons){
     if(button.dataset.view===view)button.setAttribute('aria-current','page');
     else button.removeAttribute('aria-current');
