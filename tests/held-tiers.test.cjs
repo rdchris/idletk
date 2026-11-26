@@ -16,21 +16,10 @@ test('held suggestions compare both pools and price the off-hand against the ref
   assert.ok(evaluate("tierCatalog.Weapon.every(([id])=>Number.isFinite(heldProjection(id).delta))"));
   assert.equal(evaluate("heldVerdict('crystal_staff').grade"),null);
 });
-test('manual grades persist independently by role and do not change AI grades',()=>{
-  const code=fs.readFileSync('IdleTK-Browser-Meter/tiers.js','utf8');
-  const storage=new Map();ctx.localStorage={getItem:key=>storage.get(key),setItem:(key,v)=>storage.set(key,v),removeItem:key=>storage.delete(key)};
-  ctx.document={createElement:()=>({append(){},add(){}})};ctx.Option=class {};
-  vm.runInContext(code.slice(code.indexOf('const manualPrefix'),code.indexOf('function editHeldPools')),ctx);
-  ctx.printTierList=()=>{};
-  const details={append(label){this.label=label}};
-  ctx.document.createElement=()=>({add(){},append(child){this.child=child}});
-  const entry={kind:'Weapon',id:'baekhos_fang',role:'held'};
-  evaluate('editManualGrade')(details,entry);
-  const select=details.label.child;select.value='D';select.onchange();
-  assert.equal(evaluate('manualGrade')(entry),'D');
-  assert.equal(evaluate('manualGrade')({...entry,role:'raid'}),undefined);
-  assert.equal(evaluate("heldVerdict('baekhos_fang').grade"),'A');
-  select.value='';select.onchange();assert.equal(evaluate('manualGrade')(entry),undefined);
+test('the weapon tier selector offers only Tested and Theory',()=>{
+  const html=fs.readFileSync('IdleTK-Browser-Meter/archive.html','utf8');
+  const selector=html.match(/<select id="tierSource">([\s\S]*?)<\/select>/)[1];
+  assert.deepEqual([...selector.matchAll(/<option value="([^"]+)">([^<]+)<\/option>/g)].map(m=>m.slice(1)),[['confirmed','Tested'],['theory','Theory']]);
 });
 test('matched held swaps include changes in pools for otherwise matching builds',()=>{
   ctx.stableMana=r=>r.mana.capMax;

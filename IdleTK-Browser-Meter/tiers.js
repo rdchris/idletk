@@ -1,21 +1,7 @@
 let tierGeneration=0,tierLimit=40,tierData=null,tierLoading=false,tierAgain=false;
-const manualPrefix='idletk-manual-tier:';
 const poolPrefix='idletk-held-pools:';
 function storedPools(id){
   try{const p=JSON.parse(localStorage.getItem(poolPrefix+id));return p?.mana>0&&p?.vita>0?p:undefined}catch{return undefined}
-}
-function manualGrade(e){return localStorage.getItem(manualPrefix+tierKey(e.role||e.kind,e.id))||undefined}
-function editManualGrade(details,e){
-  const label=document.createElement('label'),select=document.createElement('select');
-  label.textContent='My grade ';
-  for(const grade of ['','S','A','B','C','D'])select.add(new Option(grade||'Unrated',grade));
-  select.value=e.tier||'';
-  select.onchange=()=>{
-    const key=manualPrefix+tierKey(e.role||e.kind,e.id);
-    if(select.value)localStorage.setItem(key,select.value);else localStorage.removeItem(key);
-    printTierList();
-  };
-  label.append(select);details.append(label);
 }
 function editHeldPools(details,e){
   const form=document.createElement('form'),saved=storedPools(e.id),inputs={};
@@ -38,11 +24,10 @@ function heldOptions(){
 function printTierList(){
   if(!tierData)return;
   const query=$('tierSearch').value.trim().toLowerCase(),kind=$('tierKind').value;
-  const manual=$('tierSource').value==='manual';
   const theory=kind==='Weapon'&&$('tierSource').value==='theory';
-  const tested=kind==='Weapon'&&!manual&&!theory;
+  const tested=kind==='Weapon'&&!theory;
   const emptyGrade=tested?'Unconfirmed':'Unrated';
-  const data=[...tierData.catalog.values()].filter(e=>e.kind===kind&&(kind!=='Weapon'||e.role===$('tierRole').value)).map(e=>manual?{...e,tier:manualGrade(e),score:undefined}:theory?{...e,tier:e.prior?.grade,score:e.prior?.projection?.score}:e);
+  const data=[...tierData.catalog.values()].filter(e=>e.kind===kind&&(kind!=='Weapon'||e.role===$('tierRole').value)).map(e=>theory?{...e,tier:e.prior?.grade,score:e.prior?.projection?.score}:e);
   const ranked=data.filter(e=>e.tier==='S'),info=$('tierNote');
   const fmt=n=>Math.round(n).toLocaleString();
   const role=$('tierRole').value;
@@ -50,10 +35,9 @@ function printTierList(){
   const count=data.filter(e=>e.tier).length;
   $('testGroupControl').hidden=!tested||role==='four'||role==='raid';
   $('heldSettings').hidden=!theory||role!=='held';
-  $('tierCycle').hidden=manual||theory;
+  $('tierCycle').hidden=theory;
   if(tested)info.textContent=weaponRoles[role]+' · '+count+' confirmed · '+(data.length-count)+' unconfirmed. Grades use weapon damage plus credited support per second.';
   else if(theory)info.textContent=weaponRoles[role]+' · '+count+' theory grades. '+roleNotes[role];
-  else if(manual)info.textContent='Your grades · '+count+' rated. Open an entry to set its tier.';
   else info.textContent=count+' skills with measured grades.';
   const grades=['S','A','B','C','D',undefined];
   const order=$('tierOrder').value;
@@ -65,10 +49,6 @@ function printTierList(){
   for(const e of visible.slice(0,tierLimit)){
     const details=document.createElement('details'),summary=document.createElement('summary');
     summary.textContent=(e.tier||emptyGrade)+' · '+e.label+' · '+(theory?'Theory':tested?(e.tier?'Matched '+metric:'Needs matched tests'):e.hunts+' hunts');details.append(summary);
-    if(manual){
-      summary.textContent=(e.tier||'Unrated')+' · '+e.label;
-      editManualGrade(details,e);details.dataset.entry=e.id;root.append(details);continue;
-    }
     const para=t=>{const p=document.createElement('p');p.textContent=t;details.append(p)};
     if(theory){
       const prior=e.prior;
@@ -170,6 +150,5 @@ for(const id of ['heldGroup','heldOtherDps','heldTargets','heldFangHits','heldMa
   };
 }
 window.addEventListener('storage',event=>{
-  if(event.key?.startsWith(manualPrefix))printTierList();
   if(event.key?.startsWith(poolPrefix))updateTiers();
 });
