@@ -16,7 +16,7 @@ test('a buffed weapon proc credits the wielder and caster exactly once', () => {
     const damage = row.amount;
     return Array.from(ledger.damageMetrics(damage, ledger.supportDamageForRow({...row, damage}), 10000));
   });
-  assert.deepEqual(Array.from(metrics), [[100, 0, 100, 1000, 0, 1000], [0, 20, 20, 0, 200, 200]]);
+  assert.deepEqual(Array.from(metrics), [[100, 100, 0, 1000, 1000, 0], [20, 0, 20, 200, 0, 200]]);
   assert.equal(rows.reduce((sum, row) => sum + row.amount, 0), hit.amount);
 });
 
@@ -45,7 +45,7 @@ test('incomplete segments preserve known totals and captured time in hunt compar
   assert.equal(summary.ms, 20000);
   assert.equal(summary.dps, 175);
   const metrics = name => Array.from(ledger.damageMetrics(summary.actors.get(name), summary.supportByActor.get(name), summary.ms));
-  assert.deepEqual(metrics('Wielder'), [null, null, 150, null, null, 3000]);
-  assert.deepEqual(metrics('Caster'), [5, 20, 25, 100, 400, 500]);
-  assert.deepEqual(Array.from(ledger.damageMetrics(100, 25, 0)), [null, null, null, 75, 25, 100]);
+  assert.deepEqual(metrics('Wielder'), [150, null, null, 3000, null, null]);
+  assert.deepEqual(metrics('Caster'), [25, 5, 20, 500, 100, 400]);
+  assert.deepEqual(Array.from(ledger.damageMetrics(100, 25, 0)), [null, null, null, 100, 75, 25]);
 });

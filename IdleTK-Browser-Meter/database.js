@@ -181,10 +181,10 @@ function archivedSupportDamage(run){
   }
   return Math.abs(recorded-run.damage)<=Math.max(1,run.damage)*1e-12?support:null;
 }
-const damageMetricHeaders=['Personal DPS','Support DPS','Total DPS','Personal damage','Support damage','Total damage'];
+const damageMetricHeaders=['Total DPS','Personal DPS','Support DPS','Total damage','Personal damage','Support damage'];
 function damageMetrics(total,support,ms){
   const personal=Number.isFinite(support)?total-support:null;
-  const amounts=[personal,support,total];
+  const amounts=[total,personal,support];
   return [...amounts.map(n=>ms>0&&Number.isFinite(n)?n*1000/ms:null),...amounts];
 }
 function formattedDamageMetrics(total,support,ms,format){

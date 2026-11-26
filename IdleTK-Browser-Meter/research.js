@@ -143,7 +143,7 @@ function rankTable(body,entries,{prefix,total,ms,meta,selectedName,base,ref,acti
   }
   const personal=x=>Number.isFinite(x.supportDamage)?x.damage-x.supportDamage:null;
   const support=x=>x.supportDamage,damage=x=>x.damage;
-  const fields=party?[x=>x.name,personal,support,damage,personal,support,damage,damage,deltaFor]
+  const fields=party?[x=>x.name,damage,personal,support,damage,personal,support,damage,deltaFor]
     :[x=>x.name,damage,damage,damage,x=>x.hits,deltaFor];
   const ranked=sortedBy(body.id,[...entries],fields,(a,b)=>b.damage-a.damage||a.name.localeCompare(b.name));
   for(const [index,item] of ranked.entries()){
@@ -157,7 +157,7 @@ function rankTable(body,entries,{prefix,total,ms,meta,selectedName,base,ref,acti
       if(party){
         for(let i=0;i<damageMetricHeaders.length;i++){
           const cell=tr.insertCell();
-          if(i%3!==2)cell.className='splitDps';
+          if(i%3!==0)cell.className='splitDps';
         }
       }else{tr.insertCell();tr.insertCell()}
       const shareCell=tr.insertCell(),label=document.createElement('span');
@@ -355,7 +355,7 @@ $('export').onclick=()=>{
   const values=h.rows.map(r=>{
     const metrics=damageMetrics(r.damage,r.side==='Outgoing'?supportDamageForRow(r):null,h.elapsed);
     const sideDamage=sides.get(r.side),actorDamage=actors.get(JSON.stringify([r.side,r.actor]));
-    return [h.name||'Current hunt',r.side,r.actor,r.skill,r.target,r.damage,r.hits,metrics[2]??'',sideDamage?100*r.damage/sideDamage:0,actorDamage?100*r.damage/actorDamage:0,r.hits?r.damage/r.hits:'',r.peak,h.elapsed/1000,h.people[r.actor]?.role||'',h.people[r.actor]?.weapon||'',h.people[r.actor]?.kit||'',...metrics.map(n=>n??'')];
+    return [h.name||'Current hunt',r.side,r.actor,r.skill,r.target,r.damage,r.hits,metrics[0]??'',sideDamage?100*r.damage/sideDamage:0,actorDamage?100*r.damage/actorDamage:0,r.hits?r.damage/r.hits:'',r.peak,h.elapsed/1000,h.people[r.actor]?.role||'',h.people[r.actor]?.weapon||'',h.people[r.actor]?.kit||'',...metrics.map(n=>n??'')];
   });
   const quote=x=>'"'+String(typeof x==='string'&&/^[=+@-]/.test(x)?"'"+x:x).replaceAll('"','""')+'"';
   const url=URL.createObjectURL(new Blob([[heads,...values].map(r=>r.map(quote).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));
@@ -382,6 +382,6 @@ chartSwitch.onclick=()=>{
 };
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)draw(true)});
 for(const key of ['party','skills']){
-  sortableTable($(key).closest('table'),{key,initial:{col:key==='party'?6:2,desc:true},descending:key==='party'?[1,2,3,4,5,6,7,8]:[1,2,3,4,5],refresh:()=>draw(true)});
+  sortableTable($(key).closest('table'),{key,initial:{col:key==='party'?1:2,desc:true},descending:key==='party'?[1,2,3,4,5,6,7,8]:[1,2,3,4,5],refresh:()=>draw(true)});
 }
 updateMenus();draw(true);setInterval(draw,1000);
