@@ -133,7 +133,7 @@ function renderBuffs(root,actors,ms){
   const format=n=>Math.round(n).toLocaleString();
   const rows=[...groups.values()].sort((a,b)=>b.damage-a.damage||a.caster.localeCompare(b.caster));
   const measured=skill=>['Retribution','Scourge','Awe','Requiem','Ju Jak Curse','Vex','Wind Master','Hyun Moo Spite','Valor','Inspire',"Hyun Moo's Revival"].includes(skill);
-  metricTable(root,['Caster','Buff','Casts','Added damage','Support DPS','Damage per cast','Healing'],rows.map(r=>[
+  metricTable(root,['Caster','Buff','Casts','Cast impact damage','Cast impact DPS','Damage per cast','Healing'],rows.map(r=>[
     r.caster,r.skill,r.casts,measured(r.skill)?format(r.damage):'Unmeasured',measured(r.skill)&&ms?format(r.damage*1000/ms):'—',measured(r.skill)&&r.casts?format(r.damage/r.casts):'—',r.healing?format(r.healing):'—']));
   const label=document.createElement('label'),select=document.createElement('select'),detail=document.createElement('div');
   label.textContent='Individual casts ';for(const row of rows)select.add(new Option(row.caster+' · '+row.skill,row.key));
@@ -155,15 +155,38 @@ function renderBuffs(root,actors,ms){
   }
   select.onchange=()=>{page=0;show()};show();
   const note=document.createElement('p');
-  note.textContent='Retribution includes observed forced weapon hits and spent recruit charges. Scourge uses the damage difference on traced hits after armor caps and overlapping effects. Inspire counts chorus hits. Cooldown resets, haste, healing and damage prevention have no damage estimate.';
+  note.textContent='Retribution’s cast impact includes forced weapon hits credited to the wielder as Personal damage and spent charges credited to the caster as Support damage. Scourge uses the damage difference on traced hits after armor caps and overlapping effects. Inspire counts chorus hits. Cooldown resets, haste, healing and damage prevention have no damage estimate.';
   root.append(note);
 }
 
-function contributedAmount(row,label=row.skill){
-  if(Number.isFinite(row.contributed))return row.contributed;
-  return /^(Weapon support · |Skill support · |Weapon · |proc:)/.test(label)||['Cleave','Radiance','Leaf charge'].includes(label)?row.damage:0;
+// Each outgoing hit is divided once at capture. Old "contributed" totals also
+// included direct procs, so reconstruct older splits from the recorded sources.
+function supportDamageForRow(row,label=row.skill){
+  if(Number.isFinite(row.supportDamage))return row.supportDamage;
+  if(!row.damage)return 0;
+  if(label==='Other sources'||label==='Other skills')return row.contributed===0?0:null;
+  return /^(Weapon|Skill) support · /.test(label)?row.damage:0;
 }
-function archivedContribution(run){
-  if(Number.isFinite(run.contributed))return run.contributed;
-  return Object.entries(run.stats?.skills||{}).reduce((sum,[skill,row])=>sum+contributedAmount(row,skill),0);
+function addSupportDamage(previous,next){
+  return previous===null||next===null?null:previous+next;
+}
+function archivedSupportDamage(run){
+  if(Number.isFinite(run.supportDamage))return run.supportDamage;
+  if(run.damage===0)return 0;
+  if(!run.stats?.skills)return null;
+  let recorded=0,support=0;
+  for(const [skill,row] of Object.entries(run.stats.skills)){
+    recorded+=row.damage;
+    support=addSupportDamage(support,supportDamageForRow(row,skill));
+  }
+  return Math.abs(recorded-run.damage)<=Math.max(1,run.damage)*1e-12?support:null;
+}
+const damageMetricHeaders=['Personal DPS','Support DPS','Total DPS','Personal damage','Support damage','Total damage'];
+function damageMetrics(total,support,ms){
+  const personal=Number.isFinite(support)?total-support:null;
+  const amounts=[personal,support,total];
+  return [...amounts.map(n=>ms>0&&Number.isFinite(n)?n*1000/ms:null),...amounts];
+}
+function formattedDamageMetrics(total,support,ms,format){
+  return damageMetrics(total,support,ms).map(n=>Number.isFinite(n)?format(n):'—');
 }

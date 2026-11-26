@@ -163,7 +163,7 @@ function journalHit(hit){
   if(!hit.support)observeCombat(time);
   observeMana(hit.poet,hit.mana,hit.maxMana,time);
   const b=benchActor(hit.actor);if(!b)return;
-  b.role=hit.role||b.role;b.weapon=weapon||b.weapon;b.kit=hit.kit??b.kit;b.rawDamage=(b.rawDamage||0)+(hit.support?0:(hit.rawAmount??hit.amount));b.contributed=(b.contributed||0)+contributedAmount({damage:hit.amount},hit.skill);b.damage+=hit.amount;if(!hit.support)b.hits++;
+  b.role=hit.role||b.role;b.weapon=weapon||b.weapon;b.kit=hit.kit??b.kit;b.rawDamage=(b.rawDamage||0)+(hit.support?0:(hit.rawAmount??hit.amount));if(hit.support)b.supportDamage=(b.supportDamage||0)+hit.amount;b.damage+=hit.amount;if(!hit.support)b.hits++;
   for(const s of [b.stats,actorStats(huntAnalysis,hit.actor)].filter(Boolean)){
     const sk=skillStats(s,hit.skill);sk.damage+=hit.amount;if(!hit.support){sk.peak=Math.max(sk.peak||0,hit.amount);sk.hits++;}if(hit.direct)sk.direct++;
     if(hit.origin){procStats(s,hit.origin).damage+=hit.amount;procStats(s,hit.origin+'|'+(hit.procWeapon||hit.weapon)).damage+=hit.amount}
@@ -174,7 +174,7 @@ function journalHit(hit){
 function segmentRecords(time){
   return [...bench].map(([actor,b])=>({
     id:segmentId+'|'+actor,hunt:huntId,actor,weapon:b.weapon||'Unknown weapon',kit:b.kit,role:b.role,
-    room:context==='|'?'':context,roomName:roomNames.get(context.split('|')[0])||'',lineup,size:partySize,duration:Math.max(0,time-began),contributed:b.contributed||0,damage:b.damage,rawDamage:b.rawDamage||0,hits:b.hits,
+    room:context==='|'?'':context,roomName:roomNames.get(context.split('|')[0])||'',lineup,size:partySize,duration:Math.max(0,time-began),supportDamage:b.supportDamage||0,damage:b.damage,rawDamage:b.rawDamage||0,hits:b.hits,
     control:loadoutSignature,kills:segmentKills,ambers:segmentAmbers,combatMs:combatAt(time),activeProc:b.activeProc,weaponCheck:b.weaponCheck,segment:segmentId,offsetMs:began,cave:activeCave||null,xp:segmentXp,started,mana:manaSummary(time),other:Object.values(b.other||{}),stats:freezeStats(b.stats,time),date:Date.now(),source:'Capture',lfg:6
   }));
 }

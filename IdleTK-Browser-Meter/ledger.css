@@ -189,7 +189,8 @@ th[aria-sort=descending] .sortColumn::after {content:"▼";color:#713c13}
 .meterControls>#charts {align-self:end;margin-left:auto}
 .meterControls>#charts[aria-pressed=true] {color:#302014;background:#edca8c;box-shadow:inset 0 -2px #a9763b}
 
-#partyPanel:not(.outgoing) .splitDps{display:none}
+#partyPanel:not(.outgoing) :is(.splitDps,.partyCreditNote){display:none}
+.partyCreditNote {margin:4px 8px 8px;font-size:13px}
 
 #tierBoard .tierLane {grid-template-columns:clamp(3.8rem,8vw,5rem) minmax(0,1fr)}
 #tierBoard .tierTiles {flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;scroll-snap-type:x proximity}
@@ -204,4 +205,4 @@ body.meter {max-width:1600px}
 #partyPanel:has(#portraits[aria-pressed=false]) img.portrait {display:none}
 #partyPanel .splitDps {font-variant-numeric:tabular-nums}
 #partyPanel.outgoing :is(td,th):nth-child(4),
-#partyPanel.outgoing :is(td,th):nth-child(5) {background-color:#a76c1814}
+#partyPanel.outgoing :is(td,th):nth-child(7) {background-color:#a76c1814}

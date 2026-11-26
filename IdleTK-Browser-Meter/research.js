@@ -29,7 +29,7 @@ function startTimer(){if(since===null)since=performance.now();updated=true}
 function stopTimer(){if(since!==null){live.elapsed+=performance.now()-since;since=null}updated=true}
 function elapsed(){return live.elapsed+(since===null?0:performance.now()-since)}
 function remember(hit){
-  const credited=hit.side==='Outgoing'?contributedAmount({damage:hit.amount},hit.skill):0;
+  const credited=hit.side==='Outgoing'&&hit.support?hit.amount:0;
   if(!live.people.has(hit.actor)&&live.people.size>=LIMIT.actors)hit={...hit,actor:'Other combatants',skill:'Other sources',target:'',role:'Unassigned',kit:'',weapon:''};
   let key=JSON.stringify([hit.side,hit.actor,hit.skill,hit.target||'']);
   if(live.rows.size>=LIMIT.rows&&!live.rows.has(key)){
@@ -37,7 +37,7 @@ function remember(hit){
   }
   let r=live.rows.get(key);
   if(!r){r={side:hit.side,actor:hit.actor,skill:hit.skill,target:hit.target||'',damage:0,hits:0,peak:0};live.rows.set(key,r)}
-  r.contributed=(r.contributed||0)+credited;r.damage+=hit.amount;if(!hit.support){r.hits++;r.peak=Math.max(r.peak,hit.amount)}
+  r.supportDamage=(r.supportDamage||0)+credited;r.damage+=hit.amount;if(!hit.support){r.hits++;r.peak=Math.max(r.peak,hit.amount)}
   const person=live.people.get(hit.actor)||{};if(hit.role && !(hit.role==='Player'&&person.roster))person.role=hit.role;
   if(hit.kit!==undefined)person.kit=hit.kit;if(hit.weapon!==undefined)person.weapon=hit.weapon;live.people.set(hit.actor,person);
   const timeSeconds=elapsed()/1000;
@@ -52,7 +52,7 @@ function remember(hit){
 function snapshot(includeAnalysis=true){return {kills:huntKills,xp:huntXp,analysis:includeAnalysis?journalSummary():undefined,rows:[...live.rows.values()],people:Object.fromEntries(live.people),trend:Object.fromEntries(live.trend),binSeconds:live.binSeconds,elapsed:elapsed()}}
 function group(rows,field){
   const map=new Map();
-  for(const row of rows){const key=row[field],entry=map.get(key)||{name:key,damage:0,hits:0,peak:0};entry.contributed=(entry.contributed||0)+contributedAmount(row);entry.damage+=row.damage;entry.hits+=row.hits;entry.peak=Math.max(entry.peak,row.peak);map.set(key,entry)}
+  for(const row of rows){const key=row[field],entry=map.get(key)||{name:key,damage:0,supportDamage:0,hits:0,peak:0};entry.supportDamage=addSupportDamage(entry.supportDamage,supportDamageForRow(row));entry.damage+=row.damage;entry.hits+=row.hits;entry.peak=Math.max(entry.peak,row.peak);map.set(key,entry)}
   return [...map.values()].sort((a,b)=>b.damage-a.damage||a.name.localeCompare(b.name));
 }
 function current(){return saved.find(s=>s.id===$('hunt').value)||snapshot(false)}
@@ -141,11 +141,10 @@ function rankTable(body,entries,{prefix,total,ms,meta,selectedName,base,ref,acti
     const prior=baseline.get(item.name);
     return ref&&prior?rate(item.damage,ms)-rate(prior.damage,ref.elapsed):null;
   }
-  const fields=[x=>x.name,x=>x.damage];
-  if(party)fields.push(x=>x.damage-(x.contributed||0),x=>x.contributed||0,x=>x.contributed||0);
-  fields.push(x=>x.damage,x=>x.damage);
-  if(!party)fields.push(x=>x.hits);
-  fields.push(deltaFor);
+  const personal=x=>Number.isFinite(x.supportDamage)?x.damage-x.supportDamage:null;
+  const support=x=>x.supportDamage,damage=x=>x.damage;
+  const fields=party?[x=>x.name,personal,support,damage,personal,support,damage,damage,deltaFor]
+    :[x=>x.name,damage,damage,damage,x=>x.hits,deltaFor];
   const ranked=sortedBy(body.id,[...entries],fields,(a,b)=>b.damage-a.damage||a.name.localeCompare(b.name));
   for(const [index,item] of ranked.entries()){
     const name=item.name,person=party?(meta[name]||{}):meta;
@@ -155,9 +154,12 @@ function rankTable(body,entries,{prefix,total,ms,meta,selectedName,base,ref,acti
     if(!tr){
       tr=document.createElement('tr');tr.dataset.key=name;
       tdButton(tr,name,prefix+name,()=>action(name),portrait);
-      tr.insertCell();
-      if(party)for(let i=0;i<3;i++)tr.insertCell().className='splitDps';
-      tr.insertCell();
+      if(party){
+        for(let i=0;i<damageMetricHeaders.length;i++){
+          const cell=tr.insertCell();
+          if(i%3!==2)cell.className='splitDps';
+        }
+      }else{tr.insertCell();tr.insertCell()}
       const shareCell=tr.insertCell(),label=document.createElement('span');
       const track=document.createElement('span');track.className='shareTrack';track.setAttribute('aria-hidden','true');
       shareCell.className='shareCell';shareCell.append(label,track);
@@ -182,15 +184,14 @@ function rankTable(body,entries,{prefix,total,ms,meta,selectedName,base,ref,acti
     tr.classList.toggle('selected',name===selectedName);
     button.setAttribute('aria-pressed',String(name===selectedName));
     const percent=total?100*item.damage/total:0;
-    setNumber(tr.cells[1],rate(item.damage,ms));setNumber(tr.cells[party?5:2],item.damage);
-    const share=tr.cells[party?6:3];
+    if(party){
+      damageMetrics(item.damage,item.supportDamage,ms).forEach((value,i)=>setNumber(tr.cells[i+1],value));
+    }else{
+      setNumber(tr.cells[1],rate(item.damage,ms));setNumber(tr.cells[2],item.damage);setNumber(tr.cells[4],item.hits);
+    }
+    const share=tr.cells[party?7:3];
     setText(share.firstChild,percent.toFixed(1)+'%');
     share.lastChild.style.setProperty('--share',percent.toFixed(2)+'%');
-    if(party){
-      setNumber(tr.cells[2],rate(item.damage-(item.contributed||0),ms));
-      setNumber(tr.cells[3],rate(item.contributed||0,ms));
-      setNumber(tr.cells[4],item.contributed||0);
-    }else setNumber(tr.cells[4],item.hits);
     const other=baseline.get(name),delta=tr.cells[tr.cells.length-1];
     if(ref&&other){
       const diff=rate(item.damage,ms)-rate(other.damage,ref.elapsed);
@@ -240,7 +241,7 @@ function drawBreakdown(hunt,side,ref,charts,total,party,baseParty,actorDamage,sk
       bindFormula(chip,name,formula(name,meta,type,side));load.append(chip);
     }
   }
-  const supportDamage=side==='Outgoing'?skills.reduce((sum,row)=>sum+(/^(Weapon|Skill) support · /.test(row.name)?row.damage:0),0):0;
+  const supportDamage=side==='Outgoing'?party.find(p=>p.name===selected)?.supportDamage:0;
   const insight=$('skillInsight');insight.hidden=!supportDamage;
   if(supportDamage){
     const dps=hunt.elapsed?displayValue(rate(supportDamage,hunt.elapsed))+' Support DPS · ':'';
@@ -269,7 +270,7 @@ function draw(force=false){
   const rows=hunt.rows.filter(r=>r.side===side),base=(ref?.rows||[]).filter(r=>r.side===side);
   const party=group(rows,'actor'),baseParty=group(base,'actor');
   if(side==='Outgoing'){for(const [name,meta] of Object.entries(hunt.people)){
-    if(meta.roster&&!party.some(p=>p.name===name))party.push({name,damage:0,hits:0,peak:0})}}
+    if(meta.roster&&!party.some(p=>p.name===name))party.push({name,damage:0,supportDamage:0,hits:0,peak:0})}}
   if(!party.some(p=>p.name===selected)){selected=party[0]?.name||'';skillFilter=''}
   const total=party.reduce((n,x)=>n+x.damage,0),hits=party.reduce((n,x)=>n+x.hits,0);
   setText($('killRate'),Number.isFinite(hunt.kills)&&hunt.elapsed?(hunt.kills*60000/hunt.elapsed).toFixed(1):'—');
@@ -348,9 +349,13 @@ function syncLiveRoster(roster){
   updated=true;if(needsArt)refreshPortraits();
 }
 $('export').onclick=()=>{
-  const h=current(),heads=['hunt','direction','actor','skill','target','damage','hits','DPS','party_percent','actor_percent','average_hit','largest_hit','capture_seconds','class','weapon_proc','enabled_skills','personal_DPS','support_and_proc_DPS'];
+  const h=current(),heads=['hunt','direction','actor','skill','target','damage','hits','DPS','party_percent','actor_percent','average_hit','largest_hit','capture_seconds','class','weapon_proc','enabled_skills',...damageMetricHeaders.map(label=>label.toLowerCase().replace(' ','_').replace('dps','DPS'))];
   const sides=new Map(),actors=new Map();for(const r of h.rows){sides.set(r.side,(sides.get(r.side)||0)+r.damage);const k=JSON.stringify([r.side,r.actor]);actors.set(k,(actors.get(k)||0)+r.damage)}
-  const values=h.rows.map(r=>[h.name||'Current hunt',r.side,r.actor,r.skill,r.target,r.damage,r.hits,rate(r.damage,h.elapsed),100*r.damage/sides.get(r.side),100*r.damage/actors.get(JSON.stringify([r.side,r.actor])),r.hits?r.damage/r.hits:"",r.peak,h.elapsed/1000,h.people[r.actor]?.role||'',h.people[r.actor]?.weapon||'',h.people[r.actor]?.kit||'',r.side==='Outgoing'?rate(r.damage-contributedAmount(r),h.elapsed):'',r.side==='Outgoing'?rate(contributedAmount(r),h.elapsed):'']);
+  const values=h.rows.map(r=>{
+    const metrics=damageMetrics(r.damage,r.side==='Outgoing'?supportDamageForRow(r):null,h.elapsed);
+    const sideDamage=sides.get(r.side),actorDamage=actors.get(JSON.stringify([r.side,r.actor]));
+    return [h.name||'Current hunt',r.side,r.actor,r.skill,r.target,r.damage,r.hits,metrics[2]??'',sideDamage?100*r.damage/sideDamage:0,actorDamage?100*r.damage/actorDamage:0,r.hits?r.damage/r.hits:'',r.peak,h.elapsed/1000,h.people[r.actor]?.role||'',h.people[r.actor]?.weapon||'',h.people[r.actor]?.kit||'',...metrics.map(n=>n??'')];
+  });
   const quote=x=>'"'+String(typeof x==='string'&&/^[=+@-]/.test(x)?"'"+x:x).replaceAll('"','""')+'"';
   const url=URL.createObjectURL(new Blob([[heads,...values].map(r=>r.map(quote).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));
   const a=document.createElement('a');a.href=url;a.download='IdleTK-hunt-'+new Date().toISOString().slice(0,10)+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)
@@ -376,6 +381,6 @@ chartSwitch.onclick=()=>{
 };
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)draw(true)});
 for(const key of ['party','skills']){
-  sortableTable($(key).closest('table'),{key,initial:{col:key==='party'?5:2,desc:true},descending:key==='party'?[1,2,3,4,5,6,7]:[1,2,3,4,5],refresh:()=>draw(true)});
+  sortableTable($(key).closest('table'),{key,initial:{col:key==='party'?6:2,desc:true},descending:key==='party'?[1,2,3,4,5,6,7,8]:[1,2,3,4,5],refresh:()=>draw(true)});
 }
 updateMenus();draw(true);setInterval(draw,1000);

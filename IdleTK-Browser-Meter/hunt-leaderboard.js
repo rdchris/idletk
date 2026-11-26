@@ -31,19 +31,22 @@ function renderHuntDuel(){
   for(const [key,label] of [['dps','Party DPS'],['xp','Kill XP'],['rate','XP / hour']])compare(label+' per 1M mana',huntScore(A,key,true),huntScore(B,key,true));
   metricTable(box,['Metric','Hunt A','Hunt B','B − A'],rows);
   const names=[...new Set([...A.actors.keys(),...B.actors.keys()])].sort();
-  function actorRates(h,name){
-    if(!h.ms||!h.actors.has(name))return ['—','—'];
-    const contributed=h.contributions.get(name)||0;
-    return [format((h.actors.get(name)-contributed)*1000/h.ms),format(contributed*1000/h.ms)];
+  const partyRows=[];
+  for(const name of names){
+    for(const [side,hunt] of [['A',A],['B',B]]){
+      if(!hunt.actors.has(name))continue;
+      partyRows.push([name,side,...formattedDamageMetrics(hunt.actors.get(name),hunt.supportByActor.get(name),hunt.ms,format),
+        [...(hunt.members.get(name)||[])].join(', ')||'—']);
+    }
   }
-  metricTable(box,['Character','A · personal DPS','A · support + proc DPS','B · personal DPS','B · support + proc DPS','A · weapons','B · weapons'],names.map(name=>[name,...actorRates(A,name),...actorRates(B,name),[...(A.members.get(name)||[])].join(', ')||'—',[...(B.members.get(name)||[])].join(', ')||'—']));
+  metricTable(box,['Character','Hunt',...damageMetricHeaders,'Weapons'],partyRows);
 
 }
 let rankedHunts=[],rankVersion=0,rankLimit=30;
 async function loadHuntRanks(){
   const version=++rankVersion,all=[];
   $('rankStatus').textContent='Reading completed hunts…';
-  await visitHuntSummaries(({actors,members,contributions,...summary})=>{
+  await visitHuntSummaries(({actors,members,supportByActor,...summary})=>{
     if(summary.complete&&summary.ms>0)all.push(summary);
   },true);
   if(version!==rankVersion)return;

@@ -51,8 +51,10 @@ average and largest hit. Expand DPS over time for that character. DPS uses conne
 time included; disconnecting pauses the clock. Outgoing, incoming and self-cost totals remain separate.
 Save hunt stores a named snapshot in this extension window's local browser storage. New hunt restarts
 the live totals. Choose any saved hunt to review it and a second one under Compare with for DPS changes.
-Support + Proc DPS includes damage added by tracked buffs and debuffs and direct weapon procs.
-The Buff contribution view shows Support DPS for each tracked buff or debuff.
+Personal damage includes your attacks, skills and direct weapon procs after tracked support is credited.
+Support damage is the extra damage credited to your tracked buffs, debuffs and support effects. Total damage adds both.
+All three DPS columns divide by the same captured time. A dash means the capture lacks enough detail to calculate the split.
+Buff contribution shows cast impact. Retribution can trigger a recruit’s weapon, whose direct hits stay in the wielder’s Personal damage.
 Use different names for loadout trials. CSV lists every recorded actor/skill/target combination.
 The meter keeps per-target totals throughout the capture.
 

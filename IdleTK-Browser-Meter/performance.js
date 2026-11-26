@@ -72,8 +72,8 @@ async function huntPerformance(id){
     addReportSegment(segments,seg,r);total+=r.damage;
     const character=!['Unassigned','Ally'].includes(r.role)&&!['Troops','Spirits','Shared venom'].includes(r.actor);
     if(character){
-      const a=actors.get(r.actor)||{actor:r.actor,damage:0,ms:0,support:0,role:'',weapons:new Set()};
-      a.contributed=(a.contributed||0)+archivedContribution(r);a.damage+=r.damage;a.ms+=r.duration;a.role=r.role||a.role;a.weapons.add(r.weapon);
+      const a=actors.get(r.actor)||{actor:r.actor,damage:0,ms:0,support:0,supportDamage:0,role:'',weapons:new Set()};
+      a.supportDamage=addSupportDamage(a.supportDamage,archivedSupportDamage(r));a.damage+=r.damage;a.ms+=r.duration;a.role=r.role||a.role;a.weapons.add(r.weapon);
       for(const [label,skill] of Object.entries(r.stats?.skills||{}))if(label.startsWith('Weapon support · '))a.support+=skill.damage;
       actors.set(r.actor,a);
     }
@@ -120,7 +120,7 @@ async function huntPerformance(id){
   const caves=[...new Set(slices.map(s=>s.cave).filter(Boolean))];
   const suggestions=await suggestHuntTests(roster,[...groups.values()],duration,total);
   const caps=slices.flatMap(s=>s.mana?[s.mana.capMin,s.mana.capMax].filter(Number.isFinite):[]);
-  return {id,roomYields:roomYields(slices),manaRange:caps.length?[Math.min(...caps),Math.max(...caps)]:null,schema:4,loadoutFindings:await loadoutFindings(id,slices),total,duration,completed,ended,started:Math.min(...slices.map(s=>s.start||ended)),hits,xp,caves,roomNames,roster,suggestions,expected:duration&&covered===duration?projected*1000/duration:null,partyHunts:partyHunts.size,leader:roster[0]&&[roster[0].actor,roster[0].damage],rows:[...groups.values()].sort((a,b)=>b.damage-a.damage)};
+  return {id,roomYields:roomYields(slices),manaRange:caps.length?[Math.min(...caps),Math.max(...caps)]:null,schema:5,loadoutFindings:await loadoutFindings(id,slices),total,duration,completed,ended,started:Math.min(...slices.map(s=>s.start||ended)),hits,xp,caves,roomNames,roster,suggestions,expected:duration&&covered===duration?projected*1000/duration:null,partyHunts:partyHunts.size,leader:roster[0]&&[roster[0].actor,roster[0].damage],rows:[...groups.values()].sort((a,b)=>b.damage-a.damage)};
 }
 async function suggestHuntTests(roster,groups,duration,total){
   if(!duration||!total)return [];
@@ -234,7 +234,11 @@ function renderPerformance(box,report){
     if(report.loadoutFindings?.length)metricTable(study,['Room','Comparison','Observed change'],report.loadoutFindings);
     else study.append('Awaiting matched captures at two mana levels or with one weapon changed.');
     const title=document.createElement('h3');title.textContent='Final contributions';box.append(title);
-    metricTable(box,['Character','Weapon','Damage','Total DPS','Personal DPS','Support + Proc DPS','Party share','Weapon support'],report.roster.map(a=>[a.actor,a.weapons.map(readableItem).join(' / '),f(a.damage),report.duration?f(a.damage*1000/report.duration):'—',report.duration?f((a.damage-a.contributed)*1000/report.duration):'—',report.duration?f(a.contributed*1000/report.duration):'—',report.total?(100*a.damage/report.total).toFixed(1)+'%':'—',f(a.support)]));
+    metricTable(box,['Character','Weapon',...damageMetricHeaders,'Party share','Weapon support'],report.roster.map(a=>[
+      a.actor,a.weapons.map(readableItem).join(' / '),...formattedDamageMetrics(a.damage,a.supportDamage,report.duration,f),
+      report.total?(100*a.damage/report.total).toFixed(1)+'%':'—',a.supportDamage===null?'—':f(a.support)
+    ]));
+    const creditNote=document.createElement('p');creditNote.textContent='Support damage includes weapon support. A dash means the capture lacks enough detail for that figure.';box.append(creditNote);
     if(report.suggestions?.length){
       const h=document.createElement('h3');h.textContent='Loadout tests for the next hunt';box.append(h);
       const list=document.createElement('ul');
@@ -257,6 +261,8 @@ async function saveHuntReview(id){
 async function readHuntReview(id,total,duration){
   let cached;
   await transact('reviews','readonly',store=>{const q=store.get(id);q.onsuccess=()=>{cached=q.result?.report}});
-  if(cached?.schema===4&&cached.total===total&&cached.duration===duration)return {...cached,id};
-  return huntPerformance(id);
+  if(cached?.schema===5&&cached.total===total&&cached.duration===duration)return {...cached,id};
+  const report=await huntPerformance(id);
+  if(cached?.cycle&&cached.total===total&&cached.duration===duration)report.cycle=cached.cycle;
+  return report;
 }

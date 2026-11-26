@@ -52,11 +52,11 @@ async function showHunt(id){
   await new Promise((resolve,reject)=>{
     const q=db.transaction('runs').objectStore('runs').index('hunt').openCursor(IDBKeyRange.only(id));
     q.onerror=()=>reject(q.error);q.onsuccess=()=>{
-      const c=q.result;if(!c){resolve();return}const r=c.value;legacySplit||=!Number.isFinite(r.contributed);
+      const c=q.result;if(!c){resolve();return}const r=c.value;legacySplit||=!Number.isFinite(r.supportDamage)&&!Number.isFinite(r.contributed);
       const key=r.segment||(r.source==='Capture'?r.id.slice(0,-(r.actor.length+1)):id);
       addReportSegment(segments,key,r);
-      if(!actors.has(r.actor))actors.set(r.actor,{name:r.actor,role:r.role||'',damage:0,contributed:0,weapons:new Set(),activeProcs:new Set(),kits:new Set(),stats:{skills:Object.create(null),buffs:Object.create(null),procs:Object.create(null)},other:new Map()});
-      const a=actors.get(r.actor);if(typeof r.activeProc==='string')a.activeProcs.add(r.activeProc);a.damage+=r.damage;a.contributed+=archivedContribution(r);a.weapons.add(readableItem(r.weapon));if(r.kit)a.kits.add(r.kit);
+      if(!actors.has(r.actor))actors.set(r.actor,{name:r.actor,role:r.role||'',damage:0,supportDamage:0,weapons:new Set(),activeProcs:new Set(),kits:new Set(),stats:{skills:Object.create(null),buffs:Object.create(null),procs:Object.create(null)},other:new Map()});
+      const a=actors.get(r.actor);if(typeof r.activeProc==='string')a.activeProcs.add(r.activeProc);a.damage+=r.damage;a.supportDamage=addSupportDamage(a.supportDamage,archivedSupportDamage(r));a.weapons.add(readableItem(r.weapon));if(r.kit)a.kits.add(r.kit);
       if(r.weaponCheck){a.weaponChecks??=new Map();a.weaponChecks.set(r.weaponCheck.item,r.weaponCheck)}
       mergeStats(a.stats,r.stats);
       for(const o of r.other||[]){const k=o.side+' · '+o.skill;a.other.set(k,(a.other.get(k)||0)+o.damage)}
@@ -70,11 +70,13 @@ async function showHunt(id){
   const mp=parts.length?'Sonia’s current mana '+format(avg)+' avg ('+format(Math.min(...parts.map(m=>m.min)))+'–'+format(Math.max(...parts.map(m=>m.max)))+'). Max mana '+format(Math.min(...parts.map(m=>m.capMin)))+'–'+format(Math.max(...parts.map(m=>m.capMax)))+'. Coverage '+format(time/1000)+' s.':'Sonia’s mana was unavailable for this hunt.';
   const xp=huntExperience(slices);
   const head=document.createElement('p');head.textContent=(xp===null?'Kill XP unavailable':format(xp)+' kill XP'+(ms?' · '+format(xp*3600000/ms)+' XP/hr':''))+' · '+format(ms/1000)+' s captured · '+mp;box.append(head);
-  if(legacySplit){const note=document.createElement('p');note.textContent='Older captures split identifiable weapon effects only. Skill support such as Scourge is included in the original attacker’s damage.';box.append(note)}
+  if(legacySplit){const note=document.createElement('p');note.textContent='This hunt includes older records. Support reflects the effects those records tracked. A dash means the damage breakdown is unavailable.';box.append(note)}
   const party=[...actors.values()].sort((a,b)=>b.damage-a.damage),total=party.reduce((a,p)=>a+p.damage,0);
   const shares=archivedShareCharts(party,total,inspect,highlightSkill);
   if(total)box.append(shares.panel);
-  metricTable(box,['Character','Weapons','Damage','Total DPS','Personal DPS','Support + Proc DPS','Share'],party.map(p=>[p.name,[...p.weapons].join(' / '),format(p.damage),ms?format(p.damage*1000/ms):'—',ms?format((p.damage-p.contributed)*1000/ms):'—',ms?format(p.contributed*1000/ms):'—',total?format(100*p.damage/total)+'%':'—']));
+  metricTable(box,['Character','Weapons',...damageMetricHeaders,'Share'],party.map(p=>[
+    p.name,[...p.weapons].join(' / '),...formattedDamageMetrics(p.damage,p.supportDamage,ms,format),total?format(100*p.damage/total)+'%':'—'
+  ]));
   const detail=document.createElement('div');box.append(detail);
   const memberButtons=new Map(),skillButtons=new Map();
   function markSelection(buttons,selected){
