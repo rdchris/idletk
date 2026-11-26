@@ -31,7 +31,17 @@ function checkEquippedWeapon(scene,actor,record,procFor,passiveFor,bladeFor,fami
     label:effect?.label||'',passive:!!passive&&!proc};
 }
 const weaponReader='(scene,actor)=>('+checkEquippedWeapon.toString()+')(scene,actor,actor===scene.player?null:ou(actor.name),Fr,Bm,n7,ts)';
-const roomProbe={kind:'room-ready',prefix:'s("remaining scene setup"),',anchor:'a(this._mapId)',when:'this.player',args:'JSON.stringify(('+readHuntState.toString()+').call(this,'+weaponReader+')),JSON.stringify(('+gameRoomInfo.toString()+')(this,ke,Oe,en))'};
+function readXpBar(player,system){
+  const level=player.level;
+  if(!Number.isFinite(level)||level<1||!Number.isFinite(player.xp))return null;
+  const bottom=level>1&&level<99?system.xpThreshold(level-1,player.classData):0;
+  const top=level>=99?system.xpCap(player):system.xpThreshold(level,player.classData);
+  const size=top-bottom;
+  if(!Number.isFinite(size)||size<=0)return null;
+  return {size,remaining:Math.min(size,Math.max(0,top-player.xp))};
+}
+const xpBarReader='player=>('+readXpBar.toString()+')(player,pt)';
+const roomProbe={kind:'room-ready',prefix:'s("remaining scene setup"),',anchor:'a(this._mapId)',when:'this.player',args:'JSON.stringify(('+readHuntState.toString()+').call(this,'+weaponReader+','+xpBarReader+')),JSON.stringify(('+gameRoomInfo.toString()+')(this,ke,Oe,en))'};
 function receiveRoom(observed,info){
   if(!observed||observed.room==='|')return;
   if(info){
@@ -46,7 +56,7 @@ async function withGameScene(reader){
   if(data.exceptionDetails)throw Error('Scene read unavailable');
   return data.result?.value;
 }
-function readHuntState(weaponInfo){
+function readHuntState(weaponInfo,xpBarFor){
   const scene=this;
   if(!scene)return null;
   const p=scene.player,actors=[p,...(scene._troopAllies||[]).filter(a=>a._isRecruit)];
@@ -59,7 +69,7 @@ function readHuntState(weaponInfo){
   });
   const control=JSON.stringify([bags,[...(scene._autocastState||[])].filter(([,v])=>v.enabled).map(([k,v])=>[k,v.rank]).sort(),
     roster.map(a=>[a.name,a.item,(a.kit||'').split(' / ').filter(Boolean).sort()]).sort()]);
-  return {roster,bags,control,name:p.name,current:p.mana,max:p.maxMana,stamp:scene._sentryRoomTick?scene._sentryDeadlineWall||0:0,
+  return {roster,bags,control,xpBar:xpBarFor?.(p),name:p.name,current:p.mana,max:p.maxMana,stamp:scene._sentryRoomTick?scene._sentryDeadlineWall||0:0,
     room:String(scene._mapId||'')+'|'+String(scene._sentryRoomTick?(scene._sentryReturnMapId||'Sentry'):'')};
 }
 async function pollHunt(){
@@ -68,7 +78,7 @@ async function pollHunt(){
   try{
     const priorRoom=context,priorEpoch=roomEpoch;
     const tracker='globalThis['+JSON.stringify(tag)+']';
-    const expression='(()=>{const t='+tracker+',s=t?.scene?.();if(!s?.player||!s.sys.isActive()||s._mapLoadFailed)return null;return [('+readHuntState.toString()+').call(s,t.weaponInfo),t.roomInfo(s)]})()';
+    const expression='(()=>{const t='+tracker+',s=t?.scene?.();if(!s?.player||!s.sys.isActive()||s._mapLoadFailed)return null;return [('+readHuntState.toString()+').call(s,t.weaponInfo,t.xpBarFor),t.roomInfo(s)]})()';
     const result=await cmd('Runtime.evaluate',{expression,returnByValue:true});
     const observation=result.result?.value;
     if(token!==generation||!observation)return;

@@ -27,7 +27,7 @@
     <button id="removeHunt" disabled>Delete saved hunt</button><button id="reset">New hunt</button>
   </div></details>
 </div>
-<div class="metrics"><div class="dpsMetric"><span id="dpsLabel">Party DPS</span><strong id="dps">—</strong></div><div><span>Kills/min</span><strong id="killRate">—</strong></div><div><span>Total damage</span><strong id="total">0</strong></div><div><span>Hits</span><strong id="hits">0</strong></div><div><span>Kill XP</span><strong id="xp">0</strong><small id="xpRate"></small></div><div><span>Capture time</span><strong id="elapsed">00:00</strong></div></div>
+<div class="metrics"><div class="dpsMetric"><span id="dpsLabel">Party DPS</span><strong id="dps">—</strong></div><div title="Kill XP earned per minute of captured hunt time"><span>XP/min</span><strong id="xpRate">—</strong></div><div title="Estimated time from current XP to a full bar at this hunt’s pace"><span>Time remaining</span><strong id="xpRemaining">—</strong></div><div title="Estimated time from empty to full at this hunt’s pace"><span>Full XP bar time</span><strong id="xpFullTime">—</strong></div><div><span>Kill XP</span><strong id="xp">0</strong></div><div><span>Capture time</span><strong id="elapsed">00:00</strong></div></div>
 <div id="pace" class="pace" hidden><span><strong id="paceLabel">Recent party DPS</strong> <b id="paceDps"></b></span><span id="paceChange"></span></div>
 <details open id="partyBreakdown"><summary id="partySummary">Party damage</summary><div id="shareOverview" class="shareOverview" hidden>
   <figure><figcaption>Party damage share</figcaption><canvas id="partyPie" width="640" height="640" role="img" aria-label="Party damage shares"></canvas></figure>

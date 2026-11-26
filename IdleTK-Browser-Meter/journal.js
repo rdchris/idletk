@@ -81,6 +81,7 @@ function manaSummary(time){
 function journalState(s){
   if(!s.room||s.room==='|')return;
   const time=observeBoundary(s.room,s.stamp,elapsed());if(activeCave==='')return;
+  live.xpBar=s.xpBar??null;
   const names=s.roster.slice(1).map(a=>a.name).sort().join(' / ');
   const changed=s.roster.some(p=>{
     const b=bench.get(p.name);

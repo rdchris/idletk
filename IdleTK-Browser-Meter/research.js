@@ -49,7 +49,7 @@ function remember(hit){
   const bin=Math.floor(timeSeconds/live.binSeconds);bins[bin]=(bins[bin]||0)+hit.amount;live.trend.set(series,bins);
   updated=true;
 }
-function snapshot(includeAnalysis=true){return {kills:huntKills,xp:huntXp,analysis:includeAnalysis?journalSummary():undefined,rows:[...live.rows.values()],people:Object.fromEntries(live.people),trend:Object.fromEntries(live.trend),binSeconds:live.binSeconds,elapsed:elapsed()}}
+function snapshot(includeAnalysis=true){return {kills:huntKills,xp:huntXp,xpBar:live.xpBar,analysis:includeAnalysis?journalSummary():undefined,rows:[...live.rows.values()],people:Object.fromEntries(live.people),trend:Object.fromEntries(live.trend),binSeconds:live.binSeconds,elapsed:elapsed()}}
 function group(rows,field){
   const map=new Map();
   for(const row of rows){const key=row[field],entry=map.get(key)||{name:key,damage:0,supportDamage:0,hits:0,peak:0};entry.supportDamage=addSupportDamage(entry.supportDamage,supportDamageForRow(row));entry.damage+=row.damage;entry.hits+=row.hits;entry.peak=Math.max(entry.peak,row.peak);map.set(key,entry)}
@@ -272,13 +272,14 @@ function draw(force=false){
   if(side==='Outgoing'){for(const [name,meta] of Object.entries(hunt.people)){
     if(meta.roster&&!party.some(p=>p.name===name))party.push({name,damage:0,supportDamage:0,hits:0,peak:0})}}
   if(!party.some(p=>p.name===selected)){selected=party[0]?.name||'';skillFilter=''}
-  const total=party.reduce((n,x)=>n+x.damage,0),hits=party.reduce((n,x)=>n+x.hits,0);
-  setText($('killRate'),Number.isFinite(hunt.kills)&&hunt.elapsed?(hunt.kills*60000/hunt.elapsed).toFixed(1):'—');
+  const total=party.reduce((n,x)=>n+x.damage,0);
+  const xpPerMinute=hunt.elapsed>0&&Number.isFinite(hunt.xp)?hunt.xp*60000/hunt.elapsed:null;
   setNumber($('xp'),hunt.xp);
-  const xpRate=hunt.elapsed&&Number.isFinite(hunt.xp)?hunt.xp*3600000/hunt.elapsed:null;
-  setText($('xpRate'),xpRate===null?'':displayValue(xpRate)+' / hr');
-  $('xpRate').title=xpRate===null?'':fmt.format(xpRate)+' XP per hour';
-  setNumber($('total'),total);setNumber($('hits'),hits);setNumber($('dps'),hunt.elapsed?rate(total,hunt.elapsed):null);
+  setNumber($('xpRate'),xpPerMinute);
+  const estimate=xp=>xpPerMinute>0&&Number.isFinite(xp)?duration(Math.ceil(xp*60/xpPerMinute)*1000):'—';
+  setText($('xpRemaining'),hunt.xpBar?.remaining===0?'Full':estimate(hunt.xpBar?.remaining));
+  setText($('xpFullTime'),estimate(hunt.xpBar?.size));
+  setNumber($('dps'),hunt.elapsed?rate(total,hunt.elapsed):null);
   setText($('elapsed'),duration(hunt.elapsed));
   setText($('dpsLabel'),side==='Outgoing'?'Party DPS':side==='Incoming'?'Incoming DPS':'Self cost / sec');
   setText($('partyTitle'),side==='Outgoing'?'Party damage':side==='Incoming'?'Damage taken':'Self cost');
