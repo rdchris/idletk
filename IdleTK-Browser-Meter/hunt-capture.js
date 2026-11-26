@@ -7,6 +7,7 @@ function gameRoomInfo(scene,rooms,caves,familyOf){
   const id=scene._mapId;
   if(!id)return null;
   const map=rooms[id];
+  if(map?.towerMap)return {cave:'tiger_palace',name:map.zoneName||id};
   const parent=map?.sentryRoom?(map.sentryRoomFor||scene._sentryReturnMapId):null;
   let system=map?.caveSystem||rooms[parent]?.caveSystem;
   if(!system&&!map?.safe){

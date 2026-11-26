@@ -36,7 +36,7 @@ async function showBuilds(){
   const selectedActor=$('buildActor').value,selectedRoom=$('buildRoom').value,selectedWeapon=$('buildWeapon').value;
   const weapons=new Map(tierCatalog.Weapon),actors=new Set(),rooms=new Set(),groups=new Map();
   for(const a of slots[0])for(const b of slots[1])for(const c of slots[2])groups.set([a,b,c].join(' / '),{hunts:new Set(),weapons:new Set(),ms:0,damage:0,normalized:0,manaMs:0});
-  await visitRunIndex('hunt',null,r=>{
+  await visitEvidenceIndex('hunt',null,r=>{
     if(r.source!=='Capture'||r.role!==role||!r.duration||r.lfg!==6)return;
     actors.add(r.actor);if(r.room)rooms.add(r.room);
     const item=r.weapon;

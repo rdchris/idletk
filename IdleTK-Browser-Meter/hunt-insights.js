@@ -70,7 +70,7 @@ async function loadoutFindings(hunt,segments){
   const rooms=[...new Set(segments.filter(s=>s.control&&s.room&&s.cap>0).map(s=>s.room))],rows=[];
   for(const room of rooms){
     const byHunt=new Map();
-    await visitRunIndex('encounter',IDBKeyRange.bound([room,0],[room,latestStart]),r=>{
+    await visitEvidenceIndex('encounter',IDBKeyRange.bound([room,0],[room,latestStart]),r=>{
       if(typeof r.control!=='string'||!r.control||!r.segment||r.source!=='Capture'||!r.duration||!stableMana(r))return;
       let parts=byHunt.get(r.hunt);if(!parts)byHunt.set(r.hunt,parts=new Map());
       addReportSegment(parts,r.segment,r);

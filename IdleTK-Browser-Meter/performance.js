@@ -65,8 +65,9 @@ function renderRoomYields(root,rooms){
 }
 async function huntPerformance(id){
   const groups=new Map(),actors=new Map(),segments=new Map();
-  let total=0,hits=0,completed=false,ended=0;
+  let total=0,hits=0,completed=false,ended=0,excluded=false;
   await visitRunIndex('hunt',IDBKeyRange.only(id),r=>{
+    excluded||=isPalaceRun(r);
     const seg=r.segment||(r.source==='Capture'?r.id.slice(0,-(r.actor.length+1)):id);
     completed||=Boolean(r.huntComplete);ended=Math.max(ended,r.date||0);hits+=r.hits||0;
     addReportSegment(segments,seg,r);total+=r.damage;
@@ -83,13 +84,15 @@ async function huntPerformance(id){
     g.forcedDamage+=r.stats?.procs?.forced?.damage||0;
     for(const k of ['natural','forced'])g.proc+=r.stats?.procs?.[k]?.damage||0;
   });
+  const excludedKeys=await excludedHuntKeys();
+  excluded||=excludedKeys.includes(id);
   const duration=[...segments.values()].reduce((a,b)=>a+b.ms,0);
 
   for(const g of groups.values()){
     const prior=new Set();let damage=0,ms=0;
-    if(g.source==='Capture'&&g.start&&g.ms>0&&g.cap!==null&&g.room&&g.size&&g.weapon!=='Unknown weapon'){
+    if(!excluded&&g.source==='Capture'&&g.start&&g.ms>0&&g.cap!==null&&g.room&&g.size&&g.weapon!=='Unknown weapon'){
       const prefix=[g.actor,g.weapon,g.room];
-      await visitRunIndex('performance',IDBKeyRange.bound([...prefix,0],[...prefix,g.start],false,true),r=>{
+      await visitEvidenceIndex('performance',IDBKeyRange.bound([...prefix,0],[...prefix,g.start],false,true),r=>{
         if(r.hunt===id||r.source!=='Capture'||r.date>g.start||!(r.duration>0)||r.size!==g.size||r.kit!==g.kit||r.lfg!==g.lfg||stableMana(r)!==g.cap)return;
         prior.add(r.hunt);damage+=r.damage;ms+=r.duration;
       });
@@ -105,9 +108,9 @@ async function huntPerformance(id){
   }
   let projected=0,covered=0;
   for(const c of conditions.values()){
-    if(!c.room||!c.size||!c.start||c.cap===null||!c.ms)continue;
+    if(excluded||!c.room||!c.size||!c.start||c.cap===null||!c.ms)continue;
     const seen=new Set();let damage=0,ms=0;
-    await visitRunIndex('encounter',IDBKeyRange.bound([c.room,0],[c.room,c.start],false,true),r=>{
+    await visitEvidenceIndex('encounter',IDBKeyRange.bound([c.room,0],[c.room,c.start],false,true),r=>{
       if(r.hunt===id||r.source!=='Capture'||r.date>c.start||r.size!==c.size||r.lfg!==c.lfg||stableMana(r)!==c.cap||!r.duration||!r.segment)return;
       damage+=r.damage;partyHunts.add(r.hunt);
       if(!seen.has(r.segment)){ms+=r.duration;seen.add(r.segment)}
@@ -118,9 +121,9 @@ async function huntPerformance(id){
   const slices=[...segments.values()],xp=slices.length&&slices.every(s=>Number.isFinite(s.xp))?slices.reduce((n,s)=>n+s.xp,0):null;
   const roomNames=[...new Set(slices.map(s=>s.room).filter(Boolean))];
   const caves=[...new Set(slices.map(s=>s.cave).filter(Boolean))];
-  const suggestions=await suggestHuntTests(roster,[...groups.values()],duration,total);
+  const suggestions=excluded?[]:await suggestHuntTests(roster,[...groups.values()],duration,total);
   const caps=slices.flatMap(s=>s.mana?[s.mana.capMin,s.mana.capMax].filter(Number.isFinite):[]);
-  return {id,roomYields:roomYields(slices),manaRange:caps.length?[Math.min(...caps),Math.max(...caps)]:null,schema:5,loadoutFindings:await loadoutFindings(id,slices),total,duration,completed,ended,started:Math.min(...slices.map(s=>s.start||ended)),hits,xp,caves,roomNames,roster,suggestions,expected:duration&&covered===duration?projected*1000/duration:null,partyHunts:partyHunts.size,leader:roster[0]&&[roster[0].actor,roster[0].damage],rows:[...groups.values()].sort((a,b)=>b.damage-a.damage)};
+  return {id,roomYields:roomYields(slices),manaRange:caps.length?[Math.min(...caps),Math.max(...caps)]:null,schema:6,excluded,excludedCount:excludedKeys.length,loadoutFindings:excluded?[]:await loadoutFindings(id,slices),total,duration,completed,ended,started:Math.min(...slices.map(s=>s.start||ended)),hits,xp,caves,roomNames,roster,suggestions,expected:duration&&covered===duration?projected*1000/duration:null,partyHunts:partyHunts.size,leader:roster[0]&&[roster[0].actor,roster[0].damage],rows:[...groups.values()].sort((a,b)=>b.damage-a.damage)};
 }
 async function suggestHuntTests(roster,groups,duration,total){
   if(!duration||!total)return [];
@@ -135,18 +138,18 @@ async function suggestHuntTests(roster,groups,duration,total){
     else{
       const peers=new Map();
       if(g.cap>0&&g.start&&g.room){
-        await visitRunIndex('actor',IDBKeyRange.only(a.actor),r=>{
+        await visitEvidenceIndex('actor',IDBKeyRange.only(a.actor),r=>{
           if(r.source!=='Capture'||r.date>=g.start||r.room!==g.room||r.lineup!==g.lineup||r.size!==g.size||r.kit!==g.kit||r.lfg!==g.lfg||stableMana(r)!==g.cap||!r.weapon||r.weapon===g.weapon||r.weapon==='Unknown weapon'||r.weapon.startsWith('Effect · ')||r.duration<=0)return;
           const sample=peers.get(r.weapon)||{damage:0,ms:0,hunts:new Set()};
           sample.damage+=r.damage;sample.ms+=r.duration;sample.hunts.add(r.hunt);peers.set(r.weapon,sample);
         });
       }
-      const best=[...peers].filter(([,s])=>s.hunts.size>=2&&s.ms>=120000&&s.damage/s.ms*1000>g.dps).sort((a,b)=>b[1].damage/b[1].ms-a[1].damage/a[1].ms)[0];
+      const occupied=new Set(roster.filter(p=>p.actor!==a.actor&&p.role!=='Player').flatMap(p=>p.weapons.map(tierFamily)));
+      const best=[...peers].filter(([item,s])=>(a.role==='Player'||!occupied.has(tierFamily(item)))&&s.hunts.size>=2&&s.ms>=120000&&s.damage/s.ms*1000>g.dps).sort((a,b)=>b[1].damage/b[1].ms-a[1].damage/a[1].ms)[0];
       if(best){const [item,s]=best;advice='Retest '+readableItem(item)+' against '+readableItem(g.weapon)+'. It averaged '+Math.round(s.damage*1000/s.ms).toLocaleString()+' wearer DPS across '+s.hunts.size+' comparable earlier hunts, versus '+Math.round(g.dps).toLocaleString()+' in this setup.'}
       else if(a.support||/poet|heal|sanctuary/i.test(a.role+' '+g.kit))advice='Keep '+readableItem(g.weapon)+' as the control. Try an offensive alternative on this character alone, then compare party DPS and XP/hour to see whether lost support offsets the gain.';
       else{
-        const peer=roster.find(p=>p.actor!==a.actor&&p.role&&p.role===a.role&&p.weapons.length===1&&p.weapons[0]!==g.weapon&&p.weapons[0]!=='Unknown weapon'&&!p.weapons[0].startsWith('Effect · ')&&p.ms>=duration*.8&&p.damage> a.damage);
-        advice=peer?'Try '+readableItem(peer.weapons[0])+' against '+readableItem(g.weapon)+' if a spare is available. '+peer.actor+' used it in the same role. Keep everyone else’s loadout fixed and compare party DPS and XP/hour.':'Test one alternate weapon against '+readableItem(g.weapon)+' while keeping the kit and lineup fixed. If the weapon stays, change one attack skill instead. Compare party DPS and XP/hour at similar mana.';
+        advice='Test one alternate weapon against '+readableItem(g.weapon)+' while keeping the kit and lineup fixed. If the weapon stays, change one attack skill instead. Compare party DPS and XP/hour at similar mana.';
       }
     }
     suggestions.push({actor:a.actor,share,advice});
@@ -165,6 +168,7 @@ function performanceText(report){
   if(weapon)parts.push(weapon[0]+' led directly attributed weapon procs with '+f(weapon[1])+' damage.');
   const above=rows.filter(r=>r.character&&r.n>=2&&r.expected>0&&r.dps>r.expected).sort((a,b)=>(b.dps-b.expected)-(a.dps-a.expected))[0];
   if(above)parts.push(above.actor+' with '+readableItem(above.weapon)+' gained the most over its matched baseline: +'+f(above.dps-above.expected)+' DPS across '+above.n+' prior hunts.');
+  if(report.excluded)return parts.join(' ');
   if(report.expected!==null&&report.expected>0){const delta=100*(actual/report.expected-1);parts.push('Party expectation '+f(report.expected)+' DPS from '+report.partyHunts+' prior hunt(s) ('+(delta>=0?'+':'')+delta.toFixed(1)+'% observed).')}
   else parts.push('No comparable party baseline yet.');
   return parts.join(' ');
@@ -213,7 +217,20 @@ function renderHuntFindings(box,report){
 function renderPerformance(box,report){
   const heading=document.createElement('h3');heading.textContent='Performance review';box.append(heading);
   const p=document.createElement('p');p.textContent=performanceText(report);box.append(p);
-  renderHuntFindings(box,report);
+  if(report.excluded){
+    const note=document.createElement('p');note.textContent='Tiger Palace · archived for reference. This hunt is excluded from all rankings, comparisons and recommendations.';box.prepend(note);
+  }else{
+    for(const change of report.partyChanges||[])renderPartyChange(box,change);
+    if(report.partyChanges?.length){
+      const open=document.createElement('button');open.textContent='View party recommendations';
+      open.onclick=()=>{
+        if($('reportDialog')){$('reportDialog').close();selectView('parties')}
+        else location.hash='parties';
+      };
+      box.append(open);
+    }
+    renderHuntFindings(box,report);
+  }
   const f=n=>Math.round(n).toLocaleString();
   if(report.roster){
     const context=document.createElement('p');
@@ -226,13 +243,15 @@ function renderPerformance(box,report){
       ['Sonia’s max mana',report.manaRange?[...new Set(report.manaRange.map(f))].join('–'):'—']
     ]){const cell=document.createElement('div'),term=document.createElement('dt'),valueNode=document.createElement('dd');term.textContent=label;valueNode.textContent=value;cell.append(term,valueNode);metrics.append(cell)}
     box.prepend(metrics);
-    renderRoomYields(box,report.roomYields);
-    const study=document.createElement('details'),summary=document.createElement('summary');
-    summary.textContent='Weapon swaps and Sonia’s mana scaling';study.append(summary);box.append(study);
-    const note=document.createElement('p');note.textContent='Compares party DPS across independent hunts with at least one minute in the same room, party, recorded skills and bag setup. Mana estimates hold equipped weapons fixed. Whole-loadout comparisons label changes in both weapon and mana.';
-    study.append(note);
-    if(report.loadoutFindings?.length)metricTable(study,['Room','Comparison','Observed change'],report.loadoutFindings);
-    else study.append('Awaiting matched captures at two mana levels or with one weapon changed.');
+    if(!report.excluded){
+      renderRoomYields(box,report.roomYields);
+      const study=document.createElement('details'),summary=document.createElement('summary');
+      summary.textContent='Weapon swaps and Sonia’s mana scaling';study.append(summary);box.append(study);
+      const note=document.createElement('p');note.textContent='Compares party DPS across independent hunts with at least one minute in the same room, party, recorded skills and bag setup. Mana estimates hold equipped weapons fixed. Whole-loadout comparisons label changes in both weapon and mana.';
+      study.append(note);
+      if(report.loadoutFindings?.length)metricTable(study,['Room','Comparison','Observed change'],report.loadoutFindings);
+      else study.append('Awaiting matched captures at two mana levels or with one weapon changed.');
+    }
     const title=document.createElement('h3');title.textContent='Final contributions';box.append(title);
     metricTable(box,['Character','Weapon',...damageMetricHeaders,'Party share','Weapon support'],report.roster.map(a=>[
       a.actor,a.weapons.map(readableItem).join(' / '),...formattedDamageMetrics(a.damage,a.supportDamage,report.duration,f),
@@ -245,6 +264,7 @@ function renderPerformance(box,report){
       for(const pick of report.suggestions){const li=document.createElement('li');li.textContent=pick.actor+' ('+pick.share+' of party damage) — '+pick.advice;list.append(li)}box.append(list);
     }
   }
+  if(report.excluded)return;
   metricTable(box,['Character / weapon','Observed DPS','Expected DPS','Difference','Prior hunts','Proc damage'],report.rows.map(g=>[
     [g.actor,readableItem(g.weapon),g.kit].filter(Boolean).join(' · '),f(g.dps),g.expected===null?'—':f(g.expected),g.expected>0?((g.dps/g.expected-1)*100).toFixed(1)+'%':'—',g.n,f(g.proc)]));
   const method=document.createElement('small');method.textContent='Party expectations match encounter conditions across lineups. Loadout expected DPS is total damage divided by total time in earlier captures with the same character, weapon, kit, room, party size, LFG rank and stable maximum mana. One prior hunt is a preliminary estimate. Current mana and supporting recruits may differ.';box.append(method);
@@ -252,7 +272,13 @@ function renderPerformance(box,report){
 
 async function saveHuntReview(id){
   const report=await huntPerformance(id);
-  if(report.completed&&report.duration>0)report.cycle=await trackTierCompletion(id,report);
+  if(report.completed&&report.duration>0&&!report.excluded){
+    report.cycle=await trackTierCompletion(id,report);
+    if(report.rows.some(r=>partySizes.includes(r.size))){
+      const study=await loadPartyRecommendations(report.ended);
+      report.partyChanges=study.decisions.get(id)||[];
+    }
+  }
   if(report.rows.length)await transact('reviews','readwrite',store=>store.put({id,report}));
   if(report.rows.length){const channel=new BroadcastChannel('idletk-hunt-reviews');channel.postMessage(id);channel.close()}
   return report;
@@ -261,8 +287,15 @@ async function saveHuntReview(id){
 async function readHuntReview(id,total,duration){
   let cached;
   await transact('reviews','readonly',store=>{const q=store.get(id);q.onsuccess=()=>{cached=q.result?.report}});
-  if(cached?.schema===5&&cached.total===total&&cached.duration===duration)return {...cached,id};
+  if(cached?.schema===6&&cached.total===total&&cached.duration===duration){
+    const excluded=await excludedHuntKeys();
+    if(cached.excludedCount===excluded.length&&cached.excluded===excluded.includes(id))return {...cached,id};
+  }
   const report=await huntPerformance(id);
-  if(cached?.cycle&&cached.total===total&&cached.duration===duration)report.cycle=cached.cycle;
+  if(!report.excluded&&cached?.cycle&&report.excludedCount===(cached.excludedCount||0)&&cached.total===total&&cached.duration===duration)report.cycle=cached.cycle;
+  if(!report.excluded&&report.completed&&report.rows.some(r=>partySizes.includes(r.size))){
+    const study=await loadPartyRecommendations(report.ended);
+    report.partyChanges=study.decisions.get(id)||[];
+  }
   return report;
 }

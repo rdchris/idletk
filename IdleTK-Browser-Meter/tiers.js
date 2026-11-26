@@ -138,10 +138,10 @@ async function updateTiers(){
   if(tierLoading){tierAgain=true;return}
   tierLoading=true;const version=++tierGeneration;
   try{
-    const cycle=await readTierCycle();$('tierCycle').textContent=cycleText(cycle)+' Scheduled reviews include all rooms.';
+    const cycle=await readTierCycle();$('tierCycle').textContent=cycleText(cycle)+' Tiger Palace hunts are excluded.';
     const heldActual=Object.fromEntries(Object.keys(heldItemPools).map(id=>[id,storedPools(id)]));
     const study=makeTierStudy({heldSettings:heldOptions(),heldActual,room:$('tierRoom').value,basis:$('tierBasis').value,testGroup:['held','bag'].includes($('tierRole').value)?$('testGroup').value:'all',now:cycle?.asOf??Date.now(),asOf:cycle?.asOf??Infinity});
-    await visitRunIndex('hunt',null,r=>study.add(r));
+    await visitEvidenceIndex('hunt',null,r=>study.add(r));
     if(version!==tierGeneration)return;tierData=study.finish();
     options($('tierRoom'),[...tierData.rooms].sort().map(r=>[r,roomLabel(r)]),'All rooms');printTierList();
   }catch(e){fail(e)}finally{tierLoading=false;if(tierAgain){tierAgain=false;updateTiers()}}

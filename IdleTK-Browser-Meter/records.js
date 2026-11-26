@@ -16,7 +16,7 @@ async function loadBests(){
     }
     run.clear()
   }
-  await visitRunIndex('hunt',null,r=>{
+  await visitEvidenceIndex('hunt',null,r=>{
     if(current!==r.hunt){finish();current=r.hunt}
     if(r.source!=='Capture'||!r.duration||['Unassigned','Ally'].includes(r.role)||['Troops','Spirits','Shared venom'].includes(r.actor))return;
     rooms.add(r.room);if((room&&r.room!==room)||!((r.actor+' '+readableItem(r.weapon)).toLowerCase().includes(search)))return;

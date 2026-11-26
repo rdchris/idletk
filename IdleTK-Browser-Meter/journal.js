@@ -48,7 +48,7 @@ function newHuntIdentity(){state.retribution=null;huntKills=0;huntXp=0;huntId=ma
 function observeBoundary(room,stamp,time){
   if(!room||room==='|')return time;
   const [map,parent]=room.split('|');
-  const cave=caveMaps.get(map)??(parent?caveMaps.get(parent):undefined);
+  const cave=caveMaps.get(map)??(isPalaceRun({room:map})?'tiger_palace':parent?caveMaps.get(parent):undefined);
   if(cave!==undefined){
     if(activeCave&&activeCave!==cave){rotateSegment(time,true,true);newHuntIdentity();resetLiveHunt();began=0;time=0}
     if(cave===''){if(activeCave!=='')stopTimer();activeCave=cave;return time}

@@ -138,9 +138,9 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible,su
 }
 #skillInsight {margin:8px 12px 3px;padding:6px 8px;border-left:3px solid #976337;background:#e5bf80;font-size:13px;line-height:1.4}
 @media(min-width:680px) and (max-width:1120px){
-  .meter .libraryBar {display:grid;grid-template-columns:repeat(5,minmax(0,1fr)) auto;gap:3px}
+  .meter .libraryBar {display:grid;grid-template-columns:repeat(6,minmax(0,1fr)) auto;gap:3px}
   .libraryBar button {padding:5px;font-size:13px;min-height:36px}
-  .libraryBar .huntClock {grid-column:6;grid-row:1 / span 2;margin:0}
+  .libraryBar .huntClock {grid-column:7;grid-row:1 / span 2;margin:0}
 }
 .compactView {display:none}
 @media(max-width:679px){

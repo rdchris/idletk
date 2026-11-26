@@ -35,7 +35,7 @@ async function loadSelections(){
   if($('actorA').value)localStorage.setItem('meter-compare-actor',$('actorA').value);
   await Promise.all(sides.map(async k=>{
     const name=$('actor'+k).value,keys=new Map();
-    if(name)await scanArchive('runs',name,r=>{const id=JSON.stringify([r.weapon,r.kit||'',r.room||'']);keys.set(id,[r.weapon,r.kit||'',r.room||''])});
+    if(name)await visitEvidenceIndex('actor',IDBKeyRange.only(name),r=>{const id=JSON.stringify([r.weapon,r.kit||'',r.room||'']);keys.set(id,[r.weapon,r.kit||'',r.room||''])});
     if(token!==version)return;inventory[k]=[...keys.values()];
     const p=profiles.get(name)||{};const img=$('img'+k);showPortrait(img,p.portrait||(['mage','rogue','warrior','poet'].includes(p.role?.toLowerCase())?p.role.toLowerCase():'ally')+'.png');
     options($('weapon'+k),list(inventory[k].map(x=>x[0])).map(x=>[x,readableItem(x)]),'All observed weapons');kits(k);
@@ -69,7 +69,7 @@ async function compare(){
   const sampleFields=[r=>r.date||null,r=>readableItem(r.weapon),r=>roomLabel(r.room),r=>r.duration,r=>r.duration?r.damage/r.duration:null];
   const samples=[];const token=++version,maps=await Promise.all(sides.map(async k=>{
     const actor=$('actor'+k).value,weapon=$('weapon'+k).value,kit=$('kit'+k).value,room=$('room').value,manual=$('manual').checked,m=new Map();
-    if(actor)await scanArchive('runs',actor,r=>{
+    if(actor)await visitEvidenceIndex('actor',IDBKeyRange.only(actor),r=>{
       if((!weapon||weapon===r.weapon)&&(!kit||kit===r.kit)&&(!room||room===r.room)&&(manual||r.source!=='Manual')){
         if(k==='A'){samples.push(r);sortedBy('samples',samples,sampleFields,(a,b)=>b.date-a.date);if(samples.length>20)samples.pop()}
         accumulate(m,r)

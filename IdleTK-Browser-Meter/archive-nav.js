@@ -1,4 +1,4 @@
-const archivePages=['history','leaderboard','compare-builds','records','explorer','tiers','characters','backups'];
+const archivePages=['history','parties','leaderboard','compare-builds','records','explorer','tiers','characters','backups'];
 const embeddedArchive=window.parent!==window;
 document.body.classList.toggle('embeddedArchive',embeddedArchive);
 function openArchivePage(){

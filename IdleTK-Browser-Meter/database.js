@@ -2,11 +2,18 @@
 let databasePromise;
 function archiveDB(){
   if(!databasePromise)databasePromise=new Promise((resolve,reject)=>{
-    const req=indexedDB.open('IdleTK character archive',3);
+    const req=indexedDB.open('IdleTK character archive',4);
     req.onupgradeneeded=()=>{
       const db=req.result;
       if(!db.objectStoreNames.contains('profiles'))db.createObjectStore('profiles',{keyPath:'name'});
-      const runs=db.objectStoreNames.contains('runs')?req.transaction.objectStore('runs'):db.createObjectStore('runs',{keyPath:'id'});if(!runs.indexNames.contains('actor'))runs.createIndex('actor','actor');if(!runs.indexNames.contains('hunt'))runs.createIndex('hunt','hunt');runs.createIndex('performance',['actor','weapon','room','started']);runs.createIndex('encounter',['room','started']);db.createObjectStore('reviews',{keyPath:'id'});
+      const runs=db.objectStoreNames.contains('runs')?req.transaction.objectStore('runs'):db.createObjectStore('runs',{keyPath:'id'});
+      for(const [name,key] of [['actor','actor'],['hunt','hunt'],['performance',['actor','weapon','room','started']],['encounter',['room','started']]]){
+        if(!runs.indexNames.contains(name))runs.createIndex(name,key);
+      }
+      if(!db.objectStoreNames.contains('reviews'))db.createObjectStore('reviews',{keyPath:'id'});
+      const excluded=db.createObjectStore('excludedHunts');
+      const cursor=runs.openCursor();
+      cursor.onsuccess=()=>{const c=cursor.result;if(c){if(isPalaceRun(c.value))excluded.put(true,c.value.hunt);c.continue()}};
     };
     req.onsuccess=()=>{req.result.onversionchange=()=>{req.result.close();databasePromise=null};resolve(req.result)};req.onerror=()=>{databasePromise=null;reject(req.error)};
   });
@@ -27,7 +34,52 @@ function recordProfiles(records){
     for(const row of merged.values()){const q=s.get(row.name);q.onsuccess=()=>s.put({...q.result,...row})}
   });
 }
-function writeRuns(records){return transact('runs','readwrite',s=>{for(const r of records){const q=s.get(r.id);q.onsuccess=()=>{if(!q.result||q.result.duration<=r.duration)s.put({...r,finished:r.finished||q.result?.finished,huntComplete:r.huntComplete||q.result?.huntComplete})}}})}
+// A single palace segment disqualifies the entire hunt, including earlier checkpoints.
+const towerRooms=new Set(['earth palace','sea palace','labyrinth','sun palace','earth stripes','sun splash','elancia','cross palace','rose palace','sun heart','last remorse']);
+function isPalaceRun(row){
+  if(row.palace===true)return true;
+  const location=[row.cave,row.roomName,row.room].filter(Boolean).join('|').toLowerCase().replace(/[’']/g,'').replace(/[_-]/g,' ');
+  return /\btigers?\s*(?:palace|steps)\b/.test(location)||location.split('|').some(part=>{
+    const key=part.trim();
+    return /^tk(?:00022[0-9]|000230|060219)$/.test(key)||towerRooms.has(key);
+  });
+}
+async function excludedHuntKeys(){
+  let keys;
+  await transact('excludedHunts','readonly',s=>{const q=s.getAllKeys();q.onsuccess=()=>{keys=q.result}});
+  return keys;
+}
+async function visitEvidenceIndex(index,range,visit){
+  const db=await archiveDB();
+  return new Promise((resolve,reject)=>{
+    const tx=db.transaction(['runs','excludedHunts'],'readonly');
+    tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error||Error('Archive read cancelled'));
+    const keys=tx.objectStore('excludedHunts').getAllKeys();
+    keys.onsuccess=()=>{
+      const excluded=new Set(keys.result),q=tx.objectStore('runs').index(index).openCursor(range);
+      q.onsuccess=()=>{const c=q.result;if(c){const row=c.value;if(!excluded.has(row.hunt))visit(row);c.continue()}};
+    };
+  });
+}
+async function writeRuns(records,restoring=false){
+  const db=await archiveDB();
+  return new Promise((resolve,reject)=>{
+    const tx=db.transaction(['runs','excludedHunts'],'readwrite'),runs=tx.objectStore('runs'),excluded=tx.objectStore('excludedHunts');
+    tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error||Error('Archive write cancelled'));
+    const palaceIds=new Set();
+    for(const r of records){
+      if(isPalaceRun(r))palaceIds.add(r.hunt);
+      const q=runs.get(r.id);
+      q.onsuccess=()=>{
+        const old=q.result;
+        if(!old||(restoring?r.date>old.date:old.duration<=r.duration)){
+          runs.put({...r,palace:isPalaceRun(r)||!!(old&&isPalaceRun(old))||undefined,finished:r.finished||old?.finished,huntComplete:r.huntComplete||old?.huntComplete});
+        }
+      };
+    }
+    for(const id of palaceIds)excluded.put(true,id);
+  });
+}
 function scanArchive(store,actor,visit){
   return transact(store,'readonly',s=>{
     const q=actor?s.index('actor').openCursor(IDBKeyRange.only(actor)):s.openCursor();
@@ -104,7 +156,7 @@ async function migrateSnapshots(){
       const a=actors.get(r.actor);a.damage+=r.damage;const s=a.skills[r.skill]??={damage:0,hits:0};s.damage+=r.damage;s.hits+=r.hits;
     }
     await recordProfiles(Object.entries(h.people||{}).map(([name,p])=>({...p,name})));
-    await writeRuns([...actors].map(([actor,a])=>({id:'legacy|'+h.id+'|'+actor,hunt:h.id,actor,weapon:h.people?.[actor]?.weapon?'Effect · '+h.people[actor].weapon:'Unknown weapon',kit:h.people?.[actor]?.kit||'',room:'',duration:h.elapsed,damage:a.damage,date:0,source:'Legacy snapshot',stats:{skills:a.skills,buffs:{},procs:{}}})));
+    await writeRuns([...actors].map(([actor,a])=>({id:'legacy|'+h.id+'|'+actor,hunt:h.id,actor,weapon:h.people?.[actor]?.weapon?'Effect · '+h.people[actor].weapon:'Unknown weapon',kit:h.people?.[actor]?.kit||'',room:h.room||'',cave:h.cave,palace:isPalaceRun(h)||isPalaceRun({roomName:h.name}),duration:h.elapsed,damage:a.damage,date:0,source:'Legacy snapshot',stats:{skills:a.skills,buffs:{},procs:{}}})));
   }
   localStorage.setItem(flag,'1');
 }

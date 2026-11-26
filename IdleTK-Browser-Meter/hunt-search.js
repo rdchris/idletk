@@ -8,6 +8,7 @@ function newHuntSummary(id){
   return {id,members:new Map(),segments:new Map(),rooms:new Set(),actors:new Map(),supportByActor:new Map(),caves:new Set(),complete:false,damage:0};
 }
 function addHuntRow(h,r){
+  h.excluded||=isPalaceRun(r);
   const key=r.segment||(r.source==='Capture'?r.id.slice(0,-(r.actor.length+1)):r.hunt);
   const prev=h.segments.get(key);
   // Discard the heavy combat stats as soon as the cursor advances.
@@ -27,7 +28,7 @@ function addHuntRow(h,r){
   if(!h.members.has(r.actor))h.members.set(r.actor,new Set());
   h.members.get(r.actor).add(readableItem(r.weapon));
 }
-function summarizeHunt({id,members,segments,rooms,actors,supportByActor,caves,complete,damage}){
+function summarizeHunt({id,members,segments,rooms,actors,supportByActor,caves,complete,damage,excluded}){
   let ms=0,low=Infinity,high=-Infinity,area=0,coverage=0,date=0;
   let capArea=0,capCoverage=0;
   for(const r of segments.values()){ms+=r.duration||0;date=Math.max(date,r.started||r.date||0);
@@ -38,7 +39,7 @@ function summarizeHunt({id,members,segments,rooms,actors,supportByActor,caves,co
     if(r.mana){low=Math.min(low,r.mana.capMin);high=Math.max(high,r.mana.capMax);area+=r.mana.mean*r.mana.ms;coverage+=r.mana.ms}}
   const xp=huntExperience(segments.values());
   const cap=ms>0&&capCoverage>=ms*.95?capArea/capCoverage:null;
-  return {damage,dps:ms?damage*1000/ms:null,complete,actors,supportByActor,cave:[...caves].join(', '),cap,id,date,rooms:[...rooms].join(', '),members,xp,ms,rate:xp!==null&&ms?xp*3600000/ms:null,low,high,avg:coverage?area/coverage:null};
+  return {excluded,damage,dps:ms?damage*1000/ms:null,complete,actors,supportByActor,cave:[...caves].join(', '),cap,id,date,rooms:[...rooms].join(', '),members,xp,ms,rate:xp!==null&&ms?xp*3600000/ms:null,low,high,avg:coverage?area/coverage:null};
 }
 async function visitHuntSummaries(visit,capturedOnly=false){
   let current=null;
@@ -90,7 +91,7 @@ async function listHunts(reset){
     }});
   [...box.querySelectorAll('tbody tr')].forEach((row,i)=>{const list=row.cells[6],text=list.textContent;
     for(const side of ['A','B']){
-      const pick=document.createElement('button');pick.textContent='Set '+side;pick.setAttribute('aria-label','Set hunt '+side+' to '+row.cells[0].textContent);pick.onclick=()=>pickHunt(side,best[i]);row.cells[7].append(pick)
+      const pick=document.createElement('button');pick.disabled=!!best[i].excluded;pick.title=pick.disabled?'Tiger Palace hunts are archived separately.':'';pick.textContent='Set '+side;pick.setAttribute('aria-label','Set hunt '+side+' to '+row.cells[0].textContent);pick.onclick=()=>pickHunt(side,best[i]);row.cells[7].append(pick)
     }
     if(best[i].members.size>2){const d=document.createElement('details'),title=document.createElement('summary'),items=document.createElement('p');
       d.className='partyLoadout';title.textContent=best[i].members.size+' members · view weapons';items.textContent=text;d.append(title,items);list.replaceChildren(d)}

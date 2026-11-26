@@ -24,9 +24,7 @@ document.getElementById('restore').onchange=async e=>{
   try{
     const stream=file.stream().pipeThrough(new TextDecoderStream()),reader=stream.getReader();
     let tail='',header=false,profiles=[],runs=[];
-    async function commit(){if(profiles.length)await recordProfiles(profiles);if(runs.length)await transact('runs','readwrite',store=>{
-      for(const row of runs){const q=store.get(row.id);q.onsuccess=()=>{if(!q.result||row.date>q.result.date)store.put(row)}}
-    });count+=profiles.length+runs.length;profiles=[];runs=[]}
+    async function commit(){if(profiles.length)await recordProfiles(profiles);if(runs.length)await writeRuns(runs,true);count+=profiles.length+runs.length;profiles=[];runs=[]}
     function read(line){
       if(!line.trim())return;const data=JSON.parse(line);
       if(!header){if(data.format!=='idletk-archive'||data.version!==1)throw Error('Unknown backup format');header=true;return}
@@ -42,7 +40,7 @@ document.getElementById('restore').onchange=async e=>{
       if(tail.length>8e6)throw Error('Invalid backup line length');
     }
     if(tail)read(tail);if(!header)throw Error('Empty backup');await commit();
-    await refresh();updateTiers();note(count+' backup records restored.');
+    await refresh();updateTiers();await refreshPartyPlans();note(count+' backup records restored.');
   }catch(err){note('Restore stopped after '+count+' records · '+err.message)}
   finally{e.target.value=''}
 };

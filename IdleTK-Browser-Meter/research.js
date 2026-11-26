@@ -22,7 +22,7 @@ const storeKey='idletk-ledger-hunts-v1';
 let saved=[];
 try{
   const items=JSON.parse(localStorage.getItem(storeKey)||'[]');
-  saved=items.map(({recent,...summary})=>summary);
+  saved=items.map(({recent,...summary})=>({...summary,palace:isPalaceRun(summary)||isPalaceRun({roomName:summary.name})}));
   if(items.some(h=>'recent' in h))localStorage.setItem(storeKey,JSON.stringify(saved));
 }catch{status('Saved hunt history could not be read.')}
 function startTimer(){if(since===null)since=performance.now();updated=true}
@@ -49,7 +49,7 @@ function remember(hit){
   const bin=Math.floor(timeSeconds/live.binSeconds);bins[bin]=(bins[bin]||0)+hit.amount;live.trend.set(series,bins);
   updated=true;
 }
-function snapshot(includeAnalysis=true){return {kills:huntKills,xp:huntXp,xpBar:live.xpBar,analysis:includeAnalysis?journalSummary():undefined,rows:[...live.rows.values()],people:Object.fromEntries(live.people),trend:Object.fromEntries(live.trend),binSeconds:live.binSeconds,elapsed:elapsed()}}
+function snapshot(includeAnalysis=true){return {cave:activeCave,room:context,kills:huntKills,xp:huntXp,xpBar:live.xpBar,analysis:includeAnalysis?journalSummary():undefined,rows:[...live.rows.values()],people:Object.fromEntries(live.people),trend:Object.fromEntries(live.trend),binSeconds:live.binSeconds,elapsed:elapsed()}}
 function group(rows,field){
   const map=new Map();
   for(const row of rows){const key=row[field],entry=map.get(key)||{name:key,damage:0,supportDamage:0,hits:0,peak:0};entry.supportDamage=addSupportDamage(entry.supportDamage,supportDamageForRow(row));entry.damage+=row.damage;entry.hits+=row.hits;entry.peak=Math.max(entry.peak,row.peak);map.set(key,entry)}
@@ -58,7 +58,7 @@ function group(rows,field){
 function current(){return saved.find(s=>s.id===$('hunt').value)||snapshot(false)}
 function updateMenus(){
   for(const id of ['hunt','compare']){const el=$(id),old=el.value;
-    el.replaceChildren(new Option(id==='hunt'?'Current hunt':'None',''),...saved.map(s=>new Option(s.name,s.id)));el.value=old||''}
+    el.replaceChildren(new Option(id==='hunt'?'Current hunt':'None',''),...saved.filter(s=>id==='hunt'||!isPalaceRun(s)).map(s=>new Option(s.name,s.id)));el.value=old||''}
 }
 function rate(d,ms){return ms>0?d*1000/ms:0}
 function duration(ms){const s=Math.floor(ms/1000);return [Math.floor(s/3600),Math.floor(s/60)%60,s%60].map(v=>String(v).padStart(2,'0')).slice(s>=3600?0:1).join(':')}
@@ -262,7 +262,8 @@ function draw(force=false){
   const sec=Math.floor(elapsed()/1000);
   if(!force&&($('hunt').value||(!updated&&sec===sampleSecond)))return;
   updated=false;sampleSecond=sec;
-  const hunt=current(),side=$('direction').value,ref=saved.find(s=>s.id===$('compare').value);
+  const hunt=current(),side=$('direction').value,ref=!isPalaceRun(hunt)&&saved.find(s=>s.id===$('compare').value&&!isPalaceRun(s));
+  $('compare').disabled=isPalaceRun(hunt);
   const charts=chartSwitch.getAttribute('aria-pressed')==='true';
   document.body.classList.toggle('comparing',!!ref);
   setText($('snapshotTools').querySelector('summary'),ref?'Comparing with '+ref.name:'Hunt tools');

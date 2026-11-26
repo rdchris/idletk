@@ -7,6 +7,7 @@ const huntNumber=value=>Number.isFinite(value)?format(value):'—';
 const huntDate=h=>h.date?new Date(h.date).toLocaleString():'Undated capture';
 const picks={A:null,B:null};
 function pickHunt(side,hunt){
+  if(hunt.excluded)return;
   const other=side==='A'?'B':'A';
   if(picks[other]?.id===hunt.id)picks[other]=null;
   picks[side]=hunt;
@@ -47,7 +48,7 @@ async function loadHuntRanks(){
   const version=++rankVersion,all=[];
   $('rankStatus').textContent='Reading completed hunts…';
   await visitHuntSummaries(({actors,members,supportByActor,...summary})=>{
-    if(summary.complete&&summary.ms>0)all.push(summary);
+    if(!summary.excluded&&summary.complete&&summary.ms>0)all.push(summary);
   },true);
   if(version!==rankVersion)return;
   rankedHunts=all;renderHuntRanks();
