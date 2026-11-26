@@ -1,0 +1,167 @@
+IdleTK Browser Meter • Chrome
+=============================
+
+1. Extract the ZIP. In Chrome, open chrome://extensions and enable Developer mode if needed.
+2. Choose Load unpacked and select the extracted IdleTK-Browser-Meter folder (the folder containing manifest.json).
+3. In your existing play.idletk.com game tab, open the Extensions menu and click IdleTK Browser Meter.
+4. In the separate meter window, click Connect to IdleTK. Chrome requires debugger permission when loading the extension.
+   The game tab can stay open throughout. Chrome displays its debugging banner while attached.
+5. Switch between Live meter, Hunt archive and Tier lists in the meter window. The Live hunt clock measures observed time in the current cave across room changes. Connecting partway through a hunt starts timing from connection.
+6. Select a combatant or damage direction. Click Disconnect or close the meter to stop.
+   New hunt starts fresh live totals. Disconnect to checkpoint your measurements before closing.
+
+Combat ledger 1.15.0
+Select a party member to inspect their skills and the portion of credited damage supplied by their
+weapon support. Use Buff contribution for individual spell casts. Compact numbers are the default.
+Choose Exact to see full live totals, or hover a number for its exact value. Share charts toggles
+the two large charts above the ranked tables. Click a chart slice or character name to select
+the character, see their portrait and inspect their skills. Click a column heading to sort.
+Archived hunt details also show both charts and the selected character’s portrait.
+Click again to reverse direction. Hunt history, leaderboard, records and cast pages sort across
+the eligible results before applying the display limit. Hunt tools contains snapshot comparison,
+save, export and new hunt. A saved snapshot stays still while the current hunt continues recording.
+
+Last-interval DPS uses complete timeline buckets in the selected damage direction. A new hunt
+needs one full interval for the rate and two for a change. The usual interval is 60 seconds.
+When a long hunt coarsens its timeline, the label shows the actual interval being compared.
+Open Room performance in a final report or archived hunt for time-weighted room DPS, kill XP
+and XP/hour, including repeat visits. Each segment contributes time and XP once across the party.
+When you connect or a loadout changes, the ledger checks each equipped weapon, including rares.
+Select a character to see the item, its rarity and the number of observed activations this hunt.
+Curse and Corrupt are recorded when the staff effect actually fires, even with an empty recruit
+proc slot. A killing hit still counts. A zero means the ledger saw no activations during capture.
+Rare curse blades count successful applications. The War Axe lists credited sweep hits.
+The highest-rate callout requires two rooms with known XP and at least a minute captured in each.
+
+Collection starts when the meter says Live. The debugger uses non-pausing conditional breakpoints that emit
+short debug messages for credited hits. The meter never patches game functions, changes game data, simulates
+input, or sends events to an external service. Tracepoints carry some overhead in busy fights.
+Chrome's debugger permission is powerful. This extension checks the selected game origin and exact bundle
+version. You can remove it in chrome://extensions after use.
+
+Outgoing shares use the client’s credited damage, including overkill if the game credits it. Recruit skill
+labels come from the executing combat code. The client can combine venom sources and some weapon effects.
+The meter preserves those shared or unresolved categories. Incoming tracks the main player's damage taken.
+Percentages are within the selected direction and combatant. Only aggregate statistics are retained during capture. If DevTools or another debugger takes over, reconnect in the meter.
+Compatible client build: 722672a1fed8. Other builds require revalidating trace locations.
+
+Party and hunt research (1.1.0)
+Select a row or a pie slice for a character's skills. Select a skill for its target mix,
+average and largest hit. Expand DPS over time for that character. DPS uses connected time with idle
+time included; disconnecting pauses the clock. Outgoing, incoming and self-cost totals remain separate.
+Save hunt stores a named snapshot in this extension window's local browser storage. New hunt restarts
+the live totals. Choose any saved hunt to review it and a second one under Compare with for DPS changes.
+Use different names for loadout trials. CSV lists every recorded actor/skill/target combination.
+The meter keeps per-target totals throughout the capture.
+
+On connection the meter reads the loaded front-facing standing frames from character atlases and assembles portraits on a
+detached canvas. Party portraits toggles the images beside character names. Turning them on during a live hunt refreshes the artwork. An illustrated class icon stands
+in when sprite art is unavailable. The recorded kit and weapon proc reflect the latest observed loadout.
+For clean comparisons, start a new hunt after changing gear. Shared venom uses its own row.
+
+Hover a skill name, skill-chart slice, or weapon label to inspect its formula. Names also support keyboard
+focus. Older snapshots without standing portraits use class icons. Client-tagged events that combine
+multiple effects show their attribution limits. Weapon trigger chances describe ordinary activation.
+
+Long hunts retain only aggregate damage, counts, maximum hits and compact timelines. Timelines merge
+older resolution into wider intervals and hold at most 720 buckets per series. After 96 combatants or
+4,096 distinct detail rows, additional combinations share overflow totals. Snapshot saves are explicit;
+the meter accepts up to 12 saved hunts and a combined 3.5 MB JSON budget for new saves.
+
+Character archive (1.3.0)
+Open Character archive in the live meter, use Extension options, or click the extension on another tab.
+The archive works locally with the game closed. Its directory starts with the 92 default names in this
+client build. The meter also discovers custom names, your clan, and observed party members. A name in
+the directory does not imply any particular loadout or measured DPS.
+
+For a weapon trial, start a new hunt, collect a sample, disconnect, then repeat with the second weapon.
+Select the same character on both sides and choose different weapons. The comparison uses the common
+rooms and party sizes. The optional supporting-recruits filter also matches the remaining recruit names.
+Choose a kit to hold skills constant. The shorter capture in each common condition supplies its weight.
+The displayed hunt count counts distinct sessions in the selection, and time includes idle time. Room,
+roster and weapon transitions are detected at observed damage events, so start a fresh hunt at a swap
+for precise boundaries. Pick a row under Recorded samples to inspect its advanced measurements.
+The manual form accepts a character alone, or room, party size, seconds and credited damage together.
+
+The archive checkpoints approximately every 15 seconds, on disconnect, and at observed loadout or
+context changes. The same checkpoint replaces its previous totals. Close after disconnect and after
+the archive status updates to keep the final interval. The existing Save hunt button separately keeps
+a named snapshot in the live meter. Chrome extension data is specific to the profile and extension ID.
+Keep the same unpacked directory when upgrading. The archive grows on disk with recorded hunts. The
+live meter keeps bounded aggregates without retaining recent hits.
+
+Casts are successful scheduled recruit skill uses. Ambush counts damaging strikes. Targets per cast
+counts resolved direct damaging targets, including Desperate Attack spill. Shared ticks, buffs, healing
+and indirect effects do not have target counts. Buff uptime estimates active time from observed client
+expirations and the capture clock. Damage while active is credited damage during that window, including
+the underlying damage that would have occurred without the buff. Natural and Retribution counts are
+separate. Proc damage covers synchronous hits that the client stack can attribute to the activation.
+Use Archive backup to export and restore a portable local file, including profiles, aggregate measurements
+and portraits. Restore merges records by their original IDs. Legacy named snapshots are visible as
+historical samples. They lack room and party-size evidence for matched comparisons.
+
+Automatic hunt history (1.4.0)
+While connected, the meter follows one cave visit across room changes and Sentry timer renewals. Leaving the cave closes the hunt and clears live totals. Room history lists each visit in order.
+Reconnecting and New hunt also start new records. Weapon, kit and party changes within a room
+produce separate loadout samples under the same hunt. The archive includes roster members with
+zero credited damage, separate shared effects, incoming damage to the player and self costs.
+Open Character archive → All hunts, select a run, then a character to inspect its skills and procs.
+The archive checkpoints every 15 seconds and requests a final write when closing normally.
+
+Sonia’s current and maximum mana are read from the player during outgoing combat events and sampled
+approximately every two seconds while connected. The current-mana average uses elapsed time between
+observations. The default comparison requires identical observed maximum mana and at least 95%
+mana coverage in each loadout sample. Average current mana is also displayed. Older hunts remain in
+history and can be compared by turning off the mana filter. Local backups include the new fields.
+
+Hunt reviews and all-time records (1.5.0)
+New hunts rebuild the live party list from the current game roster. Old runs stay in the archive.
+All connected hunts save automatically. A completed hunt shows a performance review in the meter
+and under Character archive → All hunts. Historical baselines only use preceding, non-overlapping
+captures at the same stable maximum mana with at least 95% mana coverage. Loadout baselines also
+match character, weapon and skill kit. Party baselines match room, party size and LFG rank.
+
+Open Data library → All-time DPS records to rank character/loadout records by DPS or DPS per million
+mana. Choose stable maximum mana or time-weighted average current mana. The normalized score is
+1,000,000 × DPS / mana. It describes observed efficiency and does not model how damage scales.
+Segments in one hunt under the same conditions are pooled before choosing records. Minimum seconds
+can exclude brief bursts. Raw DPS includes unknown-mana runs. All records derive from the persistent
+local hunt database and are recoverable from an archive backup.
+
+Weapon and skill tiers (1.6.0)
+Choose Tier lists in the live meter or Weapon and skill tiers in the offline Character archive.
+The board derives its ratings from saved local hunts when opened and refreshes an open board after
+a hunt review saves. The seed catalog includes the client weapon items, four classes' spell IDs and
+recruit kit skills. Newly recorded item variants and credited skill names are added automatically.
+Exact equipment variants are separate entries. Samples with incompatible proc and equipped weapon
+IDs are excluded. Recent unfinished checkpoints are withheld until finalized or inactive for 90s.
+The scoring rules and qualifying hunt counts appear in the GUI. Expand any entry to see the evidence,
+including direct proc damage, support-sensitive party DPS comparisons and partial evidence for unrated items.
+
+Weapon support (1.8.1)
+Select a character in Party damage and look for “Weapon support” in the skill breakdown. Each row names the item that supplied the bonus. The original attack still counts as one hit across the party. Live and archived character totals use the same damage split.
+The meter tracks the target and caster of armor breaks from the rend weapons, Crystal Staff, Bluestone’s Cutlass and the curse-blade family. It also tracks wake damage from Midnight Sword and Musical Charm, Spectral Leaf charges spent by recruits, and Enlighten on verified mana-scaled weapon procs. The estimate honors target defenses, floors and expiration on the traced hit paths. Overlapping AC points in a channel belong to the earliest still-active source covering those points. When different effects multiply, armor channels are applied first, followed by sleep and Enlighten. A charge provider gets the remaining charge damage.
+Supported receiving attacks include primary physical swings, mana-based recruit swings, recruit kit strikes, charge hits and verified spell and weapon damage helpers. Untraced hits retain their original credit. Effects already active when recording began have unknown ownership.
+For any equipped weapon, open Tier lists, select Weapon, and score by Other players’ DPS. Expand an item to compare the other players’ original hit DPS with another weapon on the same wearer. This can capture indirect benefits such as healing or protection. The comparison matches room, stable maximum mana, lineup, wearer kit, and the other characters’ weapons and kits. It requires a qualifying minute per hunt and a comparable alternate loadout. The estimated difference is observational and is shown separately from the damage ledger. Older hunts keep their original accounting.
+
+Hunt XP and archive navigation (1.8.0)
+Kill XP is the amount the client credits to the player's hunt meter after calculating live kill bonuses.
+Capture starts on connection. Each segment stores one running total, and the archive counts it once
+regardless of roster size or checkpoints. XP per hour uses connected capture time. Historical hunts
+without this measurement show a dash. XP fields travel with the existing NDJSON archive backup.
+
+Open Hunt archive → Hunt history. Search room, member, equipped weapon, minimum XP, or Sonia's
+maximum-mana range and sort by XP earned or XP/hour. Combining a member and weapon searches for
+that member wearing the weapon. Expand the party in the results or select the dated hunt for details.
+
+The navigation below the meter title switches views inside the meter window. Clicking the extension on a non-game tab opens Hunt history.
+
+Build explorer (1.9.0)
+Open Build explorer from the meter or the offline archive. Select a class, recruit, room and
+weapon to see all eight three-slot recruit kits. Captured damage and duration are pooled for
+each kit. DPS per million uses only samples with reliable, stable Sonia max-mana readings.
+The simulator compares expected direct weapon proc DPS under the displayed assumptions.
+
+Post-hunt report and tier reviews
+Finishing a cave or selecting New hunt opens the final report in the meter. A disconnect shows a capture summary. Room transitions within the cave stay in the same hunt. Reopen the last report in the meter or select the hunt in Offline database → Hunt history. Character DPS uses the entire hunt duration. The suggested experiments look at low contribution, participation time, recorded support, and historical weapon alternatives. Party DPS and XP/hour help evaluate a swap.
+Every third completed, timed hunt triggers an offline review of all-room wearer-DPS weapon and skill tiers. Checkpoints, individual room changes, and disconnects do not advance the counter. The Tier lists page shows the latest changes and the number of hunts until the next review. Its weapon board uses the game’s inventory icons, including base icons for upgraded variants. Select a tile for the underlying evidence. Unrated weapons need more matched hunts.

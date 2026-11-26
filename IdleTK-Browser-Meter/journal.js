@@ -1,0 +1,215 @@
+const buffNames=['Ascent','Berserk','Stealth','Venom','Immunity'];
+let segmentXp=0,huntXp=0,segmentKills=0,huntKills=0,segmentAmbers=0;
+let combatMs=0,lastCombat=null,loadoutSignature='',bagObservation=null;
+function combatAt(time){
+  return combatMs+(lastCombat===null?0:Math.max(0,Math.min(3000,time-lastCombat)));
+}
+function observeCombat(time){combatMs=combatAt(time);lastCombat=time}
+function observeActivation([event,actor,origin,key,targets,damage]){
+  if(activeCave===''||!actor)return;
+  for(const stats of [benchActor(actor)?.stats,actorStats(huntAnalysis,actor)].filter(Boolean)){
+    if(event!=='activation-sample'||origin==='Bag natural'){
+      const bagKey=event==='activation-sample'?key:origin;
+      const row=bagStats(stats,bagKey);
+      if(event==='bag-roll')row.rolls++;else if(event==='bag-overcharge')row.overcharges++;else row.natural++;
+    }
+    if(event!=='activation-sample')continue;
+    const samples=stats.activations??=Object.create(null);
+    const id=origin+'|'+key,row=samples[id]??={count:0,linked:0,points:[]};
+    row.count++;
+    if(targets>0){
+      row.linked++;
+      // Uniform bounded sample for long hunts. Exact medians through 256 linked casts.
+      const index=row.linked<=256?row.linked-1:Math.floor(Math.random()*row.linked);
+      if(index<256)row.points[index]=[targets,damage];
+    }
+  }
+  updated=true;revision++;
+}
+function bagStats(stats,key){
+  const bags=stats.bags??=Object.create(null);
+  return bags[key]??={ms:0,rolls:0,natural:0,overcharges:0};
+}
+function observeBagTime(actor,keys,time){
+  if(bagObservation?.actor===actor){
+    for(const key of keys.filter(k=>bagObservation.keys.includes(k))){
+      for(const s of [benchActor(actor)?.stats,actorStats(huntAnalysis,actor)].filter(Boolean))
+        bagStats(s,key).ms+=Math.max(0,time-bagObservation.time);
+    }
+  }
+  bagObservation={actor,keys,time};
+}
+const bench=new Map(), huntAnalysis=new Map();
+let segmentId=crypto.randomUUID(), huntId=makeHuntId(), context='',lineup='',partySize=0,began=0,revision=0,written=-1,busy=false;
+let started=Date.now(),activeCave=null,mana=null,poetName='';
+function makeHuntId(){return Date.now().toString(36)+'-'+crypto.randomUUID()}
+function newHuntIdentity(){state.retribution=null;huntKills=0;huntXp=0;huntId=makeHuntId();started=Date.now();activeCave=null;poetName=''}
+function observeBoundary(room,stamp,time){
+  if(!room||room==='|')return time;
+  const [map,parent]=room.split('|');
+  const cave=caveMaps.get(map)??(parent?caveMaps.get(parent):undefined);
+  if(cave!==undefined){
+    if(activeCave&&activeCave!==cave){rotateSegment(time,true,true);newHuntIdentity();resetLiveHunt();began=0;time=0}
+    if(cave===''){if(activeCave!=='')stopTimer();activeCave=cave;return time}
+    if(activeCave===''){live.elapsed=0;began=0;time=0;started=Date.now();startTimer()}
+    activeCave=cave;
+  }
+  if(context&&room!==context)rotateSegment(time);
+  return time;
+}
+function recordKillXp(amount,name,current,max,room,names,stamp){
+  if(!(Number.isFinite(amount)&&amount>0))return;
+  const time=observeBoundary(room,stamp,elapsed());if(activeCave==='')return;
+  if(partySize&&room&&room!=='|'&&lineup!==names)rotateSegment(time);
+  if(room&&room!=='|'){context=room;lineup=names||'';partySize=lineup?lineup.split(' / ').length+1:1}
+  benchActor(name||'Player');for(const member of (names||'').split(' / ').filter(Boolean))benchActor(member);
+  observeMana(name,current,max,time);segmentXp+=amount;huntXp+=amount;revision++;updated=true;
+}
+function observeMana(name,current,max,time){
+  if(name)poetName=name;
+  if(name?.toLowerCase()!=='sonia'||!Number.isFinite(current)||!Number.isFinite(max)||max<=0)return;
+  if(!mana)mana={start:current,end:current,min:current,max:current,capMin:max,capMax:max,cap:max,capArea:0,area:0,ms:0,last:time};
+  const dt=Math.max(0,time-mana.last);
+  mana.capArea+=dt*mana.cap;mana.area+=dt*mana.end;mana.ms+=dt;mana.last=time;mana.end=current;mana.cap=max;
+  mana.min=Math.min(mana.min,current);mana.max=Math.max(mana.max,current);mana.capMin=Math.min(mana.capMin,max);mana.capMax=Math.max(mana.capMax,max);
+}
+function manaSummary(time){
+  if(!mana)return null;
+  const {area,ms,last,...fields}=mana,tail=Math.max(0,time-last);
+  return {...fields,capMean:ms+tail?(mana.capArea+tail*mana.cap)/(ms+tail):mana.cap,ms:ms+tail,mean:ms+tail?(area+tail*mana.end)/(ms+tail):mana.end};
+}
+function journalState(s){
+  if(!s.room||s.room==='|')return;
+  const time=observeBoundary(s.room,s.stamp,elapsed());if(activeCave==='')return;
+  const names=s.roster.slice(1).map(a=>a.name).sort().join(' / ');
+  const changed=s.roster.some(p=>{
+    const b=bench.get(p.name);
+    return b&&((p.item&&b.weapon&&!b.weapon.startsWith('Effect · ')&&p.item!==b.weapon)||(p.weaponCheck===null&&b.weaponCheck)||
+      (p.kit!==undefined&&b.kit&&b.kit!==p.kit)||(p.activeProc!==undefined&&b.activeProc!==undefined&&b.activeProc!==p.activeProc));
+  });
+  const signature=s.control||'';
+  if((loadoutSignature&&signature!==loadoutSignature)||(partySize&&lineup!==names)||changed)rotateSegment(time);
+  loadoutSignature=signature;
+  observeBagTime(s.name,s.bags||[],time);
+  context=s.room;lineup=names;partySize=s.roster.length;
+  observeMana(s.name,s.current,s.max,time);
+  for(const p of s.roster){if(!p.name)continue;const b=benchActor(p.name);if(!b)continue;
+    b.present=true;if(p.activeProc!==undefined)b.activeProc=p.activeProc;if(p.weaponCheck!==undefined)b.weaponCheck=p.weaponCheck;
+    b.role=b.role||p.role;b.weapon=b.weapon||p.item||(p.effect?'Effect · '+p.effect:'');b.kit=b.kit||p.kit||''}
+  revision++;
+}
+const pendingSegments=new Map();
+function journalError(e){$('journalStatus').textContent='Archive needs attention · '+(e?.message||e)}
+function createStats(){return {skills:Object.create(null),buffs:Object.create(null),procs:Object.create(null)}}
+function actorStats(map,name){
+  if(!map.has(name)&&map.size>=96)return null;
+  if(!map.has(name))map.set(name,createStats());
+  return map.get(name);
+}
+function skillStats(stats,name){
+  const skills=stats.skills;if(!skills[name]&&Object.keys(skills).length>=160)name='Other skills';
+  return skills[name]??=( {damage:0,hits:0,direct:0,casts:0} );
+}
+function windows(stats,values,time,amount){
+  if(!values)return;
+  String(values).split(',').slice(0,buffNames.length).forEach((s,i)=>{
+    const key=buffNames[i],remaining=Math.max(0,Number(s)||0);
+    if(!remaining&&!stats.buffs[key])return;
+    const b=stats.buffs[key]??={covered:0,at:time,end:time,damage:0};
+    b.covered+=Math.max(0,Math.min(b.end,time)-b.at);b.at=time;b.end=time+remaining;
+    if(remaining)b.damage+=amount;
+  });
+}
+function procStats(stats,key){return stats.procs[key]??={casts:0,damage:0}}
+function freezeStats(stats,time){
+  return {...stats,buffs:Object.fromEntries(Object.entries(stats.buffs).map(([k,b])=>[k,{ms:b.covered+Math.max(0,Math.min(b.end,time)-b.at),damage:b.damage}]))};
+}
+function journalSummary(){return Object.fromEntries([...huntAnalysis].map(([k,v])=>[k,freezeStats(v,elapsed())]))}
+function benchActor(name){if(!bench.has(name)&&bench.size<96)bench.set(name,{stats:createStats(),role:'',weapon:'',kit:'',damage:0,hits:0});return bench.get(name)}
+function recordBuff(caster,key,damage,cast=false,healing=0){
+  if(!caster||!key?.startsWith('skill:'))return;
+  for(const stats of [benchActor(caster)?.stats,actorStats(huntAnalysis,caster)].filter(Boolean)){
+    const casts=stats.buffCasts??=Object.create(null);
+    const entry=casts[key]??={damage:0,casts:0};
+    entry.damage+=damage;if(healing)entry.healing=(entry.healing||0)+healing;if(cast)entry.casts=1;
+  }
+  revision++;updated=true;
+}
+function journalEvent(kind,[actor,label,remaining]){
+  if(!actor||!label||activeCave==='')return;
+  const b=benchActor(actor),time=elapsed();
+  for(const s of [b?.stats,actorStats(huntAnalysis,actor)].filter(Boolean)){
+    if(kind==='cast'||kind==='ambush'){skillStats(s,label).casts++;windows(s,remaining,time,0)}
+    else{procStats(s,kind).casts++;procStats(s,kind+'|'+label).casts++}
+  }
+  revision++;updated=true;
+}
+function journalHit(hit){
+  if(hit.side!=='Outgoing'){
+    if(activeCave==='')return false;
+    if(hit.side==='Incoming')observeCombat(elapsed());
+    const b=benchActor(poetName||hit.actor);if(!b)return;
+    b.other??=Object.create(null);const key=JSON.stringify([hit.side,hit.skill]);
+    const row=b.other[key]??={side:hit.side,skill:hit.skill,damage:0,hits:0};row.damage+=hit.amount;row.hits++;revision++;return
+  }
+  const time=observeBoundary(hit.room,hit.stamp,elapsed()),weapon=hit.item|| (hit.weapon?'Effect · '+hit.weapon:'');
+  if(activeCave==='')return false;
+  const prior=bench.get(hit.actor);
+  if((context&&hit.room&&hit.room!=='|'&&context!==hit.room)||(partySize&&hit.room&&hit.room!=='|'&&lineup!==hit.lineup)||
+     (prior?.hits&&((weapon&&prior.weapon&&prior.weapon!==weapon)||(hit.kit!==undefined&&prior.kit!==hit.kit)))){
+    rotateSegment(time);
+  }
+  if(hit.room&&hit.room!=='|'){context=hit.room;lineup=hit.lineup||'';partySize=lineup?lineup.split(' / ').length+1:1;for(const name of lineup.split(' / ').filter(Boolean))benchActor(name);if(hit.poet)benchActor(hit.poet)}
+  if(!hit.support)observeCombat(time);
+  observeMana(hit.poet,hit.mana,hit.maxMana,time);
+  const b=benchActor(hit.actor);if(!b)return;
+  b.role=hit.role||b.role;b.weapon=weapon||b.weapon;b.kit=hit.kit??b.kit;b.rawDamage=(b.rawDamage||0)+(hit.support?0:(hit.rawAmount??hit.amount));b.contributed=(b.contributed||0)+contributedAmount({damage:hit.amount},hit.skill);b.damage+=hit.amount;if(!hit.support)b.hits++;
+  for(const s of [b.stats,actorStats(huntAnalysis,hit.actor)].filter(Boolean)){
+    const sk=skillStats(s,hit.skill);sk.damage+=hit.amount;if(!hit.support){sk.peak=Math.max(sk.peak||0,hit.amount);sk.hits++;}if(hit.direct)sk.direct++;
+    if(hit.origin){procStats(s,hit.origin).damage+=hit.amount;procStats(s,hit.origin+'|'+(hit.procWeapon||hit.weapon)).damage+=hit.amount}
+    windows(s,hit.windows,time,hit.amount);
+  }
+  revision++;
+}
+function segmentRecords(time){
+  return [...bench].map(([actor,b])=>({
+    id:segmentId+'|'+actor,hunt:huntId,actor,weapon:b.weapon||'Unknown weapon',kit:b.kit,role:b.role,
+    room:context==='|'?'':context,roomName:roomNames.get(context.split('|')[0])||'',lineup,size:partySize,duration:Math.max(0,time-began),contributed:b.contributed||0,damage:b.damage,rawDamage:b.rawDamage||0,hits:b.hits,
+    control:loadoutSignature,kills:segmentKills,ambers:segmentAmbers,combatMs:combatAt(time),activeProc:b.activeProc,weaponCheck:b.weaponCheck,segment:segmentId,offsetMs:began,cave:activeCave||null,xp:segmentXp,started,mana:manaSummary(time),other:Object.values(b.other||{}),stats:freezeStats(b.stats,time),date:Date.now(),source:'Capture',lfg:6
+  }));
+}
+function rotateSegment(time,finished=false,complete=false){
+  const records=segmentRecords(time);if(records.length){
+    if(pendingSegments.size>=16){journalError(Error('Archive storage is falling behind. Recording paused.'));if(ready)queueMicrotask(()=>{if(ready)disconnect('Archive backlog full. Check available storage.')});return}
+    if(finished){records[0].finished=true;if(complete)records[0].huntComplete=true;}pendingSegments.set(segmentId,structuredClone(records));
+  }
+  bench.clear();segmentKills=0;segmentAmbers=0;combatMs=0;lastCombat=null;loadoutSignature='';bagObservation=null;segmentXp=0;mana=null;partySize=0;context='';lineup='';began=time;segmentId=crypto.randomUUID();revision++;if(finished||pendingSegments.size>=8)flushJournal();
+}
+async function flushJournal(){
+  if(busy||(!pendingSegments.size&&written===revision))return;
+  busy=true;const version=revision,ids=[...pendingSegments.keys()];
+  try{
+    const records=[...ids.flatMap(id=>pendingSegments.get(id)),...segmentRecords(elapsed())];
+    if(records.length){await writeRuns(structuredClone(records));await recordProfiles(records.map(r=>({name:r.actor,role:r.role})))}
+    for(const id of new Set(records.filter(r=>r.finished).map(r=>r.hunt)))displayHuntReview(id).catch(journalError);
+    for(const id of ids)pendingSegments.delete(id);written=version;
+    if(records.length)$('journalStatus').textContent='Archived on this device · '+new Date().toLocaleTimeString();
+  }catch(e){journalError(e)}finally{busy=false;if(pendingSegments.size&&revision!==version)queueMicrotask(flushJournal)}
+}
+function journalStop(complete=false){
+  const time=elapsed();rotateSegment(time,true,complete);
+  for(const s of huntAnalysis.values())windows(s,'0,0,0,0,0',time,0);
+}
+function journalReset(){journalStop(true);huntAnalysis.clear();newHuntIdentity();began=0}
+setInterval(()=>{if(ready&&bench.size)revision++;flushJournal()},15000);
+
+let reviewVersion=0;
+async function displayHuntReview(id){
+  const version=++reviewVersion,report=await saveHuntReview(id);
+  if(version!==reviewVersion||!report.rows.length)return;
+  const box=$('lastReviewBody');box.replaceChildren();renderPerformance(box,report);$('lastReview').hidden=false;
+  $('reportTitle').textContent=report.completed?'Hunt complete':'Capture ended';
+  const dialog=$('reportDialog');if(!dialog.open)dialog.showModal();
+}
+
+$('lastReview').onclick=()=>$('reportDialog').showModal();

@@ -1,0 +1,169 @@
+// IndexedDB is local to this extension and this Chrome profile.
+let databasePromise;
+function archiveDB(){
+  if(!databasePromise)databasePromise=new Promise((resolve,reject)=>{
+    const req=indexedDB.open('IdleTK character archive',3);
+    req.onupgradeneeded=()=>{
+      const db=req.result;
+      if(!db.objectStoreNames.contains('profiles'))db.createObjectStore('profiles',{keyPath:'name'});
+      const runs=db.objectStoreNames.contains('runs')?req.transaction.objectStore('runs'):db.createObjectStore('runs',{keyPath:'id'});if(!runs.indexNames.contains('actor'))runs.createIndex('actor','actor');if(!runs.indexNames.contains('hunt'))runs.createIndex('hunt','hunt');runs.createIndex('performance',['actor','weapon','room','started']);runs.createIndex('encounter',['room','started']);db.createObjectStore('reviews',{keyPath:'id'});
+    };
+    req.onsuccess=()=>{req.result.onversionchange=()=>{req.result.close();databasePromise=null};resolve(req.result)};req.onerror=()=>{databasePromise=null;reject(req.error)};
+  });
+  return databasePromise;
+}
+async function transact(store,mode,action){
+  const db=await archiveDB();return new Promise((resolve,reject)=>{
+    const tx=db.transaction(store,mode);let result;
+    tx.oncomplete=()=>resolve(result);tx.onabort=()=>reject(tx.error||Error('Archive write cancelled'));
+    try{result=action(tx.objectStore(store))}catch(e){tx.abort();reject(e)}
+  });
+}
+function recordProfiles(records){
+  return transact('profiles','readwrite',s=>{
+    const merged=new Map();
+    for(const p of records){if(!p.name)continue;const row=merged.get(p.name)||{name:p.name};
+      for(const k of ['role','portrait','kit','weapon'])if(p[k])row[k]=p[k];merged.set(p.name,row)}
+    for(const row of merged.values()){const q=s.get(row.name);q.onsuccess=()=>s.put({...q.result,...row})}
+  });
+}
+function writeRuns(records){return transact('runs','readwrite',s=>{for(const r of records){const q=s.get(r.id);q.onsuccess=()=>{if(!q.result||q.result.duration<=r.duration)s.put({...r,finished:r.finished||q.result?.finished,huntComplete:r.huntComplete||q.result?.huntComplete})}}})}
+function scanArchive(store,actor,visit){
+  return transact(store,'readonly',s=>{
+    const q=actor?s.index('actor').openCursor(IDBKeyRange.only(actor)):s.openCursor();
+    q.onsuccess=()=>{const c=q.result;if(c){visit(c.value);c.continue()}};
+  });
+}
+function readableItem(value){return String(value||'Unknown weapon').replaceAll('_',' ')}
+function weaponObservations(check,stats){
+  const key=check.key;
+  if(check.passive){
+    if(key!=='war_axe')return '';
+    const hits=(stats?.skills?.['Weapon · '+key]?.hits||0)+(stats?.skills?.['proc:'+key]?.hits||0);
+    return hits.toLocaleString()+' sweep '+(hits===1?'hit':'hits')+' observed';
+  }
+  const count=(stats?.procs?.['natural|'+key]?.casts||0)+(stats?.procs?.['forced|'+key]?.casts||0);
+  return count.toLocaleString()+' '+(count===1?'activation':'activations')+' observed';
+}
+function weaponCheckText(check,stats){
+  const text=[readableItem(check.item)];
+  if(check.rarity)text.push(check.rarity);
+  if(check.key){
+    text.push(check.label||readableItem(check.key));
+    const observed=weaponObservations(check,stats);
+    if(observed)text.push(observed+' this hunt');
+  }
+  return text.join(' · ');
+}
+function metricTable(root,headers,rows,sortConfig){
+  const table=document.createElement('table'),head=table.createTHead().insertRow();
+  for(const x of headers){const th=document.createElement('th');th.textContent=x;head.append(th)}
+  const body=table.createTBody();for(const values of rows){const row=body.insertRow();for(const v of values)row.insertCell().textContent=v}
+  root.append(table);
+  sortableTable(table,sortConfig);
+}
+
+function renderActivationSamples(root,actors){
+  const rows=[];
+  for(const [actor,stats] of actors){
+    for(const [id,v] of Object.entries(stats?.activations||{})){
+      const [origin,key]=id.split('|');
+      const typical=index=>v.linked?median(v.points.map(p=>p[index])).toLocaleString():'—';
+      rows.push([actor,readableItem(key),origin,v.linked+' / '+v.count,typical(0),typical(1)]);
+    }
+  }
+  if(!rows.length)return;
+  metricTable(root,['Character','Weapon','Trigger','Direct-hit samples / activations','Median unique targets','Median direct damage'],rows);
+  const note=document.createElement('small');note.textContent='Medians use up to 256 sampled activations with linked immediate hits. Delayed ticks and separate support credits are excluded.';root.append(note);
+}
+function renderAnalysis(root,stats,actor,ms){
+  root.replaceChildren();if(!stats){root.textContent=actor?'No advanced measurements for this character.':'Select a character.';return}
+  const f=n=>Number(n).toLocaleString(undefined,{maximumFractionDigits:1});
+  const evidence=damageEvidence(stats),sum=Object.values(evidence).reduce((a,b)=>a+b,0);
+  if(sum)metricTable(root,['Damage attribution','Damage','Share'],Object.entries(evidence).map(([kind,value])=>[
+    {measured:'Measured · identified source',estimated:'Estimated · support credit',unresolved:'Unresolved effect'}[kind],f(value),f(100*value/sum)+'%']));
+  renderActivationSamples(root,[[actor,stats]]);
+  const bags=Object.entries(stats.bags||{});
+  if(bags.length)metricTable(root,['Bagged weapon','Observed min','Natural','Overcharges','Activations/min','Eligible natural rolls','Natural success'],bags.map(([k,b])=>[
+    readableItem(k),f(b.ms/60000),b.natural,b.overcharges,b.ms?f((b.natural+b.overcharges)*60000/b.ms):'—',b.rolls,b.rolls?f(100*b.natural/b.rolls)+'%':'—']));
+  const skills=Object.entries(stats.skills).filter(([,s])=>s.casts||s.direct).sort((a,b)=>b[1].damage-a[1].damage);
+  if(skills.length)metricTable(root,['Skill','Casts','Direct targets / cast','Damage / cast'],skills.map(([k,s])=>[k,s.casts,s.casts&&s.direct?f(s.direct/s.casts):'—',s.casts&&s.damage?f(s.damage/s.casts):'—']));
+  const buffs=Object.entries(stats.buffs);if(buffs.length)metricTable(root,['Observed buff','Est. active seconds','Uptime','Damage while active'],buffs.map(([k,b])=>[k,f(b.ms/1000),ms?f(100*b.ms/ms)+'%':'—',f(b.damage)]));
+  const named=Object.entries(stats.procs).filter(([key])=>key.includes('|'));const procs=named.length?named:Object.entries(stats.procs);if(procs.length)metricTable(root,['Weapon trigger','Activations','Directly attributed damage'],procs.map(([k,p])=>[(k.startsWith('forced')?'Forced / overcharge':'Natural roll')+(k.includes('|')?' · '+readableItem(k.split('|')[1]):''),p.casts,f(p.damage)]));
+  if(!sum&&!bags.length&&!Object.keys(stats.activations||{}).length&&!skills.length&&!buffs.length&&!procs.length)root.textContent='No supported recruit events observed.';
+}
+
+async function migrateSnapshots(){
+  const flag='idletk-archive-import-v1';if(localStorage.getItem(flag))return;
+  const old=JSON.parse(localStorage.getItem('idletk-ledger-hunts-v1')||'[]');
+  for(const h of old){
+    if(h.analysis||!h.id||!Array.isArray(h.rows))continue;
+    const actors=new Map();
+    for(const r of h.rows){if(r.side!=='Outgoing')continue;
+      if(!actors.has(r.actor))actors.set(r.actor,{damage:0,skills:Object.create(null)});
+      const a=actors.get(r.actor);a.damage+=r.damage;const s=a.skills[r.skill]??={damage:0,hits:0};s.damage+=r.damage;s.hits+=r.hits;
+    }
+    await recordProfiles(Object.entries(h.people||{}).map(([name,p])=>({...p,name})));
+    await writeRuns([...actors].map(([actor,a])=>({id:'legacy|'+h.id+'|'+actor,hunt:h.id,actor,weapon:h.people?.[actor]?.weapon?'Effect · '+h.people[actor].weapon:'Unknown weapon',kit:h.people?.[actor]?.kit||'',room:'',duration:h.elapsed,damage:a.damage,date:0,source:'Legacy snapshot',stats:{skills:a.skills,buffs:{},procs:{}}})));
+  }
+  localStorage.setItem(flag,'1');
+}
+
+function renderBuffs(root,actors,ms){
+  const previous=root.querySelector('select')?.value;
+  let page=Number(root.dataset.page)||0;
+  root.replaceChildren();
+  const casts=[];
+  for(const [caster,stats] of actors){
+    for(const [key,result] of Object.entries(stats.buffCasts||{})){
+      if(!key.startsWith('skill:'))continue;
+      let identity;try{identity=JSON.parse(key.slice(6))}catch{continue}
+      if(!Array.isArray(identity)||typeof identity[0]!=='string'||!Number.isFinite(identity[1]))continue;
+      const [skill,time]=identity;
+      casts.push({caster,skill,time,...result});
+    }
+  }
+  if(!casts.length){root.textContent='No buff casts recorded for this hunt. Cast details are available from captures made with buff tracking enabled.';return}
+  const groups=new Map();
+  for(const cast of casts){
+    const key=JSON.stringify([cast.caster,cast.skill]);
+    if(!groups.has(key))groups.set(key,{key,caster:cast.caster,skill:cast.skill,damage:0,casts:0,healing:0});
+    const group=groups.get(key);group.healing+=cast.healing||0;group.damage+=cast.damage;group.casts+=cast.casts;
+  }
+  const format=n=>Math.round(n).toLocaleString();
+  const rows=[...groups.values()].sort((a,b)=>b.damage-a.damage||a.caster.localeCompare(b.caster));
+  const measured=skill=>['Retribution','Scourge','Awe','Requiem','Ju Jak Curse','Vex','Wind Master','Hyun Moo Spite','Valor','Inspire',"Hyun Moo's Revival"].includes(skill);
+  metricTable(root,['Caster','Buff','Casts','Added damage','Added DPS','Damage per cast','Healing'],rows.map(r=>[
+    r.caster,r.skill,r.casts,measured(r.skill)?format(r.damage):'Unmeasured',measured(r.skill)&&ms?format(r.damage*1000/ms):'—',measured(r.skill)&&r.casts?format(r.damage/r.casts):'—',r.healing?format(r.healing):'—']));
+  const label=document.createElement('label'),select=document.createElement('select'),detail=document.createElement('div');
+  label.textContent='Individual casts ';for(const row of rows)select.add(new Option(row.caster+' · '+row.skill,row.key));
+  if(groups.has(previous))select.value=previous;
+  label.append(select);root.append(label,detail);
+  function show(){
+    const list=casts.filter(c=>JSON.stringify([c.caster,c.skill])===select.value);
+    const orderKey=(root.closest('[id]')?.id||'buffs')+'-casts';
+    sortedBy(orderKey,list,[c=>c.time,c=>measured(c.skill)?c.damage:null,c=>c.healing||null],(a,b)=>b.time-a.time);
+    detail.replaceChildren();
+    page=Math.min(page,Math.floor((list.length-1)/50));root.dataset.page=page;
+    if(list.length>50){
+      for(const [text,step] of [['Previous page',-1],['Next page',1]]){
+        const button=document.createElement('button');button.textContent=text;button.disabled=step<0?page===0:(page+1)*50>=list.length;
+        button.onclick=()=>{page+=step;show()};detail.append(button);
+      }
+    }
+    metricTable(detail,['Cast time','Added damage','Healing'],list.slice(page*50,(page+1)*50).map(c=>[new Date(c.time).toLocaleTimeString(),measured(c.skill)?format(c.damage):'Unmeasured',c.healing?format(c.healing):'—']),{key:orderKey,initial:{col:0,desc:true},descending:[0,1,2],refresh:()=>{page=0;show()}});
+  }
+  select.onchange=()=>{page=0;show()};show();
+  const note=document.createElement('p');
+  note.textContent='Retribution includes observed forced weapon hits and spent recruit charges. Scourge uses the damage difference on traced hits after armor caps and overlapping effects. Inspire counts chorus hits. Cooldown resets, haste, healing and damage prevention have no damage estimate.';
+  root.append(note);
+}
+
+function contributedAmount(row,label=row.skill){
+  if(Number.isFinite(row.contributed))return row.contributed;
+  return /^(Weapon support · |Skill support · |Weapon · |proc:)/.test(label)||['Cleave','Radiance','Leaf charge'].includes(label)?row.damage:0;
+}
+function archivedContribution(run){
+  if(Number.isFinite(run.contributed))return run.contributed;
+  return Object.entries(run.stats?.skills||{}).reduce((sum,[skill,row])=>sum+contributedAmount(row,skill),0);
+}

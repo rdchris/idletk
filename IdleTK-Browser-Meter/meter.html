@@ -1,0 +1,43 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>IdleTK · Combat ledger</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="ledger.css"></head>
+<body class="meter"><a class="skip" href="#main">Skip to combat data</a><header><img src="crest.png" width="48" height="48" alt=""><div class="mastTitle"><h1>Combat ledger</h1><div id="status" role="status">Ready to connect to your IdleTK tab.</div></div><button id="connect">Connect to IdleTK</button></header>
+<nav class="libraryBar" aria-label="Combat ledger views">
+<button type="button" data-view="live" aria-current="page">Live meter</button>
+<button type="button" data-view="buffs">Buff contribution</button>
+<button type="button" data-view="history">Hunt archive</button>
+<button type="button" data-view="tiers">Tier lists</button>
+<button type="button" data-view="leaderboard">Hunt leaderboard</button>
+<button type="button" data-view="compare-builds">Compare builds</button>
+<button type="button" data-view="explorer">Build explorer</button>
+<button type="button" data-view="records">DPS records</button>
+<button type="button" data-view="characters">Characters</button>
+<button type="button" data-view="backups">Backups</button>
+<div class="huntClock" title="Elapsed since the meter started observing this hunt"><span>Live hunt</span><strong id="huntClock" role="timer">—</strong></div></nav>
+<div id="liveView"><main id="main" tabindex="-1">
+<div class="meterControls">
+  <div class="filters">
+    <label>Hunt<select id="hunt"><option value="">Current hunt</option></select></label>
+    <label>Damage<select id="direction"><option>Outgoing</option><option>Incoming</option><option>Self cost</option></select></label>
+    <label>Numbers<select id="numberStyle"><option value="compact">Compact</option><option value="exact">Exact</option></select></label>
+  </div>
+  <button type="button" id="charts" aria-pressed="false" aria-controls="shareOverview" title="Show or hide the party and skill share charts">Share charts</button>
+  <details id="snapshotTools"><summary>Hunt tools</summary><div class="filters">
+    <label>Compare with<select id="compare"><option value="">None</option></select></label>
+    <button id="save">Save snapshot</button><button id="export">Export CSV</button>
+    <button id="removeHunt" disabled>Delete saved hunt</button><button id="reset">New hunt</button>
+  </div></details>
+</div>
+<div class="metrics"><div class="dpsMetric"><span id="dpsLabel">Party DPS</span><strong id="dps">—</strong></div><div><span>Kills/min</span><strong id="killRate">—</strong></div><div><span>Total damage</span><strong id="total">0</strong></div><div><span>Hits</span><strong id="hits">0</strong></div><div><span>Kill XP</span><strong id="xp">0</strong><small id="xpRate"></small></div><div><span>Capture time</span><strong id="elapsed">00:00</strong></div></div>
+<div id="pace" class="pace" hidden><span><strong id="paceLabel">Recent party DPS</strong> <b id="paceDps"></b></span><span id="paceChange"></span></div>
+<details open id="partyBreakdown"><summary id="partySummary">Party damage</summary><div id="shareOverview" class="shareOverview" hidden>
+  <figure><figcaption>Party damage share</figcaption><canvas id="partyPie" width="640" height="640" role="img" aria-label="Party damage shares"></canvas></figure>
+  <figure><figcaption id="skillChartTitle">Skill share</figcaption><canvas id="skillPie" width="640" height="640" role="img" aria-label="Selected character's skill shares"></canvas></figure>
+</div><div class="combatPanels"><section id="partyPanel"><div class="panelhead"><h2 id="partyTitle">Party damage</h2><span id="artStatus" role="status"></span><button type="button" id="portraits" aria-controls="party" aria-pressed="true" title="Show or hide portraits in the party table">Party portraits</button></div><div class="breakdown"><div class="tablewrap"><table><thead><tr><th>Character</th><th>Total DPS</th><th class="splitDps" title="Swings and direct skills after tracked support is credited">Personal DPS</th><th class="splitDps" title="Weapon procs and measured skill or weapon support credited to this character">Contributed DPS</th><th class="splitDps" title="Total damage credited to this character from weapon procs and measured support">Contributed damage</th><th>Total damage</th><th>Share</th><th class="delta">Δ DPS</th></tr></thead><tbody id="party"></tbody></table></div></div></section>
+<section id="skillPanel"><h2 id="skillTitle">Skill breakdown</h2><div id="selectedHero" class="selectedHero" hidden><img id="selectedPortrait" width="108" height="108" alt=""><div><strong id="selectedName"></strong><span id="selectedRole"></span><span id="selectedProc"></span></div></div><p id="loadout" class="loadout" hidden></p><p id="skillInsight" class="loadout" hidden></p><div class="breakdown"><div class="tablewrap"><table><thead><tr><th>Skill or effect</th><th>DPS</th><th>Damage</th><th>Share</th><th>Hits</th><th class="delta">Δ DPS</th></tr></thead><tbody id="skills"></tbody></table></div></div></section>
+</div></details><div class="damageViews" id="damageViews"></div>
+<details id="graph"><summary>DPS over time <span id="trendActor"></span></summary><div class="timeline"><canvas id="trend" width="960" height="140" role="img" aria-label="Damage per second over capture time"></canvas><p id="trendCaption"></p></div></details><details id="detail"><summary>Hit statistics <span id="logActor"></span></summary><p class="loadout" id="hitStats"></p></details>
+<details id="advanced"><summary>Attribution, cast efficiency and weapon activations</summary><div class="tablewrap" id="advancedStats"></div></details><p id="journalStatus" role="status"></p><button id="lastReview" hidden>View last hunt report</button><footer>DPS uses the same connected capture time for every character, including idle time. Estimated weapon support appears under the caster in the skill breakdown. Shared venom is counted once in its own row. Percentages use credited damage, including any overkill the client credits.</footer></main></div>
+<main id="buffView" hidden tabindex="-1"><h2>Buff contribution</h2><p>Added damage on captured hits, grouped by the caster who enabled it. These amounts are already included in party damage.</p><label>Hunt<select id="buffHunt"><option value="">Current hunt</option></select></label><div id="buffContent" class="tablewrap"></div></main>
+<iframe id="archiveView" title="Hunt archive and research" hidden></iframe>
+<dialog id="reportDialog" aria-labelledby="reportTitle"><div class="reportHeader"><h2 id="reportTitle">Hunt complete</h2><form method="dialog"><button autofocus>Close report</button></form></div><div id="lastReviewBody" class="tablewrap"></div></dialog>
+<dialog id="saveDialog" aria-labelledby="saveTitle"><form method="dialog"><h2 id="saveTitle">Name this snapshot</h2><label>Hunt or loadout name<input id="huntName" maxlength="100" required></label><div><button value="cancel" formnovalidate>Cancel</button> <button value="save">Save snapshot</button></div></form></dialog>
+<script src="support.js"></script><script src="model.js"></script><script src="hunt-insights.js"></script><script src="meter.js"></script><aside id="formulaTip" role="tooltip" hidden></aside><script src="weapon-data.js"></script><script src="formulas.js"></script><script src="table-sort.js"></script><script src="database.js"></script><script src="performance.js"></script><script src="tier-catalog.js"></script><script src="damage-views.js"></script><script src="role-ratings.js"></script><script src="tier-model.js"></script><script src="tier-cycle.js"></script><script src="journal.js"></script><script src="hunt-capture.js"></script><script src="share-chart.js"></script><script src="research.js"></script><script src="portraits.js"></script><script src="meter-views.js"></script></body></html>

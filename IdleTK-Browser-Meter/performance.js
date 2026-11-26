@@ -1,0 +1,262 @@
+function stableMana(r){
+  const m=r.mana;
+  return m&&m.ms>=r.duration*.95&&m.capMin===m.capMax?m.capMax:null;
+}
+async function visitRunIndex(index,range,visit){
+  await transact('runs','readonly',store=>{
+    const q=store.index(index).openCursor(range);
+    q.onsuccess=()=>{const c=q.result;if(c){visit(c.value);c.continue()}};
+  });
+}
+// Time and kill XP belong to the segment. Damage belongs to its individual actor rows.
+function addReportSegment(segments,key,row){
+  const existing=segments.get(key);
+  const damage=(existing?.damage||0)+(row.damage||0);
+  if(existing&&existing.ms>row.duration){existing.damage=damage;return}
+  segments.set(key,{
+    damage,kills:row.kills,ambers:row.ambers,combatMs:row.combatMs,control:row.control,ms:row.duration||0,xp:row.xp,room:row.room,name:row.roomName,offset:row.offsetMs,
+    cave:row.cave,mana:row.mana,size:row.size,cap:stableMana(row),start:row.started,lfg:row.lfg
+  });
+}
+function roomYields(segments){
+  const rooms=new Map();
+  for(const segment of segments){
+    const key=segment.room||'',room=rooms.get(key)||{key,label:segment.name||'',ms:0,damage:0,xp:0,kills:0,ambers:0,combatMs:0};
+    for(const field of ['kills','ambers','combatMs'])room[field]=Number.isFinite(room[field])&&Number.isFinite(segment[field])?room[field]+segment[field]:null;
+    room.ms+=segment.ms;room.damage+=segment.damage;
+    if(!room.label&&segment.name)room.label=segment.name;
+    room.xp=Number.isFinite(room.xp)&&Number.isFinite(segment.xp)?room.xp+segment.xp:null;
+    rooms.set(key,room);
+  }
+  return [...rooms.values()].sort((a,b)=>b.ms-a.ms||a.key.localeCompare(b.key));
+}
+function reportRoomLabel(room){
+  const parts=(room.key||'').split('|').filter(Boolean);
+  const main=room.label||(parts[0]||'Unknown room').replaceAll('_',' ');
+  return parts[1]&&parts[1]!==main?main+' · '+parts[1].replaceAll('_',' '):main;
+}
+function renderRoomYields(root,rooms){
+  if(!rooms?.some(r=>r.key))return;
+  const panel=document.createElement('details'),title=document.createElement('summary');
+  panel.className='roomYield';panel.open=rooms.length>1&&rooms.length<=6;title.textContent='Room performance';panel.append(title);
+  const summary=document.createElement('p'),table=document.createElement('div');
+  const eligible=rooms.filter(r=>r.key&&r.ms>=60000&&Number.isFinite(r.xp));
+  eligible.sort((a,b)=>b.xp/b.ms-a.xp/a.ms);
+  const best=eligible[0];
+  const f=n=>Math.round(n).toLocaleString();
+  if(eligible.length>=2&&best.xp/best.ms>eligible[1].xp/eligible[1].ms){
+    summary.textContent=reportRoomLabel(best)+' had the highest observed XP/hour ('+f(best.xp*3600000/best.ms)+') among '+eligible.length+' rooms with at least one captured minute.';
+  }else{
+    summary.textContent='Room rates pool all captured time in each room. A comparison needs two rooms with recorded XP and at least one minute each.';
+    if(eligible.length>=2)summary.textContent='The highest observed XP/hour was tied across rooms with at least one captured minute.';
+  }
+  summary.textContent+=' Combat time estimates the three seconds following each incoming or outgoing hit. Amber counts include observed raw amber drops of every color.';
+  table.className='tablewrap';panel.append(summary,table);root.append(panel);
+  const total=rooms.reduce((n,room)=>n+room.ms,0);
+  metricTable(table,['Room','Captured','Hunt time','Party DPS','Kill XP','XP/hour','Kills/min','Amber drops/hr','Combat time','Between fights','Combat DPS'],rooms.map(r=>{
+    const seconds=Math.floor(r.ms/1000);
+    return [reportRoomLabel(r),Math.floor(seconds/60)+'m '+seconds%60+'s',total?(100*r.ms/total).toFixed(1)+'%':'—',
+      r.ms?f(r.damage*1000/r.ms):'—',Number.isFinite(r.xp)?f(r.xp):'—',Number.isFinite(r.xp)&&r.ms?f(r.xp*3600000/r.ms):'—',
+      r.ms&&Number.isFinite(r.kills)?(r.kills*60000/r.ms).toFixed(1):'—',
+      r.ms&&Number.isFinite(r.ambers)?f(r.ambers*3600000/r.ms):'—',
+      r.ms&&Number.isFinite(r.combatMs)?(100*r.combatMs/r.ms).toFixed(1)+'%':'—',
+      Number.isFinite(r.combatMs)?f((r.ms-r.combatMs)/1000)+'s':'—',r.combatMs?f(r.damage*1000/r.combatMs):'—'];
+  }));
+}
+async function huntPerformance(id){
+  const groups=new Map(),actors=new Map(),segments=new Map();
+  let total=0,hits=0,completed=false,ended=0;
+  await visitRunIndex('hunt',IDBKeyRange.only(id),r=>{
+    const seg=r.segment||(r.source==='Capture'?r.id.slice(0,-(r.actor.length+1)):id);
+    completed||=Boolean(r.huntComplete);ended=Math.max(ended,r.date||0);hits+=r.hits||0;
+    addReportSegment(segments,seg,r);total+=r.damage;
+    const character=!['Unassigned','Ally'].includes(r.role)&&!['Troops','Spirits','Shared venom'].includes(r.actor);
+    if(character){
+      const a=actors.get(r.actor)||{actor:r.actor,damage:0,ms:0,support:0,role:'',weapons:new Set()};
+      a.contributed=(a.contributed||0)+archivedContribution(r);a.damage+=r.damage;a.ms+=r.duration;a.role=r.role||a.role;a.weapons.add(r.weapon);
+      for(const [label,skill] of Object.entries(r.stats?.skills||{}))if(label.startsWith('Weapon support · '))a.support+=skill.damage;
+      actors.set(r.actor,a);
+    }
+    const cap=stableMana(r),key=JSON.stringify([r.actor,r.weapon,r.kit,r.room,r.size,r.lfg,cap,r.started,r.lineup]);
+    if(!groups.has(key))groups.set(key,{actor:r.actor,weapon:r.weapon,kit:r.kit,room:r.room,size:r.size,lfg:r.lfg,cap,start:r.started,lineup:r.lineup,damage:0,ms:0,proc:0,forcedDamage:0,character,source:r.source});
+    const g=groups.get(key);g.damage+=r.damage;g.ms+=r.duration;
+    g.forcedDamage+=r.stats?.procs?.forced?.damage||0;
+    for(const k of ['natural','forced'])g.proc+=r.stats?.procs?.[k]?.damage||0;
+  });
+  const duration=[...segments.values()].reduce((a,b)=>a+b.ms,0);
+
+  for(const g of groups.values()){
+    const prior=new Set();let damage=0,ms=0;
+    if(g.source==='Capture'&&g.start&&g.ms>0&&g.cap!==null&&g.room&&g.size&&g.weapon!=='Unknown weapon'){
+      const prefix=[g.actor,g.weapon,g.room];
+      await visitRunIndex('performance',IDBKeyRange.bound([...prefix,0],[...prefix,g.start],false,true),r=>{
+        if(r.hunt===id||r.source!=='Capture'||r.date>g.start||!(r.duration>0)||r.size!==g.size||r.kit!==g.kit||r.lfg!==g.lfg||stableMana(r)!==g.cap)return;
+        prior.add(r.hunt);damage+=r.damage;ms+=r.duration;
+      });
+    }
+    g.n=prior.size;g.expected=ms?damage*1000/ms:null;
+    g.dps=g.ms?g.damage*1000/g.ms:0;
+
+  }
+  const conditions=new Map(),partyHunts=new Set();
+  for(const c of segments.values()){
+    const key=JSON.stringify([c.room,c.size,c.cap,c.start,c.lfg]);const prior=conditions.get(key);
+    if(prior)prior.ms+=c.ms;else conditions.set(key,{...c});
+  }
+  let projected=0,covered=0;
+  for(const c of conditions.values()){
+    if(!c.room||!c.size||!c.start||c.cap===null||!c.ms)continue;
+    const seen=new Set();let damage=0,ms=0;
+    await visitRunIndex('encounter',IDBKeyRange.bound([c.room,0],[c.room,c.start],false,true),r=>{
+      if(r.hunt===id||r.source!=='Capture'||r.date>c.start||r.size!==c.size||r.lfg!==c.lfg||stableMana(r)!==c.cap||!r.duration||!r.segment)return;
+      damage+=r.damage;partyHunts.add(r.hunt);
+      if(!seen.has(r.segment)){ms+=r.duration;seen.add(r.segment)}
+    });
+    if(ms){projected+=damage/ms*c.ms;covered+=c.ms}
+  }
+  const roster=[...actors.values()].map(a=>({...a,weapons:[...a.weapons]})).sort((a,b)=>b.damage-a.damage||a.actor.localeCompare(b.actor));
+  const slices=[...segments.values()],xp=slices.length&&slices.every(s=>Number.isFinite(s.xp))?slices.reduce((n,s)=>n+s.xp,0):null;
+  const roomNames=[...new Set(slices.map(s=>s.room).filter(Boolean))];
+  const caves=[...new Set(slices.map(s=>s.cave).filter(Boolean))];
+  const suggestions=await suggestHuntTests(roster,[...groups.values()],duration,total);
+  const caps=slices.flatMap(s=>s.mana?[s.mana.capMin,s.mana.capMax].filter(Number.isFinite):[]);
+  return {id,roomYields:roomYields(slices),manaRange:caps.length?[Math.min(...caps),Math.max(...caps)]:null,schema:4,loadoutFindings:await loadoutFindings(id,slices),total,duration,completed,ended,started:Math.min(...slices.map(s=>s.start||ended)),hits,xp,caves,roomNames,roster,suggestions,expected:duration&&covered===duration?projected*1000/duration:null,partyHunts:partyHunts.size,leader:roster[0]&&[roster[0].actor,roster[0].damage],rows:[...groups.values()].sort((a,b)=>b.damage-a.damage)};
+}
+async function suggestHuntTests(roster,groups,duration,total){
+  if(!duration||!total)return [];
+  const suggestions=[];
+  for(const a of roster.slice(-Math.min(3,Math.max(1,roster.length-1))).reverse()){
+    const share=(100*a.damage/total).toFixed(1)+'%';
+    const g=groups.filter(g=>g.actor===a.actor).sort((a,b)=>b.ms-a.ms)[0];
+    let advice;
+    if(a.ms<duration*.8)advice='Capture a full hunt with this character before testing a swap. They were present for '+Math.round(a.ms/duration*100)+'% of capture time.';
+    else if(a.weapons.length>1)advice='Use one weapon for the full next hunt. This result combines '+a.weapons.length+' loadouts.';
+    else if(!g?.weapon||g.weapon==='Unknown weapon'||g.weapon.startsWith('Effect · '))advice='Capture the equipped weapon before comparing loadouts.';
+    else{
+      const peers=new Map();
+      if(g.cap>0&&g.start&&g.room){
+        await visitRunIndex('actor',IDBKeyRange.only(a.actor),r=>{
+          if(r.source!=='Capture'||r.date>=g.start||r.room!==g.room||r.lineup!==g.lineup||r.size!==g.size||r.kit!==g.kit||r.lfg!==g.lfg||stableMana(r)!==g.cap||!r.weapon||r.weapon===g.weapon||r.weapon==='Unknown weapon'||r.weapon.startsWith('Effect · ')||r.duration<=0)return;
+          const sample=peers.get(r.weapon)||{damage:0,ms:0,hunts:new Set()};
+          sample.damage+=r.damage;sample.ms+=r.duration;sample.hunts.add(r.hunt);peers.set(r.weapon,sample);
+        });
+      }
+      const best=[...peers].filter(([,s])=>s.hunts.size>=2&&s.ms>=120000&&s.damage/s.ms*1000>g.dps).sort((a,b)=>b[1].damage/b[1].ms-a[1].damage/a[1].ms)[0];
+      if(best){const [item,s]=best;advice='Retest '+readableItem(item)+' against '+readableItem(g.weapon)+'. It averaged '+Math.round(s.damage*1000/s.ms).toLocaleString()+' wearer DPS across '+s.hunts.size+' comparable earlier hunts, versus '+Math.round(g.dps).toLocaleString()+' in this setup.'}
+      else if(a.support||/poet|heal|sanctuary/i.test(a.role+' '+g.kit))advice='Keep '+readableItem(g.weapon)+' as the control. Try an offensive alternative on this character alone, then compare party DPS and XP/hour to see whether lost support offsets the gain.';
+      else{
+        const peer=roster.find(p=>p.actor!==a.actor&&p.role&&p.role===a.role&&p.weapons.length===1&&p.weapons[0]!==g.weapon&&p.weapons[0]!=='Unknown weapon'&&!p.weapons[0].startsWith('Effect · ')&&p.ms>=duration*.8&&p.damage> a.damage);
+        advice=peer?'Try '+readableItem(peer.weapons[0])+' against '+readableItem(g.weapon)+' if a spare is available. '+peer.actor+' used it in the same role. Keep everyone else’s loadout fixed and compare party DPS and XP/hour.':'Test one alternate weapon against '+readableItem(g.weapon)+' while keeping the kit and lineup fixed. If the weapon stays, change one attack skill instead. Compare party DPS and XP/hour at similar mana.';
+      }
+    }
+    suggestions.push({actor:a.actor,share,advice});
+  }
+  return suggestions;
+}
+function performanceText(report){
+  const f=n=>Math.round(n).toLocaleString(),{leader,total,duration,rows}=report;
+  if(!total||!duration)return 'No outgoing damage measured in this hunt.';
+  const actual=total*1000/duration;
+  const parts=['Party '+f(actual)+' DPS.'];
+  if(leader)parts.push(leader[0]+' led with '+(leader[1]*100/total).toFixed(1)+'% of party damage.');
+  const weapons=new Map();
+  for(const r of rows)if(r.proc>0){const k=r.actor+' · '+readableItem(r.weapon);weapons.set(k,(weapons.get(k)||0)+r.proc)}
+  const weapon=[...weapons].sort((a,b)=>b[1]-a[1])[0];
+  if(weapon)parts.push(weapon[0]+' led directly attributed weapon procs with '+f(weapon[1])+' damage.');
+  const above=rows.filter(r=>r.character&&r.n>=2&&r.expected>0&&r.dps>r.expected).sort((a,b)=>(b.dps-b.expected)-(a.dps-a.expected))[0];
+  if(above)parts.push(above.actor+' with '+readableItem(above.weapon)+' gained the most over its matched baseline: +'+f(above.dps-above.expected)+' DPS across '+above.n+' prior hunts.');
+  if(report.expected!==null&&report.expected>0){const delta=100*(actual/report.expected-1);parts.push('Party expectation '+f(report.expected)+' DPS from '+report.partyHunts+' prior hunt(s) ('+(delta>=0?'+':'')+delta.toFixed(1)+'% observed).')}
+  else parts.push('No comparable party baseline yet.');
+  return parts.join(' ');
+}
+function huntFindings(report){
+  const findings=[], f=n=>Math.round(n).toLocaleString();
+  const eligible=report.rows.filter(g=>g.character&&g.source==='Capture'&&g.ms>=60000&&g.n>=2&&g.expected>0);
+  const subject=g=>g.actor+' with '+readableItem(g.weapon)+' in '+g.room.split('|')[0];
+  const comparison=g=>f(g.dps)+' wearer DPS versus '+f(g.expected)+' across '+g.n+' earlier hunts';
+  const ranked=[...eligible].sort((a,b)=>(b.dps-b.expected)-(a.dps-a.expected));
+  const above=ranked.find(g=>g.dps>1.10*g.expected);
+  const below=ranked.slice().reverse().find(g=>g.dps<.90*g.expected);
+  const repeat=eligible.filter(g=>Math.abs(g.dps/g.expected-1)<=.10).sort((a,b)=>b.n-a.n||b.ms-a.ms)[0];
+  if(above)findings.push(['Above expectation',subject(above)+' delivered '+comparison(above)+' (+'+Math.round(100*(above.dps/above.expected-1))+'%).']);
+  if(below)findings.push(['Below expectation',subject(below)+' delivered '+comparison(below)+' ('+Math.round(100*(below.dps/below.expected-1))+'%).']);
+  if(repeat)findings.push(['Repeated result',subject(repeat)+' delivered '+comparison(repeat)+', within 10% of its baseline.']);
+  const forced=new Map();
+  for(const row of report.rows){
+    if(!row.character||!(row.forcedDamage>0)||!row.weapon||row.weapon==='Unknown weapon')continue;
+    const name=row.actor+' · '+readableItem(tierFamily(row.weapon));
+    forced.set(name,(forced.get(name)||0)+row.forcedDamage);
+  }
+  const strongest=[...forced].sort((a,b)=>b[1]-a[1])[0];
+  if(strongest)findings.push(['Confirmed Retribution proc',strongest[0]+' recorded '+f(strongest[1])+' damage from forced activations during this hunt.']);
+  const supported=report.roster?.filter(a=>a.support>0).sort((a,b)=>b.support-a.support)[0];
+  if(supported)findings.push(['Weapon support',supported.actor+' added an estimated '+f(supported.support)+' damage through tracked weapon effects.']);
+  if(!eligible.length)findings.push(['Baseline', 'A repeatability check needs a minute in this setup and two comparable earlier hunts.']);
+  return findings;
+}
+function renderHuntFindings(box,report){
+  const findings=huntFindings(report),cycle=report.cycle;
+  const review=cycle?.last;
+  if(review?.batch?.at(-1)===report.id){
+    if(review.changes.length){
+      for(const change of review.changes)findings.push([change.name+' · '+change.previous+' → '+change.next,
+        change.reason||'Recorded in this three-hunt review. Detailed comparison was unavailable in this older report.']);
+    }else findings.push(['Tier review','Grades held after this three-hunt review. No matched comparison crossed a grade threshold.']);
+  }else if(cycle){
+    const left=3-cycle.pending.length;
+    findings.push(['Tier outlook','Grades hold until the three-hunt review. '+left+' more completed hunt'+(left===1?'':'s')+' until the next decision. Placement uses matched swaps across different weapons or skills.']);
+  }
+  const list=document.createElement('ul');
+  for(const [label,text] of findings){const li=document.createElement('li'),title=document.createElement('strong');title.textContent=label+' · ';li.append(title,text);list.append(li)}
+  if(findings.length)box.append(list);
+}
+function renderPerformance(box,report){
+  const heading=document.createElement('h3');heading.textContent='Performance review';box.append(heading);
+  const p=document.createElement('p');p.textContent=performanceText(report);box.append(p);
+  renderHuntFindings(box,report);
+  const f=n=>Math.round(n).toLocaleString();
+  if(report.roster){
+    const context=document.createElement('p');
+    context.textContent=[...report.caves,...report.roomNames.map(r=>r.split('|').filter(Boolean).join(' / '))].filter((v,i,a)=>a.indexOf(v)===i).join(' · ');box.append(context);
+    const metrics=document.createElement('dl');metrics.className='reportMetrics';
+    for(const [label,value] of [
+      ['Party DPS',report.duration?f(report.total*1000/report.duration):'—'],['Party damage',f(report.total)],
+      ['Kill XP',report.xp===null?'—':f(report.xp)],['XP/hour',report.xp!==null&&report.duration?f(report.xp*3600000/report.duration):'—'],
+      ['Capture time',Math.floor(report.duration/60000)+'m '+Math.floor(report.duration/1000%60)+'s'],['Hits',f(report.hits)],
+      ['Sonia’s max mana',report.manaRange?[...new Set(report.manaRange.map(f))].join('–'):'—']
+    ]){const cell=document.createElement('div'),term=document.createElement('dt'),valueNode=document.createElement('dd');term.textContent=label;valueNode.textContent=value;cell.append(term,valueNode);metrics.append(cell)}
+    box.prepend(metrics);
+    renderRoomYields(box,report.roomYields);
+    const study=document.createElement('details'),summary=document.createElement('summary');
+    summary.textContent='Weapon swaps and Sonia’s mana scaling';study.append(summary);box.append(study);
+    const note=document.createElement('p');note.textContent='Compares party DPS across independent hunts with at least one minute in the same room, party, recorded skills and bag setup. Mana estimates hold equipped weapons fixed. Whole-loadout comparisons label changes in both weapon and mana.';
+    study.append(note);
+    if(report.loadoutFindings?.length)metricTable(study,['Room','Comparison','Observed change'],report.loadoutFindings);
+    else study.append('Awaiting matched captures at two mana levels or with one weapon changed.');
+    const title=document.createElement('h3');title.textContent='Final contributions';box.append(title);
+    metricTable(box,['Character','Weapon','Damage','Total DPS','Personal DPS','Contributed DPS','Party share','Weapon support'],report.roster.map(a=>[a.actor,a.weapons.map(readableItem).join(' / '),f(a.damage),report.duration?f(a.damage*1000/report.duration):'—',report.duration?f((a.damage-a.contributed)*1000/report.duration):'—',report.duration?f(a.contributed*1000/report.duration):'—',report.total?(100*a.damage/report.total).toFixed(1)+'%':'—',f(a.support)]));
+    if(report.suggestions?.length){
+      const h=document.createElement('h3');h.textContent='Loadout tests for the next hunt';box.append(h);
+      const list=document.createElement('ul');
+      for(const pick of report.suggestions){const li=document.createElement('li');li.textContent=pick.actor+' ('+pick.share+' of party damage) — '+pick.advice;list.append(li)}box.append(list);
+    }
+  }
+  metricTable(box,['Character / weapon','Observed DPS','Expected DPS','Difference','Prior hunts','Proc damage'],report.rows.map(g=>[
+    [g.actor,readableItem(g.weapon),g.kit].filter(Boolean).join(' · '),f(g.dps),g.expected===null?'—':f(g.expected),g.expected>0?((g.dps/g.expected-1)*100).toFixed(1)+'%':'—',g.n,f(g.proc)]));
+  const method=document.createElement('small');method.textContent='Party expectations match encounter conditions across lineups. Loadout expected DPS is total damage divided by total time in earlier captures with the same character, weapon, kit, room, party size, LFG rank and stable maximum mana. One prior hunt is a preliminary estimate. Current mana and supporting recruits may differ.';box.append(method);
+}
+
+async function saveHuntReview(id){
+  const report=await huntPerformance(id);
+  if(report.completed&&report.duration>0)report.cycle=await trackTierCompletion(id,report);
+  if(report.rows.length)await transact('reviews','readwrite',store=>store.put({id,report}));
+  if(report.rows.length){const channel=new BroadcastChannel('idletk-hunt-reviews');channel.postMessage(id);channel.close()}
+  return report;
+}
+
+async function readHuntReview(id,total,duration){
+  let cached;
+  await transact('reviews','readonly',store=>{const q=store.get(id);q.onsuccess=()=>{cached=q.result?.report}});
+  if(cached?.schema===4&&cached.total===total&&cached.duration===duration)return {...cached,id};
+  return huntPerformance(id);
+}

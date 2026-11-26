@@ -1,0 +1,83 @@
+// Bootstrap once in the active GameScene. The observer retains its own accessors only.
+let roomEpoch=0,sceneProbeId='',pollBusy=false,caveMaps=new Map(),roomNames=new Map();
+const sceneProbe={kind:'scene-ready',prefix:'update(e,t){if(!this._mapLoadFailed)try{',anchor:'let s=this.time.now',action:''};
+// Resolve the physical map first. A sentry return destination can remain on the
+// scene after travel, including on the Mythic Nexus exterior.
+function gameRoomInfo(scene,rooms,caves,familyOf){
+  const id=scene._mapId;
+  if(!id)return null;
+  const map=rooms[id];
+  const parent=map?.sentryRoom?(map.sentryRoomFor||scene._sentryReturnMapId):null;
+  let system=map?.caveSystem||rooms[parent]?.caveSystem;
+  if(!system&&!map?.safe){
+    system=Object.keys(caves).find(key=>caves[key].maps?.includes(id)||caves[key].sentryRoomId===id);
+  }
+  const outside=!system||['hub','field'].includes(caves[system]?.caveType);
+  return {cave:outside?'':familyOf(system)?.family||system,name:map?.zoneName||id};
+}
+// Emit the boundary from scene setup itself, even if the player returns before the next poll.
+// These catalog lookups also resolve upgraded and rare equipment, independently of a recruit's armed proc slot.
+function checkEquippedWeapon(scene,actor,record,procFor,passiveFor,bladeFor,familyOf){
+  const player=scene.player;
+  const instance=actor===player?player.equipment?.[0]:null;
+  const held=instance?player.itemDefinitionForInstance?.(instance):null;
+  const item=actor===player?(instance?.identifier||held?.identifier):
+    record?.gearIds?.weapon||player.clanMembers?.find(member=>member.name===actor.name)?.equipment?.weapon||record?.legendaryId;
+  if(!item)return null;
+  const def=held||scene.inventorySystem?.getByIdentifier?.(item);
+  const proc=procFor(def),passive=passiveFor(def),blade=bladeFor(def);
+  const effect=proc||passive||blade;
+  return {item,rarity:def?.rarityClass||'',key:effect?.key||(blade?familyOf(def.identifier):''),
+    label:effect?.label||'',passive:!!passive&&!proc};
+}
+const weaponReader='(scene,actor)=>('+checkEquippedWeapon.toString()+')(scene,actor,actor===scene.player?null:ou(actor.name),Fr,Bm,n7,ts)';
+const roomProbe={kind:'room-ready',prefix:'s("remaining scene setup"),',anchor:'a(this._mapId)',when:'this.player',args:'JSON.stringify(('+readHuntState.toString()+').call(this,'+weaponReader+')),JSON.stringify(('+gameRoomInfo.toString()+')(this,ke,Oe,en))'};
+function receiveRoom(observed,info){
+  if(!observed||observed.room==='|')return;
+  if(info){
+    const id=observed.room.split('|')[0];
+    caveMaps.set(id,info.cave);roomNames.set(id,info.name);
+  }
+  journalState(observed);if(activeCave!=='')syncLiveRoster(observed.roster);
+}
+async function withGameScene(reader){
+  const expression='(()=>{const scene=globalThis['+JSON.stringify(tag)+']?.scene?.();return scene?.player&&scene.sys.isActive()?('+reader.toString()+').call(scene):null})()';
+  const data=await cmd('Runtime.evaluate',{expression,returnByValue:true});
+  if(data.exceptionDetails)throw Error('Scene read unavailable');
+  return data.result?.value;
+}
+function readHuntState(weaponInfo){
+  const scene=this;
+  if(!scene)return null;
+  const p=scene.player,actors=[p,...(scene._troopAllies||[]).filter(a=>a._isRecruit)];
+  const bags=[...new Set((p._procSlots||[]).slice(1).map(slot=>slot.cfg?.key).filter(Boolean))].sort();
+  const roster=actors.map(a=>{
+      const check=weaponInfo?.(scene,a);
+      return {name:a.name,role:a===p?'Player':a.classId,kit:a===p?undefined:(a._kit||[]).filter(k=>!a._kitDisabled?.has(k.id)).map(k=>k.label).join(' / '),
+        item:check?.item||(a===p?p.equipment?.[0]?.identifier:p.clanMembers?.find(m=>m.name===a.name)?.equipment?.weapon),
+        weaponCheck:check,activeProc:a._weaponProc?.key||'',effect:a._weaponProc?.key||a._weaponPassive?.key||''};
+  });
+  const control=JSON.stringify([bags,[...(scene._autocastState||[])].filter(([,v])=>v.enabled).map(([k,v])=>[k,v.rank]).sort(),
+    roster.map(a=>[a.name,a.item,(a.kit||'').split(' / ').filter(Boolean).sort()]).sort()]);
+  return {roster,bags,control,name:p.name,current:p.mana,max:p.maxMana,stamp:scene._sentryRoomTick?scene._sentryDeadlineWall||0:0,
+    room:String(scene._mapId||'')+'|'+String(scene._sentryRoomTick?(scene._sentryReturnMapId||'Sentry'):'')};
+}
+async function pollHunt(){
+  if(!ready||pollBusy)return;pollBusy=true;
+  const token=generation,hunt=huntId;
+  try{
+    const priorRoom=context,priorEpoch=roomEpoch;
+    const tracker='globalThis['+JSON.stringify(tag)+']';
+    const expression='(()=>{const t='+tracker+',s=t?.scene?.();if(!s?.player||!s.sys.isActive()||s._mapLoadFailed)return null;return [('+readHuntState.toString()+').call(s,t.weaponInfo),t.roomInfo(s)]})()';
+    const result=await cmd('Runtime.evaluate',{expression,returnByValue:true});
+    const observation=result.result?.value;
+    if(token!==generation||!observation)return;
+    if(sceneProbeId){
+      const id=sceneProbeId;sceneProbeId='';
+      await cmd('Debugger.removeBreakpoint',{breakpointId:id}).catch(()=>{});
+    }
+    if(token===generation&&hunt===huntId&&context===priorRoom&&roomEpoch===priorEpoch)receiveRoom(...observation);
+  }catch{/* A scene may be unavailable during loading. The next poll retries. */}
+  finally{pollBusy=false}
+}
+setInterval(pollHunt,2000);
