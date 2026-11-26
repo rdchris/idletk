@@ -8,18 +8,18 @@ async function tierRecord(id){
 function compareTierRatings(before,after){
   const changes=[];
   for(const [key,entry] of after.catalog){
-    const previous=before.catalog.get(key)?.tier||'Unrated',next=entry.tier||'Unrated';
+    const previous=before.catalog.get(key)?.tier||(entry.role?'Unconfirmed':'Unrated'),next=entry.tier||(entry.role?'Unconfirmed':'Unrated');
     if(previous===next)continue;
     const prior=before.catalog.get(key);
     const match=entry.scores?.[Math.floor(entry.scores.length/2)];
-    const metric=entry.role?'party DPS':'wearer DPS';
+    const metric=entry.role?'weapon contribution DPS':'wearer DPS';
     const f=n=>Math.round(n).toLocaleString();
     let reason='';
     if(match){
       const {v,peer}=match;
-      const former=Number.isFinite(prior?.score)?(prior.score*100).toFixed(1)+'% previously':'previously based on '+(prior?.tier?'mechanics':'insufficient comparisons');
+      const former=Number.isFinite(prior?.score)?(prior.score*100).toFixed(1)+'% previously':'previously based on '+(prior?.tier?'matched tests':'insufficient comparisons');
       reason='Median relative '+metric+' reached '+(entry.score*100).toFixed(1)+'% of the best matched option ('+former+'), in the '+next+' band. In '+v.room.split('|')[0]+' on '+v.actor+', '+entry.label+' averaged '+f(v.dps)+' '+metric+' over '+v.n+' hunts versus '+f(peer.dps)+' for '+readableItem(peer.id)+' over '+peer.n+'.';
-    }else if(entry.prior?.reason)reason='Mechanics estimate. '+entry.prior.reason;
+    }else reason='Insufficient matched evidence for a confirmed grade.';
     changes.push({kind:entry.kind,name:(entry.role?weaponRoles[entry.role]+' · ':'')+entry.label,previous,next,reason});
   }
   return changes;
@@ -37,7 +37,7 @@ function trackTierCompletion(id,report){
       await visitRunIndex('hunt',null,r=>{before.add(r);after.add(r)});
       const changes=compareTierRatings(before.finish(),after.finish());
       cycle.asOf=end;cycle.pending.splice(0,3);
-      cycle.last={batch:batch.map(h=>h.id),end,changes,number:cycle.count-cycle.pending.length};
+      cycle.last={metric:'weapon-contribution',batch:batch.map(h=>h.id),end,changes,number:cycle.count-cycle.pending.length};
       await transact('reviews','readwrite',s=>{s.put(cycle);s.put({id:'tier-result:'+batch[2].id,...cycle.last})});
     }
     return cycle;
@@ -46,6 +46,6 @@ function trackTierCompletion(id,report){
 function cycleText(cycle){
   if(!cycle)return 'The first tier review runs after three completed hunts.';
   const pending=cycle.pending.length;
-  const last=cycle.last;
+  const last=cycle.last?.metric==='weapon-contribution'?cycle.last:null;
   return (last?'Review after hunt '+last.number+' · '+(last.changes.length?last.changes.map(c=>c.name+' '+c.previous+' → '+c.next).join(', '):'No weapon or skill changed tier.'):'First review pending.')+' '+(3-pending)+' more completed hunt'+(3-pending===1?'':'s')+' until the next review.';
 }

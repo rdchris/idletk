@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
 const ctx=vm.createContext({readableItem:id=>id});
-for(const name of ['weapon-data','tier-catalog','held-model','role-ratings','tier-model'])
+for(const name of ['database','weapon-data','tier-catalog','held-model','role-ratings','tier-model'])
   vm.runInContext(fs.readFileSync('IdleTK-Browser-Meter/'+name+'.js','utf8'),ctx);
 const evaluate=code=>vm.runInContext(code,ctx);
 test('held suggestions compare both pools and price the off-hand against the reference',()=>{
@@ -39,7 +39,7 @@ test('matched held swaps include changes in pools for otherwise matching builds'
     for(let i=0;i<3;i++){
       const hunt=weapon+i,shared={hunt,room:'sentry',segment:hunt,source:'Capture',finished:true,lfg:6,size:2,
         duration:60000,date:1,lineup:'Ally',kit:'',mana:{capMax:cap},heldControl:'fixed equipment'};
-      model.add({...shared,id:hunt+'|Sonia',role:'Player',actor:'Sonia',weapon,damage});
+      model.add({...shared,id:hunt+'|Sonia',role:'Player',actor:'Sonia',weapon,damage,supportDamage:100,stats:{skills:{['proc:'+weapon]:{damage:damage-100},['Weapon support · '+weapon]:{damage:100}}}});
       model.add({...shared,id:hunt+'|Ally',role:'mage',actor:'Ally',weapon:'winter_scepter',damage:100});
     }
   }
@@ -47,4 +47,14 @@ test('matched held swaps include changes in pools for otherwise matching builds'
   assert.equal(result.scores.length,1);
   assert.equal(result.scores[0].v.cap,8e6);assert.equal(result.scores[0].peer.cap,9e6);
   assert.equal(result.tier,'B');
+});
+test('mechanics alone never confirm a weapon and legacy weapon credit can be recovered',()=>{
+  const entry=evaluate("makeTierStudy().finish().catalog.get(tierKey('raid','winter_scepter'))");
+  assert.equal(entry.prior.grade,'S');assert.equal(entry.tier,undefined);
+  const row={damage:1000,stats:{skills:{
+    'proc:winter_scepter':{damage:100},'Weapon support · winter scepter':{damage:300},
+    'Skill support · Scourge':{damage:200},zap:{damage:400}},procs:{natural:{damage:100}}}};
+  assert.equal(evaluate('weaponCredit')(row,'winter_scepter').direct,100);
+  assert.equal(evaluate('weaponCredit')(row,'winter_scepter').support,300);
+  assert.equal(evaluate('weaponCredit')({...row,damage:1100},'winter_scepter'),null);
 });
