@@ -133,7 +133,7 @@ function renderBuffs(root,actors,ms){
   const format=n=>Math.round(n).toLocaleString();
   const rows=[...groups.values()].sort((a,b)=>b.damage-a.damage||a.caster.localeCompare(b.caster));
   const measured=skill=>['Retribution','Scourge','Awe','Requiem','Ju Jak Curse','Vex','Wind Master','Hyun Moo Spite','Valor','Inspire',"Hyun Moo's Revival"].includes(skill);
-  metricTable(root,['Caster','Buff','Casts','Added damage','Added DPS','Damage per cast','Healing'],rows.map(r=>[
+  metricTable(root,['Caster','Buff','Casts','Added damage','Support DPS','Damage per cast','Healing'],rows.map(r=>[
     r.caster,r.skill,r.casts,measured(r.skill)?format(r.damage):'Unmeasured',measured(r.skill)&&ms?format(r.damage*1000/ms):'—',measured(r.skill)&&r.casts?format(r.damage/r.casts):'—',r.healing?format(r.healing):'—']));
   const label=document.createElement('label'),select=document.createElement('select'),detail=document.createElement('div');
   label.textContent='Individual casts ';for(const row of rows)select.add(new Option(row.caster+' · '+row.skill,row.key));

@@ -234,7 +234,7 @@ function renderPerformance(box,report){
     if(report.loadoutFindings?.length)metricTable(study,['Room','Comparison','Observed change'],report.loadoutFindings);
     else study.append('Awaiting matched captures at two mana levels or with one weapon changed.');
     const title=document.createElement('h3');title.textContent='Final contributions';box.append(title);
-    metricTable(box,['Character','Weapon','Damage','Total DPS','Personal DPS','Contributed DPS','Party share','Weapon support'],report.roster.map(a=>[a.actor,a.weapons.map(readableItem).join(' / '),f(a.damage),report.duration?f(a.damage*1000/report.duration):'—',report.duration?f((a.damage-a.contributed)*1000/report.duration):'—',report.duration?f(a.contributed*1000/report.duration):'—',report.total?(100*a.damage/report.total).toFixed(1)+'%':'—',f(a.support)]));
+    metricTable(box,['Character','Weapon','Damage','Total DPS','Personal DPS','Support + Proc DPS','Party share','Weapon support'],report.roster.map(a=>[a.actor,a.weapons.map(readableItem).join(' / '),f(a.damage),report.duration?f(a.damage*1000/report.duration):'—',report.duration?f((a.damage-a.contributed)*1000/report.duration):'—',report.duration?f(a.contributed*1000/report.duration):'—',report.total?(100*a.damage/report.total).toFixed(1)+'%':'—',f(a.support)]));
     if(report.suggestions?.length){
       const h=document.createElement('h3');h.textContent='Loadout tests for the next hunt';box.append(h);
       const list=document.createElement('ul');

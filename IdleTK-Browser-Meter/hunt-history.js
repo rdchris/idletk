@@ -74,7 +74,7 @@ async function showHunt(id){
   const party=[...actors.values()].sort((a,b)=>b.damage-a.damage),total=party.reduce((a,p)=>a+p.damage,0);
   const shares=archivedShareCharts(party,total,inspect,highlightSkill);
   if(total)box.append(shares.panel);
-  metricTable(box,['Character','Weapons','Damage','Total DPS','Personal DPS','Contributed DPS','Share'],party.map(p=>[p.name,[...p.weapons].join(' / '),format(p.damage),ms?format(p.damage*1000/ms):'—',ms?format((p.damage-p.contributed)*1000/ms):'—',ms?format(p.contributed*1000/ms):'—',total?format(100*p.damage/total)+'%':'—']));
+  metricTable(box,['Character','Weapons','Damage','Total DPS','Personal DPS','Support + Proc DPS','Share'],party.map(p=>[p.name,[...p.weapons].join(' / '),format(p.damage),ms?format(p.damage*1000/ms):'—',ms?format((p.damage-p.contributed)*1000/ms):'—',ms?format(p.contributed*1000/ms):'—',total?format(100*p.damage/total)+'%':'—']));
   const detail=document.createElement('div');box.append(detail);
   const memberButtons=new Map(),skillButtons=new Map();
   function markSelection(buttons,selected){
@@ -100,7 +100,7 @@ async function showHunt(id){
     const hero=document.createElement('div'),im=document.createElement('img'),identity=document.createElement('div');
     const profile=profiles.get(p.name),role=String(p.role||profile?.role||'').toLowerCase();
     hero.className='selectedHero';im.alt='';
-    im.src=profile?.portrait||(['warrior','rogue','mage','poet'].includes(role)?role:'ally')+'.png';
+    showPortrait(im,profile?.portrait||(['warrior','rogue','mage','poet'].includes(role)?role:'ally')+'.png',true);
     im.title=profile?.portrait?'Latest archived portrait':'Class icon';
     const name=document.createElement('strong'),kit=document.createElement('span');
     name.textContent=p.name;kit.textContent=[...p.kits].join(' | ');identity.append(name,kit);

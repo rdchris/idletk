@@ -80,7 +80,7 @@ h2,summary {font-size:16px;line-height:1.25}
 .tablewrap tbody tr:nth-child(even) {background:#a0682820}
 .tablewrap tbody tr.selected {background:#e8b76e;box-shadow:inset 3px 0 0 #81451e}
 #party td,#skills td {padding:5px 7px}
-#party .portrait {width:80px;height:80px;flex:none;margin:0 7px 0 0;background:linear-gradient(#513b28,#32261c);border:1px solid #815c38;box-shadow:inset 0 0 0 1px #cfac72}
+#party .portrait {margin:0 7px 0 0;background:linear-gradient(#513b28,#32261c);border:1px solid #815c38;box-shadow:inset 0 0 0 1px #cfac72}
 td button.link {color:#382311;text-decoration:none}
 td button.link:hover {text-decoration:underline}
 #party button.link,#skills button.link {display:inline-flex;align-items:center;line-height:1.15;min-height:32px}
@@ -135,7 +135,6 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible,su
   .libraryBar button,.libraryBar select {font-size:12px;padding:5px}
   .huntClock {display:flex;align-items:center;gap:6px}
   .breakdown {padding:6px}
-  #party button.link .portrait {width:64px;height:64px;margin-right:3px}
 }
 #skillInsight {margin:8px 12px 3px;padding:6px 8px;border-left:3px solid #976337;background:#e5bf80;font-size:13px;line-height:1.4}
 @media(min-width:680px) and (max-width:1120px){
@@ -157,11 +156,11 @@ th[aria-sort=descending] .sortColumn::after {content:"▼";color:#713c13}
 .combatPanels .breakdown {display:flex;flex-direction:column;align-items:stretch}
 .combatPanels .tablewrap {width:100%}
 .selectedHero {display:flex;gap:16px;align-items:center;margin:12px 14px 5px;border-bottom:1px solid #bf965e;padding-bottom:10px}
-.selectedHero img {width:108px;height:108px;object-fit:contain;image-rendering:pixelated;border:3px ridge #bc925c;background:radial-gradient(#634b32,#2b2117)}
+.selectedHero img {border:3px ridge #bc925c;background:radial-gradient(#634b32,#2b2117)}
 .selectedHero span,.selectedHero strong {display:block}
 .selectedHero strong {font:700 22px var(--display)}
 .selectedHero span {margin-top:4px;color:#5a3c20;font-size:13px;line-height:1.35}
-@media(max-width:480px){.selectedHero img{width:88px;height:88px}.selectedHero{gap:10px}}
+@media(max-width:480px){.selectedHero{gap:10px;flex-wrap:wrap}}
 .damageViews details {margin-block:8px}
 .damageViews details p {margin:8px 12px;line-height:1.45}
 .damageViews th button {background:transparent;color:inherit;font:inherit;border:0;box-shadow:none;padding:4px;white-space:nowrap}
@@ -189,7 +188,6 @@ body.meter {max-width:1600px}
 .combatPanels .tablewrap {min-width:0}
 #partyPanel table {font-size:14px}
 #partyPanel .sortColumn {white-space:normal}
-.meter #party img.portrait {width:42px;height:42px}
 #portraits[aria-pressed=true] {background:#e9c793;color:#392414}
 #partyPanel:has(#portraits[aria-pressed=false]) img.portrait {display:none}
 #partyPanel .splitDps {font-variant-numeric:tabular-nums}

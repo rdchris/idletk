@@ -22,18 +22,19 @@ function readRosterArt(){
       const meta=tex.customData?.meta;
       const ox=meta?.pivot&&meta?.cell?meta.pivot.x/meta.cell.w:(sprite.originX??0.5);
       const oy=meta?.pivot&&meta?.cell?meta.pivot.y/meta.cell.h:(sprite.originY??0.5);
-      const x=(f.x||0)-ox*(f.realWidth||meta?.cell?.w||f.cutWidth);
-      const y=(f.y||0)-oy*(f.realHeight||meta?.cell?.h||f.cutHeight);
-      parts.push({image:f.source.image,f,sx:1,sy:1,x,y,x2:x+f.cutWidth,y2:y+f.cutHeight});
+      const x=Math.round((f.x||0)-ox*(f.realWidth||meta?.cell?.w||f.cutWidth));
+      const y=Math.round((f.y||0)-oy*(f.realHeight||meta?.cell?.h||f.cutHeight));
+      parts.push({f,x,y});
     }
     if(!parts.length)return '';
-    const left=Math.min(...parts.map(p=>Math.min(p.x,p.x2))),top=Math.min(...parts.map(p=>Math.min(p.y,p.y2)));
-    const right=Math.max(...parts.map(p=>Math.max(p.x,p.x2))),bottom=Math.max(...parts.map(p=>Math.max(p.y,p.y2)));
+    const left=Math.min(...parts.map(p=>p.x)),top=Math.min(...parts.map(p=>p.y));
+    const right=Math.max(...parts.map(p=>p.x+p.f.cutWidth)),bottom=Math.max(...parts.map(p=>p.y+p.f.cutHeight));
     if(!(right>left&&bottom>top))return '';
-    const out=document.createElement('canvas');out.width=64;out.height=64;const ctx=out.getContext('2d');
-    ctx.imageSmoothingEnabled=false;const scale=60/Math.max(right-left,bottom-top);
-    ctx.translate((64-(right-left)*scale)/2,(64-(bottom-top)*scale)/2);ctx.scale(scale,scale);ctx.translate(-left,-top);
-    for(const p of parts){const f=p.f;ctx.save();ctx.translate(p.x,p.y);ctx.scale(p.sx,p.sy);ctx.drawImage(p.image,f.cutX,f.cutY,f.cutWidth,f.cutHeight,0,0,f.cutWidth,f.cutHeight);ctx.restore()}
+    const out=document.createElement('canvas');out.width=right-left;out.height=bottom-top;
+    const ctx=out.getContext('2d');ctx.imageSmoothingEnabled=false;
+    for(const {f,x,y} of parts){
+      ctx.drawImage(f.source.image,f.cutX,f.cutY,f.cutWidth,f.cutHeight,x-left,y-top,f.cutWidth,f.cutHeight);
+    }
     return out.toDataURL('image/png');
   }
   return actors.slice(0,40).map(a=>{

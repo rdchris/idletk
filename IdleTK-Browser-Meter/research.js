@@ -65,7 +65,7 @@ function duration(ms){const s=Math.floor(ms/1000);return [Math.floor(s/3600),Mat
 function cells(tr,values){for(const value of values){tr.insertCell().textContent=value}}
 function tdButton(tr,label,key,action,portrait){
   const td=tr.insertCell(),b=document.createElement('button');b.className='link';b.type='button';
-  if(portrait){const im=document.createElement('img');im.className='portrait';im.src=portrait;im.alt='';im.title=portrait.startsWith('data:')?'Character’s in-game sprite':'Illustrated class icon';b.append(im)}
+  if(portrait){const im=document.createElement('img');im.className='portrait';showPortrait(im,portrait);im.alt='';im.title=portrait.startsWith('data:')?'Character’s in-game sprite':'Illustrated class icon';b.append(im)}
   const sw=document.createElement('i');sw.className='swatch';sw.style.setProperty('--c',color(key));b.append(sw,document.createTextNode(label));b.onclick=action;td.append(b);return b;
 }
 function empty(body,message){const tr=body.insertRow(),c=tr.insertCell();c.colSpan=9;c.className='empty';c.textContent=message}
@@ -173,7 +173,7 @@ function rankTable(body,entries,{prefix,total,ms,meta,selectedName,base,ref,acti
     if(party){
       const im=button.firstChild;
       if(im.getAttribute('src')!==portrait){
-        im.src=portrait;im.title=portrait.startsWith('data:')?'Character’s in-game sprite':'Illustrated class icon';
+        showPortrait(im,portrait);im.title=portrait.startsWith('data:')?'Character’s in-game sprite':'Illustrated class icon';
       }
     }else{
       const description=formula(name,person,'skill',side);
@@ -247,7 +247,7 @@ function draw(force=false){
   if(selected){
     const role=String(meta.role||'').toLowerCase(),im=$('selectedPortrait');
     const src=(meta.pose==='front-idle'&&meta.portrait)||(['warrior','rogue','mage','poet'].includes(role)?role:'ally')+'.png';
-    if(im.getAttribute('src')!==src)im.src=src;
+    showPortrait(im,src,true);
     setText($('selectedName'),selected);setText($('selectedRole'),meta.role||'');
     const procLine=$('selectedProc'),observed=!!meta.weaponCheck||typeof meta.activeProc==='string';
     procLine.hidden=!observed;
@@ -273,9 +273,12 @@ function draw(force=false){
       bindFormula(chip,name,formula(name,meta,type,side));load.append(chip);
     }
   }
-  const weaponCredit=side==='Outgoing'?skills.reduce((sum,row)=>sum+(row.name.startsWith('Weapon support · ')?row.damage:0),0):0;
-  const insight=$('skillInsight');insight.hidden=!weaponCredit;
-  if(weaponCredit)setText(insight,'Weapon support accounts for '+(100*weaponCredit/actorDamage).toFixed(1)+'% of '+selected+'’s credited damage ('+displayValue(weaponCredit)+').');
+  const supportDamage=side==='Outgoing'?skills.reduce((sum,row)=>sum+(/^(Weapon|Skill) support · /.test(row.name)?row.damage:0),0):0;
+  const insight=$('skillInsight');insight.hidden=!supportDamage;
+  if(supportDamage){
+    const dps=hunt.elapsed?displayValue(rate(supportDamage,hunt.elapsed))+' Support DPS · ':'';
+    setText(insight,dps+selected+' added '+displayValue(supportDamage)+' damage through tracked buffs and debuffs ('+(100*supportDamage/actorDamage).toFixed(1)+'% of their credited damage).');
+  }
   const sb=$('skills');
   rankTable(sb,skills,{prefix:'skill',total:actorDamage,ms:hunt.elapsed,meta,selectedName:skillFilter,base:baseSkills,ref,action:chooseSkill,side});
   if(!skills.length)empty(sb,selected?'No credited damage for this character yet.':'Select a party member to inspect their skills.');
@@ -336,7 +339,7 @@ function syncLiveRoster(roster){
   updated=true;if(needsArt)refreshPortraits();
 }
 $('export').onclick=()=>{
-  const h=current(),heads=['hunt','direction','actor','skill','target','damage','hits','DPS','party_percent','actor_percent','average_hit','largest_hit','capture_seconds','class','weapon_proc','enabled_skills','personal_DPS','contributed_DPS'];
+  const h=current(),heads=['hunt','direction','actor','skill','target','damage','hits','DPS','party_percent','actor_percent','average_hit','largest_hit','capture_seconds','class','weapon_proc','enabled_skills','personal_DPS','support_and_proc_DPS'];
   const sides=new Map(),actors=new Map();for(const r of h.rows){sides.set(r.side,(sides.get(r.side)||0)+r.damage);const k=JSON.stringify([r.side,r.actor]);actors.set(k,(actors.get(k)||0)+r.damage)}
   const values=h.rows.map(r=>[h.name||'Current hunt',r.side,r.actor,r.skill,r.target,r.damage,r.hits,rate(r.damage,h.elapsed),100*r.damage/sides.get(r.side),100*r.damage/actors.get(JSON.stringify([r.side,r.actor])),r.hits?r.damage/r.hits:"",r.peak,h.elapsed/1000,h.people[r.actor]?.role||'',h.people[r.actor]?.weapon||'',h.people[r.actor]?.kit||'',r.side==='Outgoing'?rate(r.damage-contributedAmount(r),h.elapsed):'',r.side==='Outgoing'?rate(contributedAmount(r),h.elapsed):'']);
   const quote=x=>'"'+String(typeof x==='string'&&/^[=+@-]/.test(x)?"'"+x:x).replaceAll('"','""')+'"';

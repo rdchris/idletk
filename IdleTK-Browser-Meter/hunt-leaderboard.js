@@ -36,7 +36,7 @@ function renderHuntDuel(){
     const contributed=h.contributions.get(name)||0;
     return [format((h.actors.get(name)-contributed)*1000/h.ms),format(contributed*1000/h.ms)];
   }
-  metricTable(box,['Character','A · personal DPS','A · contributed DPS','B · personal DPS','B · contributed DPS','A · weapons','B · weapons'],names.map(name=>[name,...actorRates(A,name),...actorRates(B,name),[...(A.members.get(name)||[])].join(', ')||'—',[...(B.members.get(name)||[])].join(', ')||'—']));
+  metricTable(box,['Character','A · personal DPS','A · support + proc DPS','B · personal DPS','B · support + proc DPS','A · weapons','B · weapons'],names.map(name=>[name,...actorRates(A,name),...actorRates(B,name),[...(A.members.get(name)||[])].join(', ')||'—',[...(B.members.get(name)||[])].join(', ')||'—']));
 
 }
 let rankedHunts=[],rankVersion=0,rankLimit=30;

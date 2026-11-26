@@ -51,11 +51,15 @@ average and largest hit. Expand DPS over time for that character. DPS uses conne
 time included; disconnecting pauses the clock. Outgoing, incoming and self-cost totals remain separate.
 Save hunt stores a named snapshot in this extension window's local browser storage. New hunt restarts
 the live totals. Choose any saved hunt to review it and a second one under Compare with for DPS changes.
+Support + Proc DPS includes damage added by tracked buffs and debuffs and direct weapon procs.
+The Buff contribution view shows Support DPS for each tracked buff or debuff.
 Use different names for loadout trials. CSV lists every recorded actor/skill/target combination.
 The meter keeps per-target totals throughout the capture.
 
 On connection the meter reads the loaded front-facing standing frames from character atlases and assembles portraits on a
-detached canvas. Party portraits toggles the images beside character names. Turning them on during a live hunt refreshes the artwork. An illustrated class icon stands
+detached canvas at native resolution. Party and comparison portraits use a 128-pixel frame, and
+selected portraits use 192 pixels. Both use whole-number enlargement at every window width.
+Party portraits toggles the images beside character names. Turning them on during a live hunt refreshes the artwork. An illustrated class icon stands
 in when sprite art is unavailable. The recorded kit and weapon proc reflect the latest observed loadout.
 For clean comparisons, start a new hunt after changing gear. Shared venom uses its own row.
 

@@ -37,7 +37,7 @@ async function loadSelections(){
     const name=$('actor'+k).value,keys=new Map();
     if(name)await scanArchive('runs',name,r=>{const id=JSON.stringify([r.weapon,r.kit||'',r.room||'']);keys.set(id,[r.weapon,r.kit||'',r.room||''])});
     if(token!==version)return;inventory[k]=[...keys.values()];
-    const p=profiles.get(name)||{};const img=$('img'+k);img.src=p.portrait||(['mage','rogue','warrior','poet'].includes(p.role?.toLowerCase())?p.role.toLowerCase():'ally')+'.png';
+    const p=profiles.get(name)||{};const img=$('img'+k);showPortrait(img,p.portrait||(['mage','rogue','warrior','poet'].includes(p.role?.toLowerCase())?p.role.toLowerCase():'ally')+'.png');
     options($('weapon'+k),list(inventory[k].map(x=>x[0])).map(x=>[x,readableItem(x)]),'All observed weapons');kits(k);
   }));
   if(token!==version)return;const rooms=list(sides.flatMap(k=>inventory[k].map(x=>x[2])).filter(Boolean));
