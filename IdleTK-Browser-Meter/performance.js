@@ -201,10 +201,10 @@ function renderHuntFindings(box,report){
     if(review.changes.length){
       for(const change of review.changes)findings.push([change.name+' · '+change.previous+' → '+change.next,
         change.reason||'Recorded in this three-hunt review. Detailed comparison was unavailable in this older report.']);
-    }else findings.push(['Tier review','Grades held after this three-hunt review. No matched comparison crossed a grade threshold.']);
+    }else findings.push(['Tier review','Grades held after this three-hunt review.']);
   }else if(cycle){
     const left=3-cycle.pending.length;
-    findings.push(['Tier outlook','Grades hold until the three-hunt review. '+left+' more completed hunt'+(left===1?'':'s')+' until the next decision. Placement uses matched swaps across different weapons or skills.']);
+    findings.push(['Tier outlook',left+' more completed hunt'+(left===1?'':'s')+' until the next review. Recruit weapon grades can use shared combat time or matched swaps.']);
   }
   const list=document.createElement('ul');
   for(const [label,text] of findings){const li=document.createElement('li'),title=document.createElement('strong');title.textContent=label+' · ';li.append(title,text);list.append(li)}

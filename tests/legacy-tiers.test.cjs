@@ -1,0 +1,101 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const vm=require('node:vm');
+const ctx=vm.createContext({});
+for(const file of ['database','performance','weapon-data','tier-catalog','held-model','role-ratings','tier-model','tier-cycle'])
+  vm.runInContext(fs.readFileSync('IdleTK-Browser-Meter/'+file+'.js','utf8'),ctx);
+
+function hunt(number,{duration=60000,finished=false,room='Sentry',segment='room',size=4}={}){
+  const started=number*1000000,id='hunt-'+number;
+  const common={hunt:id,started,date:started+duration,duration,room,segment:id+segment,size,
+    lineup:'Leaf / Axe / Other',source:'Capture',finished,role:'rogue'};
+  return [
+    {...common,id:common.segment+'|Leaf',actor:'Leaf',weapon:'sa_san_spectral_leaf',rawDamage:400,damage:1250,
+      stats:{skills:{'Weapon · spectral_leaf':{damage:100},'Weapon support · spectral leaf':{damage:850},'Swing / on-hit':{damage:300}},
+        procs:{natural:{damage:100},'natural|spectral_leaf':{damage:100}}}},
+    {...common,id:common.segment+'|Axe',actor:'Axe',weapon:'white_moon_axe',rawDamage:1000,damage:1000,
+      stats:{skills:{'proc:white_moon_axe':{damage:1000}}}}
+  ];
+}
+function results(rows,options={}){
+  const study=ctx.makeTierStudy({now:1e9,...options});
+  rows.forEach(study.add);
+  return study.finish();
+}
+const leaf=study=>study.catalog.get('["four","spectral_leaf"]');
+
+test('later recorded starts close markerless hunts; the latest checkpoint stays out, even in shuffled hunt order',()=>{
+  const rows=[1,4,3,2].flatMap(n=>hunt(n));
+  const e=leaf(results(rows));
+  assert.equal(e.observedGrade,true);
+  assert.equal(e.tier,'S');
+  assert.equal(e.score,.95);
+  assert.equal(e.recorded.hunts,3);
+  assert.equal(e.recorded.direct,300);
+  assert.equal(e.recorded.support,2550);
+  assert.equal(e.fieldSamples.length,3);
+  const cutoff=leaf(results(rows,{asOf:3500000,now:3500000}));
+  assert.equal(cutoff.fieldSamples.length,2);
+  assert.equal(cutoff.tier,undefined);
+  assert.equal(ctx.compareTierRatings(results([]),results(rows)).find(c=>c.name.includes('Spectral')).reason.includes('3 group or raid hunts'),true);
+});
+
+test('legacy named direct hits can be shown without treating unknown support as zero',()=>{
+  const rows=[1,2,3].flatMap(n=>hunt(n,{finished:true})).filter(r=>r.actor==='Axe');
+  for(const r of rows)delete r.rawDamage;
+  const e=results(rows).catalog.get('["four","white_moon_axe"]');
+  assert.equal(e.directOnly.direct,3000);
+  assert.equal(e.directOnly.hunts,3);
+  assert.equal(e.recorded,undefined);
+  assert.equal(e.tier,undefined);
+});
+
+test('overlapping named snapshot sightings stay separate from hunt credit and respect room filters',()=>{
+  const rows=hunt(1).map(r=>({...r,source:'Legacy snapshot'}));
+  const data=results([...rows,...rows]);
+  assert.equal(data.snapshotHunts.get('spectral_leaf').size,1);
+  assert.equal(leaf(data).hunts,0);
+  assert.equal(leaf(data).tier,undefined);
+  assert.equal(results(rows,{room:'Sentry'}).snapshotHunts.size,0);
+});
+
+test('room segments pool shared time once per hunt; filters and the one-minute threshold apply',()=>{
+  const rows=[1,2,3].flatMap(n=>[
+    ...hunt(n,{duration:30000,segment:'a',room:'A',finished:true}),
+    ...hunt(n,{duration:30000,segment:'b',room:'B',finished:true})]);
+  assert.equal(leaf(results(rows)).fieldSamples.length,3);
+  assert.equal(leaf(results(rows.slice(0,4))).fieldSamples.length,1);
+  assert.equal(leaf(results(rows,{room:'A'})).recorded,undefined);
+  assert.equal(leaf(results(rows,{testGroup:'raid'})).tier,undefined);
+  assert.equal(leaf(results(rows.map(r=>({...r,segment:r.segment+r.actor})))).fieldSamples,undefined);
+});
+
+test('loadout conflicts, party totals, unplaced snapshots, and solo hunts cannot supply a recruit grade',()=>{
+  const rows=[1,2,3].flatMap(n=>hunt(n,{finished:true}));
+  for(const change of [
+    r=>({...r,activeProc:'dark_scimitar'}),
+    r=>({...r,stats:undefined}),
+    r=>({...r,source:'Legacy snapshot'}),
+    r=>({...r,weapon:'Effect · '+r.weapon}),
+    r=>({...r,size:1,lineup:''})
+  ])assert.equal(leaf(results(rows.map(change))).fieldSamples,undefined);
+});
+
+test('a matched swap on the same wearer takes priority over a same-hunt grade',()=>{
+  const rows=[];
+  for(let n=1;n<=6;n++){
+    const pair=hunt(n,{finished:true}),first=pair[0];
+    if(n>3)Object.assign(first,{weapon:'sa_san_winter_scepter',damage:2000,rawDamage:2000,
+      stats:{skills:{'proc:winter_scepter':{damage:2000}}}});
+    const party=[...pair,...['Sonia','Other'].map(actor=>({...first,id:first.segment+'|'+actor,actor,
+      role:actor==='Sonia'?'Player':'warrior',weapon:'dark_staff',damage:0,rawDamage:0,stats:{skills:{}}}))];
+    rows.push(...party.map(r=>({...r,lfg:6,mana:{capMin:1e6,capMax:1e6,ms:r.duration}})));
+  }
+  const e=leaf(results(rows));
+  assert.equal(e.fieldSamples.length,3);
+  assert.equal(e.fieldSamples[0].value,.95);
+  assert.ok(e.scores.length);
+  assert.equal(e.observedGrade,undefined);
+  assert.equal(e.tier,'D');
+});

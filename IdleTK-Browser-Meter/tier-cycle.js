@@ -19,12 +19,15 @@ function compareTierRatings(before,after){
       const {v,peer}=match;
       const former=Number.isFinite(prior?.score)?(prior.score*100).toFixed(1)+'% previously':'previously based on '+(prior?.tier?'matched tests':'insufficient comparisons');
       reason='Median relative '+metric+' reached '+(entry.score*100).toFixed(1)+'% of the best matched option ('+former+'), in the '+next+' band. In '+v.room.split('|')[0]+' on '+v.actor+', '+entry.label+' averaged '+f(v.dps)+' '+metric+' over '+v.n+' hunts versus '+f(peer.dps)+' for '+readableItem(peer.id)+' over '+peer.n+'.';
-    }else reason='Insufficient matched evidence for a confirmed grade.';
+    }else if(entry.observedGrade){
+      reason='In '+entry.fieldSamples.length+' group or raid hunts, median weapon contribution was '+(entry.score*100).toFixed(1)+'% of the leading recruit weapon over shared combat time. That falls in the '+next+' band. Wearers and kits can differ.';
+    }else reason='The available comparisons no longer establish a grade.';
     changes.push({kind:entry.kind,name:(entry.role?weaponRoles[entry.role]+' · ':'')+entry.label,previous,next,reason});
   }
   return changes;
 }
 function trackTierCompletion(id,report){
+  if(report.excluded)return Promise.resolve(null);
   return navigator.locks.request(cycleKey,async()=>{
     const cycle=await tierRecord(cycleKey)||{id:cycleKey,count:0,pending:[],asOf:Math.max(0,report.started-1)};
     if(!await tierRecord('tier-receipt:'+id)){
@@ -34,7 +37,7 @@ function trackTierCompletion(id,report){
     while(cycle.pending.length>=3){
       const batch=cycle.pending.slice(0,3),end=Math.max(cycle.asOf,...batch.map(h=>h.end));
       const before=makeTierStudy({now:cycle.asOf,asOf:cycle.asOf}),after=makeTierStudy({now:end,asOf:end});
-      await visitRunIndex('hunt',null,r=>{before.add(r);after.add(r)});
+      await visitEvidenceIndex('hunt',null,r=>{before.add(r);after.add(r)});
       const changes=compareTierRatings(before.finish(),after.finish());
       cycle.asOf=end;cycle.pending.splice(0,3);
       cycle.last={metric:'weapon-contribution',batch:batch.map(h=>h.id),end,changes,number:cycle.count-cycle.pending.length};

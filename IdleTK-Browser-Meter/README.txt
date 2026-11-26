@@ -139,10 +139,17 @@ Choose Tier lists in the live meter or Weapon and skill tiers in the offline Cha
 The board derives its ratings from saved local hunts when opened and refreshes an open board after
 a hunt review saves. The seed catalog includes the client weapon items, four classes' spell IDs and
 recruit kit skills. Newly recorded item variants and credited skill names are added automatically.
-Exact equipment variants are separate entries. Samples with incompatible proc and equipped weapon
-IDs are excluded. Recent unfinished checkpoints are withheld until finalized or inactive for 90s.
-The scoring rules and qualifying hunt counts appear in the GUI. Expand any entry to see the evidence,
-including direct proc damage, support-sensitive party DPS comparisons and partial evidence for unrated items.
+Weapon editions share a family entry. The Tested board uses direct weapon damage plus credited
+support. Matched swaps on the same wearer take priority. Recruit weapons can also earn an
+observed grade after three distinct group or raid captures with a minute of shared time against
+another weapon. The comparison uses only segments in which both recruits fought together. Each
+capture contributes one score relative to its strongest eligible peer, and the median determines
+the grade. Open the weapon for damage, recorded time and comparison counts.
+
+The archive automatically includes older checkpoints once a later hunt proves capture moved on.
+Records from before support tracking show their named direct damage as partial evidence.
+Conflicting weapon identities, snapshots with unknown group composition and character-only DPS
+cannot establish a weapon grade. Main Poet and bag grades require comparable equipped swaps.
 
 Weapon support (1.8.1)
 Select a character in Party damage and look for “Weapon support” in the skill breakdown. Each row names the item that supplied the bonus. The original attack still counts as one hit across the party. Live and archived character totals use the same damage split.
@@ -170,4 +177,4 @@ The simulator compares expected direct weapon proc DPS under the displayed assum
 
 Post-hunt report and tier reviews
 Finishing a cave or selecting New hunt opens the final report in the meter. A disconnect shows a capture summary. Room transitions within the cave stay in the same hunt. Reopen the last report in the meter or select the hunt in Offline database → Hunt history. Character DPS uses the entire hunt duration. The suggested experiments look at low contribution, participation time, recorded support, and historical weapon alternatives. Party DPS and XP/hour help evaluate a swap.
-Every third completed, timed hunt triggers an offline review of all-room wearer-DPS weapon and skill tiers. Checkpoints, individual room changes, and disconnects do not advance the counter. The Tier lists page shows the latest changes and the number of hunts until the next review. Its weapon board uses the game’s inventory icons, including base icons for upgraded variants. Select a tile for the underlying evidence. Unrated weapons need more matched hunts.
+Every third completed, timed hunt triggers an offline review of weapon contribution and skill tiers across all rooms. Checkpoints, individual room changes, and disconnects do not advance the counter. The Tier lists page shows the latest changes and the number of hunts until the next review. Select a weapon tile for its hunt evidence.
