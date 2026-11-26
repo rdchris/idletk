@@ -1,4 +1,5 @@
 const buffNames=['Ascent','Berserk','Stealth','Venom','Immunity'];
+let heldControl='',heldVita=null;
 let segmentXp=0,huntXp=0,segmentKills=0,huntKills=0,segmentAmbers=0;
 let combatMs=0,lastCombat=null,loadoutSignature='',bagObservation=null;
 function combatAt(time){
@@ -89,7 +90,8 @@ function journalState(s){
       (p.kit!==undefined&&b.kit&&b.kit!==p.kit)||(p.activeProc!==undefined&&b.activeProc!==undefined&&b.activeProc!==p.activeProc));
   });
   const signature=s.control||'';
-  if((loadoutSignature&&signature!==loadoutSignature)||(partySize&&lineup!==names)||changed)rotateSegment(time);
+  if((heldControl&&(heldControl!==s.heldControl||heldVita!==s.maxVita))||(loadoutSignature&&signature!==loadoutSignature)||(partySize&&lineup!==names)||changed)rotateSegment(time);
+  heldControl=s.heldControl||'';heldVita=s.maxVita??null;
   loadoutSignature=signature;
   observeBagTime(s.name,s.bags||[],time);
   context=s.room;lineup=names;partySize=s.roster.length;
@@ -176,7 +178,7 @@ function segmentRecords(time){
   return [...bench].map(([actor,b])=>({
     id:segmentId+'|'+actor,hunt:huntId,actor,weapon:b.weapon||'Unknown weapon',kit:b.kit,role:b.role,
     room:context==='|'?'':context,roomName:roomNames.get(context.split('|')[0])||'',lineup,size:partySize,duration:Math.max(0,time-began),supportDamage:b.supportDamage||0,damage:b.damage,rawDamage:b.rawDamage||0,hits:b.hits,
-    control:loadoutSignature,kills:segmentKills,ambers:segmentAmbers,combatMs:combatAt(time),activeProc:b.activeProc,weaponCheck:b.weaponCheck,segment:segmentId,offsetMs:began,cave:activeCave||null,xp:segmentXp,started,mana:manaSummary(time),other:Object.values(b.other||{}),stats:freezeStats(b.stats,time),date:Date.now(),source:'Capture',lfg:6
+    control:loadoutSignature,heldControl,maxVita:heldVita,kills:segmentKills,ambers:segmentAmbers,combatMs:combatAt(time),activeProc:b.activeProc,weaponCheck:b.weaponCheck,segment:segmentId,offsetMs:began,cave:activeCave||null,xp:segmentXp,started,mana:manaSummary(time),other:Object.values(b.other||{}),stats:freezeStats(b.stats,time),date:Date.now(),source:'Capture',lfg:6
   }));
 }
 function rotateSegment(time,finished=false,complete=false){
@@ -184,7 +186,7 @@ function rotateSegment(time,finished=false,complete=false){
     if(pendingSegments.size>=16){journalError(Error('Archive storage is falling behind. Recording paused.'));if(ready)queueMicrotask(()=>{if(ready)disconnect('Archive backlog full. Check available storage.')});return}
     if(finished){records[0].finished=true;if(complete)records[0].huntComplete=true;}pendingSegments.set(segmentId,structuredClone(records));
   }
-  bench.clear();segmentKills=0;segmentAmbers=0;combatMs=0;lastCombat=null;loadoutSignature='';bagObservation=null;segmentXp=0;mana=null;partySize=0;context='';lineup='';began=time;segmentId=crypto.randomUUID();revision++;if(finished||pendingSegments.size>=8)flushJournal();
+  bench.clear();heldControl='';heldVita=null;segmentKills=0;segmentAmbers=0;combatMs=0;lastCombat=null;loadoutSignature='';bagObservation=null;segmentXp=0;mana=null;partySize=0;context='';lineup='';began=time;segmentId=crypto.randomUUID();revision++;if(finished||pendingSegments.size>=8)flushJournal();
 }
 async function flushJournal(){
   if(busy||(!pendingSegments.size&&written===revision))return;

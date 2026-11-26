@@ -69,7 +69,12 @@ function readHuntState(weaponInfo,xpBarFor){
   });
   const control=JSON.stringify([bags,[...(scene._autocastState||[])].filter(([,v])=>v.enabled).map(([k,v])=>[k,v.rank]).sort(),
     roster.map(a=>[a.name,a.item,(a.kit||'').split(' / ').filter(Boolean).sort()]).sort()]);
-  return {roster,bags,control,xpBar:xpBarFor?.(p),name:p.name,current:p.mana,max:p.maxMana,stamp:scene._sentryRoomTick?scene._sentryDeadlineWall||0:0,
+  // Pair held swaps across resulting pool totals while keeping other equipment and the build fixed.
+  const equipment=Object.entries(p.equipment||{}).filter(([slot,item])=>slot!=='0'&&item&&item.identifier!=='immortality_charm_pp')
+    .map(([slot,item])=>[slot,item.identifier,item.work??null]);
+  const heldControl=JSON.stringify([p.baseStats?.maxHp,p.baseStats?.maxMana,p.level,equipment,bags,
+    [...(scene._autocastState||[])].filter(([,v])=>v.enabled).map(([k,v])=>[k,v.rank]).sort()]);
+  return {roster,bags,control,heldControl,maxVita:p.maxHp,xpBar:xpBarFor?.(p),name:p.name,current:p.mana,max:p.maxMana,stamp:scene._sentryRoomTick?scene._sentryDeadlineWall||0:0,
     room:String(scene._mapId||'')+'|'+String(scene._sentryRoomTick?(scene._sentryReturnMapId||'Sentry'):'')};
 }
 async function pollHunt(){

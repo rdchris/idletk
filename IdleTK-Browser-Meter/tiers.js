@@ -1,8 +1,45 @@
 let tierGeneration=0,tierLimit=40,tierData=null,tierLoading=false,tierAgain=false;
+const manualPrefix='idletk-manual-tier:';
+const poolPrefix='idletk-held-pools:';
+function storedPools(id){
+  try{const p=JSON.parse(localStorage.getItem(poolPrefix+id));return p?.mana>0&&p?.vita>0?p:undefined}catch{return undefined}
+}
+function manualGrade(e){return localStorage.getItem(manualPrefix+tierKey(e.role||e.kind,e.id))||undefined}
+function editManualGrade(details,e){
+  const label=document.createElement('label'),select=document.createElement('select');
+  label.textContent='My grade ';
+  for(const grade of ['','S','A','B','C','D'])select.add(new Option(grade||'Unrated',grade));
+  select.value=e.tier||'';
+  select.onchange=()=>{
+    const key=manualPrefix+tierKey(e.role||e.kind,e.id);
+    if(select.value)localStorage.setItem(key,select.value);else localStorage.removeItem(key);
+    printTierList();
+  };
+  label.append(select);details.append(label);
+}
+function editHeldPools(details,e){
+  const form=document.createElement('form'),saved=storedPools(e.id),inputs={};
+  form.className='archiveFilters';
+  for(const field of ['mana','vita']){
+    const label=document.createElement('label'),input=document.createElement('input');
+    label.textContent='Equipped max '+field+' ';input.type='number';input.min='1';input.required=true;
+    input.value=saved?.[field]??'';input.placeholder=String(e.prior.projection[field]);
+    label.append(input);form.append(label);inputs[field]=input;
+  }
+  const save=document.createElement('button');save.textContent='Use equipped totals';form.append(save);
+  form.onsubmit=event=>{event.preventDefault();localStorage.setItem(poolPrefix+e.id,JSON.stringify({mana:inputs.mana.valueAsNumber,vita:inputs.vita.valueAsNumber}));updateTiers()};
+  if(saved){const reset=document.createElement('button');reset.type='button';reset.textContent='Use catalog estimate';reset.onclick=()=>{localStorage.removeItem(poolPrefix+e.id);updateTiers()};form.append(reset)}
+  details.append(form);
+}
+function heldOptions(){
+  return {group:$('heldGroup').value,otherDps:$('heldOtherDps').valueAsNumber*1e6,targets:$('heldTargets').valueAsNumber,fangHits:$('heldFangHits').valueAsNumber,
+    manaShare:$('heldManaShare').valueAsNumber,vitaShare:$('heldVitaShare').valueAsNumber};
+}
 function printTierList(){
   if(!tierData)return;
   const query=$('tierSearch').value.trim().toLowerCase(),kind=$('tierKind').value;
-  const data=[...tierData.catalog.values()].filter(e=>e.kind===kind&&(kind!=='Weapon'||e.role===$('tierRole').value));
+  const manual=$('tierSource').value==='manual';
+  const data=[...tierData.catalog.values()].filter(e=>e.kind===kind&&(kind!=='Weapon'||e.role===$('tierRole').value)).map(e=>manual?{...e,tier:manualGrade(e),score:undefined}:e);
   const ranked=data.filter(e=>e.tier==='S'),info=$('tierNote');
   const fmt=n=>Math.round(n).toLocaleString();
   const role=$('tierRole').value;
@@ -10,6 +47,12 @@ function printTierList(){
   $('weaponMetricControl').hidden=kind!=='Weapon'||role==='bag';
   info.textContent=kind==='Weapon'?weaponRoles[role]+' · '+data.filter(e=>e.tier).length+' rated · '+data.filter(e=>e.scores.length).length+' with matched swaps. '+roleNotes[role]:
     ranked.length+' S-tier skills · '+data.filter(e=>e.tier).length+' rated.';
+  $('heldSettings').hidden=manual||kind!=='Weapon'||role!=='held';
+  $('tierCycle').hidden=manual;
+  if(manual){
+    info.textContent='Your grades · '+data.filter(e=>e.tier).length+' rated. Open an entry to set its tier.';
+    $('weaponMetricControl').hidden=true;
+  }
   const grades=['S','A','B','C','D',undefined];
   const order=$('tierOrder').value;
   const visible=data.filter(e=>!query||(e.label+' '+e.id).toLowerCase().includes(query)).sort((a,b)=>
@@ -19,16 +62,20 @@ function printTierList(){
   const root=$('tierRows');root.replaceChildren();
   for(const e of visible.slice(0,tierLimit)){
     const details=document.createElement('details'),summary=document.createElement('summary');
-    summary.textContent=(e.tier||'Unrated')+' · '+e.label+' · '+(e.role?(e.scores.length?'Matched '+metric:e.tier?'Mechanics estimate':'Insufficient evidence'):e.hunts+' hunt'+(e.hunts===1?'':'s'));details.append(summary);
+    summary.textContent=(e.tier||'Unrated')+' · '+e.label+' · '+(e.role?(e.scores.length?'Matched '+metric:e.tier?(e.role==='held'?'Swap estimate':'Mechanics estimate'):'Insufficient evidence'):e.hunts+' hunt'+(e.hunts===1?'':'s'));details.append(summary);
+    if(manual){
+      summary.textContent=(e.tier||'Unrated')+' · '+e.label;
+      editManualGrade(details,e);details.dataset.entry=e.id;root.append(details);continue;
+    }
     const para=t=>{const p=document.createElement('p');p.textContent=t;details.append(p)};
     if(e.role){
       const prior=e.prior;
-      if(prior.grade)para(weaponRoles[role]+' · '+prior.grade+' by mechanics. '+prior.reason);
-      else if(prior.reason)para(prior.reason+' No established bag activation for this effect.');
+      if(prior.grade)para(weaponRoles[role]+' · '+prior.grade+(role==='held'?' by swap model. ':' by mechanics. ')+prior.reason);
+      else if(prior.reason)para(prior.reason+(role==='bag'?' No established bag activation for this effect.':''));
       else para('This item has no verified effect profile for this role. Comparable equipped swaps can still establish a grade.');
-      if(role==='held'&&heldEstimate(e.id))para(heldEstimate(e.id));
+      if(role==='held'&&prior.projection){editHeldPools(details,e);if(weaponJudgments[prior.effect])para(weaponJudgments[prior.effect][1])}
       if(role==='bag'&&bagComparisons[prior.effect])para(bagComparisons[prior.effect]);
-      if(e.scores.length)para('The displayed '+e.tier+' comes from matched '+metric+'. The mechanics estimate is '+(prior.grade||'unavailable')+'.');
+      if(e.scores.length)para('The displayed '+e.tier+' comes from matched '+metric+'. The suggested estimate is '+(prior.grade||'unavailable')+'.');
       const finding=archiveFindings[role]?.[prior.effect];
       if(finding)para('Nov 26 archive · '+finding+' These loadouts differed in wearer, kit or room.');
       if(role==='raid'&&raidSnapshot[prior.effect]){
@@ -66,7 +113,8 @@ async function updateTiers(){
   tierLoading=true;const version=++tierGeneration;
   try{
     const cycle=await tierRecord(cycleKey);$('tierCycle').textContent=cycleText(cycle)+' Scheduled reviews use all rooms and matched party DPS for each equipped role.';
-    const study=makeTierStudy({room:$('tierRoom').value,basis:$('tierBasis').value,weaponBasis:$('weaponMetric').value,now:cycle?.asOf??Date.now(),asOf:cycle?.asOf??Infinity});
+    const heldActual=Object.fromEntries(Object.keys(heldItemPools).map(id=>[id,storedPools(id)]));
+    const study=makeTierStudy({heldSettings:heldOptions(),heldActual,room:$('tierRoom').value,basis:$('tierBasis').value,weaponBasis:$('weaponMetric').value,now:cycle?.asOf??Date.now(),asOf:cycle?.asOf??Infinity});
     await visitRunIndex('hunt',null,r=>study.add(r));
     if(version!==tierGeneration)return;tierData=study.finish();
     options($('tierRoom'),[...tierData.rooms].sort().map(r=>[r,roomLabel(r)]),'All rooms');printTierList();
@@ -107,3 +155,18 @@ function drawWeaponBoard(entries){
 }
 
 $('tierOrder').onchange=()=>{tierLimit=40;printTierList()};
+
+$('tierSource').onchange=()=>{tierLimit=40;printTierList()};
+for(const id of ['heldGroup','heldOtherDps','heldTargets','heldFangHits','heldManaShare','heldVitaShare']){
+  $(id).onchange=()=>{
+    if(id==='heldGroup')$('heldOtherDps').value=$('heldGroup').value==='raid'?150:45;
+    const share=$('heldVitaShare');
+    share.setCustomValidity(heldOptions().manaShare+heldOptions().vitaShare>100?'Mana and vita shares must total 100% or less.':'');
+    for(const input of $('heldSettings').querySelectorAll('input'))if(!input.reportValidity())return;
+    updateTiers();
+  };
+}
+window.addEventListener('storage',event=>{
+  if(event.key?.startsWith(manualPrefix))printTierList();
+  if(event.key?.startsWith(poolPrefix))updateTiers();
+});

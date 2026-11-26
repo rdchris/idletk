@@ -115,13 +115,10 @@ const bagComparisons={
   spectral_leaf:'The earlier Ignite-only projection rose from 477M damage/min with four people to 734M with nine. That puts it below the 20-foe Destiny projection with four people and above it with nine, if charges land.',
   zibong_blade:'The earlier Ignite-only projection was 296M damage/min assuming all five wisps land. It needs fewer targets than a room-wide effect to deliver its payload.'
 };
-function roleVerdict(entry,role) {
+function roleVerdict(entry,role,settings=heldDefaults,actual) {
   const effect=tierEffect(entry.id)||entry.id,judgment=weaponJudgments[effect];
   const grade=judgment?.[0][roleOrder.indexOf(role)];
-  if(role==='held'&&entry.id==='dark_staff')return {grade:'S',effect,reason:'Sonia’s recorded Sa san +++ edition keeps Immortality Charm++ and reaches 9.40M mana. Her regular two-handed Destiny swap modeled 174M less damage/min in four-person hunts despite a stronger proc.'};
-  if(role==='held'&&heldSwaps[entry.id]&&!judgment){
-    return {grade:'C',effect,reason:'The recorded swap model prices the change in mana and direct proc damage. Its projected loss against Sonia’s staff makes this a low-priority damage swap. Unpriced utility may matter in harder rooms.'};
-  }
+  if(role==='held')return heldVerdict(entry.id,settings,actual);
   return {grade:grade==='-'?null:grade,reason:judgment?.[1],effect};
 }
 

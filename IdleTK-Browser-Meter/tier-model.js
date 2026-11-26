@@ -15,7 +15,7 @@ function tierEffect(id){
 }
 function tierKey(kind,id){return JSON.stringify([kind,id])}
 function tierLabel(score){return score>=.95?'S':score>=.85?'A':score>=.70?'B':score>=.50?'C':'D'}
-function makeTierStudy({room='',basis='actor',weaponBasis='party',now=Date.now(),asOf=Infinity}={}){
+function makeTierStudy({room='',basis='actor',weaponBasis='party',heldSettings=heldDefaults,heldActual={},now=Date.now(),asOf=Infinity}={}){
   const catalog=new Map(),cohorts=new Map(),rooms=new Set(),axeHunts=new Set();let excluded=0;
   const entry=(kind,id,label,role='')=>{
     const k=tierKey(role||kind,id);
@@ -81,13 +81,13 @@ function makeTierStudy({room='',basis='actor',weaponBasis='party',now=Date.now()
             peerDamage+=m.rawDamage??m.damage;
           }
         }
-        const context=JSON.stringify([role||kind,r.actor,r.room,r.lineup||'',r.size,cap,rest,peerSetup]);
+        const context=JSON.stringify([role||kind,r.actor,r.room,r.lineup||'',r.size,role==='held'&&r.heldControl?r.heldControl:cap,rest,peerSetup]);
         const token=JSON.stringify([context,id]);let v=perHunt.get(token);
         if(!v){v={context,id,kind,role,ms:0,damage:0,actor:r.actor,room:r.room,cap};perHunt.set(token,v)}
         v.ms+=r.duration;v.damage+=metric==='allies'?peerDamage:metric==='party'?totals.get(segment):metric==='direct'?(skillRows[id]?.damage||0):r.damage;
       }
       const role=ratingRole(r);
-      if(known&&role&&!nonWeapons.has(item))measure('Weapon',family,[kit,tierQuality(item)],true,role);
+      if(known&&role&&!nonWeapons.has(item))measure('Weapon',family,[kit,role==='held'&&r.heldControl?'equipped':tierQuality(item)],true,role);
       for(const skill of new Set([...kit,...observed]))measure('Skill',skill,basis==='direct'?[item,...kit]:[item,...kit.filter(k=>k!==skill)],known&&(basis==='direct'?skillRows[skill]?.damage>0:kit.includes(skill)));
     }
     for(const v of perHunt.values()){
@@ -115,9 +115,9 @@ function makeTierStudy({room='',basis='actor',weaponBasis='party',now=Date.now()
     }
     for(const e of catalog.values()){
       e.scores.sort((a,b)=>a.value-b.value);const n=e.scores.length;
-      if(e.role)e.prior=roleVerdict(e,e.role);
+      if(e.role)e.prior=roleVerdict(e,e.role,heldSettings,heldActual[e.id]);
       if(n){e.score=(e.scores[(n-1)>>1].value+e.scores[n>>1].value)/2;e.tier=tierLabel(e.score)}
-      else if(e.prior?.grade){e.tier=e.prior.grade}
+      else if(e.prior?.grade){e.tier=e.prior.grade;e.score=e.prior.projection?.score}
     }
     return {catalog,rooms,axeHunts:axeHunts.size,excluded};
   }};
