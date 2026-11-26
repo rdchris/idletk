@@ -200,10 +200,10 @@ function renderHuntFindings(box,report){
   if(review?.batch?.at(-1)===report.id){
     if(review.changes.length){
       for(const change of review.changes)findings.push([change.name+' · '+change.previous+' → '+change.next,
-        change.reason||'Recorded in this three-hunt review. Detailed comparison was unavailable in this older report.']);
-    }else findings.push(['Tier review','Grades held after this three-hunt review.']);
+        change.reason||'Recorded in this tier review. Detailed comparison was unavailable in this older report.']);
+    }else findings.push(['Tier review','Grades held after this tier review.']);
   }else if(cycle){
-    const left=3-cycle.pending.length;
+    const left=remainingTierHunts(cycle);
     findings.push(['Tier outlook',left+' more completed hunt'+(left===1?'':'s')+' until the next review. Recruit weapon grades can use shared combat time or matched swaps.']);
   }
   const list=document.createElement('ul');

@@ -1,5 +1,14 @@
 // Cross-window lock and a hunt-specific receipt keep retries and duplicate end events idempotent.
 const cycleKey='tier-cycle-v1';
+const tierReviewInterval=10;
+// Older archives can have a published review between two ten-hunt milestones.
+function nextTierBatchSize(cycle){
+  const reviewed=cycle.count-cycle.pending.length;
+  return tierReviewInterval-reviewed%tierReviewInterval;
+}
+function remainingTierHunts(cycle){
+  return Math.max(0,nextTierBatchSize(cycle)-cycle.pending.length);
+}
 async function tierRecord(id){
   let result;
   await transact('reviews','readonly',s=>{const q=s.get(id);q.onsuccess=()=>{result=q.result}});
@@ -26,29 +35,38 @@ function compareTierRatings(before,after){
   }
   return changes;
 }
+// A crash or an upgrade can leave a due batch behind a persisted receipt.
+// Both the archive and the completion handler drain it under the same lock.
+async function finishTierReviews(cycle){
+  if(!cycle)return null;
+  while(remainingTierHunts(cycle)===0){
+    const batch=cycle.pending.slice(0,nextTierBatchSize(cycle));
+    const end=Math.max(cycle.asOf,...batch.map(h=>h.end));
+    const before=makeTierStudy({now:cycle.asOf,asOf:cycle.asOf}),after=makeTierStudy({now:end,asOf:end});
+    await visitRunIndex('hunt',null,r=>{before.add(r);after.add(r)});
+    const changes=compareTierRatings(before.finish(),after.finish());
+    cycle.asOf=end;cycle.pending.splice(0,batch.length);
+    cycle.last={metric:'weapon-contribution',batch:batch.map(h=>h.id),end,changes,number:cycle.count-cycle.pending.length};
+    await transact('reviews','readwrite',s=>{s.put(cycle);s.put({id:'tier-result:'+batch.at(-1).id,...cycle.last})});
+  }
+  return cycle;
+}
+function readTierCycle(){
+  return navigator.locks.request(cycleKey,async()=>finishTierReviews(await tierRecord(cycleKey)));
+}
 function trackTierCompletion(id,report){
-  if(report.excluded)return Promise.resolve(null);
   return navigator.locks.request(cycleKey,async()=>{
     const cycle=await tierRecord(cycleKey)||{id:cycleKey,count:0,pending:[],asOf:Math.max(0,report.started-1)};
     if(!await tierRecord('tier-receipt:'+id)){
       cycle.count++;cycle.pending.push({id,end:report.ended});
       await transact('reviews','readwrite',s=>{s.put(cycle);s.put({id:'tier-receipt:'+id})});
     }
-    while(cycle.pending.length>=3){
-      const batch=cycle.pending.slice(0,3),end=Math.max(cycle.asOf,...batch.map(h=>h.end));
-      const before=makeTierStudy({now:cycle.asOf,asOf:cycle.asOf}),after=makeTierStudy({now:end,asOf:end});
-      await visitEvidenceIndex('hunt',null,r=>{before.add(r);after.add(r)});
-      const changes=compareTierRatings(before.finish(),after.finish());
-      cycle.asOf=end;cycle.pending.splice(0,3);
-      cycle.last={metric:'weapon-contribution',batch:batch.map(h=>h.id),end,changes,number:cycle.count-cycle.pending.length};
-      await transact('reviews','readwrite',s=>{s.put(cycle);s.put({id:'tier-result:'+batch[2].id,...cycle.last})});
-    }
-    return cycle;
+    return finishTierReviews(cycle);
   });
 }
 function cycleText(cycle){
-  if(!cycle)return 'The first tier review runs after three completed hunts.';
-  const pending=cycle.pending.length;
+  if(!cycle)return 'Tier reviews run every '+tierReviewInterval+' completed hunts.';
+  const left=remainingTierHunts(cycle);
   const last=cycle.last?.metric==='weapon-contribution'?cycle.last:null;
-  return (last?'Review after hunt '+last.number+' · '+(last.changes.length?last.changes.map(c=>c.name+' '+c.previous+' → '+c.next).join(', '):'No weapon or skill changed tier.'):'First review pending.')+' '+(3-pending)+' more completed hunt'+(3-pending===1?'':'s')+' until the next review.';
+  return (last?'Review after hunt '+last.number+' · '+(last.changes.length?last.changes.map(c=>c.name+' '+c.previous+' → '+c.next).join(', '):'No weapon or skill changed tier.'):'First review pending.')+' '+left+' more completed hunt'+(left===1?'':'s')+' until the next review.';
 }
