@@ -144,11 +144,11 @@ async function showHunt(id){
   if(slices.some(s=>Number.isFinite(s.offset))){
     const visits=[];
     for(const s of slices.sort((a,b)=>a.offset-b.offset)){
-      const prev=visits.at(-1);if(prev&&prev.room===s.room){prev.ms+=s.ms;prev.xp=Number.isFinite(prev.xp)&&Number.isFinite(s.xp)?prev.xp+s.xp:null}
-      else visits.push({room:s.room,name:s.name,ms:s.ms,offset:s.offset,xp:s.xp});
+      const prev=visits.at(-1);if(prev&&prev.room===s.room&&prev.cave===s.cave){prev.ms+=s.ms;prev.xp=Number.isFinite(prev.xp)&&Number.isFinite(s.xp)?prev.xp+s.xp:null}
+      else visits.push({...s});
     }
     const panel=document.createElement('details'),title=document.createElement('summary');title.textContent='Room history · '+visits.length+' visits';panel.append(title);
-    metricTable(panel,['Room','Entered (s)','Time (s)','Kill XP'],visits.map(v=>[v.name? v.name+' · '+roomLabel(v.room):roomLabel(v.room),format(v.offset/1000),format(v.ms/1000),Number.isFinite(v.xp)?format(v.xp):'—']));box.append(panel);
+    metricTable(panel,['Room','Entered (s)','Time (s)','Kill XP'],visits.map(v=>[roomLabel(v.room,v.cave,v.roomName),format(v.offset/1000),format(v.ms/1000),Number.isFinite(v.xp)?format(v.xp):'—']));box.append(panel);
   }
   const report=await readHuntReview(id,total,ms);if(token!==detailVersion)return;
   const review=document.createElement('section');if(total)shares.panel.after(review);else box.prepend(review);renderPerformance(review,{...report,roomYields:roomYields(slices)});

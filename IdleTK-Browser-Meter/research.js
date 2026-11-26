@@ -49,7 +49,7 @@ function remember(hit){
   const bin=Math.floor(timeSeconds/live.binSeconds);bins[bin]=(bins[bin]||0)+hit.amount;live.trend.set(series,bins);
   updated=true;
 }
-function snapshot(includeAnalysis=true){return {cave:activeCave,room:context,kills:huntKills,xp:huntXp,xpBar:live.xpBar,analysis:includeAnalysis?journalSummary():undefined,rows:[...live.rows.values()],people:Object.fromEntries(live.people),trend:Object.fromEntries(live.trend),binSeconds:live.binSeconds,elapsed:elapsed()}}
+function snapshot(includeAnalysis=true){return {cave:currentCaveTitle(),room:context,kills:huntKills,xp:huntXp,xpBar:live.xpBar,analysis:includeAnalysis?journalSummary():undefined,rows:[...live.rows.values()],people:Object.fromEntries(live.people),trend:Object.fromEntries(live.trend),binSeconds:live.binSeconds,elapsed:elapsed()}}
 function group(rows,field){
   const map=new Map();
   for(const row of rows){const key=row[field],entry=map.get(key)||{name:key,damage:0,supportDamage:0,hits:0,peak:0};entry.supportDamage=addSupportDamage(entry.supportDamage,supportDamageForRow(row));entry.damage+=row.damage;entry.hits+=row.hits;entry.peak=Math.max(entry.peak,row.peak);map.set(key,entry)}

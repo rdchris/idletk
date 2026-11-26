@@ -1,5 +1,5 @@
 // Bootstrap once in the active GameScene. The observer retains its own accessors only.
-let roomEpoch=0,sceneProbeId='',pollBusy=false,caveMaps=new Map(),roomNames=new Map();
+let roomEpoch=0,sceneProbeId='',pollBusy=false,caveMaps=new Map(),roomNames=new Map(),caveTitles=new Map();
 const sceneProbe={kind:'scene-ready',prefix:'update(e,t){if(!this._mapLoadFailed)try{',anchor:'let s=this.time.now',action:''};
 // Resolve the physical map first. A sentry return destination can remain on the
 // scene after travel, including on the Mythic Nexus exterior.
@@ -7,14 +7,20 @@ function gameRoomInfo(scene,rooms,caves,familyOf){
   const id=scene._mapId;
   if(!id)return null;
   const map=rooms[id];
-  if(map?.towerMap)return {cave:'tiger_palace',name:map.zoneName||id};
+  if(map?.towerMap)return {cave:'tiger_palace',title:'Tiger Palace',name:map.zoneName};
   const parent=map?.sentryRoom?(map.sentryRoomFor||scene._sentryReturnMapId):null;
   let system=map?.caveSystem||rooms[parent]?.caveSystem;
   if(!system&&!map?.safe){
     system=Object.keys(caves).find(key=>caves[key].maps?.includes(id)||caves[key].sentryRoomId===id);
   }
   const outside=!system||['hub','field'].includes(caves[system]?.caveType);
-  return {cave:outside?'':familyOf(system)?.family||system,name:map?.zoneName||id};
+  if(outside)return {cave:'',title:'',name:map?.zoneName};
+  const base=familyOf(system),active=scene._activeCaveSysKey?.(system,id)||system;
+  const tier=familyOf(active);
+  const title=caves[system]?.name||system.replaceAll('_',' ');
+  return {cave:base?.family||system,
+    title:tier&&tier.family===base?.family?title.replace(/\s*\d+$/,'')+' '+tier.tier:title,
+    name:scene._displayRoomName?.(id)||map?.zoneName};
 }
 // Emit the boundary from scene setup itself, even if the player returns before the next poll.
 // These catalog lookups also resolve upgraded and rare equipment, independently of a recruit's armed proc slot.
@@ -47,9 +53,13 @@ function receiveRoom(observed,info){
   if(!observed||observed.room==='|')return;
   if(info){
     const id=observed.room.split('|')[0];
-    caveMaps.set(id,info.cave);roomNames.set(id,info.name);
+    if(context===observed.room&&caveTitles.get(id)&&info.title&&caveTitles.get(id)!==info.title)rotateSegment(elapsed());
+    caveMaps.set(id,info.cave);roomNames.set(id,info.name);caveTitles.set(id,info.title);
   }
   journalState(observed);if(activeCave!=='')syncLiveRoster(observed.roster);
+}
+function currentCaveTitle(){
+  return caveTitles.get(context.split('|')[0])||activeCave;
 }
 async function withGameScene(reader){
   const expression='(()=>{const scene=globalThis['+JSON.stringify(tag)+']?.scene?.();return scene?.player&&scene.sys.isActive()?('+reader.toString()+').call(scene):null})()';

@@ -34,11 +34,11 @@ let buildVersion=0;
 async function showBuilds(){
   const version=++buildVersion,role=$('buildClass').value,slots=buildSlots[role];
   const selectedActor=$('buildActor').value,selectedRoom=$('buildRoom').value,selectedWeapon=$('buildWeapon').value;
-  const weapons=new Map(tierCatalog.Weapon),actors=new Set(),rooms=new Set(),groups=new Map();
+  const weapons=new Map(tierCatalog.Weapon),actors=new Set(),rooms=new Map(),groups=new Map();
   for(const a of slots[0])for(const b of slots[1])for(const c of slots[2])groups.set([a,b,c].join(' / '),{hunts:new Set(),weapons:new Set(),ms:0,damage:0,normalized:0,manaMs:0});
   await visitEvidenceIndex('hunt',null,r=>{
     if(r.source!=='Capture'||r.role!==role||!r.duration||r.lfg!==6)return;
-    actors.add(r.actor);if(r.room)rooms.add(r.room);
+    actors.add(r.actor);addRoomChoice(rooms,r);
     const item=r.weapon;
     if(!item||item==='Unknown weapon'||item.startsWith('Effect · '))return;
     weapons.set(item,weapons.get(item)||readableItem(item));
@@ -52,7 +52,7 @@ async function showBuilds(){
   });
   if(version!==buildVersion)return;
   options($('buildActor'),list(actors).map(x=>[x,x]),'All recruits');
-  options($('buildRoom'),list(rooms).map(x=>[x,roomLabel(x)]),'All rooms');
+  options($('buildRoom'),roomChoices(rooms),'All rooms');
   options($('buildWeapon'),[...weapons].sort((a,b)=>a[1].localeCompare(b[1])),'All weapons');
   const total=selectedWeapon?8:8*weapons.size,measured=[...groups.values()].reduce((sum,g)=>sum+g.weapons.size,0);
   const sorted=[...groups].sort(([,a],[,b])=>(b.damage/(b.ms||1))-(a.damage/(a.ms||1)));

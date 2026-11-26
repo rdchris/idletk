@@ -98,7 +98,7 @@ async function loadoutFindings(hunt,segments){
       if(!a.samples.some(r=>r.hunt===hunt)||a.config[2].some(p=>!p[1]))continue;
       for(const b of setups.values()){
         if(a===b||a.size!==b.size||a.lfg!==b.lfg)continue;
-        const label=reportRoomLabel({key:room,label:a.name});
+        const label=roomLabel(room,a.cave,a.roomName);
         if(a.control===b.control&&a.cap!==b.cap){
           const first=a.samples.filter(x=>!b.samples.some(y=>y.hunt===x.hunt));
           const second=b.samples.filter(x=>!a.samples.some(y=>y.hunt===x.hunt));

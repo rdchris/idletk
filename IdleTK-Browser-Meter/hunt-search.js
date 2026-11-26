@@ -5,7 +5,7 @@ function huntExperience(segments){
   return count?sum:null;
 }
 function newHuntSummary(id){
-  return {id,members:new Map(),segments:new Map(),rooms:new Set(),actors:new Map(),supportByActor:new Map(),caves:new Set(),complete:false,damage:0};
+  return {id,members:new Map(),segments:new Map(),rooms:new Set(),roomKeys:new Set(),actors:new Map(),supportByActor:new Map(),caves:new Set(),complete:false,damage:0};
 }
 function addHuntRow(h,r){
   h.excluded||=isPalaceRun(r);
@@ -19,16 +19,16 @@ function addHuntRow(h,r){
   const previous=h.supportByActor.has(r.actor)?h.supportByActor.get(r.actor):0;
   h.supportByActor.set(r.actor,addSupportDamage(previous,archivedSupportDamage(r)));
   h.damage+=r.damage;h.actors.set(r.actor,(h.actors.get(r.actor)||0)+r.damage);
-  if(r.cave)h.caves.add(readableItem(r.cave));
+  if(r.cave||r.room||r.roomName)h.caves.add(caveLabel(r.room,r.cave,r.roomName));
   if(r.room){
-    const keyLabel=roomLabel(r.room);
-    h.rooms.add(r.roomName&&!keyLabel.includes(r.roomName)?r.roomName+' ('+keyLabel+')':keyLabel);
+    h.roomKeys.add(r.room);
+    h.rooms.add(roomLabel(r.room,r.cave,r.roomName));
   }
   if(['Troops','Spirits','Shared venom'].includes(r.actor))return;
   if(!h.members.has(r.actor))h.members.set(r.actor,new Set());
   h.members.get(r.actor).add(readableItem(r.weapon));
 }
-function summarizeHunt({id,members,segments,rooms,actors,supportByActor,caves,complete,damage,excluded}){
+function summarizeHunt({id,members,segments,rooms,roomKeys,actors,supportByActor,caves,complete,damage,excluded}){
   let ms=0,low=Infinity,high=-Infinity,area=0,coverage=0,date=0;
   let capArea=0,capCoverage=0;
   for(const r of segments.values()){ms+=r.duration||0;date=Math.max(date,r.started||r.date||0);
@@ -39,7 +39,7 @@ function summarizeHunt({id,members,segments,rooms,actors,supportByActor,caves,co
     if(r.mana){low=Math.min(low,r.mana.capMin);high=Math.max(high,r.mana.capMax);area+=r.mana.mean*r.mana.ms;coverage+=r.mana.ms}}
   const xp=huntExperience(segments.values());
   const cap=ms>0&&capCoverage>=ms*.95?capArea/capCoverage:null;
-  return {excluded,damage,dps:ms?damage*1000/ms:null,complete,actors,supportByActor,cave:[...caves].join(', '),cap,id,date,rooms:[...rooms].join(', '),members,xp,ms,rate:xp!==null&&ms?xp*3600000/ms:null,low,high,avg:coverage?area/coverage:null};
+  return {excluded,damage,dps:ms?damage*1000/ms:null,complete,actors,supportByActor,cave:[...caves].join(', '),cap,id,date,roomKeys:[...roomKeys].join(' '),rooms:[...rooms].join(', '),members,xp,ms,rate:xp!==null&&ms?xp*3600000/ms:null,low,high,avg:coverage?area/coverage:null};
 }
 async function visitHuntSummaries(visit,capturedOnly=false){
   let current=null;
@@ -54,9 +54,9 @@ async function visitHuntSummaries(visit,capturedOnly=false){
   if(current)visit(summarizeHunt(current));
 }
 function matchesHunt(h,f){
-  const normalize=text=>text.toLowerCase().replace(/['’]s\b/g,'').replaceAll('_',' ').trim();
+  const normalize=text=>text.toLowerCase().replace(/['’]s\b/g,'').replaceAll('_',' ').replace(/([a-z])\s+(?=\d)/g,'$1').trim();
   const has=(text,term)=>normalize(text).includes(normalize(term));
-  return has(h.rooms+' '+h.cave,f.room)&&(!f.xp||(h.xp!==null&&h.xp>=Number(f.xp)))&&
+  return has([h.rooms,h.cave,h.roomKeys].join(' '),f.room)&&(!f.xp||(h.xp!==null&&h.xp>=Number(f.xp)))&&
     ((!f.low&&!f.high)||(Number.isFinite(h.low)&&(!f.low||h.high>=Number(f.low))&&(!f.high||h.low<=Number(f.high))))&&
     ((!f.actor&&!f.weapon)||[...h.members].some(([name,weapons])=>has(name,f.actor)&&[...weapons].some(w=>has(w,f.weapon))));
 }
@@ -66,7 +66,7 @@ async function listHunts(reset){
   if(f.low&&f.high&&Number(f.low)>Number(f.high)){$('huntMatches').textContent='Enter a maximum mana at least as large as the minimum.';return}
   const best=[];let count=0;
   const score=h=>h[f.order==='heading'?'date':f.order]??-Infinity;
-  const fields=[h=>h.date||null,h=>h.rooms,h=>h.xp,h=>h.rate,h=>Number.isFinite(h.low)?h.low:null,h=>h.avg,h=>[...h.members.keys()].sort().join(' / ')];
+  const fields=[h=>h.date||null,h=>h.cave,h=>h.xp,h=>h.rate,h=>Number.isFinite(h.low)?h.low:null,h=>h.avg,h=>[...h.members.keys()].sort().join(' / ')];
   const fallback=(a,b)=>score(b)-score(a)||b.date-a.date||a.id.localeCompare(b.id);
   $('huntMatches').textContent='Searching hunts…';
   await visitHuntSummaries(h=>{
@@ -79,8 +79,8 @@ async function listHunts(reset){
   $('huntMatches').textContent=count?best.length+' of '+count+' hunts':'No matching hunts. Clear filters or record a hunt with the meter connected.';
   if(!count){$('huntDetails').replaceChildren();detailVersion++;return}
   const number=v=>v==null?'—':format(v);
-  metricTable(box,['Hunt','Room','Kill XP','XP / hr','Max mana','Avg. current mana','Party and weapons','Compare'],best.map(h=>[
-    h.date?new Date(h.date).toLocaleString():'Legacy hunt',h.rooms||'—',number(h.xp),number(h.rate),
+  metricTable(box,['Hunt','Cave','Kill XP','XP / hr','Max mana','Avg. current mana','Party and weapons','Compare'],best.map(h=>[
+    h.date?new Date(h.date).toLocaleString():'Legacy hunt',h.cave||'—',number(h.xp),number(h.rate),
     Number.isFinite(h.low)?number(h.low)+(h.high!==h.low?'–'+number(h.high):''):'—',number(h.avg),
     [...h.members].map(([name,ws])=>name+' · '+[...ws].join(' / ')).join('\n'),'']),{key:'huntList',skip:[7],descending:[0,2,3,4,5],refresh:()=>{
       const select=form.elements.order,order=ledgerOrders.get('huntList');

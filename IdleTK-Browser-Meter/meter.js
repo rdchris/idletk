@@ -5,7 +5,7 @@ let connected=false,ready=false,pending=false,scriptId='',plan=null,state={},gen
 let found=null;
 function status(message){const el=$('status');if(el.textContent!==message)el.textContent=message;el.dataset.live=String(ready)}
 function controls(){$('connect').textContent=connected?'Disconnect':'Connect to IdleTK';$('connect').disabled=pending}
-function clearSession(){if(ready)journalStop();sceneProbeId='';caveMaps.clear();roomNames.clear();stopTimer();ready=false;connected=false;pending=false;found=null;state={};generation++;controls()}
+function clearSession(){if(ready)journalStop();sceneProbeId='';caveMaps.clear();roomNames.clear();caveTitles.clear();stopTimer();ready=false;connected=false;pending=false;found=null;state={};generation++;controls()}
 async function disconnect(reason){const attached=connected;clearSession();if(attached)try{await cmd('Runtime.evaluate',{expression:'delete globalThis['+JSON.stringify(tag)+']'}).catch(()=>{});await chrome.debugger.detach(target)}catch{}status(reason)}
 const scripts=url=>{try{const u=new URL(url);return u.origin===GAME_ORIGIN&&u.pathname==='/app.min.js'}catch{return false}};
 chrome.debugger?.onDetach.addListener((t,reason)=>{if(t.tabId===tabId&&connected){clearSession();status('Disconnected · '+reason+'. Totals retained.')}});

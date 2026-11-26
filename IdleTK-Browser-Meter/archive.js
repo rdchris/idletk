@@ -18,7 +18,6 @@ function directory(){
   }
   $('more').hidden=names.length<=displayMax;if(!names.length)root.textContent=query?'No matching character.':'Capture a hunt or add your first character below.';
 }
-function roomLabel(room){return room?.split('|').filter(Boolean).join(' · ')||'Unknown room'}
 function sizeOf(r){return r.size|| (r.lineup?r.lineup.split(' / ').length+1:0)}
 async function refresh(){
   const token=++refreshVersion;await migrateSnapshots();const next=new Map(defaultCharacters.map(name=>[name,{name}]));await scanArchive('profiles',null,p=>next.set(p.name,p));if(token!==refreshVersion)return;
@@ -30,19 +29,28 @@ async function refresh(){
   }
   directory();note(names.length+' characters on this device');await loadSelections();
 }
+let manualRooms=new Map(),comparisonRooms=new Map();
 async function loadSelections(){
-  const token=++version;
+  const token=++version,choices=new Map();
   if($('actorA').value)localStorage.setItem('meter-compare-actor',$('actorA').value);
   await Promise.all(sides.map(async k=>{
     const name=$('actor'+k).value,keys=new Map();
-    if(name)await visitEvidenceIndex('actor',IDBKeyRange.only(name),r=>{const id=JSON.stringify([r.weapon,r.kit||'',r.room||'']);keys.set(id,[r.weapon,r.kit||'',r.room||''])});
+    if(name)await visitEvidenceIndex('actor',IDBKeyRange.only(name),r=>{addRoomChoice(choices,r);const id=JSON.stringify([r.weapon,r.kit||'',r.room||'']);keys.set(id,[r.weapon,r.kit||'',r.room||''])});
     if(token!==version)return;inventory[k]=[...keys.values()];
     const p=profiles.get(name)||{};const img=$('img'+k);showPortrait(img,p.portrait||(['mage','rogue','warrior','poet'].includes(p.role?.toLowerCase())?p.role.toLowerCase():'ally')+'.png');
     options($('weapon'+k),list(inventory[k].map(x=>x[0])).map(x=>[x,readableItem(x)]),'All observed weapons');kits(k);
   }));
-  if(token!==version)return;const rooms=list(sides.flatMap(k=>inventory[k].map(x=>x[2])).filter(Boolean));
-  options($('room'),rooms.map(x=>[x,roomLabel(x)]),'All shared rooms');
-  $('rooms').replaceChildren(...rooms.map(x=>new Option(roomLabel(x),x)));await compare();
+  if(token!==version)return;
+  comparisonRooms=choices;
+  const rooms=roomChoices(choices);
+  options($('room'),rooms,'All shared rooms');
+  manualRooms=new Map();
+  for(const [key,label] of rooms){
+    let unique=label,index=1;
+    while(manualRooms.has(unique))unique=label+' ('+(++index)+')';
+    manualRooms.set(unique,key);
+  }
+  $('rooms').replaceChildren(...[...manualRooms.keys()].map(label=>new Option(label,label)));await compare();
 }
 function kits(k){
   const w=$('weapon'+k).value;
@@ -66,7 +74,7 @@ function accumulate(map,r){
   for(const [key,s] of Object.entries(r.stats?.skills||{}))g.skills.set(key,(g.skills.get(key)||0)+s.damage);
 }
 async function compare(){
-  const sampleFields=[r=>r.date||null,r=>readableItem(r.weapon),r=>roomLabel(r.room),r=>r.duration,r=>r.duration?r.damage/r.duration:null];
+  const sampleFields=[r=>r.date||null,r=>readableItem(r.weapon),r=>roomLabel(r.room,r.cave,r.roomName),r=>r.duration,r=>r.duration?r.damage/r.duration:null];
   const samples=[];const token=++version,maps=await Promise.all(sides.map(async k=>{
     const actor=$('actor'+k).value,weapon=$('weapon'+k).value,kit=$('kit'+k).value,room=$('room').value,manual=$('manual').checked,m=new Map();
     if(actor)await visitEvidenceIndex('actor',IDBKeyRange.only(actor),r=>{
@@ -79,7 +87,7 @@ async function compare(){
   if(token!==version)return;
   const sr=$('samples');sr.replaceChildren();$('sampleStats').replaceChildren();
   if(samples.length){
-    metricTable(sr,['Date','Weapon','Room','Seconds','DPS'],samples.map(r=>[r.date?new Date(r.date).toLocaleString():'Legacy snapshot',readableItem(r.weapon),roomLabel(r.room),format(r.duration/1000),r.duration?format(1000*r.damage/r.duration):'—']),{key:'samples',descending:[0,3,4],refresh:()=>compare().catch(fail)});
+    metricTable(sr,['Date','Weapon','Room','Seconds','DPS'],samples.map(r=>[r.date?new Date(r.date).toLocaleString():'Legacy snapshot',readableItem(r.weapon),roomLabel(r.room,r.cave,r.roomName),format(r.duration/1000),r.duration?format(1000*r.damage/r.duration):'—']),{key:'samples',descending:[0,3,4],refresh:()=>compare().catch(fail)});
     for(const [i,row] of [...sr.querySelectorAll('tbody tr')].entries()){
       const b=document.createElement('button');b.textContent=row.cells[0].textContent;b.title='Inspect this sample';row.cells[0].replaceChildren(b);b.onclick=()=>{const r=samples[i];const box=$('sampleStats');renderAnalysis(box,r.stats,r.actor,r.duration);
       const keys=Object.entries(r.stats?.skills||{}).filter(([,v])=>v.damage).sort((a,b)=>b[1].damage-a[1].damage);
@@ -103,7 +111,7 @@ async function compare(){
   for(const key of shared){
     const samples=maps.map(m=>[...m.get(key).huntSamples.values()].filter(h=>h.ms>=60000).map(h=>({...h,dps:1000*h.damage/h.ms})));
     const pair=pairedHunts(samples[1],samples[0]);
-    if(pair.pairs){const [room,size,partners,cap]=JSON.parse(key);pairs.push([roomLabel(room),size,partners.join(', ')||'—',cap==null?'—':format(cap),swapSummary(pair)])}
+    if(pair.pairs){const [room,size,partners,cap]=JSON.parse(key);pairs.push([roomChoiceLabel(comparisonRooms,room),size,partners.join(', ')||'—',cap==null?'—':format(cap),swapSummary(pair)])}
   }
   if(pairs.length)metricTable(root,['Room','Party size','Matched companions','Max mana','B vs A · independent hunt pairs'],pairs);
   const sk=list([...a.skills.keys(),...b.skills.keys()]).sort((x,y)=>Math.max(a.skills.get(y)||0,b.skills.get(y)||0)-Math.max(a.skills.get(x)||0,b.skills.get(x)||0));
@@ -115,7 +123,7 @@ $('search').oninput=()=>{displayMax=48;directory()};$('more').onclick=()=>{displ
 $('refresh').onclick=()=>{refresh().catch(fail);if($('history').open)listHunts(true).catch(fail);if($('records').open)refreshBests();if($('tiers').open)updateTiers()};
 $('weapons').replaceChildren(...Object.keys(weaponData).sort().map(x=>new Option(readableItem(x),x)));
 $('entry').onsubmit=async e=>{
-  e.preventDefault();const actor=$('name').value.trim(),weapon=$('item').value.trim(),room=$('place').value.trim();
+  e.preventDefault();const actor=$('name').value.trim(),weapon=$('item').value.trim(),place=$('place').value.trim(),room=manualRooms.get(place)||place;
   if(!actor)return;const measured=['seconds','damage','size','place'].some(id=>$(id).value!=='');
   if(measured&&(!room||!$('size').value||!$('seconds').value||!$('damage').value)){note('Enter room, party size, seconds and damage together.');return}
   try{

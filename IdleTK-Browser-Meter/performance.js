@@ -14,26 +14,24 @@ function addReportSegment(segments,key,row){
   const damage=(existing?.damage||0)+(row.damage||0);
   if(existing&&existing.ms>row.duration){existing.damage=damage;return}
   segments.set(key,{
-    damage,kills:row.kills,ambers:row.ambers,combatMs:row.combatMs,control:row.control,ms:row.duration||0,xp:row.xp,room:row.room,name:row.roomName,offset:row.offsetMs,
+    damage,kills:row.kills,ambers:row.ambers,combatMs:row.combatMs,control:row.control,ms:row.duration||0,xp:row.xp,room:row.room,roomName:row.roomName,offset:row.offsetMs,
     cave:row.cave,mana:row.mana,size:row.size,cap:stableMana(row),start:row.started,lfg:row.lfg
   });
 }
 function roomYields(segments){
   const rooms=new Map();
   for(const segment of segments){
-    const key=segment.room||'',room=rooms.get(key)||{key,label:segment.name||'',ms:0,damage:0,xp:0,kills:0,ambers:0,combatMs:0};
+    const key=segment.room||'',group=JSON.stringify([key,segment.cave]),room=rooms.get(group)||{key,cave:segment.cave,roomName:segment.roomName,ms:0,damage:0,xp:0,kills:0,ambers:0,combatMs:0};
     for(const field of ['kills','ambers','combatMs'])room[field]=Number.isFinite(room[field])&&Number.isFinite(segment[field])?room[field]+segment[field]:null;
     room.ms+=segment.ms;room.damage+=segment.damage;
-    if(!room.label&&segment.name)room.label=segment.name;
+    if(!room.roomName)room.roomName=segment.roomName;
     room.xp=Number.isFinite(room.xp)&&Number.isFinite(segment.xp)?room.xp+segment.xp:null;
-    rooms.set(key,room);
+    rooms.set(group,room);
   }
   return [...rooms.values()].sort((a,b)=>b.ms-a.ms||a.key.localeCompare(b.key));
 }
 function reportRoomLabel(room){
-  const parts=(room.key||'').split('|').filter(Boolean);
-  const main=room.label||(parts[0]||'Unknown room').replaceAll('_',' ');
-  return parts[1]&&parts[1]!==main?main+' · '+parts[1].replaceAll('_',' '):main;
+  return roomLabel(room.key,room.cave,room.roomName);
 }
 function renderRoomYields(root,rooms){
   if(!rooms?.some(r=>r.key))return;
@@ -79,7 +77,7 @@ async function huntPerformance(id){
       actors.set(r.actor,a);
     }
     const cap=stableMana(r),key=JSON.stringify([r.actor,r.weapon,r.kit,r.room,r.size,r.lfg,cap,r.started,r.lineup]);
-    if(!groups.has(key))groups.set(key,{actor:r.actor,weapon:r.weapon,kit:r.kit,room:r.room,size:r.size,lfg:r.lfg,cap,start:r.started,lineup:r.lineup,damage:0,ms:0,proc:0,forcedDamage:0,character,source:r.source});
+    if(!groups.has(key))groups.set(key,{actor:r.actor,weapon:r.weapon,kit:r.kit,room:r.room,cave:r.cave,roomName:r.roomName,size:r.size,lfg:r.lfg,cap,start:r.started,lineup:r.lineup,damage:0,ms:0,proc:0,forcedDamage:0,character,source:r.source});
     const g=groups.get(key);g.damage+=r.damage;g.ms+=r.duration;
     g.forcedDamage+=r.stats?.procs?.forced?.damage||0;
     for(const k of ['natural','forced'])g.proc+=r.stats?.procs?.[k]?.damage||0;
@@ -119,11 +117,10 @@ async function huntPerformance(id){
   }
   const roster=[...actors.values()].map(a=>({...a,weapons:[...a.weapons]})).sort((a,b)=>b.damage-a.damage||a.actor.localeCompare(b.actor));
   const slices=[...segments.values()],xp=slices.length&&slices.every(s=>Number.isFinite(s.xp))?slices.reduce((n,s)=>n+s.xp,0):null;
-  const roomNames=[...new Set(slices.map(s=>s.room).filter(Boolean))];
-  const caves=[...new Set(slices.map(s=>s.cave).filter(Boolean))];
+  const caves=[...new Set(slices.map(s=>caveLabel(s.room,s.cave,s.roomName)))];
   const suggestions=excluded?[]:await suggestHuntTests(roster,[...groups.values()],duration,total);
   const caps=slices.flatMap(s=>s.mana?[s.mana.capMin,s.mana.capMax].filter(Number.isFinite):[]);
-  return {id,roomYields:roomYields(slices),manaRange:caps.length?[Math.min(...caps),Math.max(...caps)]:null,schema:6,excluded,excludedCount:excludedKeys.length,loadoutFindings:excluded?[]:await loadoutFindings(id,slices),total,duration,completed,ended,started:Math.min(...slices.map(s=>s.start||ended)),hits,xp,caves,roomNames,roster,suggestions,expected:duration&&covered===duration?projected*1000/duration:null,partyHunts:partyHunts.size,leader:roster[0]&&[roster[0].actor,roster[0].damage],rows:[...groups.values()].sort((a,b)=>b.damage-a.damage)};
+  return {id,roomYields:roomYields(slices),manaRange:caps.length?[Math.min(...caps),Math.max(...caps)]:null,schema:7,excluded,excludedCount:excludedKeys.length,loadoutFindings:excluded?[]:await loadoutFindings(id,slices),total,duration,completed,ended,started:Math.min(...slices.map(s=>s.start||ended)),hits,xp,caves,roster,suggestions,expected:duration&&covered===duration?projected*1000/duration:null,partyHunts:partyHunts.size,leader:roster[0]&&[roster[0].actor,roster[0].damage],rows:[...groups.values()].sort((a,b)=>b.damage-a.damage)};
 }
 async function suggestHuntTests(roster,groups,duration,total){
   if(!duration||!total)return [];
@@ -176,7 +173,7 @@ function performanceText(report){
 function huntFindings(report){
   const findings=[], f=n=>Math.round(n).toLocaleString();
   const eligible=report.rows.filter(g=>g.character&&g.source==='Capture'&&g.ms>=60000&&g.n>=2&&g.expected>0);
-  const subject=g=>g.actor+' with '+readableItem(g.weapon)+' in '+g.room.split('|')[0];
+  const subject=g=>g.actor+' with '+readableItem(g.weapon)+' in '+caveLabel(g.room,g.cave,g.roomName);
   const comparison=g=>f(g.dps)+' wearer DPS versus '+f(g.expected)+' across '+g.n+' earlier hunts';
   const ranked=[...eligible].sort((a,b)=>(b.dps-b.expected)-(a.dps-a.expected));
   const above=ranked.find(g=>g.dps>1.10*g.expected);
@@ -204,7 +201,7 @@ function renderHuntFindings(box,report){
   if(review?.batch?.at(-1)===report.id){
     if(review.changes.length){
       for(const change of review.changes)findings.push([change.name+' · '+change.previous+' → '+change.next,
-        change.reason||'Recorded in this tier review. Detailed comparison was unavailable in this older report.']);
+        change.reason?.replace(/\bTK\d+\b/gi,map=>caveLabel(map))||'Recorded in this tier review. Detailed comparison was unavailable in this older report.']);
     }else findings.push(['Tier review','Grades held after this tier review.']);
   }else if(cycle){
     const left=remainingTierHunts(cycle);
@@ -234,7 +231,7 @@ function renderPerformance(box,report){
   const f=n=>Math.round(n).toLocaleString();
   if(report.roster){
     const context=document.createElement('p');
-    context.textContent=[...report.caves,...report.roomNames.map(r=>r.split('|').filter(Boolean).join(' / '))].filter((v,i,a)=>a.indexOf(v)===i).join(' · ');box.append(context);
+    context.textContent=report.caves.join(' · ');box.append(context);
     const metrics=document.createElement('dl');metrics.className='reportMetrics';
     for(const [label,value] of [
       ['Party DPS',report.duration?f(report.total*1000/report.duration):'—'],['Party damage',f(report.total)],
@@ -287,7 +284,7 @@ async function saveHuntReview(id){
 async function readHuntReview(id,total,duration){
   let cached;
   await transact('reviews','readonly',store=>{const q=store.get(id);q.onsuccess=()=>{cached=q.result?.report}});
-  if(cached?.schema===6&&cached.total===total&&cached.duration===duration){
+  if(cached?.schema===7&&cached.total===total&&cached.duration===duration){
     const excluded=await excludedHuntKeys();
     if(cached.excludedCount===excluded.length&&cached.excluded===excluded.includes(id))return {...cached,id};
   }

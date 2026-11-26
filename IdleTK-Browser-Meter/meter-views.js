@@ -42,7 +42,7 @@ window.addEventListener('message',event=>{
 
 function updateHuntClock(){
   if(ready&&activeCave==='')status('Connected · waiting for the next cave');
-  else if(ready&&context)status('Live · '+(activeCave?activeCave.replaceAll('_',' ')+' · ':'')+(roomNames.get(context.split('|')[0])||context.split('|').filter(Boolean).join(' · ')));
+  else if(ready&&context)status('Live · '+caveLabel(context,currentCaveTitle(),roomNames.get(context.split('|')[0])));
   const clock=$('huntClock');
   const reading=ready&&activeCave?duration(elapsed()):'—';
   if(clock.textContent!==reading)clock.textContent=reading;

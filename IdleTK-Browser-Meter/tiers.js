@@ -1,3 +1,4 @@
+let tierRoomNames=new Map();
 let tierGeneration=0,tierLimit=40,tierData=null,tierLoading=false,tierAgain=false;
 const poolPrefix='idletk-held-pools:';
 function storedPools(id){
@@ -110,13 +111,13 @@ function printTierList(){
       if(comparisons)showTierHunts(details,e.fieldSamples);
     }
     const matchup=e.scores[0]||e.early;
-    if(matchup)para('Against '+readableItem(matchup.peer.id)+' in '+roomLabel(matchup.v.room)+' · '+swapSummary(pairedHunts(matchup.v.samples,matchup.peer.samples)));
+    if(matchup)para('Against '+readableItem(matchup.peer.id)+' in '+(tierRoomNames.get(matchup.v.room)||roomLabel(matchup.v.room))+' · '+swapSummary(pairedHunts(matchup.v.samples,matchup.peer.samples)));
     if(e.scores.length){
       para('Median performance was '+(e.score*100).toFixed(1)+'% of the strongest eligible option across '+e.scores.length+' matched setup(s).');
-      for(const {v,peer} of e.scores.slice(0,3))para(v.actor+' · '+roomLabel(v.room)+' · '+fmt(v.cap)+' max mana. '+e.label+' averaged '+fmt(v.dps)+' DPS over '+v.n+' hunts. '+readableItem(peer.id)+' averaged '+fmt(peer.dps)+' over '+peer.n+' hunts.');
+      for(const {v,peer} of e.scores.slice(0,3))para(v.actor+' · '+(tierRoomNames.get(v.room)||roomLabel(v.room))+' · '+fmt(v.cap)+' max mana. '+e.label+' averaged '+fmt(v.dps)+' DPS over '+v.n+' hunts. '+readableItem(peer.id)+' averaged '+fmt(peer.dps)+' over '+peer.n+' hunts.');
     }else if(e.hunts&&(!tested||!e.observedGrade)){
       para('The largest matched setup has '+e.bestRepeat+' eligible hunt'+(e.bestRepeat===1?'':'s')+' for this option. A matched grade needs three per option.');
-      if(e.early){const {v,peer}=e.early;para('Preliminary comparison in '+roomLabel(v.room)+' on '+v.actor+': '+fmt(v.dps)+' DPS over '+v.n+' hunt(s), versus '+fmt(peer.dps)+' on '+readableItem(peer.id)+' over '+peer.n+' hunt(s).')}
+      if(e.early){const {v,peer}=e.early;para('Preliminary comparison in '+(tierRoomNames.get(v.room)||roomLabel(v.room))+' on '+v.actor+': '+fmt(v.dps)+' DPS over '+v.n+' hunt(s), versus '+fmt(peer.dps)+' on '+readableItem(peer.id)+' over '+peer.n+' hunt(s).')}
       else if(!tested)para('No eligible comparison yet. Each option needs a minute of attributable damage per hunt in the same setup.');
     }else if(!e.hunts)para('No qualifying observations in this selection.');
     if(e.kind==='Skill'&&e.ms)para('Directly credited damage: '+fmt(e.direct)+' ('+(e.damage?100*e.direct/e.damage:0).toFixed(1)+'% of the wearer’s damage). Observed casts: '+fmt(e.casts)+'. Buffs and shared effects can contribute through other skills.');
@@ -141,9 +142,12 @@ async function updateTiers(){
     const cycle=await readTierCycle();$('tierCycle').textContent=cycleText(cycle)+' Tiger Palace hunts are excluded.';
     const heldActual=Object.fromEntries(Object.keys(heldItemPools).map(id=>[id,storedPools(id)]));
     const study=makeTierStudy({heldSettings:heldOptions(),heldActual,room:$('tierRoom').value,basis:$('tierBasis').value,testGroup:['held','bag'].includes($('tierRole').value)?$('testGroup').value:'all',now:cycle?.asOf??Date.now(),asOf:cycle?.asOf??Infinity});
-    await visitEvidenceIndex('hunt',null,r=>study.add(r));
+    const choices=new Map();
+    await visitEvidenceIndex('hunt',null,r=>{addRoomChoice(choices,r);study.add(r)});
     if(version!==tierGeneration)return;tierData=study.finish();
-    options($('tierRoom'),[...tierData.rooms].sort().map(r=>[r,roomLabel(r)]),'All rooms');printTierList();
+    const labels=roomChoices(choices,tierData.rooms);
+    tierRoomNames=new Map(labels);
+    options($('tierRoom'),labels,'All rooms');printTierList();
   }catch(e){fail(e)}finally{tierLoading=false;if(tierAgain){tierAgain=false;updateTiers()}}
 }
 $('tiers').ontoggle=updateTiers;
