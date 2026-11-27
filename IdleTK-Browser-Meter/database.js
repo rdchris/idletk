@@ -2,18 +2,20 @@
 let databasePromise;
 function archiveDB(){
   if(!databasePromise)databasePromise=new Promise((resolve,reject)=>{
-    const req=indexedDB.open('IdleTK character archive',4);
+    const req=indexedDB.open('IdleTK character archive',5);
     req.onupgradeneeded=()=>{
       const db=req.result;
       if(!db.objectStoreNames.contains('profiles'))db.createObjectStore('profiles',{keyPath:'name'});
       const runs=db.objectStoreNames.contains('runs')?req.transaction.objectStore('runs'):db.createObjectStore('runs',{keyPath:'id'});
-      for(const [name,key] of [['actor','actor'],['hunt','hunt'],['performance',['actor','weapon','room','started']],['encounter',['room','started']]]){
+      for(const [name,key] of [['actor','actor'],['hunt','hunt'],['captureDate',['source','date']],['performance',['actor','weapon','room','started']],['encounter',['room','started']]]){
         if(!runs.indexNames.contains(name))runs.createIndex(name,key);
       }
       if(!db.objectStoreNames.contains('reviews'))db.createObjectStore('reviews',{keyPath:'id'});
-      const excluded=db.createObjectStore('excludedHunts');
-      const cursor=runs.openCursor();
-      cursor.onsuccess=()=>{const c=cursor.result;if(c){if(isPalaceRun(c.value))excluded.put(true,c.value.hunt);c.continue()}};
+      if(!db.objectStoreNames.contains('excludedHunts')){
+        const excluded=db.createObjectStore('excludedHunts');
+        const cursor=runs.openCursor();
+        cursor.onsuccess=()=>{const c=cursor.result;if(c){if(isPalaceRun(c.value))excluded.put(true,c.value.hunt);c.continue()}};
+      }
     };
     req.onsuccess=()=>{req.result.onversionchange=()=>{req.result.close();databasePromise=null};resolve(req.result)};req.onerror=()=>{databasePromise=null;reject(req.error)};
   });

@@ -206,3 +206,15 @@ body.meter {max-width:1600px}
 #partyPanel .splitDps {font-variant-numeric:tabular-nums}
 #partyPanel.outgoing :is(td,th):nth-child(2),
 #partyPanel.outgoing :is(td,th):nth-child(5) {background-color:#a76c1814}
+
+.previousHunt {margin:12px 0 16px;padding:0 14px 10px;border-top:3px solid #996534}
+.previousHunt>h2 {margin:0 -14px 8px}
+.previousHunt h3 {margin:12px 0 3px}
+.previousHunt p,.previousHunt ul {margin:5px 0;line-height:1.45}
+.previousHunt ul {padding-left:20px}
+.comparisonMetrics {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:8px;margin:10px 0}
+.comparisonMetrics>div {padding:8px 10px;border:1px solid #bd9564;background:#fff2cf80}
+.comparisonMetrics dt {font-size:12px}
+.comparisonMetrics dd {margin:3px 0;font-weight:700;font-size:17px}
+.comparisonMetrics small,.comparisonMetrics dd {font-variant-numeric:tabular-nums}
+#lastReviewBody .comparisonMetrics small {margin:0}

@@ -61,7 +61,7 @@ function renderRoomYields(root,rooms){
       Number.isFinite(r.combatMs)?f((r.ms-r.combatMs)/1000)+'s':'—',r.combatMs?f(r.damage*1000/r.combatMs):'—'];
   }));
 }
-async function huntPerformance(id){
+async function readHuntMeasures(id){
   const groups=new Map(),actors=new Map(),segments=new Map();
   let total=0,hits=0,completed=false,ended=0,excluded=false;
   await visitRunIndex('hunt',IDBKeyRange.only(id),r=>{
@@ -82,11 +82,22 @@ async function huntPerformance(id){
     g.forcedDamage+=r.stats?.procs?.forced?.damage||0;
     for(const k of ['natural','forced'])g.proc+=r.stats?.procs?.[k]?.damage||0;
   });
+  const slices=[...segments.values()],duration=slices.reduce((n,s)=>n+s.ms,0);
+  const roster=[...actors.values()].map(a=>({...a,weapons:[...a.weapons]})).sort((a,b)=>b.damage-a.damage||a.actor.localeCompare(b.actor));
+  const xp=slices.length&&slices.every(s=>Number.isFinite(s.xp))?slices.reduce((n,s)=>n+s.xp,0):null;
+  const caves=[...new Set(slices.map(s=>caveLabel(s.room,s.cave,s.roomName)))];
+  const caps=slices.flatMap(s=>s.mana?[s.mana.capMin,s.mana.capMax].filter(Number.isFinite):[]);
+  const report={id,excluded,completed,ended,started:Math.min(...slices.map(s=>s.start||ended)),hits,xp,caves,
+    total,duration,roster,rows:[...groups.values()],roomYields:roomYields(slices),manaRange:caps.length?[Math.min(...caps),Math.max(...caps)]:null};
+  return {report,slices};
+}
+async function huntPerformance(id){
+  const {report,slices}=await readHuntMeasures(id);
   const excludedKeys=await excludedHuntKeys();
-  excluded||=excludedKeys.includes(id);
-  const duration=[...segments.values()].reduce((a,b)=>a+b.ms,0);
+  report.excluded||=excludedKeys.includes(id);
+  const {excluded,rows,roster,duration,total}=report;
 
-  for(const g of groups.values()){
+  for(const g of rows){
     const prior=new Set();let damage=0,ms=0;
     if(!excluded&&g.source==='Capture'&&g.start&&g.ms>0&&g.cap!==null&&g.room&&g.size&&g.weapon!=='Unknown weapon'){
       const prefix=[g.actor,g.weapon,g.room];
@@ -100,7 +111,7 @@ async function huntPerformance(id){
 
   }
   const conditions=new Map(),partyHunts=new Set();
-  for(const c of segments.values()){
+  for(const c of slices){
     const key=JSON.stringify([c.room,c.size,c.cap,c.start,c.lfg]);const prior=conditions.get(key);
     if(prior)prior.ms+=c.ms;else conditions.set(key,{...c});
   }
@@ -115,12 +126,10 @@ async function huntPerformance(id){
     });
     if(ms){projected+=damage/ms*c.ms;covered+=c.ms}
   }
-  const roster=[...actors.values()].map(a=>({...a,weapons:[...a.weapons]})).sort((a,b)=>b.damage-a.damage||a.actor.localeCompare(b.actor));
-  const slices=[...segments.values()],xp=slices.length&&slices.every(s=>Number.isFinite(s.xp))?slices.reduce((n,s)=>n+s.xp,0):null;
-  const caves=[...new Set(slices.map(s=>caveLabel(s.room,s.cave,s.roomName)))];
-  const suggestions=excluded?[]:await suggestHuntTests(roster,[...groups.values()],duration,total);
-  const caps=slices.flatMap(s=>s.mana?[s.mana.capMin,s.mana.capMax].filter(Number.isFinite):[]);
-  return {id,roomYields:roomYields(slices),manaRange:caps.length?[Math.min(...caps),Math.max(...caps)]:null,schema:7,excluded,excludedCount:excludedKeys.length,loadoutFindings:excluded?[]:await loadoutFindings(id,slices),total,duration,completed,ended,started:Math.min(...slices.map(s=>s.start||ended)),hits,xp,caves,roster,suggestions,expected:duration&&covered===duration?projected*1000/duration:null,partyHunts:partyHunts.size,leader:roster[0]&&[roster[0].actor,roster[0].damage],rows:[...groups.values()].sort((a,b)=>b.damage-a.damage)};
+  const suggestions=excluded?[]:await suggestHuntTests(roster,rows,duration,total);
+  rows.sort((a,b)=>b.damage-a.damage);
+  return {...report,schema:7,excludedCount:excludedKeys.length,loadoutFindings:excluded?[]:await loadoutFindings(id,slices),suggestions,
+    expected:duration&&covered===duration?projected*1000/duration:null,partyHunts:partyHunts.size,leader:roster[0]&&[roster[0].actor,roster[0].damage]};
 }
 async function suggestHuntTests(roster,groups,duration,total){
   if(!duration||!total)return [];
@@ -211,7 +220,7 @@ function renderHuntFindings(box,report){
   for(const [label,text] of findings){const li=document.createElement('li'),title=document.createElement('strong');title.textContent=label+' · ';li.append(title,text);list.append(li)}
   if(findings.length)box.append(list);
 }
-function renderPerformance(box,report){
+function renderPerformance(box,report,comparisonRoot=box){
   const heading=document.createElement('h3');heading.textContent='Performance review';box.append(heading);
   const p=document.createElement('p');p.textContent=performanceText(report);box.append(p);
   if(report.excluded){
@@ -240,6 +249,7 @@ function renderPerformance(box,report){
       ['Sonia’s max mana',report.manaRange?[...new Set(report.manaRange.map(f))].join('–'):'—']
     ]){const cell=document.createElement('div'),term=document.createElement('dt'),valueNode=document.createElement('dd');term.textContent=label;valueNode.textContent=value;cell.append(term,valueNode);metrics.append(cell)}
     box.prepend(metrics);
+    if(report.previousHunt)renderPreviousHunt(comparisonRoot,report.previousHunt);
     if(!report.excluded){
       renderRoomYields(box,report.roomYields);
       const study=document.createElement('details'),summary=document.createElement('summary');
@@ -286,7 +296,7 @@ async function readHuntReview(id,total,duration){
   await transact('reviews','readonly',store=>{const q=store.get(id);q.onsuccess=()=>{cached=q.result?.report}});
   if(cached?.schema===7&&cached.total===total&&cached.duration===duration){
     const excluded=await excludedHuntKeys();
-    if(cached.excludedCount===excluded.length&&cached.excluded===excluded.includes(id))return {...cached,id};
+    if(cached.excludedCount===excluded.length&&cached.excluded===excluded.includes(id))return withPreviousHunt({...cached,id});
   }
   const report=await huntPerformance(id);
   if(!report.excluded&&cached?.cycle&&report.excludedCount===(cached.excludedCount||0)&&cached.total===total&&cached.duration===duration)report.cycle=cached.cycle;
@@ -294,5 +304,5 @@ async function readHuntReview(id,total,duration){
     const study=await loadPartyRecommendations(report.ended);
     report.partyChanges=study.decisions.get(id)||[];
   }
-  return report;
+  return withPreviousHunt(report);
 }

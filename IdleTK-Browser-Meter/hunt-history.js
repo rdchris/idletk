@@ -151,7 +151,7 @@ async function showHunt(id){
     metricTable(panel,['Room','Entered (s)','Time (s)','Kill XP'],visits.map(v=>[roomLabel(v.room,v.cave,v.roomName),format(v.offset/1000),format(v.ms/1000),Number.isFinite(v.xp)?format(v.xp):'—']));box.append(panel);
   }
   const report=await readHuntReview(id,total,ms);if(token!==detailVersion)return;
-  const review=document.createElement('section');if(total)shares.panel.after(review);else box.prepend(review);renderPerformance(review,{...report,roomYields:roomYields(slices)});
+  const review=document.createElement('section');if(total)shares.panel.after(review);else box.prepend(review);renderPerformance(review,{...report,roomYields:roomYields(slices)},box);
 }
 $('moreHunts').onclick=()=>listHunts(false).catch(fail);
 $('history').ontoggle=()=>{if($('history').open&&$('history').dataset.jump!=='true')listHunts(true).catch(fail);delete $('history').dataset.jump};

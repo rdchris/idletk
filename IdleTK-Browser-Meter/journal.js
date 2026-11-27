@@ -208,7 +208,7 @@ setInterval(()=>{if(ready&&bench.size)revision++;flushJournal()},15000);
 
 let reviewVersion=0;
 async function displayHuntReview(id){
-  const version=++reviewVersion,report=await saveHuntReview(id);
+  const version=++reviewVersion,report=await saveHuntReview(id).then(withPreviousHunt);
   if(version!==reviewVersion||!report.rows.length)return;
   const box=$('lastReviewBody');box.replaceChildren();renderPerformance(box,report);$('lastReview').hidden=false;
   $('reportTitle').textContent=report.completed?'Hunt complete':'Capture ended';

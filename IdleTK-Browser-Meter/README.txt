@@ -177,6 +177,7 @@ The simulator compares expected direct weapon proc DPS under the displayed assum
 
 Post-hunt report and tier reviews
 Finishing a cave or selecting New hunt opens the final report in the meter. A disconnect shows a capture summary. Room transitions within the cave stay in the same hunt. Reopen the last report in the meter or select the hunt in Offline database → Hunt history. Character DPS uses the entire hunt duration. The suggested experiments look at low contribution, participation time, recorded support, and historical weapon alternatives. Party DPS and XP/hour help evaluate a swap.
+When two consecutive completed hunts share the same identified cave and tier, the top of the report compares party DPS, kill XP/hour and kills/min. It names incoming and outgoing recruits, shows their combined DPS change, and tracks the previous hunt’s two lowest-contributing recruits. The largest changes use credited damage over each full capture, including support. Differences in mana, combat uptime or room mix can also affect the result. Tiger Palace hunts break the comparison.
 Every tenth completed, timed hunt triggers an offline review of weapon contribution and skill tiers outside Tiger Palace. Checkpoints, individual room changes, and disconnects do not advance the counter. Existing eligible hunts count toward milestones 10, 20, 30 and onward. The Tier lists page shows the latest changes and the number of hunts until the next review. Select a weapon tile for its hunt evidence.
 
 Party recommendations
