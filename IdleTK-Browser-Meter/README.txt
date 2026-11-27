@@ -43,7 +43,9 @@ Outgoing shares use the client’s credited damage, including overkill if the ga
 labels come from the executing combat code. The client can combine venom sources and some weapon effects.
 The meter preserves those shared or unresolved categories. Incoming tracks the main player's damage taken.
 Percentages are within the selected direction and combatant. Only aggregate statistics are retained during capture. If DevTools or another debugger takes over, reconnect in the meter.
-Compatible client build: 722672a1fed8. Other builds require revalidating trace locations.
+Verified game builds are 00dd2ff6f25e and 722672a1fed8. Other builds require revalidating trace locations.
+In 00dd2ff6f25e the client credits Wind Master hits to the Poet and groups a recruit’s leashed troop
+with its owner. The meter follows those credits and counts each forwarded hit once.
 
 Party and hunt research (1.1.0)
 Select a row or a pie slice for a character's skills. Select a skill for its target mix,

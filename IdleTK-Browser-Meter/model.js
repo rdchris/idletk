@@ -1,5 +1,4 @@
 /* Source anchors apply only to the checked IdleTK client build. */
-const BUILD='722672a1fed8';
 const GAME_ORIGIN='https://play.idletk.com';
 const probes=[
   {kind:'party',prefix:'function kk(n,e,t=n?._scene?.time?.now??0){',anchor:'let s=Number(e)||0',when:'n?._isRecruit && e>0',args:"n.name||'Recruit',e,n._weaponProc?.key||n._weaponPassive?.key||'',n.classId||'',(n._kit||[]).filter(k=>!n._kitDisabled?.has(k.id)).map(k=>k.label).join(' / ')"},
@@ -45,10 +44,12 @@ const moves={
   pushSlam:'Push',lethalStrike:'Lethal Strike',desperateAttack:'Desperate Attack',
   drainRoom:'Drain Room',iceLance:'Hailstorm',lullaby:'Requiem',nearStrike:'Son-Kal'
 };
-function layout(source,advanced=false,extra=[]) {
+function layout(source,advanced=false,extra=[],profile) {
+  const code=profile?.code??(text=>text);
   const lines=[0]; for(let i=0;i<source.length;i++) if(source.charCodeAt(i)===10)lines.push(i+1);
   function location(i){let lo=0,hi=lines.length;while(lo+1<hi){const mid=(lo+hi)>>1;if(lines[mid]<=i)lo=mid;else hi=mid}return {lineNumber:lo,columnNumber:i-lines[lo]}}
-  const sites=(advanced?[...probes,...advancedProbes,...extra]:probes).map(p=>{
+  const sites=(advanced?[...probes,...advancedProbes,...extra,...(profile?.extra||[])]:probes).map(base=>{
+    const p=profile?.site?profile.site(base):base;
     const text=p.prefix+p.anchor, idx=source.indexOf(text);
     if(idx<0 || source.indexOf(text,idx+1)>=0)throw Error('Unsupported client source at '+p.kind);
     return {...p,index:idx+p.prefix.length,location:location(idx+p.prefix.length)};
@@ -68,37 +69,39 @@ function layout(source,advanced=false,extra=[]) {
   const playerEnd=source.indexOf('})!==!1',playerRun);
   const staffHits=staffEffects.map(([key])=>{
     const def=source.indexOf(key+':{label:"'),method=source.indexOf('run({',def);
-    const call=source.indexOf('Ft(n,s,ro(n,s,this.dmgMult,this.floorPct,t),e,{color:13395711,honorAC:!1})',method);
+    const call=source.indexOf(code('Ft(n,s,ro(n,s,this.dmgMult,this.floorPct,t),e,{color:13395711,honorAC:!1})'),method);
     return {key,call:def>=0&&method>def&&call>=method&&call-method<150?call:-1};
   });
+  const spellHelper=code('Ft'),forcedHelper=code('cV'),allyHelper=code('kk');
   function staffHit(frames,id){
-    const helper=frames.findIndex(f=>f.scriptId===id&&f.functionName.split('.').pop()==='Ft');
+    const helper=frames.findIndex(f=>f.scriptId===id&&f.functionName.split('.').pop()===spellHelper);
     const parent=helper>=0?frames[helper+1]:null;
     if(!parent||parent.scriptId!==id)return '';
     const pos=lines[parent.lineNumber]+parent.columnNumber;
     return staffHits.find(s=>s.call>=0&&pos>=s.call&&pos<s.call+3)?.key||'';
   }
-  const axeCalls=['c(p,Math.max(1,Math.floor(r*_)),!1)','zm(n,t,o,d,Math.max(1,Math.floor(l*u)),"neutral",r)'].map(call=>source.indexOf(call)).filter(pos=>pos>=0);
+  const axeCalls=['c(p,Math.max(1,Math.floor(r*_)),!1)','zm(n,t,o,d,Math.max(1,Math.floor(l*u)),"neutral",r)'].map(call=>source.indexOf(code(call,'axe-sweep'))).filter(pos=>pos>=0);
   function axeZap(frames,id){
     return frames.some(f=>f.scriptId===id&&axeCalls.includes(lines[f.lineNumber]+f.columnNumber));
   }
   function origin(frames,id){
-    if(frames.some(f=>f.scriptId===id&&f.functionName.split('.').pop()==='cV'))return 'forced';
+    if(frames.some(f=>f.scriptId===id&&f.functionName.split('.').pop()===forcedHelper))return 'forced';
     if(frames.some(f=>f.scriptId===id&&lines[f.lineNumber]+f.columnNumber>=run&&lines[f.lineNumber]+f.columnNumber<=runEnd+2&&run>=0))return 'natural';
     if(playerRun>=0&&frames.some(f=>f.scriptId===id&&lines[f.lineNumber]+f.columnNumber>=playerRun&&lines[f.lineNumber]+f.columnNumber<=playerEnd+2))return 'natural';
     return '';
   }
   // For a pre-defended weapon hit require a direct helper call on the same actor and monster.
+  const directCallPattern=new RegExp('^'+spellHelper+'\\(([$\\w]+),([$\\w]+),(?:'+['ro','yh','E1','RDe'].map(name=>code(name)).join('|')+')\\(\\1,\\2,');
   function directProcCall(frames,id){
-    const position=frames.findIndex(f=>f.scriptId===id&&f.functionName.split('.').pop()==='Ft');
+    const position=frames.findIndex(f=>f.scriptId===id&&f.functionName.split('.').pop()===spellHelper);
     const caller=position>=0?frames[position+1]:null;
     if(!caller||caller.scriptId!==id)return false;
     const index=lines[caller.lineNumber]+caller.columnNumber;
-    return /^Ft\(([$\w]+),([$\w]+),(?:ro|yh|E1|RDe)\(\1,\2,/.test(source.slice(index,index+160));
+    return directCallPattern.test(source.slice(index,index+160));
   }
   // A scheduled hit has lost its activation frame. Identify the callback's own
   // damage call and verify the credit came through the recruit weapon proxy.
-  const proxy='recordDamage:{value:a=>kk(e,a)}';
+  const proxy=code('recordDamage:{value:a=>kk(e,a)}');
   const proxyStart=source.indexOf(proxy);
   const scheduled=[
     ['stone_axe','h(r[d]),u&&f()'],
@@ -107,7 +110,8 @@ function layout(source,advanced=false,extra=[]) {
     ['chung_ryong_scale','ZS(n,e,this,r,e.time.now,6737151,6737151)'],
     ['zangzes_club','ZS(n,e,this,l,e.time.now,16764040,16764040,r*VL)'],
     ['zinte_club','Ft(n,u,ro(n,u,d,this.floorPct,e.time.now),e,{color:10083839,honorAC:!1})']
-  ].flatMap(([weapon,call])=>{
+  ].flatMap(([weapon,signature])=>{
+    const call=code(signature);
     const index=source.indexOf(call);
     return index>=0&&source.indexOf(call,index+1)<0?[{weapon,start:index,end:index+call.length}]:[];
   });
@@ -125,7 +129,7 @@ function layout(source,advanced=false,extra=[]) {
     }
     return '';
   }
-  return {sites,kindAt,origin,directProcCall,delayedWeapon,staffHit,axeZap};
+  return {sites,kindAt,origin,directProcCall,delayedWeapon,staffHit,axeZap,allyHelper};
 }
 function partyLabel(kind,frames,weapon,color){
   const functions=frames.map(f=>f.functionName.split('.').pop());
@@ -142,6 +146,10 @@ function partyLabel(kind,frames,weapon,color){
 function inspectEvent(kind,args,frames,state,plan,scriptId){
   const [actor,amount,detail,color]=args;
   if(typeof actor!=='string'||!Number.isFinite(amount)||amount<=0)return null;
+  if(kind==='summon-owner'){
+    state.summon={actor,amount,skill:'Summon · '+detail,role:color,source:args[4]};
+    return null;
+  }
   if(kind==='kit'){state.kit={actor,amount,target:detail,color,support:args[4]};return null}
   if(kind==='party'){
     const fromKit=frames.some(f=>f.functionName.endsWith('_applyKitHit'));
@@ -159,6 +167,13 @@ function inspectEvent(kind,args,frames,state,plan,scriptId){
   }
   if(kind==='incoming')return {actor,amount,skill:String(detail||'Unattributed'),side:detail==='self'?'Self cost':'Incoming',target:'Player'};
   if(kind==='player'){
+    const summon=state.summon;state.summon=null;
+    const creditFrame=summon?frames.findIndex(f=>f.scriptId===scriptId&&f.functionName.split('.').pop()==='recordDamage'):-1;
+    const caller=creditFrame>=0?frames[creditFrame+1]:null;
+    if(summon&&summon.amount===amount&&summon.source===detail&&caller?.scriptId===scriptId&&caller.functionName===plan.allyHelper){
+      return {actor:summon.actor,role:summon.role,amount,skill:summon.skill,side:'Outgoing',target:'',
+        room:args[3],lineup:args[4],poet:args[6],mana:args[7],maxMana:args[8],stamp:args[9]};
+    }
     const shared=detail==='dot:venom'||String(detail).startsWith('ally:');
     const staff=!shared&&plan.staffHit?.(frames,scriptId);
     const axe=!shared&&args[10]&&(detail==='pas:cleave'||plan.axeZap?.(frames,scriptId));
