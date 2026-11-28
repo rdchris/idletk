@@ -21,6 +21,12 @@ Click again to reverse direction. Hunt history, leaderboard, records and cast pa
 the eligible results before applying the display limit. Hunt tools contains snapshot comparison,
 save, export and new hunt. A saved snapshot stays still while the current hunt continues recording.
 
+The Hunt leaderboard shows every recorded party member, their equipped weapons across the hunt,
+and their total DPS over the full captured time. Member DPS stays in raw units on mana rankings.
+A measured zero appears as 0 DPS. Incomplete damage or equipment readings are labeled.
+Use List order to sort the hunt cards and select a hunt date to open the detailed report.
+The post-hunt leaderboard also shows the full roster for each score. Expand a score to see its character models.
+
 Last-interval DPS uses complete timeline buckets in the selected damage direction. A new hunt
 needs one full interval for the rate and two for a change. The usual interval is 60 seconds.
 When a long hunt coarsens its timeline, the label shows the actual interval being compared.

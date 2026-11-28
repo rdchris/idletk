@@ -281,3 +281,78 @@ body.meter {max-width:1600px}
   .lineupMetrics {gap:3px 8px}
   .paceDifference {margin:0}
 }
+
+/* Hunt rankings use a parchment scorecard, with the measured roster always visible. */
+.huntRankTools, #rankSort {
+  display:flex; align-items:center; flex-wrap:wrap; gap:7px;
+}
+.huntRankTools {justify-content:space-between; margin:12px 16px 8px; font-size:13px}
+#rankSort label {font-weight:600}
+#rankSort :is(select,button) {min-height:30px; padding:4px 8px}
+#rankTable {display:grid; gap:14px; padding:0 14px 14px}
+#rankMore {margin:0 14px 14px}
+.huntRankCard {
+  min-width:0; overflow-wrap:anywhere; border:1px solid #976e40; border-radius:5px;
+  background:#fff4d9; box-shadow:0 2px 4px #44301425;
+}
+.rankHeadline {
+  display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:12px; align-items:center;
+  padding:10px 14px; background:#382a20; color:#f9e9c7; border-radius:4px 4px 0 0;
+}
+.rankPlace {
+  min-width:2.6em; text-align:center; padding:6px; color:#f5d89b; background:#513b26;
+  border:1px solid #92754d; border-radius:3px; font:700 15px var(--display);
+}
+.rankCave {margin:0; font:700 17px var(--display); color:#fff0cc}
+.rankHuntLink {
+  min-height:26px; padding:2px 0; border:0; background:none; color:#e8cba2;
+  font-size:12px; text-align:left; text-decoration:underline; text-underline-offset:3px;
+}
+.rankHuntLink:hover {color:white; background:none}
+.rankPrimary {text-align:right; font-variant-numeric:tabular-nums}
+.rankPrimary span {display:block; font-size:12px; color:#e5c9a1}
+.rankPrimary strong {display:block; font:700 clamp(16px,2.3vw,22px) var(--display); color:#fff1ce}
+.rankFacts {
+  display:flex; align-items:baseline; flex-wrap:wrap; gap:5px 20px;
+  margin:0; padding:7px 14px; background:#efdfbb; border-bottom:1px solid #d8c5a1;
+}
+.rankFacts div {display:flex; flex-wrap:wrap; gap:4px 6px; align-items:baseline}
+.rankFacts dt,.rankFacts dd {margin:0; font-size:12px}
+.rankFacts dt {color:#665238}
+.rankFacts dd {font-weight:650; font-variant-numeric:tabular-nums}
+.rankRoster {
+  list-style:none; margin:0; padding:9px; display:grid; gap:6px;
+  grid-template-columns:repeat(auto-fill,minmax(min(100%,18rem),1fr));
+}
+.rankMember {
+  display:grid; grid-template-columns:minmax(0,1fr) auto; gap:2px 8px; align-content:start;
+  padding:8px 10px; background:#fbedd0; border:1px solid #e0cda6; border-radius:3px;
+}
+.rankName {color:#332718; font-size:14px}
+.rankMemberScore {color:#36533a; font-weight:700; font-size:13px; font-variant-numeric:tabular-nums}
+.rankEquipment {grid-column:1/-1; display:flex; flex-wrap:wrap; align-items:center; gap:2px 8px; color:#59442b; font-size:12px}
+.rankWeapon {display:inline-flex; align-items:center; gap:5px; min-width:0; max-width:100%}
+.rankWeapon img {width:24px; height:24px; object-fit:contain; image-rendering:pixelated; flex:none}
+.rankUnknown,.rankEmpty {color:#66563f; font-style:italic}
+.rankEmpty {margin:12px}
+@media(max-width:580px){
+  #rankTable {padding:0 6px 8px; gap:10px}
+  .rankHeadline {gap:7px; padding:9px}
+  .rankPlace {min-width:2em; padding:4px}
+  .rankCave {font-size:15px}
+  .rankFacts {gap:4px 12px; padding:6px 10px}
+  .rankRoster {padding:5px; gap:4px}
+  .huntRankTools {margin:8px}
+}
+@media(max-width:380px){
+  .rankHeadline {grid-template-columns:auto minmax(0,1fr)}
+  .rankPrimary {grid-column:2; display:flex; flex-wrap:wrap; gap:6px; align-items:baseline; text-align:left}
+}
+
+.huntLeaders .rankRoster {grid-column:1/-1; grid-template-columns:repeat(auto-fill,minmax(min(100%,15rem),1fr)); margin:0 10px 7px; padding:0; gap:0 12px; border-top:1px solid #d2b488}
+.huntLeaders .rankMember {margin:0; padding:5px 0; border:0; border-bottom:1px dotted #ceaf7c; border-radius:0; background:transparent}
+.huntLeaders .rankMember:last-child {border-bottom:0}
+.huntLeaders .rankMemberScore,.huntLeaders .rankName {font-size:12px}
+.huntLeaders .rankWeapon img {width:18px; height:18px}
+.huntLeaders p.rankEmpty {grid-column:1/-1; margin:0}
+.huntLeaders .rankDetails[open] + .rankRoster {display:none}

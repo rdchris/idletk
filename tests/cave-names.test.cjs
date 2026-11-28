@@ -4,7 +4,7 @@ const {test} = require('node:test');
 const vm = require('node:vm');
 
 const meter = vm.createContext({setInterval() {}, $: () => ({elements: {order: {}}})});
-for (const name of ['cave-catalog', 'cave-labels', 'database', 'hunt-capture', 'performance', 'hunt-search']) {
+for (const name of ['cave-catalog', 'cave-labels', 'database', 'hunt-capture', 'performance', 'hunt-summary', 'hunt-search']) {
   vm.runInContext(fs.readFileSync('IdleTK-Browser-Meter/' + name + '.js', 'utf8'), meter);
 }
 

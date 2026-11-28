@@ -45,27 +45,17 @@ async function withPreviousHunt(report){
     if(cave&&exactCave===cave)keepTopHunts(history.caveLeaders,run,10,fastestHunt);
     if(run.id!==report.id&&run.ended<report.ended&&(!history.priorBest||fastestHunt(run,history.priorBest)<0))history.priorBest=run;
   }
-  // Read the hunt index once, keeping only segment totals for the active group.
-  // Detailed actor rows are needed only for the nine most recent parties.
-  let id=null,ended,completed,segments;
-  function finish(){
-    if(!completed)return;
-    const rooms=roomYields(segments.values()),duration=rooms.reduce((n,r)=>n+r.ms,0);
-    if(duration<=caveHistoryMinMs)return;
-    const exact=comparisonCave({completed,duration,started:0,roomYields:rooms});
-    const xp=rooms.every(r=>Number.isFinite(r.xp))?rooms.reduce((n,r)=>n+r.xp,0):null;
-    const name=exact||[...new Set(rooms.map(r=>caveLabel(r.key,r.cave)))].join(' / ');
-    consider({id,ended,cave:name,duration,xpRate:Number.isFinite(xp)?xp*3600000/duration:null},exact);
-  }
-  await visitRunIndex('hunt',null,r=>{
-    if(r.source!=='Capture'||r.hunt===report.id||excluded.has(r.hunt))return;
-    if(r.hunt!==id){finish();id=r.hunt;ended=0;completed=false;segments=new Map()}
-    if(isPalaceRun(r)){excluded.add(id);completed=false;return}
-    completed||=r.huntComplete===true;ended=Math.max(ended,r.date||0);
-    addReportSegment(segments,r.segment||r.id.slice(0,-(r.actor.length+1)),r);
-  });
-  finish();
-  consider({id:current.id,ended:current.ended,cave:cave||report.caves.join(' / '),duration:current.duration,xpRate:current.xpRate},cave);
+  // Rank from one indexed scan. Keep only compact roster entries on the winning hunts.
+  let currentRoster=current.members;
+  await visitHuntSummaries((h,segments)=>{
+    if(h.excluded||excluded.has(h.id))return;
+    if(h.id===report.id){currentRoster=rankedHuntRoster(h);return}
+    if(!h.complete||h.ms<=caveHistoryMinMs)return;
+    const roomYields=Array.from(segments.values(),s=>({key:s.room,cave:s.cave,ms:s.duration,damage:s.hasDamage}));
+    const exact=comparisonCave({completed:true,duration:h.ms,started:0,roomYields});
+    consider({id:h.id,ended:h.ended,cave:exact||h.cave,duration:h.ms,xpRate:h.rate,roster:rankedHuntRoster(h)},exact);
+  },true);
+  consider({id:current.id,ended:current.ended,cave:cave||report.caves.join(' / '),duration:current.duration,xpRate:current.xpRate,roster:currentRoster},cave);
   const previous=await Promise.all(recent.map(h=>readHuntMeasures(h.id)));
   for(const {report:prior} of previous){
     if(!history.hunts.length)result.previousHunt=compareConsecutiveHunts(prior,report,cave);

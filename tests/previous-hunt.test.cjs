@@ -5,7 +5,7 @@ const vm=require('node:vm');
 
 function archive(rows,excluded=[]){
   const ctx=vm.createContext({});
-  for(const file of ['cave-catalog','cave-labels','database','previous-hunt','performance']){
+  for(const file of ['cave-catalog','cave-labels','database','hunt-summary','previous-hunt','performance']){
     vm.runInContext(fs.readFileSync('IdleTK-Browser-Meter/'+file+'.js','utf8'),ctx);
   }
   ctx.IDBKeyRange={only:id=>id,bound:(low,high)=>({low,high})};
@@ -162,6 +162,9 @@ test('the all-time board includes older and other-cave records and preserves the
   assert.equal(h.hunts.length,9);
   assert.deepEqual(Array.from(h.leaders.slice(0,4),r=>r.id),['later','current','old champion','old cave best']);
   assert.deepEqual(Array.from(h.caveLeaders.slice(0,3),r=>r.id),['later','current','old cave best']);
+  const champion=h.leaders.find(r=>r.id==='old champion');
+  assert.deepEqual(Array.from(champion.roster,m=>[m.name,m.items[0],m.dps]),[['Sonia','sword',20],['Core','sword',0]]);
+  assert.deepEqual(Array.from(h.caveLeaders[0].roster,m=>m.name),['Sonia','Core']);
   assert.equal(h.priorBest.id,'old champion');
   assert.equal(h.leaders.length,10);
   assert.equal(new Set(Array.from(h.leaders,r=>r.id)).size,10);

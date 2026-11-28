@@ -43,40 +43,77 @@ function renderHuntDuel(){
   metricTable(box,['Character','Hunt',...damageMetricHeaders,'Weapons'],partyRows);
 
 }
-let rankedHunts=[],rankVersion=0,rankLimit=30;
+const rankMetricNames={dps:'Party DPS',xp:'Kill XP',rate:'XP/hour'};
+let rankedHunts=[],rankVersion=0,rankLimit=30,rankDescending=false;
 async function loadHuntRanks(){
   const version=++rankVersion,all=[];
-  $('rankStatus').textContent='Reading completed hunts…';
-  await visitHuntSummaries(({actors,members,supportByActor,...summary})=>{
-    if(!summary.excluded&&summary.complete&&summary.ms>0)all.push(summary);
+  $('rankStatus').textContent='Reading completed hunts.';
+  await visitHuntSummaries(h=>{
+    if(h.excluded||!h.complete||!(h.ms>0))return;
+    const {id,date,cave,ms,dps,xp,rate,cap}=h;
+    all.push({id,date,cave,ms,dps,xp,rate,cap,roster:rankedHuntRoster(h)});
   },true);
   if(version!==rankVersion)return;
   rankedHunts=all;renderHuntRanks();
 }
+
+function rankHuntCard(h,rank,metric,weighted){
+  const card=rankElement('article','huntRankCard'),head=rankElement('div','rankHeadline');
+  const title=rankElement('h3','rankCave',h.cave||'Unknown cave');
+  const identity=rankElement('div','rankIdentity');
+  const open=rankElement('button','rankHuntLink',huntDate(h));
+  open.type='button';
+  open.setAttribute('aria-label','Open '+title.textContent+' hunt from '+huntDate(h));
+  open.onclick=async()=>{
+    try{
+      location.hash='history';openArchivePage();await showHunt(h.id);
+      $('huntDetails').focus();$('huntDetails').scrollIntoView({block:'start'});
+    }catch(error){fail(error)}
+  };
+  identity.append(title,open);
+  const unit=weighted?' / 1M mana':'';
+  const primary=rankElement('div','rankPrimary');
+  primary.append(rankElement('span','',rankMetricNames[metric]+unit),rankElement('strong','',huntNumber(huntScore(h,metric,weighted))));
+  head.append(rankElement('span','rankPlace','#'+rank),identity,primary);
+  const meta=rankElement('dl','rankFacts');
+  function fact(label,value){
+    const pair=rankElement('div','');
+    pair.append(rankElement('dt','',label),rankElement('dd','',value));
+    meta.append(pair);
+  }
+  for(const [key,label] of Object.entries(rankMetricNames)){
+    if(key!==metric)fact(label+unit,huntNumber(huntScore(h,key,weighted)));
+  }
+  fact('Captured',comparisonDuration(h.ms));
+  fact('Avg max mana',huntNumber(h.cap));
+  card.append(head,meta,rankMemberList(h.roster));
+  return card;
+}
+
 function renderHuntRanks(){
-  const weighted=$('huntBasis').value==='mana',metric=$('huntMetric').value;
+  const weighted=$('huntBasis').value==='mana',metric=$('huntMetric').value,order=$('rankOrder').value;
   const score=h=>huntScore(h,metric,weighted);
   const eligible=rankedHunts.filter(h=>score(h)!==null).sort((a,b)=>score(b)-score(a)||b.date-a.date||a.id.localeCompare(b.id));
   const ranks=new Map(eligible.map((h,i)=>[h.id,i+1]));
-  const fields=[h=>ranks.get(h.id),h=>h.date,h=>h.cave,h=>h.ms,...['dps','xp','rate'].map(k=>h=>huntScore(h,k,weighted)),h=>h.cap];
-  sortedBy('rankTable',eligible,fields,(a,b)=>ranks.get(a.id)-ranks.get(b.id));
-  const rows=eligible.slice(0,rankLimit),box=$('rankTable');
-  box.replaceChildren();$('rankMore').hidden=rows.length>=eligible.length;
+  const value=h=>order==='rank'?ranks.get(h.id):Object.hasOwn(rankMetricNames,order)?huntScore(h,order,weighted):h[order];
+  eligible.sort((a,b)=>compareValues(value(a),value(b),rankDescending)||ranks.get(a.id)-ranks.get(b.id));
+  const rows=eligible.slice(0,rankLimit);
+  $('rankTable').replaceChildren(...rows.map(h=>rankHuntCard(h,ranks.get(h.id),metric,weighted)));
+  $('rankMore').hidden=rows.length>=eligible.length;
+  $('rankSort').hidden=!rows.length;
+  $('rankDirection').textContent=rankDescending?'Descending':'Ascending';
   $('rankStatus').textContent=eligible.length?rows.length+' of '+eligible.length+' qualifying hunts':rankedHunts.length?'No completed hunts have the measurements for this ranking.':'No completed hunts recorded yet.';
-  if(!rows.length)return;
-  const unit=weighted?' / 1M mana':'';
-  metricTable(box,['Rank','Hunt','Cave','Minutes','DPS'+unit,'Kill XP'+unit,'XP/hr'+unit,'Avg max mana'],rows.map((h,i)=>[
-    ranks.get(h.id),huntDate(h),h.cave||'—',format(h.ms/60000),...['dps','xp','rate'].map(k=>huntNumber(huntScore(h,k,weighted))),huntNumber(h.cap)]),{key:'rankTable',descending:[1,3,4,5,6,7],initial:{col:0,desc:false},refresh:renderHuntRanks});
-  [...box.querySelectorAll('tbody tr')].forEach((tr,i)=>{
-    const button=document.createElement('button');button.textContent=huntDate(rows[i]);
-    button.onclick=async()=>{try{location.hash='history';openArchivePage();await showHunt(rows[i].id);$('huntDetails').scrollIntoView()}catch(error){fail(error)}};
-    tr.cells[1].replaceChildren(button);
-  });
 }
 function refreshHuntRanks(){if($('leaderboard').open)loadHuntRanks().catch(fail)}
 $('leaderboard').ontoggle=refreshHuntRanks;
 $('refresh').addEventListener('click',refreshHuntRanks);
-for(const id of ['huntBasis','huntMetric'])$(id).onchange=()=>{ledgerOrders.delete('rankTable');rankLimit=30;renderHuntRanks()};
+for(const id of ['huntBasis','huntMetric'])$(id).onchange=()=>{
+  $('rankOrder').value='rank';rankDescending=false;rankLimit=30;renderHuntRanks();
+};
+$('rankOrder').onchange=()=>{
+  rankDescending=!['rank','cave'].includes($('rankOrder').value);renderHuntRanks();
+};
+$('rankDirection').onclick=()=>{rankDescending=!rankDescending;renderHuntRanks()};
 $('rankMore').onclick=()=>{rankLimit+=30;renderHuntRanks()};
 tierUpdates.addEventListener('message',refreshHuntRanks);
 renderHuntDuel();

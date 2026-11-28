@@ -40,7 +40,7 @@ function renderHuntParty(parent,run,profiles,compact=false){
       }
       lineupElement(weapon,'span','',readableItem(item));
     }
-    lineupElement(caption,'span','memberRate',lineupNumber(member.dps)+' DPS');
+    lineupElement(caption,'span','memberRate',Number.isFinite(member.dps)?lineupNumber(member.dps)+' DPS':'DPS unavailable');
   }
 }
 function renderLineupRow(parent,run,current,profiles){
@@ -82,13 +82,14 @@ function renderHuntLeaders(parent,current,history){
       const li=lineupElement(list,'li',run.id===current.id?'rankCurrent':'');
       li.value=rank;
       const details=lineupElement(li,'details','rankDetails'),summary=lineupElement(details,'summary','rankSummary');
-      summary.title='Show party and weapons';
+      summary.title='Show character models';
       lineupElement(summary,'span','huntRank',String(rank).padStart(2,'0'));
       const entry=lineupElement(summary,'span','rankEntry');
       lineupElement(entry,'strong','',run.cave||'Unknown cave');
       lineupTime(entry,run.ended);
       if(run.id===current.id)lineupElement(entry,'span','rankMarker','This hunt');
       lineupElement(summary,'strong','rankRate',lineupNumber(run.xpRate));
+      li.append(rankMemberList(run.roster));
       details.ontoggle=async()=>{
         if(!details.open||details.childElementCount>1)return;
         const body=lineupElement(details,'div','rankPartyBody','Loading party…');
@@ -98,7 +99,9 @@ function renderHuntLeaders(parent,current,history){
             await loadLineupProfiles([party],history.profiles);
             known.set(run.id,party);
           }
-          body.replaceChildren();renderHuntParty(body,known.get(run.id),history.profiles,true);
+          const models=new Map(known.get(run.id).members.map(m=>[m.name,m]));
+          const members=run.roster.map(m=>({...models.get(m.name),...m}));
+          body.replaceChildren();renderHuntParty(body,{members},history.profiles,true);
         }catch{body.textContent='Party details could not be loaded.';details.addEventListener('toggle',()=>body.remove(),{once:true})}
       };
     });
