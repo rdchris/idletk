@@ -177,6 +177,7 @@ function journalHit(hit){
 function segmentRecords(time){
   return [...bench].map(([actor,b])=>({
     id:segmentId+'|'+actor,hunt:huntId,actor,weapon:b.weapon||'Unknown weapon',kit:b.kit,role:b.role,
+    portrait:b.model&&b.model.item===b.weapon?b.model.image:undefined,
     room:context==='|'?'':context,roomName:roomNames.get(context.split('|')[0])||'',lineup,size:partySize,duration:Math.max(0,time-began),supportDamage:b.supportDamage||0,damage:b.damage,rawDamage:b.rawDamage||0,hits:b.hits,
     control:loadoutSignature,heldControl,maxVita:heldVita,kills:segmentKills,ambers:segmentAmbers,combatMs:combatAt(time),activeProc:b.activeProc,weaponCheck:b.weaponCheck,segment:segmentId,offsetMs:began,cave:currentCaveTitle()||null,xp:segmentXp,started,mana:manaSummary(time),other:Object.values(b.other||{}),stats:freezeStats(b.stats,time),date:Date.now(),source:'Capture',lfg:6
   }));

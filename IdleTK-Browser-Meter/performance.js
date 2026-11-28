@@ -80,6 +80,9 @@ function huntMeasurements(id){
       a.supportDamage=addSupportDamage(a.supportDamage,archivedSupportDamage(r));a.damage+=r.damage;a.ms+=r.duration;a.role=r.role||a.role;a.weapons.add(r.weapon);
       for(const [label,skill] of Object.entries(r.stats?.skills||{}))if(label.startsWith('Weapon support · '))a.support+=skill.damage;
       actors.set(r.actor,a);
+      if(r.portrait&&(!a.portrait||(r.offsetMs||0)>=a.portraitOffset)){
+        a.portrait=r.portrait;a.portraitOffset=r.offsetMs||0;
+      }
     }
     const cap=stableMana(r),key=JSON.stringify([r.actor,r.weapon,r.kit,r.room,r.size,r.lfg,cap,r.started,r.lineup]);
     if(!groups.has(key))groups.set(key,{actor:r.actor,weapon:r.weapon,kit:r.kit,room:r.room,cave:r.cave,roomName:r.roomName,size:r.size,lfg:r.lfg,cap,start:r.started,lineup:r.lineup,damage:0,ms:0,proc:0,forcedDamage:0,character,source:r.source});

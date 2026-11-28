@@ -1,6 +1,5 @@
 // Keep the image content on its native pixel grid. Spare frame space is whole-pixel padding.
-function showPortrait(image,source,featured=false){
-  const frame=featured?192:128;
+function showPortrait(image,source,featured=false,frame=featured?192:128){
   if(image.getAttribute('src')===source&&image.dataset.frame===String(frame))return;
   image.classList.add('pixelPortrait');
   image.dataset.frame=String(frame);

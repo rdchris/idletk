@@ -62,7 +62,7 @@ function currentCaveTitle(){
   return caveTitles.get(context.split('|')[0])||activeCave;
 }
 async function withGameScene(reader){
-  const expression='(()=>{const scene=globalThis['+JSON.stringify(tag)+']?.scene?.();return scene?.player&&scene.sys.isActive()?('+reader.toString()+').call(scene):null})()';
+  const expression='(()=>{const tracker=globalThis['+JSON.stringify(tag)+'],scene=tracker?.scene?.();return scene?.player&&scene.sys.isActive()?('+reader.toString()+').call(scene,tracker.weaponInfo):null})()';
   const data=await cmd('Runtime.evaluate',{expression,returnByValue:true});
   if(data.exceptionDetails)throw Error('Scene read unavailable');
   return data.result?.value;

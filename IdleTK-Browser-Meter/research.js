@@ -344,7 +344,8 @@ function syncLiveRoster(roster){
   for(const p of roster){
     if(!p.name||(!live.people.has(p.name)&&live.people.size>=LIMIT.actors))continue;
     const prev=live.people.get(p.name)||{};
-    if(!prev.roster)needsArt=true;
+    const missingModel=p.item&&(!prev.portrait||prev.portraitItem!==p.item);
+    if(!prev.roster||p.item&&p.item!==prev.equipped||missingModel&&performance.now()>=artRetryAfter)needsArt=true;
     live.people.set(p.name,{...prev,role:prev.role||p.role,kit:p.kit??prev.kit,weapon:p.effect??prev.weapon,equipped:p.weaponCheck===null?'':p.item||prev.equipped,
       weaponCheck:p.weaponCheck===undefined?prev.weaponCheck:p.weaponCheck,activeProc:p.activeProc??prev.activeProc,roster:true});
   }

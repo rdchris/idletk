@@ -1,5 +1,5 @@
 // Reads the active game scene. Only the detached canvas is drawn to.
-function readRosterArt(){
+function readRosterArt(weaponInfo){
   const scene=this;
   if(!scene)return [];
   let customNames=[];try{customNames=(localStorage.getItem('tk_fake_names')||'').split(',').map(n=>n.replace(/\s*\(\s*[mf]\s*\)\s*$/i,'').trim()).filter(Boolean).map(name=>({name}))}catch{}
@@ -45,14 +45,15 @@ function readRosterArt(){
       if(typeof description==='string'&&a.knownSpells?.has(id))spells[id]=description.slice(0,450);
     }
     let image='';try{image=portrait(a.paperDoll)}catch{}
+    const portraitItem=weaponInfo?.(scene,a)?.item||'';
     return {members:a===scene.player?customNames.concat((scene.player.clanMembers||[]).map(m=>({name:m.name,role:m.classId||'',weapon:m.equipment?.weapon||m.legendaryId||''}))):undefined,name:a.name||'Player',role:a===scene.player?(a.baseClass||'Player'):(a.classId||'Recruit'),portrait:image,pose:"front-idle",spells,
-      kit:(a._kit||[]).filter(k=>!a._kitDisabled?.has(k.id)).map(k=>k.label).join(' / '),weapon:a._weaponProc?.key||a._weaponPassive?.key||'',passive:a._weaponPassive?.summary||''};
+      portraitItem,kit:(a._kit||[]).filter(k=>!a._kitDisabled?.has(k.id)).map(k=>k.label).join(' / '),weapon:a._weaponProc?.key||a._weaponPassive?.key||'',passive:a._weaponPassive?.summary||''};
   });
 }
-let artBusy=false;
+let artBusy=false,artRetryAfter=0;
 async function refreshPortraits(){
   if(!ready||artBusy)return;
-  artBusy=true;const token=generation,hunt=huntId;
+  artBusy=true;artRetryAfter=performance.now()+15000;const token=generation,hunt=huntId;
   try{
     const roster=await withGameScene(readRosterArt);
     if(token!==generation||hunt!==huntId)return;
@@ -60,7 +61,15 @@ async function refreshPortraits(){
     const members=roster[0]?.members||[];delete roster[0].members;
     recordProfiles([...members,...roster]).catch(journalError);
     for(const person of live.people.values())person.roster=false;
-    for(const person of roster){const prev=live.people.get(person.name)||{};if(live.people.has(person.name)||live.people.size<LIMIT.actors)live.people.set(person.name,{...prev,...person,roster:true})}
+    for(const person of roster){
+      const prev=live.people.get(person.name)||{};
+      if(live.people.has(person.name)||live.people.size<LIMIT.actors)live.people.set(person.name,{...prev,...person,roster:true});
+      const member=bench.get(person.name);
+      if(member&&person.portrait&&person.portraitItem&&member.weapon===person.portraitItem){
+        member.model={item:person.portraitItem,image:person.portrait};
+        revision++;
+      }
+    }
     const count=roster.filter(p=>p.portrait).length;
     $('artStatus').textContent=count===roster.length?'':count+' of '+roster.length+' portraits available';updated=true;
   }catch{if(token===generation&&hunt===huntId)$('artStatus').textContent='Portraits unavailable in this scene. You can retry during a hunt.'}
