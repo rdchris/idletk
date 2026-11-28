@@ -218,3 +218,6 @@ body.meter {max-width:1600px}
 .comparisonMetrics dd {margin:3px 0;font-weight:700;font-size:17px}
 .comparisonMetrics small,.comparisonMetrics dd {font-variant-numeric:tabular-nums}
 #lastReviewBody .comparisonMetrics small {margin:0}
+.caveHistory td button[aria-pressed=true] {font-weight:700;box-shadow:inset 0 -2px #996534}
+.caveHistory td:first-child {white-space:nowrap}
+.caveHistory h3+.tablewrap td:nth-child(2),.caveHistory h3+.tablewrap th:nth-child(2) {text-align:left;white-space:normal}

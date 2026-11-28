@@ -9,23 +9,28 @@ function archive(rows,excluded=[]){
     vm.runInContext(fs.readFileSync('IdleTK-Browser-Meter/'+file+'.js','utf8'),ctx);
   }
   ctx.IDBKeyRange={only:id=>id,bound:(low,high)=>({low,high})};
-  ctx.visitRunIndex=async(index,id,visit)=>rows.filter(r=>r.hunt===id).forEach(visit);
   ctx.excludedHuntKeys=async()=>excluded;
   ctx.transact=async(store,mode,read)=>{
-    let request={},records;
-    read({index:name=>{
-      assert.equal(name,'captureDate');
-      return {openCursor:({high},direction)=>{
+    const pending=[];
+    read({index:name=>({openCursor:(range,direction)=>{
+      let records;
+      if(name==='captureDate'){
         assert.equal(direction,'prev');
-        records=rows.filter(r=>r.source===high[0]&&r.date<=high[1]).sort((a,b)=>b.date-a.date);
-        return request;
-      }};
-    }});
-    function next(){
-      const value=records.shift();
-      request.result=value?{value,continue:next}:null;request.onsuccess();
-    }
-    next();
+        records=rows.filter(r=>r.source===range.high[0]&&r.date<=range.high[1]).sort((a,b)=>b.date-a.date);
+      }else{
+        assert.equal(name,'hunt');
+        records=rows.filter(r=>r.hunt===range);
+      }
+      const request={};
+      function advance(){
+        const value=records.shift();
+        request.result=value?{value,continue:()=>pending.push(advance)}:null;
+        request.onsuccess();
+      }
+      pending.push(advance);
+      return request;
+    }})});
+    while(pending.length)pending.shift()();
   };
   return async id=>ctx.withPreviousHunt((await ctx.readHuntMeasures(id)).report);
 }
@@ -39,8 +44,8 @@ function hunt(id,started,seconds,actors,options={}){
     size:recruits.length+1,lineup:recruits.join(' / '),...options
   }));
 }
-const first=hunt('first',1000,60,[['Sonia',100,20],['Core',50],['A',8],['B',2],['Shared venom',2]]);
-const second=hunt('second',62000,120,[['Sonia',80,25],['Core',51],['C',20,10],['D',15,5],['Shared venom',6]]);
+const first=hunt('first',1000,600,[['Sonia',100,20],['Core',50],['A',8],['B',2],['Shared venom',2]]);
+const second=hunt('second',602000,1200,[['Sonia',80,25],['Core',51],['C',20,10],['D',15,5],['Shared venom',6]]);
 
 test('unequal captures isolate a two-recruit rotation and the largest offsetting changes',async()=>{
   const result=(await archive([...first,...second])('second')).previousHunt;
@@ -53,22 +58,26 @@ test('unequal captures isolate a two-recruit rotation and the largest offsetting
   assert.deepEqual(Array.from(result.metrics,m=>Array.from(m)),[['Party DPS',162,172],['Kill XP/hour',360000,360000],['Kills/min',30,30]]);
 });
 
-test('only the immediate earlier completion can qualify, including archived exclusions',async()=>{
+test('history skips intervening caves, incomplete captures, snapshots and exclusions',async()=>{
   const template=[['Sonia',10],['Ally 1',0]];
-  const later=hunt('later',300000,5,template);
-  const middle=opts=>hunt('middle',61000,1,template,opts);
-  const run=async(extra,excluded=[])=>archive([...first,...extra,...second,...later],excluded)('second');
-  for(const options of [{cave:'Dragon 5'},{cave:'Tiger Palace'},{cave:'dragon'},{cave:null,room:'TK999999|'}])
-    assert.equal((await run(middle(options))).previousHunt,undefined);
-  assert.equal((await run([],['first'])).previousHunt,undefined);
-  for(const options of [{huntComplete:false},{source:'Snapshot'}])
-    assert.equal((await run(middle(options))).previousHunt.ended,61000);
+  const current=hunt('current',1300000,600,template);
+  const later=hunt('later',2100000,600,template);
+  const middle=opts=>hunt('middle',601000,600,template,opts);
+  const run=async(extra,excluded=[])=>archive([...first,...extra,...current,...later],excluded)('current');
+  for(const options of [{cave:'Dragon 5'},{cave:'Tiger Palace'},{cave:'dragon'},{cave:null,room:'TK999999|'},
+    {huntComplete:false},{source:'Snapshot'}]){
+    const result=await run(middle(options));
+    assert.equal(result.previousHunt.ended,601000);
+    assert.deepEqual(Array.from(result.caveHistory.hunts,h=>h.id),['first']);
+  }
+  assert.equal((await run(middle({}),['middle'])).previousHunt.ended,601000);
+  assert.equal((await run([],['first'])).caveHistory.hunts.length,0);
   assert.equal((await archive([...first,...second])('first')).previousHunt,undefined);
   assert.equal((await archive([...first,...second.map(r=>({...r,huntComplete:false}))])('second')).previousHunt,undefined);
 });
 
 test('same recruits track prior low contributors, weapons, kits and missing measurements',async()=>{
-  const next=hunt('next',62000,60,[['Sonia',0],['Core',50],['A',9,null,'axe','new kit'],['B',2]],{kills:undefined,xp:undefined});
+  const next=hunt('next',602000,600,[['Sonia',0],['Core',50],['A',9,null,'axe','new kit'],['B',2]],{kills:undefined,xp:undefined});
   const result=(await archive([...first,...next])('next')).previousHunt;
   assert.deepEqual([...result.joined,...result.left],[]);
   assert.deepEqual(Array.from(result.focus,m=>m.name),['B','A']);
@@ -86,10 +95,47 @@ test('same-cave room changes share a baseline and unstable lineups cannot imply 
 });
 
 test('a single recruit swap retains the other prior low contributor and explains recorded proc DPS',async()=>{
-  const next=hunt('next',62000,60,[['Sonia',100,20],['Core',50],['A',8],['C',30]]);
-  next.find(r=>r.actor==='C').stats={procs:{forced:{damage:1200},natural:{damage:300}}};
+  const next=hunt('next',602000,600,[['Sonia',100,20],['Core',50],['A',8],['C',30]]);
+  next.find(r=>r.actor==='C').stats={procs:{forced:{damage:12000},natural:{damage:3000}}};
   const result=(await archive([...first,...next])('next')).previousHunt;
   assert.deepEqual(Array.from(result.focus,r=>r.name),['B','C','A']);
   assert.equal(result.rotationDelta,28);
   assert.match(result.factors[0].detail,/recorded weapon proc DPS [+]25/);
+});
+
+test('the newest ten qualifying prior hunts are counted once and the cutoff is strict on both sides',async()=>{
+  const party=[['Sonia',100],['Core',30]],rows=[];
+  for(let i=1;i<=12;i++)rows.push(...hunt('old'+i,i*1e6,301,party));
+  rows.push(...hunt('short',13e6,299,party),...hunt('five',14e6,300,party),
+    ...hunt('over',15e6,300.001,party),...hunt('current',16e6,600,party));
+  const read=archive(rows);
+  for(const id of ['short','five']){
+    const r=await read(id);
+    assert.equal(r.previousHunt,undefined);assert.equal(r.caveHistory.hunts.length,0);
+  }
+  const r=await read('current');
+  assert.deepEqual(Array.from(r.caveHistory.hunts,h=>h.id),['over','old12','old11','old10','old9','old8','old7','old6','old5','old4']);
+  assert.equal(r.previousHunt.ended,15e6+300001);
+  assert.deepEqual(Array.from((await read('old3')).caveHistory.hunts,h=>h.id),['old2','old1']);
+});
+
+test('whole-hunt time and XP span rooms once and preserve swapped weapons and zero-damage members',async()=>{
+  const a=hunt('multi',1000,170,[['Sonia',100,0,'white_moon_axe'],['Core',0,0,'staff']],{huntComplete:false});
+  const b=hunt('multi',171000,150,[['Sonia',60,0,'dark_staff'],['Core',0,0,'staff']],{segment:'next room',room:'TK060251|'});
+  const result=await archive([...a,...b,...second])('second');
+  const [prior]=result.caveHistory.hunts;
+  assert.equal(prior.duration,320000);assert.equal(prior.xp,32000);assert.equal(prior.xpRate,360000);
+  assert.equal(prior.dps,81.25);assert.deepEqual(Array.from(prior.members,m=>[m.name,m.weapons,m.dps]),
+    [['Sonia','white moon axe / dark staff',81.25],['Core','staff',0]]);
+  assert.equal((await archive([...a.map(r=>({...r,cave:'Dragon 5'})),...b,...second])('second')).caveHistory.hunts.length,0);
+});
+
+test('unknown XP and genuine zero XP remain distinct; overlapping hunts cannot be a baseline',async()=>{
+  const party=[['Sonia',1]];
+  const runs=[...hunt('missing',1000,301,party,{xp:undefined}),...hunt('zero',400000,301,party,{xp:0}),
+    ...hunt('overlap',750000,301,party),...hunt('current',1e6,600,party)];
+  // A partial row from the overlapping hunt falls before the current start.
+  runs.push(...hunt('overlap',750000,200,party,{segment:'checkpoint',huntComplete:false}));
+  const result=await archive(runs)('current');
+  assert.deepEqual(Array.from(result.caveHistory.hunts,h=>[h.id,h.xp,h.xpRate]),[['zero',0,0],['missing',null,null]]);
 });

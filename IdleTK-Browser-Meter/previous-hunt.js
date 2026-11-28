@@ -1,18 +1,12 @@
-// Find the previous completion before checking its cave. An intervening cave ends the comparison.
-async function previousCompletedHunt(report){
-  let id=null;
-  await transact('runs','readonly',store=>{
-    const range=IDBKeyRange.bound(['Capture',0],['Capture',report.started]);
-    const request=store.index('captureDate').openCursor(range,'prev');
-    request.onsuccess=()=>{
-      const cursor=request.result;
-      if(!cursor)return;
-      const row=cursor.value;
-      if(row.huntComplete===true&&row.hunt!==report.id)id=row.hunt;
-      else cursor.continue();
-    };
-  });
-  return id;
+const caveHistoryLimit=10;
+const caveHistoryMinMs=5*60000;
+
+function exactRoomCave(key,cave){
+  const [map,parent]=String(key||'').toUpperCase().split('|');
+  if(!(locationName(cave)||caveCatalog.get(map)?.cave||caveCatalog.get(parent)?.cave))return null;
+  const name=caveLabel(key,cave);
+  // Older family-only captures cannot distinguish tiers that share a physical map.
+  return /^(?:unknown cave|dog|dragon|horse|monkey|ox|pig|rabbit|rat|rooster|sheep|snake|tiger)$/i.test(name)?null:name;
 }
 
 function comparisonCave(report){
@@ -20,13 +14,9 @@ function comparisonCave(report){
   const names=new Set();
   for(const room of report.roomYields||[]){
     if(!room.ms&&!room.damage)continue;
-    const [map,parent]=room.key.toUpperCase().split('|');
-    const cave=locationName(room.cave)||caveCatalog.get(map)?.cave||caveCatalog.get(parent)?.cave;
+    const cave=exactRoomCave(room.key,room.cave);
     if(!cave)return null;
-    const name=caveLabel(room.key,room.cave);
-    // Older family-only captures cannot distinguish tiers that share a physical map.
-    if(/^(?:unknown cave|dog|dragon|horse|monkey|ox|pig|rabbit|rat|rooster|sheep|snake|tiger)$/i.test(name))return null;
-    names.add(name);
+    names.add(cave);
   }
   return names.size===1?[...names][0]:null;
 }
@@ -34,13 +24,41 @@ function comparisonCave(report){
 async function withPreviousHunt(report){
   const cave=comparisonCave(report);
   if(!cave)return report;
-  const id=await previousCompletedHunt(report);
-  if(!id)return report;
-  const previous=(await readHuntMeasures(id)).report;
-  if(comparisonCave(previous)!==cave||previous.ended>report.started)return report;
-  const excluded=await excludedHuntKeys();
-  if(excluded.includes(id))return report;
-  return {...report,previousHunt:compareConsecutiveHunts(previous,report,cave)};
+  const hunts=[],result={...report,caveHistory:{cave,hunts}};
+  if(report.duration<=caveHistoryMinMs)return result;
+  const seen=new Set(await excludedHuntKeys());
+  if(seen.has(report.id))return report;
+  seen.add(report.id);
+  // The first row encountered for each hunt is its latest capture. Read its segments
+  // in the same transaction so completion, roster and results come from one snapshot.
+  await transact('runs','readonly',store=>{
+    const range=IDBKeyRange.bound(['Capture',0],['Capture',report.started]);
+    const request=store.index('captureDate').openCursor(range,'prev');
+    request.onsuccess=()=>{
+      const cursor=request.result;
+      if(!cursor)return;
+      const row=cursor.value;
+      if(seen.has(row.hunt)){cursor.continue();return}
+      seen.add(row.hunt);
+      if((row.duration||row.damage)&&exactRoomCave(row.room,row.cave)!==cave){cursor.continue();return}
+      const measures=huntMeasurements(row.hunt);
+      visitStoredRuns(store,'hunt',IDBKeyRange.only(row.hunt),measures.add,()=>{
+        const {report:prior}=measures.finish();
+        if(prior.ended<=report.started&&prior.duration>caveHistoryMinMs&&comparisonCave(prior)===cave){
+          if(!hunts.length)result.previousHunt=compareConsecutiveHunts(prior,report,cave);
+          hunts.push(caveHuntResult(prior));
+        }
+        if(hunts.length<caveHistoryLimit)cursor.continue();
+      });
+    };
+  });
+  return result;
+}
+
+function caveHuntResult(report){
+  const {id,ended,duration,xp,total,roster}=report;
+  return {id,ended,duration,xp,xpRate:Number.isFinite(xp)?xp*3600000/duration:null,dps:total*1000/duration,
+    members:roster.map(m=>({name:m.actor,weapons:m.weapons.map(readableItem).join(' / ')||'Unknown weapon',dps:m.damage*1000/duration}))};
 }
 
 function comparisonMembers(report){
@@ -67,6 +85,74 @@ function comparisonMembers(report){
 const comparisonNumber=new Intl.NumberFormat(undefined,{maximumFractionDigits:1});
 function signedHuntNumber(n){
   return (n>0?'+':'')+comparisonNumber.format(n);
+}
+
+function comparisonDuration(ms){
+  return Math.floor(ms/60000)+'m '+Math.floor(ms/1000%60)+'s';
+}
+
+function renderCaveHistory(root,report,{cave,hunts}){
+  const panel=document.createElement('section');
+  panel.className='previousHunt caveHistory';
+  root.prepend(panel);
+  const add=(tag,text,parent=panel)=>{
+    const el=document.createElement(tag);el.textContent=text;parent.append(el);return el;
+  };
+  add('h2',cave+' hunt history');
+  if(report.duration<=caveHistoryMinMs){
+    add('p','This hunt lasted '+comparisonDuration(report.duration)+'. Comparisons count hunts over 5 minutes.');
+    return;
+  }
+  const current=caveHuntResult(report),runs=[current,...hunts];
+  const number=n=>Number.isFinite(n)?Math.round(n).toLocaleString():'—';
+  const measured=hunts.filter(h=>Number.isFinite(h.xp));
+  const ms=measured.reduce((sum,h)=>sum+h.duration,0);
+  if(ms){
+    const baseline=measured.reduce((sum,h)=>sum+h.xp,0)*3600000/ms;
+    let change='';
+    if(Number.isFinite(current.xpRate)){
+      const delta=current.xpRate-baseline;
+      change=' This hunt was '+signedHuntNumber(Math.round(delta))+' XP/hr'+(baseline>0?' ('+signedHuntNumber(100*delta/baseline)+'%)':'')+' from that pace.';
+    }
+    add('p','The prior pace was '+number(baseline)+' XP/hr across '+measured.length+' earlier '+(measured.length===1?'hunt':'hunts')+' with recorded XP, weighted by capture time.'+change);
+  }else if(hunts.length)add('p','XP was unavailable for the earlier hunts.');
+  if(hunts.length){
+    add('p','Showing the latest '+hunts.length+' qualifying '+(hunts.length===1?'hunt':'hunts')+' before this one. A positive XP/hr difference means this hunt was faster.');
+  }else add('p','First qualifying hunt recorded for '+cave+'. Future hunts over 5 minutes can use this result.');
+  const wrap=add('div','');wrap.className='tablewrap';
+  const finished=run=>new Date(run.ended).toLocaleString();
+  metricTable(wrap,['Hunt','Captured','Kill XP','XP/hour','XP/hr difference','Party DPS','Party'],runs.map(run=>[
+    run===current?'This hunt':finished(run),comparisonDuration(run.duration),number(run.xp),number(run.xpRate),
+    run!==current&&Number.isFinite(current.xpRate)&&Number.isFinite(run.xpRate)?signedHuntNumber(Math.round(current.xpRate-run.xpRate)):'—',
+    number(run.dps),''
+  ]),{key:'caveHistoryResults',skip:[6],descending:[0,1,2,3,4,5],initial:{col:0,desc:true}});
+
+  const title=add('h3',''),party=add('div','');party.className='tablewrap';
+  const rows=[...wrap.querySelector('tbody').rows];
+  const buttons=rows.map((row,i)=>{
+    const run=runs[i],button=add('button',run.members.length+(run.members.length===1?' member':' members'),row.cells[6]);
+    button.type='button';button.setAttribute('aria-label','Show party and weapons for '+(i?finished(run):'this hunt'));
+    row.cells[0].dataset.sortValue=run.ended;
+    if(!i)row.cells[0].title=finished(run);
+    for(const [col,value] of [[1,run.duration],[2,run.xp],[3,run.xpRate],[5,run.dps]])
+      row.cells[col].dataset.sortValue=Number.isFinite(value)?value:'';
+    row.cells[4].dataset.sortValue=i&&Number.isFinite(current.xpRate)&&Number.isFinite(run.xpRate)?current.xpRate-run.xpRate:'';
+    button.onclick=()=>showParty(i);
+    return button;
+  });
+  function showParty(index){
+    const run=runs[index];
+    buttons.forEach((button,i)=>{
+      button.setAttribute('aria-pressed',String(index===i));
+      rows[i].classList.toggle('selected',index===i);
+    });
+    title.textContent='Party and weapons · '+(index===0?'This hunt':finished(run));
+    party.replaceChildren();
+    if(run.members.length)metricTable(party,['Party member','Equipped weapon(s)','Total DPS'],
+      run.members.map(m=>[m.name,m.weapons,number(m.dps)]));
+    else add('p','Party members were unavailable for this hunt.',party);
+  }
+  showParty(0);
 }
 
 function compareConsecutiveHunts(previous,current,cave){
@@ -149,9 +235,8 @@ function renderPreviousHunt(root,result){
   const add=(tag,text,parent=panel)=>{
     const el=document.createElement(tag);el.textContent=text;parent.append(el);return el;
   };
-  const time=ms=>Math.floor(ms/60000)+'m '+Math.floor(ms/1000%60)+'s';
-  add('h2',result.cave+' · vs. previous hunt');
-  add('p','Previous hunt ended '+new Date(result.ended).toLocaleString()+'. Captured '+time(result.oldMs)+' previously and '+time(result.newMs)+' this hunt.');
+  add('h2',result.cave+' · vs. most recent qualifying hunt');
+  add('p','Previous hunt ended '+new Date(result.ended).toLocaleString()+'. Captured '+comparisonDuration(result.oldMs)+' previously and '+comparisonDuration(result.newMs)+' this hunt.');
   const metrics=add('dl','');metrics.className='comparisonMetrics';
   for(const [label,old,now] of result.metrics){
     const cell=add('div','',metrics);add('dt',label,cell);

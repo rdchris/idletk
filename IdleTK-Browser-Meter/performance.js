@@ -3,10 +3,15 @@ function stableMana(r){
   return m&&m.ms>=r.duration*.95&&m.capMin===m.capMax?m.capMax:null;
 }
 async function visitRunIndex(index,range,visit){
-  await transact('runs','readonly',store=>{
-    const q=store.index(index).openCursor(range);
-    q.onsuccess=()=>{const c=q.result;if(c){visit(c.value);c.continue()}};
-  });
+  await transact('runs','readonly',store=>visitStoredRuns(store,index,range,visit));
+}
+function visitStoredRuns(store,index,range,visit,done){
+  const request=store.index(index).openCursor(range);
+  request.onsuccess=()=>{
+    const cursor=request.result;
+    if(cursor){visit(cursor.value);cursor.continue()}
+    else done?.();
+  };
 }
 // Time and kill XP belong to the segment. Damage belongs to its individual actor rows.
 function addReportSegment(segments,key,row){
@@ -61,13 +66,13 @@ function renderRoomYields(root,rooms){
       Number.isFinite(r.combatMs)?f((r.ms-r.combatMs)/1000)+'s':'—',r.combatMs?f(r.damage*1000/r.combatMs):'—'];
   }));
 }
-async function readHuntMeasures(id){
+function huntMeasurements(id){
   const groups=new Map(),actors=new Map(),segments=new Map();
   let total=0,hits=0,completed=false,ended=0,excluded=false;
-  await visitRunIndex('hunt',IDBKeyRange.only(id),r=>{
+  function add(r){
     excluded||=isPalaceRun(r);
     const seg=r.segment||(r.source==='Capture'?r.id.slice(0,-(r.actor.length+1)):id);
-    completed||=Boolean(r.huntComplete);ended=Math.max(ended,r.date||0);hits+=r.hits||0;
+    completed||=r.source==='Capture'&&r.huntComplete===true;ended=Math.max(ended,r.date||0);hits+=r.hits||0;
     addReportSegment(segments,seg,r);total+=r.damage;
     const character=!['Unassigned','Ally'].includes(r.role)&&!['Troops','Spirits','Shared venom'].includes(r.actor);
     if(character){
@@ -81,15 +86,23 @@ async function readHuntMeasures(id){
     const g=groups.get(key);g.damage+=r.damage;g.ms+=r.duration;
     g.forcedDamage+=r.stats?.procs?.forced?.damage||0;
     for(const k of ['natural','forced'])g.proc+=r.stats?.procs?.[k]?.damage||0;
-  });
-  const slices=[...segments.values()],duration=slices.reduce((n,s)=>n+s.ms,0);
-  const roster=[...actors.values()].map(a=>({...a,weapons:[...a.weapons]})).sort((a,b)=>b.damage-a.damage||a.actor.localeCompare(b.actor));
-  const xp=slices.length&&slices.every(s=>Number.isFinite(s.xp))?slices.reduce((n,s)=>n+s.xp,0):null;
-  const caves=[...new Set(slices.map(s=>caveLabel(s.room,s.cave,s.roomName)))];
-  const caps=slices.flatMap(s=>s.mana?[s.mana.capMin,s.mana.capMax].filter(Number.isFinite):[]);
-  const report={id,excluded,completed,ended,started:Math.min(...slices.map(s=>s.start||ended)),hits,xp,caves,
-    total,duration,roster,rows:[...groups.values()],roomYields:roomYields(slices),manaRange:caps.length?[Math.min(...caps),Math.max(...caps)]:null};
-  return {report,slices};
+  }
+  function finish(){
+    const slices=[...segments.values()],duration=slices.reduce((n,s)=>n+s.ms,0);
+    const roster=[...actors.values()].map(a=>({...a,weapons:[...a.weapons]})).sort((a,b)=>b.damage-a.damage||a.actor.localeCompare(b.actor));
+    const xp=slices.length&&slices.every(s=>Number.isFinite(s.xp))?slices.reduce((n,s)=>n+s.xp,0):null;
+    const caves=[...new Set(slices.map(s=>caveLabel(s.room,s.cave,s.roomName)))];
+    const caps=slices.flatMap(s=>s.mana?[s.mana.capMin,s.mana.capMax].filter(Number.isFinite):[]);
+    const report={id,excluded,completed,ended,started:Math.min(...slices.map(s=>s.start||ended)),hits,xp,caves,
+      total,duration,roster,rows:[...groups.values()],roomYields:roomYields(slices),manaRange:caps.length?[Math.min(...caps),Math.max(...caps)]:null};
+    return {report,slices};
+  }
+  return {add,finish};
+}
+async function readHuntMeasures(id){
+  const measures=huntMeasurements(id);
+  await visitRunIndex('hunt',IDBKeyRange.only(id),measures.add);
+  return measures.finish();
 }
 async function huntPerformance(id){
   const {report,slices}=await readHuntMeasures(id);
@@ -250,6 +263,7 @@ function renderPerformance(box,report,comparisonRoot=box){
     ]){const cell=document.createElement('div'),term=document.createElement('dt'),valueNode=document.createElement('dd');term.textContent=label;valueNode.textContent=value;cell.append(term,valueNode);metrics.append(cell)}
     box.prepend(metrics);
     if(report.previousHunt)renderPreviousHunt(comparisonRoot,report.previousHunt);
+    if(report.caveHistory)renderCaveHistory(comparisonRoot,report,report.caveHistory);
     if(!report.excluded){
       renderRoomYields(box,report.roomYields);
       const study=document.createElement('details'),summary=document.createElement('summary');
