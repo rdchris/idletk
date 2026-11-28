@@ -11,7 +11,7 @@ function partySegment(rows){
   if(recruits.length!==size-1||new Set([player.actor,...recruits]).size!==size)return null;
   const members=[player,...recruits.map(name=>rows.find(r=>r.actor===name))];
   if(members.some(r=>!r||r.duration!==first.duration||r.lineup!==first.lineup||r.size!==size||
-      !Number.isFinite(r.damage)||r.damage<0||!r.weapon||r.weapon==='Unknown weapon'||r.weapon.startsWith('Effect · ')))return null;
+      !Number.isFinite(r.damage)||r.damage<0||!identifiedPartyWeapon(r.weapon)))return null;
   const families=recruits.map((_,i)=>tierFamily(members[i+1].weapon));
   if(new Set(families).size!==families.length)return null;
   return {members,room:first.room,cap:stableMana(first),lfg:first.lfg,ms:first.duration,size};
@@ -125,20 +125,31 @@ function rankPartyHunts(hunts){
   return {formats,decisions};
 }
 async function loadPartyRecommendations(asOf=Infinity){
-  const hunts=[];let id,rows=[];
+  const hunts=[],rosters=[];let id,rows=[];
   function flush(){
     if(!rows.length)return;
     const hunt=summarizePartyHunt(rows);if(hunt&&hunt.end<=asOf)hunts.push(hunt);
+    // Historical reports only consume matched change decisions.
+    if(asOf===Infinity){
+      const roster=collectRecruitHunt(rows);if(roster)rosters.push(roster);
+    }
     rows=[];
   }
   await visitEvidenceIndex('hunt',null,r=>{
     if(r.source!=='Capture')return;
     if(r.hunt!==id){flush();id=r.hunt}
     // Drop large event tables before retaining data for the current hunt.
-    const {hunt,actor,role,weapon,kit,lineup,size,segment,room,roomName,cave,lfg,mana,duration,date,started,huntComplete,damage}=r;
-    rows.push({hunt,actor,role,weapon,kit,lineup,size,segment,room,roomName,cave,lfg,mana,duration,date,started,huntComplete,damage});
+    const {id:rowId,hunt,actor,role,weapon,kit,lineup,size,segment,room,roomName,cave,lfg,mana,duration,date,started,finished,huntComplete,damage,palace}=r;
+    const supportDamage=asOf===Infinity?archivedSupportDamage(r):null;
+    rows.push({id:rowId,hunt,actor,role,weapon,kit,lineup,size,segment,room,roomName,cave,lfg,mana,duration,date,started,finished,huntComplete,damage,supportDamage,palace});
   });
-  flush();return rankPartyHunts(hunts);
+  flush();
+  const study=rankPartyHunts(hunts);
+  if(asOf===Infinity){
+    const pool=recentRecruitPool(rosters);
+    for(const format of study.formats.values())format.roster=buildRecentParty(pool,format);
+  }
+  return study;
 }
 function partyChangeEvidence(change){
   if(!change.proof)return 'First lineup recorded in '+change.hunts+' qualifying hunts. Its advantage over the provisional lineup is unmeasured.';
