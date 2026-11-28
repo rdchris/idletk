@@ -21,11 +21,11 @@ Click again to reverse direction. Hunt history, leaderboard, records and cast pa
 the eligible results before applying the display limit. Hunt tools contains snapshot comparison,
 save, export and new hunt. A saved snapshot stays still while the current hunt continues recording.
 
-The Hunt leaderboard shows every recorded party member, their equipped weapons across the hunt,
+The Hunt leaderboard shows a group portrait of every recorded party member, their equipped weapons across the hunt,
 and their total DPS over the full captured time. Member DPS stays in raw units on mana rankings.
 A measured zero appears as 0 DPS. Incomplete damage or equipment readings are labeled.
 Use List order to sort the hunt cards and select a hunt date to open the detailed report.
-The post-hunt leaderboard also shows the full roster for each score. Expand a score to see its character models.
+Both leaderboards show character models alongside each score. Party recommendations show an avatar beside every selected and ranked character.
 
 Last-interval DPS uses complete timeline buckets in the selected damage direction. A new hunt
 needs one full interval for the rate and two for a change. The usual interval is 60 seconds.
@@ -186,7 +186,7 @@ The simulator compares expected direct weapon proc DPS under the displayed assum
 
 Post-hunt report and tier reviews
 Finishing a cave or selecting New hunt opens the final report in the meter. A disconnect shows a capture summary. Room transitions within the cave stay in the same hunt. Reopen the last report in the meter or select the hunt in Offline database → Hunt history. Character DPS uses the entire hunt duration. The suggested experiments look at low contribution, participation time, recorded support, and historical weapon alternatives. Party DPS and XP/hour help evaluate a swap.
-The post-hunt screen shows this party and the nine most recent earlier parties that finished over five minutes in the same cave and tier. Each row shows the character models, recorded weapons, member DPS, captured time, kill XP, XP/hour and party DPS. A positive XP/hr difference means the current party was faster. Historical captures without a hunt-specific model use the latest archived portrait or a class icon. The prior pace pools recorded XP and time. The all-time leaderboard ranks the ten fastest completed hunts over five minutes by kill XP/hour, across all caves or in the selected cave. A small notice marks a hunt that strictly beat the previous all-cave record when it finished. An initial score establishes the baseline, and ties share a rank.
+Hunt recaps and leaderboard entries require at least 15 minutes of captured time across the hunt. Shorter captures remain in Hunt history. The post-hunt screen shows this party and the nine most recent qualifying earlier parties in the same cave and tier. Each row shows the character models, recorded weapons, member DPS, captured time, kill XP, XP/hour and party DPS. A positive XP/hr difference means the current party was faster. Historical captures without a hunt-specific model use the latest archived portrait or a class icon. The prior pace pools recorded XP and time. The all-time leaderboard ranks the ten fastest qualifying completed hunts by kill XP/hour, across all caves or in the selected cave. A small notice marks a hunt that strictly beat the previous all-cave record when it finished. An initial score establishes the baseline, and ties share a rank.
 The detailed comparison uses the most recent qualifying hunt. It names incoming and outgoing recruits, shows their combined DPS change, and tracks the previous hunt's two lowest-contributing recruits. The largest changes use credited damage over each full capture, including support. Differences in mana, combat uptime or room mix can also affect the result. Tiger Palace hunts are excluded.
 After every completed, timed hunt outside Tiger Palace, the meter reviews weapon recommendations and skill tiers automatically. The hunt report shows each weapon’s old and new grade, role and supporting comparison. A prediction that testing confirms at the same grade is marked Confirmed. Checkpoints and room changes do not trigger a review.
 

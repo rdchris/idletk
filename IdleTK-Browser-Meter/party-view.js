@@ -1,5 +1,13 @@
 let partyViewVersion=0,partyStudy=null;
 
+function recommendedIdentity(actor,main=false){
+  const name=document.createElement('span');name.className='recommendedIdentity';
+  const saved=partyStudy.profiles.get(actor),observed=partyStudy.models.get(actor);
+  const profile={portrait:saved?.portrait||observed?.portrait,role:saved?.role||observed?.role};
+  name.append(memberAvatar({name:actor,role:main?'Player':undefined},profile,64),document.createTextNode(actor));
+  return name;
+}
+
 function showPartyPlan(root,format){
   const {leader,core,tester,capacity,tested,size}=format.roster;
   const status=document.createElement('p'),headline=document.createElement('strong');
@@ -13,7 +21,9 @@ function showPartyPlan(root,format){
   const members=document.createElement('ul');
   function addMember(label,actor,weapon){
     const item=document.createElement('li'),name=document.createElement('strong');
-    name.textContent=actor;
+    if(actor)name.append(recommendedIdentity(actor,label==='Main Poet'));
+    else name.textContent='Open';
+    item.className=actor?'recommendedSlot':'openSlot';
     item.append(name,' · '+label+(weapon?' · '+readableItem(weapon):''));
     members.append(item);
   }
@@ -24,7 +34,7 @@ function showPartyPlan(root,format){
     vacancies.textContent=n+' open core slot'+(n===1?'':'s')+' awaiting distinct recruit weapons.';
     members.append(vacancies);
   }
-  if(size>4)addMember('Test slot',tester?.actor||'Open',tester?.weapon);
+  if(size>4)addMember('Test slot',tester?.actor,tester?.weapon);
   root.replaceChildren(status,members);
   if(format.lastChange && tested){
     const history=document.createElement('details'),label=document.createElement('summary');
@@ -49,6 +59,9 @@ function drawPartyRankings(){
     ranked.map((r,i)=>[i+1,r.actor,readableItem(r.weapon),r.slot,r.reason,rate(r.total),rate(r.personal),rate(r.support),
       r.hunts?r.basis+' · '+r.hunts+' hunt'+(r.hunts===1?'':'s'):r.basis]),
     {key:'party-ranks-'+size,initial:{col:0,desc:false},descending:[5,6,7]});
+  for(const row of table.querySelectorAll('tbody tr')){
+    const cell=row.cells[1];cell.replaceChildren(recommendedIdentity(cell.textContent));
+  }
 }
 
 async function refreshPartyPlans(){
@@ -57,6 +70,9 @@ async function refreshPartyPlans(){
   $('partyStatus').textContent='Reading recorded groups…';
   try{
     const study=await loadPartyRecommendations();
+    const rosters=[...study.formats.values()].map(({roster})=>[roster.leader,...roster.ranked].map(r=>({name:r.actor})));
+    study.profiles=new Map();
+    await loadLineupProfiles(rosters,study.profiles);
     if(version!==partyViewVersion)return;
     partyStudy=study;
     showPartyPlan($('fourPlan'),study.formats.get(4));

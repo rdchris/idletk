@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
 const ctx=vm.createContext({});
-for(const script of ['database','performance','hunt-insights','weapon-data','role-ratings','tier-model','party-roster','party-plans']){
+for(const script of ['database','hunt-summary','performance','hunt-insights','weapon-data','role-ratings','tier-model','party-roster','party-plans']){
   vm.runInContext(fs.readFileSync('IdleTK-Browser-Meter/'+script+'.js','utf8'),ctx);
 }
 function rows(n,{size=4,weapon='sword',actor='Amy',damage=6000,room='Cave',duration=60000,tester='Tester',testDamage=10}={}){

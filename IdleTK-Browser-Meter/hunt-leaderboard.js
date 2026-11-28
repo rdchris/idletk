@@ -44,17 +44,26 @@ function renderHuntDuel(){
 
 }
 const rankMetricNames={dps:'Party DPS',xp:'Kill XP',rate:'XP/hour'};
-let rankedHunts=[],rankVersion=0,rankLimit=30,rankDescending=false;
+let rankedHunts=[],rankProfiles=new Map(),rankVersion=0,rankLimit=30,rankDescending=false;
 async function loadHuntRanks(){
-  const version=++rankVersion,all=[];
+  const version=++rankVersion,all=[],portraits=new Map(),fallbacks=new Map();
   $('rankStatus').textContent='Reading completed hunts.';
   await visitHuntSummaries(h=>{
-    if(h.excluded||!h.complete||!(h.ms>0))return;
+    if(h.excluded||!h.complete||!meetsHuntMinimum(h.ms))return;
     const {id,date,cave,ms,dps,xp,rate,cap}=h;
-    all.push({id,date,cave,ms,dps,xp,rate,cap,roster:rankedHuntRoster(h)});
+    const roster=rankedHuntRoster(h);
+    // Many hunts share an identical sprite for the same equipped character.
+    for(const member of roster)if(member.portrait){
+      const existing=portraits.get(member.portrait);
+      if(existing)member.portrait=existing;
+      else portraits.set(member.portrait,member.portrait);
+    }
+    all.push({id,date,cave,ms,dps,xp,rate,cap,roster});
   },true);
   if(version!==rankVersion)return;
-  rankedHunts=all;renderHuntRanks();
+  await loadLineupProfiles(all.map(h=>h.roster),fallbacks);
+  if(version!==rankVersion)return;
+  rankProfiles=fallbacks;rankedHunts=all;renderHuntRanks();
 }
 
 function rankHuntCard(h,rank,metric,weighted){
@@ -86,7 +95,8 @@ function rankHuntCard(h,rank,metric,weighted){
   }
   fact('Captured',comparisonDuration(h.ms));
   fact('Avg max mana',huntNumber(h.cap));
-  card.append(head,meta,rankMemberList(h.roster));
+  card.append(head,meta);
+  renderHuntParty(card,{members:h.roster},rankProfiles,true);
   return card;
 }
 
@@ -102,7 +112,7 @@ function renderHuntRanks(){
   $('rankMore').hidden=rows.length>=eligible.length;
   $('rankSort').hidden=!rows.length;
   $('rankDirection').textContent=rankDescending?'Descending':'Ascending';
-  $('rankStatus').textContent=eligible.length?rows.length+' of '+eligible.length+' qualifying hunts':rankedHunts.length?'No completed hunts have the measurements for this ranking.':'No completed hunts recorded yet.';
+  $('rankStatus').textContent=eligible.length?rows.length+' of '+eligible.length+' qualifying hunts':rankedHunts.length?'No completed hunts have the measurements for this ranking.':'No completed hunts with at least 15 minutes of capture.';
 }
 function refreshHuntRanks(){if($('leaderboard').open)loadHuntRanks().catch(fail)}
 $('leaderboard').ontoggle=refreshHuntRanks;

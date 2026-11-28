@@ -150,6 +150,7 @@ async function showHunt(id){
     const panel=document.createElement('details'),title=document.createElement('summary');title.textContent='Room history · '+visits.length+' visits';panel.append(title);
     metricTable(panel,['Room','Entered (s)','Time (s)','Kill XP'],visits.map(v=>[roomLabel(v.room,v.cave,v.roomName),format(v.offset/1000),format(v.ms/1000),Number.isFinite(v.xp)?format(v.xp):'—']));box.append(panel);
   }
+  if(!meetsHuntMinimum(ms))return;
   const report=await readHuntReview(id,total,ms);if(token!==detailVersion)return;
   const review=document.createElement('section');if(total)shares.panel.after(review);else box.prepend(review);renderPerformance(review,{...report,roomYields:roomYields(slices)},box);
 }

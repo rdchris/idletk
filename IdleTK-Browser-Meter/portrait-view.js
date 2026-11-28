@@ -17,3 +17,17 @@ function showPortrait(image,source,featured=false,frame=featured?192:128){
   if(image.getAttribute('src')!==source)image.src=source;
   if(image.complete)fit();
 }
+
+function memberAvatar(member,profile,frame){
+  const img=document.createElement('img');
+  img.alt='';img.loading='lazy';
+  const classes=['warrior','rogue','mage','poet'];
+  const role=[member.role,profile?.role].map(r=>String(r||'').toLowerCase()).find(r=>classes.includes(r));
+  const fallback=(role||(member.role==='Player'||member.name==='Sonia'?'poet':'ally'))+'.png';
+  const png=value=>typeof value==='string'&&value.startsWith('data:image/png;base64,');
+  const saved=png(member.portrait),latest=png(profile?.portrait);
+  img.title=saved?'Model captured during this hunt':latest?'Latest archived model':'Class portrait';
+  img.onerror=()=>{img.onerror=null;img.title='Class portrait';showPortrait(img,fallback,false,frame)};
+  showPortrait(img,saved?member.portrait:latest?profile.portrait:fallback,false,frame);
+  return img;
+}

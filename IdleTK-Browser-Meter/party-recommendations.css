@@ -5,7 +5,11 @@
   margin: .75rem;
 }
 .partyLineups section { margin: 0; min-width: 0; }
-.partyLineups ul, #clanPlan ul { padding-left: 2rem; }
+.partyLineups ul, #clanPlan ul { padding:0 .75rem; list-style:none; }
+.recommendedIdentity { display:inline-flex; align-items:center; gap:.5rem; vertical-align:middle; }
+.recommendedIdentity img { background:radial-gradient(ellipse at 50% 80%,#66513b,#34281f); border-radius:4px; }
+.recommendedSlot + .recommendedSlot { border-top:1px solid #ceb68d; }
+#partyRankings td:nth-child(2) { white-space:nowrap; }
 .partyLineups li, #clanPlan li { margin: .3rem 0; overflow-wrap: anywhere; }
 #partyRankings { max-width: 100%; overflow-x: auto; }
 #partyRankings table { width: 100%; }

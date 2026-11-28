@@ -16,30 +16,3 @@ function rankElement(tag,className,text){
   if(text!=null)el.textContent=text;
   return el;
 }
-
-function rankMemberList(roster){
-  if(!roster.length)return rankElement('p','rankEmpty','Party members were not recorded.');
-  const list=rankElement('ul','rankRoster');
-  list.setAttribute('aria-label','Party members, equipped weapons and total DPS');
-  for(const member of roster){
-    const item=rankElement('li','rankMember');
-    const score=rankElement('span','rankMemberScore',Number.isFinite(member.dps)?member.dps.toLocaleString(undefined,{maximumFractionDigits:1})+' DPS':'DPS unavailable');
-    const equipment=rankElement('div','rankEquipment');
-    const weapons=member.items.filter(identifiedPartyWeapon).map(rankWeapon);
-    for(const weapon of weapons){
-      const entry=rankElement('span','rankWeapon');
-      if(weapon.icon){
-        const image=document.createElement('img');
-        image.alt='';image.loading='lazy';image.src='weapon-icons/'+weapon.icon+'.png';
-        entry.append(image);
-      }
-      entry.append(rankElement('span','',weapon.label));
-      equipment.append(entry);
-    }
-    if(!weapons.length||weapons.length<member.items.length)equipment.append(rankElement('span','rankUnknown',
-      weapons.length?'Partial weapon readings':'Weapon unrecorded'));
-    item.append(rankElement('strong','rankName',member.name),score,equipment);
-    list.append(item);
-  }
-  return list;
-}

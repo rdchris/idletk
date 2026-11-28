@@ -1,11 +1,20 @@
 // Group indexed character records into hunts, counting shared segment measurements once.
+function meetsHuntMinimum(duration){
+  return Number.isFinite(duration)&&duration>=15*60000;
+}
 function huntExperience(segments){
   let sum=0,count=0;
   for(const s of segments){if(!Number.isFinite(s.xp))return null;sum+=s.xp;count++}
   return count?sum:null;
 }
+function rememberMemberModel(models,row,time){
+  let model=models.get(row.actor);
+  if(!model){model={};models.set(row.actor,model)}
+  if(row.role&&time>=(model.roleTime??-Infinity)){model.role=row.role;model.roleTime=time}
+  if(row.portrait&&time>=(model.portraitTime??-Infinity)){model.portrait=row.portrait;model.portraitTime=time}
+}
 function newHuntSummary(id){
-  return {id,members:new Map(),segments:new Map(),rooms:new Set(),roomKeys:new Set(),actors:new Map(),supportByActor:new Map(),caves:new Set(),complete:false,damage:0,ended:0};
+  return {id,members:new Map(),models:new Map(),segments:new Map(),rooms:new Set(),roomKeys:new Set(),actors:new Map(),supportByActor:new Map(),caves:new Set(),complete:false,damage:0,ended:0};
 }
 function addHuntRow(h,r){
   h.excluded||=isPalaceRun(r);
@@ -36,11 +45,12 @@ function addHuntRow(h,r){
   }
   if(['Troops','Spirits','Shared venom'].includes(r.actor)||
     (['Ally','Unassigned'].includes(r.role)&&!segment.listed.has(r.actor)))return;
+  rememberMemberModel(h.models,r,r.offsetMs??((r.date||0)-(r.started||0)));
   if(Number.isFinite(r.damage))segment.measured.add(r.actor);
   if(!h.members.has(r.actor))h.members.set(r.actor,new Set());
   h.members.get(r.actor).add(readableItem(r.weapon));
 }
-function summarizeHunt({id,members,segments,rooms,roomKeys,actors,supportByActor,caves,complete,damage,excluded,ended}){
+function summarizeHunt({id,members,models,segments,rooms,roomKeys,actors,supportByActor,caves,complete,damage,excluded,ended}){
   let ms=0,low=Infinity,high=-Infinity,area=0,coverage=0,date=0;
   let capArea=0,capCoverage=0;
   for(const r of segments.values()){ms+=r.duration||0;date=Math.max(date,r.started||r.date||0);
@@ -58,7 +68,7 @@ function summarizeHunt({id,members,segments,rooms,roomKeys,actors,supportByActor
     if(segment.duration>0)incompleteMembers.add(name);
   }
   const cap=ms>0&&capCoverage>=ms*.95?capArea/capCoverage:null;
-  return {excluded,ended,damage,dps:ms?damage*1000/ms:null,complete,actors,supportByActor,cave:[...caves].join(', '),cap,id,date,roomKeys:[...roomKeys].join(' '),rooms:[...rooms].join(', '),members,incompleteMembers,xp,ms,rate:xp!==null&&ms?xp*3600000/ms:null,low,high,avg:coverage?area/coverage:null};
+  return {excluded,ended,models,damage,dps:ms?damage*1000/ms:null,complete,actors,supportByActor,cave:[...caves].join(', '),cap,id,date,roomKeys:[...roomKeys].join(' '),rooms:[...rooms].join(', '),members,incompleteMembers,xp,ms,rate:xp!==null&&ms?xp*3600000/ms:null,low,high,avg:coverage?area/coverage:null};
 }
 async function visitHuntSummaries(visit,capturedOnly=false){
   let current=null;
@@ -77,6 +87,7 @@ function rankedHuntRoster(h){
   return [...h.members].map(([name,items])=>{
     const damage=h.actors.get(name);
     const dps=Number.isFinite(damage)&&h.ms>0&&!h.incompleteMembers.has(name)?damage*1000/h.ms:null;
-    return {name,items:[...items],dps};
+    const model=h.models.get(name);
+    return {name,items:[...items],dps,role:model?.role,portrait:model?.portrait};
   }).sort((a,b)=>(b.dps??-1)-(a.dps??-1)||a.name.localeCompare(b.name));
 }

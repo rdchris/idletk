@@ -15,32 +15,23 @@ function renderHuntParty(parent,run,profiles,compact=false){
   if(!run.members.length){lineupElement(party,'span','','Party lineup unavailable');return}
   const members=[...run.members].sort((a,b)=>Number(b.role==='Player')-Number(a.role==='Player')||a.name.localeCompare(b.name));
   for(const member of members){
-    const profile=profiles.get(member.name);
-    const role=String(member.role==='Player'?profile?.role||member.role:member.role||profile?.role||'').toLowerCase();
-    const fallback=(['warrior','rogue','mage','poet'].includes(role)?role:member.name==='Sonia'?'poet':'ally')+'.png';
-    const png=value=>typeof value==='string'&&value.startsWith('data:image/png;base64,');
-    const saved=png(member.portrait),latest=!saved&&png(profile?.portrait);
     const tile=lineupElement(party,'figure','huntMember'),art=lineupElement(tile,'div','huntModel');
-    const img=lineupElement(art,'img');
-    img.alt='';img.loading='lazy';
-    art.title=saved?'Model captured during this hunt':latest?'Latest archived model':'Class portrait';
-    const frame=compact?80:128;
-    img.onerror=()=>{img.onerror=null;showPortrait(img,fallback,false,frame)};
-    showPortrait(img,saved?member.portrait:latest?profile.portrait:fallback,false,frame);
+    art.append(memberAvatar(member,profiles.get(member.name),compact?80:128));
     const caption=lineupElement(tile,'figcaption');
     lineupElement(caption,'strong','',member.name);
-    for(const item of member.items.length?member.items:['Unknown weapon']){
+    const items=member.items.filter(identifiedPartyWeapon);
+    for(const item of items){
+      const {label,icon}=rankWeapon(item);
       const weapon=lineupElement(caption,'span','huntWeapon');
-      if(identifiedPartyWeapon(item)){
-        const base=tierFamily(item);
-        if(/^[a-z0-9_]+$/.test(base)&&tierCatalog.Weapon.some(([id])=>id===base)){
-          const icon=lineupElement(weapon,'img');
-          icon.alt='';icon.loading='lazy';icon.onerror=()=>icon.remove();icon.src='weapon-icons/'+base+'.png';
-        }
+      if(icon){
+        const img=lineupElement(weapon,'img');
+        img.alt='';img.loading='lazy';img.onerror=()=>img.remove();img.src='weapon-icons/'+icon+'.png';
       }
-      lineupElement(weapon,'span','',readableItem(item));
+      lineupElement(weapon,'span','',label);
     }
-    lineupElement(caption,'span','memberRate',Number.isFinite(member.dps)?lineupNumber(member.dps)+' DPS':'DPS unavailable');
+    if(!items.length||items.length<member.items.length)
+      lineupElement(caption,'span','huntWeapon',items.length?'Partial weapon readings':'Weapon unrecorded');
+    lineupElement(caption,'span','memberRate',Number.isFinite(member.dps)?comparisonNumber.format(member.dps)+' DPS':'DPS unavailable');
   }
 }
 function renderLineupRow(parent,run,current,profiles){
@@ -72,7 +63,6 @@ function renderHuntLeaders(parent,current,history){
   select.add(new Option('All caves','all'));
   if(history.cave)select.add(new Option(history.cave,'cave'));
   const list=lineupElement(board,'ol','huntRanks');
-  const known=new Map([current,...history.hunts].map(h=>[h.id,h]));
   function draw(){
     const leaders=select.value==='cave'?history.caveLeaders:history.leaders;
     list.replaceChildren();
@@ -81,29 +71,14 @@ function renderHuntLeaders(parent,current,history){
       if(!i||run.xpRate!==leaders[i-1].xpRate)rank=i+1;
       const li=lineupElement(list,'li',run.id===current.id?'rankCurrent':'');
       li.value=rank;
-      const details=lineupElement(li,'details','rankDetails'),summary=lineupElement(details,'summary','rankSummary');
-      summary.title='Show character models';
+      const summary=lineupElement(li,'div','rankSummary');
       lineupElement(summary,'span','huntRank',String(rank).padStart(2,'0'));
       const entry=lineupElement(summary,'span','rankEntry');
       lineupElement(entry,'strong','',run.cave||'Unknown cave');
       lineupTime(entry,run.ended);
       if(run.id===current.id)lineupElement(entry,'span','rankMarker','This hunt');
       lineupElement(summary,'strong','rankRate',lineupNumber(run.xpRate));
-      li.append(rankMemberList(run.roster));
-      details.ontoggle=async()=>{
-        if(!details.open||details.childElementCount>1)return;
-        const body=lineupElement(details,'div','rankPartyBody','Loading party…');
-        try{
-          if(!known.has(run.id)){
-            const party=caveHuntResult((await readHuntMeasures(run.id)).report);
-            await loadLineupProfiles([party],history.profiles);
-            known.set(run.id,party);
-          }
-          const models=new Map(known.get(run.id).members.map(m=>[m.name,m]));
-          const members=run.roster.map(m=>({...models.get(m.name),...m}));
-          body.replaceChildren();renderHuntParty(body,{members},history.profiles,true);
-        }catch{body.textContent='Party details could not be loaded.';details.addEventListener('toggle',()=>body.remove(),{once:true})}
-      };
+      renderHuntParty(li,{members:run.roster},history.profiles,true);
     });
     if(!leaders.length)lineupElement(list,'li','rankEmpty','No qualifying hunts with recorded XP yet.');
   }
@@ -123,8 +98,7 @@ function renderCaveHistory(root,report,history){
   renderHuntLeaders(columns,current,history);
   const previous=lineupElement(lineups,'div','pastHunts');
   if(!hunts.length){
-    const text=current.duration<=caveHistoryMinMs?'Comparisons count completed hunts over 5 minutes.':
-      cave?'No earlier qualifying hunts in '+cave+'.':'The archive could not identify a single cave and tier for comparison.';
+    const text=cave?'No earlier qualifying hunts in '+cave+'.':'The archive could not identify a single cave and tier for comparison.';
     lineupElement(previous,'p','lineupNote',text);
   }else{
     const toolbar=lineupElement(previous,'div','previousLineups');
