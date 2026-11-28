@@ -43,7 +43,11 @@ function Get-Release($repo, $branch) {
     $commit = Invoke-MeterGit $repo @('log','-1','--format=%H',$branch,'--','IdleTK-Browser-Meter.zip')
     if (!$commit) { throw "No packaged release on $branch." }
     $manifest = (Invoke-MeterGit $repo @('show',"${commit}:IdleTK-Browser-Meter/manifest.json")) -join "`n" | ConvertFrom-Json
-    [pscustomobject]@{ Commit=$commit; Version=[version]$manifest.version }
+    [pscustomobject]@{
+        Commit=$commit
+        Version=[version]$manifest.version
+        HasIcons=[bool]($manifest.icons -and $manifest.action.default_icon)
+    }
 }
 foreach ($repo in $source,$installed) {
     if (!(Test-Path -LiteralPath (Join-Path $repo 'IdleTK-Browser-Meter\manifest.json'))) { throw "Missing extension in $repo." }
@@ -73,8 +77,10 @@ try {
     $local = Get-Release $source 'refs/heads/main'
     $remote = Get-Release $installed 'refs/remotes/origin/main'
     $release = $local
-    if ($remote.Version -gt $local.Version -or ($remote.Version -eq $local.Version -and
-        (Has-Commit $installed $local.Commit) -and (Is-Ancestor $installed $local.Commit $remote.Commit))) { $release = $remote }
+    # Concurrent publishing can put a newer version number on a branch still missing the icon fix.
+    if (($remote.HasIcons -or !$local.HasIcons) -and ($remote.Version -gt $local.Version -or
+        ($remote.Version -eq $local.Version -and (Has-Commit $installed $local.Commit) -and
+        (Is-Ancestor $installed $local.Commit $remote.Commit)))) { $release = $remote }
     $currentManifest = (Invoke-MeterGit $installed @('show','HEAD:IdleTK-Browser-Meter/manifest.json')) -join "`n" | ConvertFrom-Json
     if ($release.Version -lt [version]$currentManifest.version) { throw 'The installed version is newer. Keeping it.' }
     if ($release.Commit -ne $current) {
