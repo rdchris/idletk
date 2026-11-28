@@ -15,6 +15,16 @@ function tierEffect(id){
 }
 function tierKey(kind,id){return JSON.stringify([kind,id])}
 function tierLabel(score){return score>=.95?'S':score>=.85?'A':score>=.70?'B':score>=.50?'C':'D'}
+// The published recommendation uses the same fixed assumptions in the archive and the end-of-hunt report.
+function weaponRecommendation(entry){
+  if(entry.tier)return {grade:entry.tier,source:entry.observedGrade?'Observed':'Matched',score:entry.score};
+  const prior=entry.prior;
+  if(prior?.grade)return {grade:prior.grade,source:'Predicted',score:prior.projection?.score};
+  // Some held effects have a known payoff in packs but no numeric coefficient in the swap model.
+  const judgment=entry.role==='held'&&weaponJudgments[prior?.effect];
+  if(judgment&&judgment[0][0]!=='-')return {grade:judgment[0][0],source:'Predicted',qualitative:true};
+  return {source:'Unrated'};
+}
 // Skill buckets partition credited damage. Proc counters describe many of the same hits.
 const tierPassives={'Cleave':'ghalebs_sword','Radiance':'life_lance','Leaf charge':'spectral_leaf'};
 function tierWeaponBucket(label){

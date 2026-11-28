@@ -66,7 +66,9 @@ async function visitEvidenceIndex(index,range,visit){
 async function writeRuns(records,restoring=false){
   const db=await archiveDB();
   return new Promise((resolve,reject)=>{
-    const tx=db.transaction(['runs','excludedHunts'],'readwrite'),runs=tx.objectStore('runs'),excluded=tx.objectStore('excludedHunts');
+    const stores=restoring?['runs','excludedHunts','reviews']:['runs','excludedHunts'];
+    const tx=db.transaction(stores,'readwrite'),runs=tx.objectStore('runs'),excluded=tx.objectStore('excludedHunts');
+    let marked=false;
     tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error||Error('Archive write cancelled'));
     const palaceIds=new Set();
     for(const r of records){
@@ -76,6 +78,10 @@ async function writeRuns(records,restoring=false){
         const old=q.result;
         if(!old||(restoring?r.date>old.date:old.duration<=r.duration)){
           runs.put({...r,palace:isPalaceRun(r)||!!(old&&isPalaceRun(old))||undefined,finished:r.finished||old?.finished,huntComplete:r.huntComplete||old?.huntComplete});
+          if(restoring&&!marked&&r.source==='Capture'){
+            tx.objectStore('reviews').put({id:'restore-pending',version:crypto.randomUUID()});
+            marked=true;
+          }
         }
       };
     }

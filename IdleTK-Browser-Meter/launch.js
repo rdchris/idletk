@@ -1,4 +1,6 @@
-importScripts('cave-catalog.js','cave-labels.js','database.js','performance.js','weapon-data.js','tier-catalog.js','role-ratings.js','tier-model.js','tier-cycle.js');
+importScripts('cave-catalog.js','cave-labels.js','database.js','hunt-insights.js','performance.js',
+  'weapon-data.js','tier-catalog.js','held-model.js','role-ratings.js','tier-model.js','tier-cycle.js',
+  'party-roster.js','party-plans.js');
 chrome.runtime.onMessage.addListener((message,sender,reply)=>{
   if(message?.type!=='final-checkpoint'||!sender.url?.startsWith(chrome.runtime.getURL('meter.html')+'?'))return;
   const rows=message.rows;

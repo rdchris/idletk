@@ -25,6 +25,24 @@ function results(rows,options={}){
 }
 const leaf=study=>study.catalog.get('["four","spectral_leaf"]');
 
+test('recommendations start from role predictions, then show promotions, demotions and confirmations',()=>{
+  const predicted=results([]);
+  const rows=[1,2,3].flatMap(n=>hunt(n,{finished:true}));
+  for(const r of rows){
+    if(r.actor==='Leaf')Object.assign(r,{weapon:'dark_staff',rawDamage:2000,damage:2000,
+      stats:{skills:{'proc:dark_staff':{damage:2000}}}});
+  }
+  const before=results(rows.slice(0,4)),after=results(rows);
+  const moves=ctx.compareTierRatings(before,after);
+  assert.deepEqual(moves.filter(c=>c.role==='four').map(c=>[c.id,c.previous,c.next,c.source]).sort().flat(2).join('/'),
+    'dark_staff/B/S/Observed/white_moon_axe/S/C/Observed');
+  assert.equal(ctx.compareTierRatings(predicted,before).length,0);
+  const confirmations=ctx.compareTierRatings(predicted,results([1,2,3].flatMap(n=>hunt(n,{finished:true}))));
+  assert.ok(confirmations.some(c=>c.id==='spectral_leaf'&&c.previous==='S'&&c.next==='S'&&c.previousSource==='Predicted'));
+  assert.ok(moves.every(c=>c.role==='four'));
+  assert.equal(ctx.weaponRecommendation(leaf(after)).source,'Predicted');
+});
+
 test('later recorded starts close markerless hunts; the latest checkpoint stays out, even in shuffled hunt order',()=>{
   const rows=[1,4,3,2].flatMap(n=>hunt(n));
   const e=leaf(results(rows));

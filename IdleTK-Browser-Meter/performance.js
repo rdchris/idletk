@@ -221,22 +221,43 @@ function huntFindings(report){
   return findings;
 }
 function renderHuntFindings(box,report){
-  const findings=huntFindings(report),cycle=report.cycle;
-  const review=cycle?.last;
-  if(review?.batch?.at(-1)===report.id){
-    if(review.changes.length){
-      for(const change of review.changes)findings.push([change.name+' · '+change.previous+' → '+change.next,
-        change.reason?.replace(/\bTK\d+\b/gi,map=>caveLabel(map))||'Recorded in this tier review. Detailed comparison was unavailable in this older report.']);
-    }else findings.push(['Tier review','Grades held after this tier review.']);
-  }else if(cycle){
-    const left=remainingTierHunts(cycle);
-    findings.push(['Tier outlook',left+' more completed hunt'+(left===1?'':'s')+' until the next review. Recruit weapon grades can use shared combat time or matched swaps.']);
+  const findings=huntFindings(report);
+  for(const c of report.tierReview?.changes||[]){
+    if(c.kind==='Skill')findings.push([c.name+' · '+c.previous+' → '+c.next,c.reason]);
   }
   const list=document.createElement('ul');
   for(const [label,text] of findings){const li=document.createElement('li'),title=document.createElement('strong');title.textContent=label+' · ';li.append(title,text);list.append(li)}
   if(findings.length)box.append(list);
 }
+function renderWeaponTierReview(box,review){
+  if(!review)return;
+  const changes=review.changes.filter(c=>c.kind==='Weapon');
+  const section=document.createElement('section'),title=document.createElement('h3');
+  section.className='tierReview';title.textContent='Weapon tier updates';section.append(title);
+  if(!changes.length){
+    const p=document.createElement('p');p.textContent='Reviewed this hunt. The evidence supports the current recommendations.';section.append(p);
+  }
+  for(const c of changes){
+    const card=document.createElement('article'),identity=document.createElement('div'),icon=new Image();
+    const grades=['S','A','B','C','D'];
+    const action=!grades.includes(c.next)?'Unrated':!grades.includes(c.previous)?'New grade':c.previous===c.next?'Confirmed':grades.indexOf(c.next)<grades.indexOf(c.previous)?'Promoted':'Demoted';
+    card.className='tierMove';card.dataset.action=action;
+    const name=document.createElement('strong'),role=document.createElement('small');
+    name.textContent=c.label;role.textContent=weaponRoles[c.role]+' · '+c.source;identity.append(name,role);
+    const route=document.createElement('div');route.className='tierRoute';
+    route.setAttribute('aria-label',action+' from '+c.previous+' to '+c.next);
+    const badge=grade=>{const b=document.createElement('b');b.textContent=grade;b.dataset.grade=grade;return b};
+    const arrow=document.createElement('span');arrow.textContent=action==='Promoted'?'↗':action==='Demoted'?'↘':'→';
+    route.append(badge(c.previous),arrow,badge(c.next));
+    const status=document.createElement('strong');status.className='tierAction';status.textContent=action;
+    const reason=document.createElement('p');reason.textContent=c.reason;
+    icon.alt='';icon.src='weapon-icons/'+encodeURIComponent(c.id)+'.png';icon.onerror=()=>{icon.hidden=true};
+    card.append(icon,identity,route,status,reason);section.append(card);
+  }
+  box.append(section);
+}
 function renderPerformance(box,report,comparisonRoot=box){
+  if(!report.excluded)renderWeaponTierReview(box,report.tierReview);
   const heading=document.createElement('h3');heading.textContent='Performance review';box.append(heading);
   const p=document.createElement('p');p.textContent=performanceText(report);box.append(p);
   if(report.excluded){
@@ -297,7 +318,8 @@ function renderPerformance(box,report,comparisonRoot=box){
 async function saveHuntReview(id){
   const report=await huntPerformance(id);
   if(report.completed&&report.duration>0&&!report.excluded){
-    report.cycle=await trackTierCompletion(id,report);
+    const cycle=await trackTierCompletion(id,report);
+    report.tierReview=cycle?.last?.metric===tierReviewMetric&&cycle.last.batch[0]===id?cycle.last:await reviewForTierHunt(id,report);
     if(report.rows.some(r=>partySizes.includes(r.size))){
       const study=await loadPartyRecommendations(report.ended);
       report.partyChanges=study.decisions.get(id)||[];
@@ -309,14 +331,17 @@ async function saveHuntReview(id){
 }
 
 async function readHuntReview(id,total,duration){
+  if(await tierRecord('restore-pending'))await readTierCycle();
   let cached;
   await transact('reviews','readonly',store=>{const q=store.get(id);q.onsuccess=()=>{cached=q.result?.report}});
   if(cached?.schema===7&&cached.total===total&&cached.duration===duration){
     const excluded=await excludedHuntKeys();
-    if(cached.excludedCount===excluded.length&&cached.excluded===excluded.includes(id))return withPreviousHunt({...cached,id});
+    if(cached.excludedCount===excluded.length&&cached.excluded===excluded.includes(id)){
+      return withPreviousHunt({...cached,id,tierReview:await reviewForTierHunt(id,cached)});
+    }
   }
   const report=await huntPerformance(id);
-  if(!report.excluded&&cached?.cycle&&report.excludedCount===(cached.excludedCount||0)&&cached.total===total&&cached.duration===duration)report.cycle=cached.cycle;
+  report.tierReview=await reviewForTierHunt(id,report);
   if(!report.excluded&&report.completed&&report.rows.some(r=>partySizes.includes(r.size))){
     const study=await loadPartyRecommendations(report.ended);
     report.partyChanges=study.decisions.get(id)||[];

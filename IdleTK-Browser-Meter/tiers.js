@@ -45,9 +45,15 @@ function printTierList(){
   if(!tierData)return;
   const query=$('tierSearch').value.trim().toLowerCase(),kind=$('tierKind').value;
   const theory=kind==='Weapon'&&$('tierSource').value==='theory';
+  const recommended=kind==='Weapon'&&$('tierSource').value==='recommended';
   const tested=kind==='Weapon'&&!theory;
-  const emptyGrade=tested?'Unconfirmed':'Unrated';
-  const data=[...tierData.catalog.values()].filter(e=>e.kind===kind&&(kind!=='Weapon'||e.role===$('tierRole').value)).map(e=>theory?{...e,tier:e.prior?.grade,score:e.prior?.projection?.score}:e);
+  const emptyGrade=tested&&!recommended?'Unconfirmed':'Unrated';
+  const data=[...tierData.catalog.values()].filter(e=>e.kind===kind&&(kind!=='Weapon'||e.role===$('tierRole').value)).map(e=>{
+    if(theory)return {...e,tier:e.prior?.grade||undefined,score:e.prior?.projection?.score};
+    if(!recommended)return e;
+    const decision=weaponRecommendation(e);
+    return {...e,tier:decision.grade,score:decision.score,decision};
+  });
   const info=$('tierNote');
   const fmt=n=>Math.round(n).toLocaleString();
   const role=$('tierRole').value;
@@ -56,7 +62,10 @@ function printTierList(){
   $('testGroupControl').hidden=!tested||role==='four'||role==='raid';
   $('heldSettings').hidden=!theory||role!=='held';
   $('tierCycle').hidden=theory;
-  if(tested){
+  if(recommended){
+    const predicted=data.filter(e=>e.decision.source==='Predicted').length;
+    info.textContent=weaponRoles[role]+' · '+(count-predicted)+' measured · '+predicted+' predicted · '+(data.length-count)+' unrated';
+  }else if(tested){
     const observed=data.filter(e=>e.observedGrade).length;
     info.textContent=weaponRoles[role]+' · '+(count-observed)+' matched · '+observed+' observed · '+(data.length-count)+' unconfirmed. Grades use weapon damage plus credited support per second.';
   }
@@ -74,14 +83,17 @@ function printTierList(){
     const comparisons=e.fieldSamples?.length||0;
     const status=e.observedGrade?'Observed in '+comparisons+' hunts':e.tier?'Matched '+metric:
       comparisons?comparisons+' same-hunt comparison'+(comparisons===1?'':'s'):'Needs more evidence';
-    summary.textContent=(e.tier||emptyGrade)+' · '+e.label+' · '+(theory?'Theory':tested?status:e.hunts+' hunts');details.append(summary);
+    summary.textContent=(e.tier||emptyGrade)+' · '+e.label+' · '+(recommended?e.decision.source:theory?'Theory':tested?status:e.hunts+' hunts');details.append(summary);
     const para=t=>{const p=document.createElement('p');p.textContent=t;details.append(p)};
-    if(theory){
+    if(theory||recommended){
       const prior=e.prior;
       if(prior.grade)para(weaponRoles[role]+' · '+prior.grade+(role==='held'?' by swap model. ':' by mechanics. ')+prior.reason);
       else if(prior.reason)para(prior.reason+(role==='bag'?' No established bag activation for this effect.':''));
       else para('This item has no verified effect profile for this role. Comparable equipped swaps can still establish a grade.');
-      if(role==='held'&&prior.projection){editHeldPools(details,e);if(weaponJudgments[prior.effect])para(weaponJudgments[prior.effect][1])}
+      if(role==='held'){
+        if(theory&&prior.projection)editHeldPools(details,e);
+        if(weaponJudgments[prior.effect])para((e.decision?.qualitative?'Predicted from the held effect. ':'')+weaponJudgments[prior.effect][1]);
+      }
       if(role==='bag'&&bagComparisons[prior.effect])para(bagComparisons[prior.effect]);
       const finding=archiveFindings[role]?.[prior.effect];
       if(finding)para('Nov 26 archive · '+finding+' These loadouts differed in wearer, kit or room.');
@@ -105,7 +117,7 @@ function printTierList(){
       }
       if(e.observedGrade){
         para('Median contribution was '+(100*e.score).toFixed(1)+'% of the leading weapon in shared combat time across '+comparisons+' hunts. Wearers and kits can differ.');
-      }else if(!e.tier&&comparisons){
+      }else if(!e.scores.length&&comparisons){
         para(comparisons<3?'An observed grade needs three hunts with at least a minute alongside another recruit weapon.':'These comparisons have no positive damage attributed to this weapon.');
       }
       if(comparisons)showTierHunts(details,e.fieldSamples);
@@ -140,8 +152,9 @@ async function updateTiers(){
   tierLoading=true;const version=++tierGeneration;
   try{
     const cycle=await readTierCycle();$('tierCycle').textContent=cycleText(cycle)+' Tiger Palace hunts are excluded.';
-    const heldActual=Object.fromEntries(Object.keys(heldItemPools).map(id=>[id,storedPools(id)]));
-    const study=makeTierStudy({heldSettings:heldOptions(),heldActual,room:$('tierRoom').value,basis:$('tierBasis').value,testGroup:['held','bag'].includes($('tierRole').value)?$('testGroup').value:'all',now:cycle?.asOf??Date.now(),asOf:cycle?.asOf??Infinity});
+    const theory=$('tierSource').value==='theory';
+    const model=theory?{heldSettings:heldOptions(),heldActual:Object.fromEntries(Object.keys(heldItemPools).map(id=>[id,storedPools(id)]))}:{};
+    const study=makeTierStudy({...model,room:$('tierRoom').value,basis:$('tierBasis').value,testGroup:!theory&&['held','bag'].includes($('tierRole').value)?$('testGroup').value:'all',now:cycle?.asOf??Date.now(),asOf:cycle?.asOf??Infinity});
     const choices=new Map();
     await visitEvidenceIndex('hunt',null,r=>{addRoomChoice(choices,r);study.add(r)});
     if(version!==tierGeneration)return;tierData=study.finish();
@@ -154,7 +167,7 @@ $('tiers').ontoggle=updateTiers;
 for(const id of ['tierBasis','tierRoom','testGroup'])$(id).onchange=()=>{tierLimit=40;updateTiers()};
 $('tierRole').onchange=()=>{tierLimit=40;updateTiers()};
 $('tierSearch').oninput=()=>{tierLimit=40;printTierList()};
-$('tierKind').onchange=()=>{const skills=$('tierKind').value==='Skill';const theoryOption=$('tierSource').querySelector('[value=theory]');theoryOption.disabled=skills;if(skills&&$('tierSource').value==='theory')$('tierSource').value='confirmed';$('roleControl').hidden=skills;$('basisControl').hidden=!skills;$('tierDirect').disabled=!skills;$('tierAllies').disabled=skills;if(skills&&$('tierBasis').value==='allies')$('tierBasis').value='actor';if(!skills&&$('tierBasis').value==='direct')$('tierBasis').value='actor';tierLimit=40;updateTiers()};
+$('tierKind').onchange=()=>{const skills=$('tierKind').value==='Skill';$('tierSource').disabled=skills;$('tierSource').value=skills?'confirmed':'recommended';$('roleControl').hidden=skills;$('basisControl').hidden=!skills;$('tierDirect').disabled=!skills;$('tierAllies').disabled=skills;if(skills&&$('tierBasis').value==='allies')$('tierBasis').value='actor';if(!skills&&$('tierBasis').value==='direct')$('tierBasis').value='actor';tierLimit=40;updateTiers()};
 $('tierMore').onclick=()=>{tierLimit+=40;printTierList()};
 const tierUpdates=new BroadcastChannel('idletk-hunt-reviews');tierUpdates.onmessage=updateTiers;
 window.addEventListener('focus',updateTiers);
@@ -173,6 +186,7 @@ function drawWeaponBoard(entries,emptyGrade){
       const base=icons.has(e.id)?e.id:e.id.replace(/^(?:(?:il|ee|sam|sa)_san_)+/,'').replace(/_p+$/,'');
       if(icons.has(base)){const icon=new Image();icon.src='weapon-icons/'+base+'.png';icon.alt='';icon.loading='lazy';icon.onerror=()=>icon.remove();tile.append(icon)}
       const name=document.createElement('span');name.textContent=e.label;tile.append(name);
+      if(e.decision&&e.tier){const source=document.createElement('small');source.className='tierSourceLabel';source.textContent=e.decision.source;tile.append(source);tile.setAttribute('aria-label',tile.title+' · '+e.decision.source)}
       tile.onclick=()=>{
         const index=entries.indexOf(e);if(index>=tierLimit){tierLimit=index+1;printTierList()}
         const details=[...$('tierRows').children].find(d=>d.dataset.entry===e.id);
@@ -186,7 +200,7 @@ function drawWeaponBoard(entries,emptyGrade){
 
 $('tierOrder').onchange=()=>{tierLimit=40;printTierList()};
 
-$('tierSource').onchange=()=>{tierLimit=40;printTierList()};
+$('tierSource').onchange=()=>{tierLimit=40;updateTiers()};
 for(const id of ['heldGroup','heldOtherDps','heldTargets','heldFangHits','heldManaShare','heldVitaShare']){
   $(id).onchange=()=>{
     if(id==='heldGroup')$('heldOtherDps').value=$('heldGroup').value==='raid'?150:45;
