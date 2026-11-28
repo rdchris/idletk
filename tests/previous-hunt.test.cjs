@@ -108,7 +108,7 @@ test('a single recruit swap retains the other prior low contributor and explains
   assert.match(result.factors[0].detail,/recorded weapon proc DPS [+]25/);
 });
 
-test('the newest nine qualifying prior hunts are counted once and exactly fifteen minutes qualifies on both sides',async()=>{
+test('the newest ten qualifying prior hunts are counted once and exactly fifteen minutes qualifies on both sides',async()=>{
   const party=[['Sonia',100],['Core',30]],rows=[];
   for(let i=1;i<=12;i++)rows.push(...hunt('old'+i,i*1e6,901,party));
   rows.push(...hunt('short',13e6,899.999,party),...hunt('exact',14e6,900,party),
@@ -118,7 +118,7 @@ test('the newest nine qualifying prior hunts are counted once and exactly fiftee
   assert.equal(short.previousHunt,undefined);assert.equal(short.caveHistory,undefined);
   assert.ok((await read('exact')).previousHunt);
   const r=await read('current');
-  assert.deepEqual(Array.from(r.caveHistory.hunts,h=>h.id),['over','exact','old12','old11','old10','old9','old8','old7','old6']);
+  assert.deepEqual(Array.from(r.caveHistory.hunts,h=>h.id),['over','exact','old12','old11','old10','old9','old8','old7','old6','old5']);
   assert.equal(r.previousHunt.ended,15e6+900001);
   assert.deepEqual(Array.from((await read('old3')).caveHistory.hunts,h=>h.id),['old2','old1']);
 });
@@ -158,7 +158,7 @@ test('the all-time board includes older and other-cave records and preserves the
   add('current',21,15000);
   add('later',22,20000);
   const {caveHistory:h}=await archive(rows,['excluded'])('current');
-  assert.equal(h.hunts.length,9);
+  assert.equal(h.hunts.length,10);
   assert.deepEqual(Array.from(h.leaders.slice(0,4),r=>r.id),['later','current','old champion','old cave best']);
   assert.deepEqual(Array.from(h.caveLeaders.slice(0,3),r=>r.id),['later','current','old cave best']);
   const champion=h.leaders.find(r=>r.id==='old champion');
@@ -184,4 +184,19 @@ test('the lineup keeps the last captured model for each member even when indexed
   assert.deepEqual(Array.from(h.hunts[0].members,m=>[m.name,m.portrait,Array.from(m.items)]),[
     ['Sonia','new Sonia',['axe','sword']],['Core','new Core',['axe','sword']]
   ]);
+});
+
+test('recap compares each rate with the time-weighted prior hunts and ranks ties',()=>{
+  const ctx=vm.createContext({});
+  vm.runInContext(fs.readFileSync('IdleTK-Browser-Meter/previous-hunt.js','utf8'),ctx);
+  const metric={key:'xp',period:3600000},current={duration:900000,xp:250};
+  const hunts=[{duration:900000,xp:250},{duration:2700000,xp:1500},{duration:900000,xp:0},{duration:900000,xp:null}];
+  const compare=(now,prior)=>JSON.parse(JSON.stringify(ctx.recentHuntComparison(now,prior,metric)));
+  assert.deepEqual(compare(current,hunts),{rate:1000,average:1400,delta:-400,percent:-400/1400*100,count:3,ahead:1,tied:1});
+  assert.deepEqual(compare(current,[hunts[2]]),{rate:1000,average:0,delta:1000,percent:null,count:1,ahead:1,tied:0});
+  assert.equal(compare(current,[hunts[0]]).delta,0);
+  assert.equal(compare(current,[]).delta,null);
+  assert.equal(compare(hunts[3],hunts).rate,null);
+  assert.equal(compare(hunts[3],hunts).percent,null);
+  assert.equal(ctx.recapDifference(0.1+0.2,0.3),0);
 });

@@ -1,4 +1,4 @@
-const caveHistoryLimit=9;
+const caveHistoryLimit=10;
 
 function exactRoomCave(key,cave){
   const [map,parent]=String(key||'').toUpperCase().split('|');
@@ -80,9 +80,42 @@ async function loadLineupProfiles(rosters,profiles){
 
 function caveHuntResult(report){
   const {id,ended,duration,xp,total,roster}=report;
-  return {id,ended,duration,xp,xpRate:Number.isFinite(xp)?xp*3600000/duration:null,dps:total*1000/duration,
+  const rooms=report.roomYields||[];
+  const kills=rooms.length&&rooms.every(r=>Number.isFinite(r.kills))?rooms.reduce((sum,r)=>sum+r.kills,0):null;
+  return {id,ended,duration,xp,total,kills,xpRate:Number.isFinite(xp)?xp*3600000/duration:null,dps:total*1000/duration,
     members:roster.map(m=>({name:m.actor,role:m.role,portrait:m.portrait,items:m.weapons,
       weapons:m.weapons.map(readableItem).join(' / ')||'Unknown weapon',dps:m.damage*1000/duration}))};
+}
+
+const recapMetrics=[
+  {key:'xp',label:'Kill XP per hour',unit:'XP/hr',period:3600000},
+  {key:'total',label:'Party DPS',unit:'DPS',period:1000},
+  {key:'kills',label:'Kills per minute',unit:'kills/min',period:60000}
+];
+
+function recapRate(hunt,metric){
+  const value=hunt[metric.key];
+  return Number.isFinite(value)&&hunt.duration>0?value*metric.period/hunt.duration:null;
+}
+function recapDifference(current,prior){
+  if(!Number.isFinite(current)||!Number.isFinite(prior))return null;
+  const delta=current-prior;
+  return Math.abs(delta)<=4*Number.EPSILON*Math.max(Math.abs(current),Math.abs(prior))?0:delta;
+}
+function recentHuntComparison(current,hunts,metric){
+  const rate=recapRate(current,metric);
+  let total=0,duration=0,count=0,ahead=0,tied=0;
+  for(const hunt of hunts){
+    const prior=recapRate(hunt,metric);
+    if(prior===null)continue;
+    total+=hunt[metric.key];duration+=hunt.duration;count++;
+    const difference=recapDifference(rate,prior);
+    if(difference>0)ahead++;
+    if(difference===0)tied++;
+  }
+  const average=duration?total*metric.period/duration:null;
+  const delta=recapDifference(rate,average);
+  return {rate,average,delta,percent:delta!==null&&average>0?delta/average*100:null,count,ahead,tied};
 }
 
 function brokeHuntRecord(current,priorBest){

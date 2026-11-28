@@ -84,10 +84,83 @@ function renderHuntLeaders(parent,current,history){
   }
   select.onchange=draw;draw();
 }
+const smallRecapNumber=new Intl.NumberFormat(undefined,{maximumSignificantDigits:2});
+function recapNumber(n){
+  if(!Number.isFinite(n))return '—';
+  return n!==0&&Math.abs(n)<0.1?smallRecapNumber.format(n):comparisonNumber.format(n);
+}
+function recapSigned(n){
+  if(n===null)return '—';
+  return (n>0?'+':n<0?'−':'')+recapNumber(Math.abs(n));
+}
+function recapDirection(delta){
+  return delta===null?'unknown':delta>0?'up':delta<0?'down':'even';
+}
+function renderRecentComparison(panel,current,history){
+  const {cave,hunts}=history;
+  const summary=lineupElement(panel,'div','recentComparison');
+  if(!hunts.length){
+    const message=cave?'No earlier qualifying hunts in '+cave+'. Completed hunts count from 15 minutes.':
+      'A same-cave comparison needs a recorded cave and tier.';
+    lineupElement(summary,'p','recentNote',message);
+    return;
+  }
+  const count=hunts.length;
+  const title=count===1?'This hunt vs. the previous hunt':'This hunt vs. the last '+count+' hunts';
+  lineupElement(summary,'h3','',title);
+  const standing=lineupElement(summary,'p','recentStanding');standing.hidden=true;
+  const metrics=lineupElement(summary,'div','recapMetrics');
+  for(const metric of recapMetrics){
+    const {rate,average,delta,percent,count:measured,ahead,tied}=recentHuntComparison(current,hunts,metric);
+    const card=lineupElement(metrics,'div','recapMetric');
+    card.dataset.direction=recapDirection(delta);
+    lineupElement(card,'h4','',metric.label);
+    if(delta!==null){
+      const move=delta>0?'▲':delta<0?'▼':'＝';
+      const headline=lineupElement(card,'div','recapChange');
+      lineupElement(headline,'span','recapArrow',move).setAttribute('aria-hidden','true');
+      lineupElement(headline,'strong','',percent===null?recapSigned(delta)+' '+metric.unit:recapSigned(percent)+'%');
+      const direction=delta>0?'Above average':delta<0?'Below average':'Matched average';
+      lineupElement(card,'div','recapDetail',direction+(percent===null?'':' · '+recapSigned(delta)+' '+metric.unit));
+    }else{
+      lineupElement(card,'strong','recapMissing',rate===null?'Unrecorded this hunt':'No prior readings');
+    }
+    const values=lineupElement(card,'dl','recapValues');
+    lineupElement(values,'dt','','This hunt');lineupElement(values,'dd','',recapNumber(rate));
+    const label=measured<count?'Prior avg ('+measured+'/'+count+')':'Prior avg';
+    lineupElement(values,'dt','',label);lineupElement(values,'dd','',recapNumber(average));
+    if(metric.key==='xp'&&delta!==null){
+      const rank=1+measured-ahead-tied;
+      standing.textContent=(tied?'Tied for #':'Ranked #')+rank+' of '+(measured+1)+' hunts with recorded XP/hr';
+      standing.hidden=false;
+    }
+  }
+  lineupElement(summary,'p','recentNote','Prior averages are weighted by captured time in '+cave+'.');
+  const details=lineupElement(summary,'details','recapBreakdown');
+  lineupElement(details,'summary','','Compare individual hunts');
+  const wrap=lineupElement(details,'div','recapTableWrap'),table=lineupElement(wrap,'table');
+  const caption=table.createCaption();caption.textContent='Differences show this hunt minus each previous hunt.';
+  const head=table.createTHead().insertRow();
+  for(const label of ['Previous hunt','XP/hr change','Party DPS change','Kills/min change']){
+    const th=lineupElement(head,'th','',label);th.scope='col';
+  }
+  const body=table.createTBody();
+  for(const hunt of hunts){
+    const row=body.insertRow(),date=lineupElement(row,'th');date.scope='row';date.dataset.sortValue=String(hunt.ended);lineupTime(date,hunt.ended);
+    for(const metric of recapMetrics){
+      const delta=recapDifference(recapRate(current,metric),recapRate(hunt,metric));
+      const cell=row.insertCell();cell.dataset.direction=recapDirection(delta);
+      cell.textContent=recapSigned(delta);cell.dataset.sortValue=delta===null?'':String(delta);
+      if(delta===null)cell.setAttribute('aria-label','Measurement unavailable');
+    }
+  }
+  sortableTable(table,{key:'recap-individual-hunts',initial:{col:0,desc:true},descending:[0,1,2,3]});
+}
 function renderCaveHistory(root,report,history){
   const {cave,hunts,profiles,priorBest}=history,current=caveHuntResult(report);
   const panel=document.createElement('section');panel.className='huntComparison';root.prepend(panel);
-  lineupElement(panel,'h2','',(cave?cave+' · ':'')+'Party history');
+  lineupElement(panel,'h2','',(cave?cave+' · ':'')+'Hunt comparison');
+  renderRecentComparison(panel,current,history);
   if(brokeHuntRecord(current,priorBest)){
     const notice=lineupElement(panel,'p','huntRecord');notice.setAttribute('role','status');
     lineupElement(notice,'strong','','New all-time XP/hr record!');
@@ -97,22 +170,13 @@ function renderCaveHistory(root,report,history){
   renderLineupRow(lineups,current,current,profiles);
   renderHuntLeaders(columns,current,history);
   const previous=lineupElement(lineups,'div','pastHunts');
-  if(!hunts.length){
-    const text=cave?'No earlier qualifying hunts in '+cave+'.':'The archive could not identify a single cave and tier for comparison.';
-    lineupElement(previous,'p','lineupNote',text);
-  }else{
+  if(hunts.length){
     const toolbar=lineupElement(previous,'div','previousLineups');
     lineupElement(toolbar,'h3','','Previous parties');
     const sort=lineupElement(toolbar,'select');
     sort.setAttribute('aria-label','Sort previous parties');
     for(const [key,label] of [['ended','Most recent'],['xpRate','Highest XP/hr'],['dps','Highest party DPS'],['xp','Most kill XP'],['duration','Longest hunt']])
       sort.add(new Option(label,key));
-    const measured=hunts.filter(h=>Number.isFinite(h.xp));
-    const time=measured.reduce((sum,h)=>sum+h.duration,0);
-    if(time){
-      const pace=measured.reduce((sum,h)=>sum+h.xp,0)*3600000/time;
-      lineupElement(previous,'p','lineupNote',lineupNumber(pace)+' XP/hr pooled across '+measured.length+' previous '+(measured.length===1?'hunt':'hunts')+'.');
-    }
     const rows=lineupElement(previous,'div','previousLineupRows');
     function draw(){
       rows.replaceChildren();

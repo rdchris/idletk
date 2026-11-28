@@ -221,6 +221,32 @@ body.meter {max-width:1600px}
 
 #reportDialog {width:min(1370px,96vw)}
 .huntComparison {container-type:inline-size;margin:12px 0 18px;min-width:0}
+.recentComparison {padding:14px 14px 0;display:grid;gap:9px}
+.recentComparison .recentStanding {font-weight:650;color:#49371e}
+.huntComparison .recentComparison p {margin:0}
+.recapMetrics {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(195px,100%),1fr));gap:8px}
+.recapMetric {min-width:0;padding:12px;border:1px solid #bd9c6c;border-top:3px solid var(--trend,#8c795b);background:#fff3d9}
+.recentComparison [data-direction=up] {--trend:#27613c}
+.recentComparison [data-direction=down] {--trend:#913c30}
+.recapMetric h4 {margin:0;color:#463823;font:600 14px var(--display)}
+.recapChange,.recapDetail,.recapBreakdown td {color:var(--trend,#594a35)}
+.recapChange {display:flex;align-items:center;gap:.35em;margin:6px 0 3px;font:700 clamp(21px,3vw,30px) var(--display);overflow-wrap:anywhere}
+.recapArrow {font:600 .52em system-ui}
+.recapDetail,.recapMissing {font-size:13px}
+.recapMissing {display:block;margin:10px 0}
+.recapValues {display:grid;grid-template-columns:auto 1fr;align-items:baseline;gap:2px 8px;margin:9px 0 0;padding-top:6px;border-top:1px solid #d9c4a0;font-size:12px}
+.recapValues dt,.recentNote {color:#655037}
+.recapValues dd {margin:0;text-align:right;font-weight:650}
+.recapValues,.recapChange,.recapDetail,.recapBreakdown td {font-variant-numeric:tabular-nums}
+.recentNote {line-height:1.4;font-size:13px}
+.recapBreakdown {margin:0;padding:0;box-shadow:none;border:1px solid #bd9c6c}
+.recapBreakdown summary {padding:7px 10px;font-size:13px}
+.recapTableWrap {overflow-x:auto}
+.recapBreakdown table {width:100%;border-collapse:collapse}
+.recapBreakdown caption {text-align:left;padding:5px 8px;color:#5a452d;font-size:12px}
+.recapBreakdown th,.recapBreakdown td {padding:6px 8px;text-align:right}
+.recapBreakdown th:first-child {text-align:left}
+.recapBreakdown td {font-weight:700}
 .huntComparison>h2 {margin:0;padding:11px 15px}
 .huntColumns {display:grid;grid-template-columns:minmax(0,1fr) minmax(265px,29%);align-items:start;gap:16px;padding:13px}
 .huntLineups,.rankEntry {min-width:0}
