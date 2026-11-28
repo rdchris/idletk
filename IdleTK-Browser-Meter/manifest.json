@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "IdleTK Browser Meter",
-  "version": "1.27.0",
+  "version": "1.27.1",
   "description": "Read credited combat hits from the selected IdleTK tab in a separate meter.",
   "permissions": [
     "activeTab",

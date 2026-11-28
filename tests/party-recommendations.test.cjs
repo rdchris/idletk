@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
 const ctx=vm.createContext({});
-for(const script of ['database','performance','hunt-insights','weapon-data','role-ratings','tier-model','party-plans']){
+for(const script of ['database','performance','hunt-insights','weapon-data','role-ratings','tier-model','party-roster','party-plans']){
   vm.runInContext(fs.readFileSync('IdleTK-Browser-Meter/'+script+'.js','utf8'),ctx);
 }
 function rows(n,{size=4,weapon='sword',actor='Amy',damage=6000,room='Cave',duration=60000,tester='Tester',testDamage=10}={}){
@@ -59,4 +59,79 @@ test('separate raid sizes keep one test slot open and test-slot rotation creates
     assert.match(decision.changes[0],/Replace Amy.*New recruit/);
     assert.equal(study([...baseline,...swapped.map(rs=>rs.map(r=>({...r,lineup:r.lineup.replace('Tester','Other'),actor:r.actor==='Tester'?'Other':r.actor}))) ]).decisions.size,0);
   }
+});
+
+async function recentStudy(groups){
+  const records=groups.flat().sort((a,b)=>a.hunt.localeCompare(b.hunt));
+  ctx.visitEvidenceIndex=async(index,range,visit)=>records.forEach(visit);
+  return (await ctx.loadPartyRecommendations()).formats;
+}
+test('last ten are distinct roster sightings, including partial and open hunts, excluding palace and nonmembers',async()=>{
+  const groups=Array.from({length:12},(_,i)=>rows(i+1,{actor:'Guest'+i}));
+  const open=rows(14,{actor:'Unmeasured'}).filter(r=>r.actor!=='Unmeasured').map(r=>({...r,huntComplete:false}));
+  open.push({...open[0],actor:'Shared venom',role:'Unassigned'});
+  const palace=rows(16,{actor:'Palace guest'});palace.at(-1).palace=true;
+  const formats=await recentStudy([open,...groups,palace]);
+  for(const size of [4,9,10]){
+    const ranked=formats.get(size).roster.ranked;
+    assert.equal(ranked.length,10);
+    assert.deepEqual(new Set(ranked.map(r=>r.actor)),new Set(['Bob','Tester','Unmeasured',...Array.from({length:7},(_,i)=>'Guest'+(5+i))]));
+    const unseen=ranked.find(r=>r.actor==='Unmeasured');
+    assert.equal(unseen.total,null);assert.equal(unseen.slot,'Bench');assert.match(unseen.reason,/weapon unknown/);
+  }
+});
+test('party-only captures produce a provisional nine-person raid, one named tester and a reason for every recruit',async()=>{
+  const groups=Array.from({length:8},(_,i)=>rows(i+1,{actor:'Guest'+i,weapon:'blade_'+i,damage:6000*(i+1)}));
+  const formats=await recentStudy(groups);
+  for(const size of [4,9,10]){
+    const {leader,core,ranked,tester,tested}=formats.get(size).roster;
+    assert.equal(leader.actor,'Sonia');assert.equal(tested,null);
+    assert.equal(core.length,size===4?3:size-2);
+    assert.equal(!!tester,size>4);
+    assert.equal(new Set([...core,...(tester?[tester]:[])].map(r=>ctx.tierFamily(r.weapon))).size,size-1);
+    assert.equal(ranked[0].actor,'Guest7');assert.equal(ranked[0].total,800);
+    assert.equal(ranked[0].scope,size===4?0:2);assert.equal(ranked[0].basis,'4-person');
+    assert.ok(ranked.every(r=>r.reason));assert.equal(ranked.length,10);
+  }
+});
+test('measure individual loadouts from partial groups and pool time, support and independent hunts correctly',async()=>{
+  const partial=(n,opts)=>rows(n,opts).filter(r=>r.actor!=='Bob');
+  const first=partial(1,{duration:30000,damage:3000});
+  const second=first.map(r=>({...r,segment:'part2',id:'part2|'+r.actor}));
+  const longer=partial(2,{duration:120000,damage:24000});
+  const raid=partial(3,{size:9,damage:1800});
+  const archive=await recentStudy([first.concat(second),longer,raid]);
+  const amy=size=>archive.get(size).roster.ranked.find(r=>r.actor==='Amy');
+  assert.equal(amy(4).hunts,2);assert.equal(amy(4).total,30000/180);
+  assert.equal(amy(4).personal,15000/180);assert.equal(amy(4).support,15000/180);
+  assert.equal(amy(9).scope,0);assert.equal(amy(9).total,30);
+  assert.equal(amy(10).scope,1);assert.equal(amy(10).basis,'9-person');
+});
+test('unknown historical splits stay unknown, current loadout is used, weapon conflicts identify the chosen owner',async()=>{
+  const earlier=rows(1,{actor:'Old',weapon:'sword',damage:1e7});
+  const newer=rows(2,{actor:'New',weapon:'sa_san_axe_pp',damage:24000});
+  const swap=rows(3,{actor:'Old',weapon:'axe',damage:60}).map(r=>({...r,supportDamage:undefined}));
+  const plan=(await recentStudy([earlier,newer,swap])).get(9).roster;
+  const old=plan.ranked.find(r=>r.actor==='Old');
+  assert.equal(old.total,1);assert.equal(old.personal,null);assert.equal(old.support,null);
+  assert.equal(old.weapon,'axe');assert.equal(old.slot,'Bench');assert.match(old.reason,/family with New/);
+});
+test('tested cores can retain a lower ranked recruit and cease to apply once a member leaves the pool',async()=>{
+  const baseline=[1,2,3].map(n=>rows(n));
+  const challenger=rows(4,{actor:'Challenger',weapon:'axe',damage:600000});
+  const confirmed=(await recentStudy([...baseline,challenger])).get(4).roster;
+  assert.equal(confirmed.tested.hunts,3);
+  assert.equal(confirmed.ranked[0].actor,'Challenger');
+  assert.equal(confirmed.ranked[0].slot,'Bench');assert.match(confirmed.ranked[0].reason,/matched swap/);
+  const recent=Array.from({length:10},(_,i)=>rows(5+i,{actor:'New'+i,weapon:'new'+i}));
+  const rotated=(await recentStudy([...baseline,challenger,...recent])).get(4).roster;
+  assert.equal(rotated.tested,null);assert.ok(rotated.core.every(r=>r.actor!=='Amy'));
+});
+test('legacy checkpoints require a later hunt, and explicit disconnects only supply sightings',async()=>{
+  const older=rows(1).map(r=>({...r,huntComplete:false}));
+  const disconnect=rows(2,{actor:'Disconnected'}).map(r=>({...r,huntComplete:false,finished:true}));
+  const active=rows(3,{actor:'Active'}).map(r=>({...r,huntComplete:false}));
+  const ranked=(await recentStudy([older,disconnect,active])).get(9).roster.ranked;
+  assert.equal(ranked.find(r=>r.actor==='Amy').hunts,1);
+  for(const actor of ['Disconnected','Active'])assert.equal(ranked.find(r=>r.actor===actor).hunts,0);
 });
