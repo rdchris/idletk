@@ -146,7 +146,7 @@ async function huntPerformance(id){
   const suggestions=excluded?[]:await suggestHuntTests(roster,rows,duration,total);
   rows.sort((a,b)=>b.damage-a.damage);
   if(report.completed&&!report.excluded&&report.duration>0)report.simCheck=await reviewSimHunt(id);
-  return {...report,schema:11,excludedCount:excludedKeys.length,loadoutFindings:excluded?[]:await loadoutFindings(id,slices),suggestions,
+  return {...report,schema:12,excludedCount:excludedKeys.length,loadoutFindings:excluded?[]:await loadoutFindings(id,slices),suggestions,
     expected:duration&&covered===duration?projected*1000/duration:null,partyHunts:partyHunts.size,leader:roster[0]&&[roster[0].actor,roster[0].damage]};
 }
 async function suggestHuntTests(roster,groups,duration,total){
@@ -302,7 +302,7 @@ function renderPartyReview(box,review){
   if(held.length||(!review.four&&!sizes.length)){
     const note=document.createElement('p');
     note.textContent=held.length?'Lineups held for '+held.join(', ')+'.':
-      'No lineup qualified for an update. A sample needs at least one captured minute with a complete lineup and identified weapons in a supported party format.';
+      'No lineup qualified for an update. A sample needs at least one captured minute in Dragon 6 with a complete lineup and identified weapons in a supported party format.';
     section.append(note);
   }
   for(const change of review.changes)renderPartyChange(section,change);
@@ -384,7 +384,7 @@ async function readHuntReview(id,total,duration){
   if(await tierRecord('restore-pending'))await readTierCycle();
   let cached;
   await transact('reviews','readonly',store=>{const q=store.get(id);q.onsuccess=()=>{cached=q.result?.report}});
-  if((!cached?.completed||cached.excluded||cached.simCheck?.version===simReviewVersion)&&cached?.schema===11&&cached.total===total&&cached.duration===duration){
+  if((!cached?.completed||cached.excluded||cached.simCheck?.version===simReviewVersion)&&cached?.schema===12&&cached.total===total&&cached.duration===duration){
     const excluded=await excludedHuntKeys();
     if(cached.excludedCount===excluded.length&&cached.excluded===excluded.includes(id)){
       return withPreviousHunt({...cached,id,tierReview:await reviewForTierHunt(id,cached)});

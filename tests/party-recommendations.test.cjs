@@ -6,9 +6,9 @@ const ctx=vm.createContext({});
 for(const script of ['database','hunt-summary','performance','hunt-insights','weapon-data','role-ratings','tier-model','hunt-simulator','wayfare','party-roster','party-plans']){
   vm.runInContext(fs.readFileSync('IdleTK-Browser-Meter/'+script+'.js','utf8'),ctx);
 }
-function rows(n,{size=4,weapon='sword',actor='Amy',damage=6000,room='Cave',duration=60000,cap=1e6,tester='Tester',testDamage=10}={}){
+function rows(n,{size=4,weapon='sword',actor='Amy',damage=6000,room='Cave',cave='Dragon 6',duration=60000,cap=1e6,tester='Tester',testDamage=10}={}){
   const names=['Sonia',actor,'Bob',...Array.from({length:size-4},(_,i)=>'Recruit'+i),tester];
-  const shared={hunt:'hunt'+n,segment:'segment'+n,source:'Capture',size,room,lineup:names.slice(1).sort().join(' / '),duration,
+  const shared={hunt:'hunt'+n,segment:'segment'+n,source:'Capture',size,room,cave,lineup:names.slice(1).sort().join(' / '),duration,
     lfg:6,mana:{ms:duration,capMin:cap,capMax:cap},date:n*1e6,started:n*1e6-duration};
   return names.map((name,i)=>({...shared,actor:name,id:shared.segment+'|'+name,role:i?'mage':'Player',
     huntComplete:i===0,weapon:i===0?'sword':i===1?weapon:'weapon_'+i,
@@ -275,4 +275,42 @@ test('both party sizes include a live checkpoint provisionally and retire it whe
     assert.equal(saved.total,250);
     assert.equal(saved.live,false);
   }
+});
+
+test('only Dragon 6 measurements inform party picks and max mana on shared physical maps',async()=>{
+  for(const size of [4,9]){
+    const room='TK060253|';
+    const dragon=rows(1,{size,room,cave:'DRAGON_6',actor:'Dragon recruit'})
+      .map(r=>({...r,huntComplete:false}));
+    const otherTierTail=rows(1,{size,room,cave:'Dragon 5',actor:'Other recruit',cap:5e6,damage:1e9})
+      .map(r=>({...r,segment:'off-tier',date:2e6,offsetMs:60000}));
+    const other=rows(3,{size,room,cave:'Dragon 7',actor:'Fast recruit',cap:9e6,damage:1e9});
+    const legacy=rows(4,{size,room,cave:'dragon',actor:'Legacy recruit',cap:10e6,damage:1e9});
+    const formats=await recentStudy([dragon,otherTierTail,other,legacy]);
+    const lineup=formats.get(size);
+    assert.equal(lineup.current.hunts,1);
+    assert.equal(lineup.roster.ranked.find(r=>r.actor==='Dragon recruit').total,100);
+    assert.ok(lineup.roster.ranked.every(r=>!['Other recruit','Fast recruit','Legacy recruit'].includes(r.actor)));
+    assert.equal(formats.get(4).cap,1e6);
+    const early=await ctx.loadPartyRecommendations(1e6,'hunt1');
+    assert.equal(early.reviewedSizes.length,0);
+    const completed=await ctx.loadPartyRecommendations(2e6,'hunt1');
+    assert.deepEqual(Array.from(completed.reviewedSizes),[size]);
+  }
+});
+
+test('Wayfare recommendations pool only explicitly recorded Dragon 6 hunts',async()=>{
+  function capture(n,cave,auto,xp){
+    const casts=auto?[['wayfare_poet',4,6]]:[];
+    return {...rows(n,{cave,room:'TK060253|'})[0],xp,charmXp:0,
+      control:JSON.stringify([[],casts,[]]),heldControl:JSON.stringify([1,1,99,[],[],casts]),
+      stats:{wayfare:{auto:auto?1:0,manual:0}}};
+  }
+  const records=[capture(1,'DRAGON_6',false,1000),capture(2,'Dragon 6',true,1100),
+    capture(3,'Dragon 7',false,1000),capture(4,'Dragon 7',true,900)];
+  ctx.visitEvidenceIndex=async (_index,_range,visit)=>records.forEach(visit);
+  const study=await ctx.loadPartyRecommendations();
+  assert.equal(study.wayfare.length,1);
+  assert.equal(study.wayfare[0].cave,'Dragon 6');
+  assert.equal(study.wayfare[0].gain.pairs,1);
 });

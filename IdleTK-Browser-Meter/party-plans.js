@@ -138,36 +138,51 @@ function rankPartyHunts(hunts,fourMana){
 }
 async function loadPartyRecommendations(asOf=Infinity,reviewHuntId,liveHunt){
   const hunts=[],rosters=[],models=new Map(),wayfare=new Map(),closedHunts=new Set();
-  let id,rows=[],latestMana=null;
+  let huntMeta,rows=[],latestMana=null;
   const includeRoster=asOf===Infinity||Boolean(reviewHuntId);
   function flush(){
-    if(!rows.length)return;
-    const hunt=summarizePartyHunt(rows);if(hunt&&hunt.end<=asOf)hunts.push(hunt);
-    if(includeRoster){
-      const roster=collectRecruitHunt(rows);if(roster&&roster.end<=asOf)rosters.push(roster);
-    }
+    const accepted=rows;
     rows=[];
-  }
-  await visitEvidenceIndex('hunt',null,r=>{
-    if(r.source!=='Capture')return;
-    if(r.hunt!==id){flush();id=r.hunt}
-    if(asOf===Infinity){
-      rememberMemberModel(models,r,r.date||r.started||0);
-      if(r.finished||r.huntComplete)closedHunts.add(r.hunt);
-      addWayfareSample(wayfare,r);
-    }
-    if(includeRoster&&r.actor?.toLowerCase()==='sonia'&&!isPalaceRun(r)){
-      const cap=stableMana(r),start=r.started||0,end=r.date||start,offset=r.offsetMs||0;
-      if(cap>0&&end<=asOf&&(!latestMana||start>latestMana.start||
-        (start===latestMana.start&&(offset>latestMana.offset||(offset===latestMana.offset&&end>latestMana.end))))){
-        latestMana={cap,start,end,offset};
+    if(!accepted.length||huntMeta.excluded||huntMeta.end>asOf)return;
+    // A hunt can finish in another tier of the same cave family.
+    Object.assign(accepted[0],{finished:huntMeta.finished,huntComplete:huntMeta.complete});
+    const hunt=summarizePartyHunt(accepted);
+    if(hunt){hunt.end=huntMeta.end;hunts.push(hunt)}
+    if(includeRoster){
+      const roster=collectRecruitHunt(accepted);
+      if(roster){roster.end=huntMeta.end;rosters.push(roster)}
+      for(const row of accepted){
+        if(row.actor?.toLowerCase()!=='sonia')continue;
+        const cap=stableMana(row),start=row.started||0,end=row.date||start,offset=row.offsetMs||0;
+        if(cap>0&&(!latestMana||start>latestMana.start||
+          (start===latestMana.start&&(offset>latestMana.offset||(offset===latestMana.offset&&end>latestMana.end))))){
+          latestMana={cap,start,end,offset};
+        }
       }
     }
-    // Drop large event tables before retaining data for the current hunt.
-    const {id:rowId,hunt,actor,role,weapon,kit,lineup,size,segment,room,roomName,cave,lfg,mana,duration,date,started,finished,huntComplete,damage,palace}=r;
+    if(asOf===Infinity&&(huntMeta.finished||huntMeta.complete))closedHunts.add(huntMeta.id);
+  }
+  await visitEvidenceIndex('hunt',null,r=>{
+    if(r.source!=='Capture'||!r.hunt)return;
+    if(r.hunt!==huntMeta?.id){
+      flush();
+      huntMeta={id:r.hunt,end:0,finished:false,complete:false,excluded:false};
+    }
+    huntMeta.end=Math.max(huntMeta.end,r.date||r.started||0);
+    huntMeta.finished||=r.finished===true;
+    huntMeta.complete||=r.huntComplete===true;
+    huntMeta.excluded||=isPalaceRun(r);
+    // Dragon tiers share map IDs, so only an explicitly captured tier qualifies.
+    if(!/^dragon[ _]*6$/i.test(String(r.cave||'').trim()))return;
+    if(asOf===Infinity){
+      rememberMemberModel(models,r,r.date||r.started||0);
+      addWayfareSample(wayfare,r.cave==='Dragon 6'?r:{...r,cave:'Dragon 6'});
+    }
+    // Drop large event tables as the cursor advances.
+    const {id:rowId,hunt,actor,role,weapon,kit,lineup,size,segment,room,roomName,cave,lfg,mana,duration,date,started,offsetMs,damage}=r;
     const supportDamage=includeRoster?archivedSupportDamage(r):null;
     const stats=includeRoster&&size===4?{skills:r.stats?.skills}:undefined;
-    rows.push({id:rowId,hunt,actor,role,weapon,kit,lineup,size,segment,room,roomName,cave,lfg,mana,duration,date,started,finished,huntComplete,damage,supportDamage,palace,stats});
+    rows.push({id:rowId,hunt,actor,role,weapon,kit,lineup,size,segment,room,roomName,cave,lfg,mana,duration,date,started,offsetMs,damage,supportDamage,stats});
   });
   flush();
   const study=rankPartyHunts(hunts,includeRoster?(latestMana?.cap??null):undefined);

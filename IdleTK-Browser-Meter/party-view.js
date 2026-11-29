@@ -119,7 +119,7 @@ function drawPartyRankings(){
   table.replaceChildren();
   if(unrestricted){
     $('partyRankNote').textContent=ranked.length?'Weapon tier for this party size comes first. Within a tier, quantified builds sort by projected direct DPS, then unpriced builds sort by name.':
-      'Record a group outside Tiger Palace to rank named recruits. Unrestricted builds are available above.';
+      'Record a Dragon 6 group to rank named recruits. Unrestricted builds are available above.';
     if(!ranked.length)return;
     metricTable(table,['Rank','Recruit','Last-seen weapon','Modeled skills (slots 1-3)','Selection','Why','Weapon tier','Projected direct DPS'],
       ranked.map((r,i)=>[i+1,r.actor,readableItem(r.weapon),r.skills.kit,r.slot,r.reason,r.grade||'Unrated',formatPartyDps(r.projected)]),
@@ -128,7 +128,7 @@ function drawPartyRankings(){
     $('partyRankNote').textContent=ranked.length
       ? size===4?'Four-person picks pool recorded hunts and estimate DPS at Sonia’s latest stable max mana. Damage from verified mana-driven sources is scaled. Damage with unknown scaling or unknown recorded mana is used as observed.':
         ranked.length+' of 10 recent recruits · '+size+'-person picks. Same-size evidence comes first, then total DPS within each evidence group. Fewer than three hunts is provisional.'
-      : 'No recruit sightings yet. A recorded group outside Tiger Palace will populate both lineups.';
+      : 'No Dragon 6 recruit sightings yet. Record a Dragon 6 group to populate both lineups.';
     if(!ranked.length)return;
     const rate=value=>value===null?'—':Math.round(value).toLocaleString();
     const adjusted=size===4&&format.cap>0;
