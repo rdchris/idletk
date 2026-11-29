@@ -1,3 +1,21 @@
+// Nov 29 Dragon 6 projections at the archived 4,217,421 mana baseline and
+// the four Dark Staff milestones. Only Sonia's own hand excludes a family.
+function partyBagPicks(size,weapon){
+  const scenarios=size===4?[
+    ['4.22M',['bluestones_cutlass','destiny_spear','zibong_staff']],
+    ['10M or 15M',['bluestones_cutlass','white_moon_axe','destiny_spear']],
+    ['20M or 30M',['bluestones_cutlass','destiny_spear','winter_scepter']]
+  ]:[
+    ['4.22M',['bluestones_cutlass','winter_scepter','destiny_spear']],
+    ['10M, 15M, 20M, 30M',['bluestones_cutlass','spectral_leaf','winter_scepter']]
+  ];
+  const held=tierFamily(weapon||'');
+  return scenarios.map(([mana,ranked])=>{
+    const [pick,backup]=ranked.filter(id=>id!==held);
+    return {mana,pick,backup};
+  });
+}
+
 // Roster sightings and measured performance have different evidence requirements.
 function recruitClass(role){
   const name=String(role||'').toLowerCase();

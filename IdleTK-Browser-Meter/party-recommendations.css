@@ -7,6 +7,10 @@
 .partyLineups section { margin: 0; min-width: 0; }
 .partyLineups ul, #clanPlan ul { padding:0 .75rem; list-style:none; }
 .recommendedIdentity { display:inline-flex; align-items:center; gap:.5rem; vertical-align:middle; }
+.recommendedBag { margin:.4rem 0 .75rem; padding-left:.65rem; border-left:3px solid #ad8652; }
+.recommendedBag table { width:100%; margin:.25rem 0; }
+.recommendedBag th, .recommendedBag td { padding:.2rem .35rem; text-align:left; white-space:normal; }
+.recommendedBag td:nth-child(2) { font-weight:700; }
 .recommendedIdentity img { background:radial-gradient(ellipse at 50% 80%,#66513b,#34281f); border-radius:4px; }
 .recommendedSlot + .recommendedSlot { border-top:1px solid #ceb68d; }
 .partySkills, .partySkills small { display:block; }

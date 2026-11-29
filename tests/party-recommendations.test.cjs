@@ -17,6 +17,15 @@ function rows(n,{size=4,weapon='sword',actor='Amy',damage=6000,room='Cave',durat
 function study(hunts){
   return ctx.rankPartyHunts(hunts.map(r=>ctx.summarizePartyHunt(r)).filter(Boolean));
 }
+test('bag recommendations follow the modeled mana and party size and skip the main-hand family',()=>{
+  const picks=(size,weapon)=>Array.from(ctx.partyBagPicks(size,weapon),r=>[r.pick,r.backup]);
+  assert.deepEqual(picks(4,''),[['bluestones_cutlass','destiny_spear'],['bluestones_cutlass','white_moon_axe'],['bluestones_cutlass','destiny_spear']]);
+  assert.deepEqual(picks(4,'sa_san_bluestones_cutlass_ppp'),[['destiny_spear','zibong_staff'],['white_moon_axe','destiny_spear'],['destiny_spear','winter_scepter']]);
+  for(const size of [9,10]){
+    assert.deepEqual(picks(size,'dark_staff'),[['bluestones_cutlass','winter_scepter'],['bluestones_cutlass','spectral_leaf']]);
+    assert.deepEqual(picks(size,'legendary_season_spectral'),[['bluestones_cutlass','winter_scepter'],['bluestones_cutlass','winter_scepter']]);
+  }
+});
 test('only complete, identified, legal parties qualify and the Poet may share a recruit weapon',()=>{
   assert.ok(ctx.summarizePartyHunt(rows(1)));
   for(const group of [rows(1,{duration:59999}),rows(1).slice(0,-1),rows(1).map(r=>({...r,huntComplete:false})),

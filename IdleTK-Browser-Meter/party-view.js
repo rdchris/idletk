@@ -1,5 +1,29 @@
 let partyViewVersion=0,partyStudy=null;
 
+function recommendedBag(size,weapon){
+  const names=new Map(tierCatalog.Weapon);
+  const panel=document.createElement('div'),label=document.createElement('strong');
+  panel.className='recommendedBag';
+  label.textContent='Restless Relic · one active bag slot';
+  panel.append(label);
+  const table=document.createElement('table');
+  const header=table.createTHead().insertRow();
+  for(const heading of ['Max mana','Put in bag','Backup']){
+    const th=document.createElement('th');th.scope='col';th.textContent=heading;header.append(th);
+  }
+  const body=table.createTBody();
+  for(const {mana,pick,backup} of partyBagPicks(size,weapon)){
+    const row=body.insertRow();
+    for(const value of [mana,names.get(pick),names.get(backup)])row.insertCell().textContent=value;
+  }
+  const note=document.createElement('small');
+  note.textContent=size===10?'Dragon 6 projection using the nine-person raid model.':'Dragon 6 projection.';
+  note.textContent+=' Mana uses Sa San Dark Staff+++ and Immortality Charm++. The model credits damage from armor breaks.';
+  if(!identifiedPartyWeapon(weapon))note.textContent+=' If the pick is in your main hand, use the backup.';
+  panel.append(table,note);
+  return panel;
+}
+
 function recommendedIdentity(actor,main=false){
   const name=document.createElement('span');name.className='recommendedIdentity';
   const saved=partyStudy.profiles.get(actor),observed=partyStudy.models.get(actor);
@@ -45,6 +69,7 @@ function showPartyPlan(root,format){
     item.append(name,' · '+label+(weapon?' · '+readableItem(weapon):''));
     if(skills)item.append(partySkillDetail(skills,true));
     if(member?.grade)item.append('Weapon tier '+member.grade);
+    if(label==='Main Poet')item.append(recommendedBag(size,weapon));
     members.append(item);
   }
   addMember('Main Poet',leader);
