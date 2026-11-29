@@ -4,7 +4,7 @@
 
 .navlink{color:#ffdf9d;padding:7px}.duel,.archiveFilters,.directory,#entry{display:flex;gap:12px;flex-wrap:wrap}.duel fieldset{flex:1 1 260px;min-width:0;border:1px solid #99845d;padding:12px}.duel img{float:right;margin:0 0 6px 8px}.duel label,#entry label{display:grid;gap:4px;margin-bottom:7px}.duel select{max-width:100%;width:100%}.archiveFilters,#verdict,#comparison,#skillsCompare,#directory,#entry,#advancedStats{margin:12px 0}.directory button small{display:block;color:#d5c5a9}.directory{gap:6px}.archiveFilters{align-items:center}#entry,#advancedStats{padding:12px}#advancedStats table,#skillsCompare table{margin:10px 0}.navlink:focus-visible{outline:2px solid goldenrod}#journalStatus,#notice{color:#d9c49c}#verdict{font:bold 18px Georgia}
 #samples,#sampleStats{padding:8px 12px}#samples button{white-space:nowrap}
-#huntList,#huntDetails,#moreHunts{margin:12px}#huntDetails table{margin:10px 0}
+#huntDetails table{margin:10px 0}
 
 /* Shared controls and navigation retain the ledger's parchment and bronze palette. */
 [hidden]{display:none!important}
@@ -22,15 +22,9 @@ input[type=checkbox]{min-height:0;accent-color:#825332}
 .archive :is(.archiveFilters,.duel,#verdict,#samples,#directory,#comparison,#skillsCompare,#tierRows,#recordTable,#huntDetails,#sampleStats){padding:8px 14px;margin:0}
 .archive details>p,.archive section>label,.archive details>label,.archive details>small{display:block;margin:10px 14px;line-height:1.45}
 .archiveFilters{align-items:end}.archiveFilters label{display:grid;gap:4px;font-size:13px;font-weight:600}.archiveFilters label:has(input[type=checkbox]){display:flex;align-items:center;gap:5px;align-self:center}
-#huntFilters{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px;border-bottom:1px solid #ad9874}
-#huntFilters input,#huntFilters select{width:100%;min-width:0}
 #huntMatches,#notice,#journalStatus{font-size:13px}#notice:empty,#journalStatus:empty{display:none}
 .tablewrap{max-width:100%}.tablewrap table th{font-size:12px;color:#4e3d2d}.tablewrap tbody tr:nth-child(even){background:#bda98529}
 .tablewrap td,.tablewrap th{padding:8px 7px}.tablewrap td button{min-height:32px}
-#huntList td:last-child{white-space:pre-line;text-align:left;min-width:135px;line-height:1.4}
-#huntList td{vertical-align:top}#huntList .partyLoadout{border:0;background:none;box-shadow:none;margin:0}
-#huntList .partyLoadout summary{padding:3px;background:none;color:#453321;font-family:inherit;font-size:13px;font-weight:600;border:0;text-decoration:underline}
-#huntList .partyLoadout p{margin:4px;line-height:1.5}
 #huntDetails:empty{padding:0;margin:0}#huntDetails h3{padding:0 10px}
 .meter .metrics{grid-template-columns:repeat(7,minmax(0,1fr))}.metrics strong{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.metrics small{display:block;color:#e1d0ae;margin-top:2px}
 .toolbar #status{max-width:none;flex:1 1 240px}.toolbar #status[data-live=true]{color:#b5ddbb}
@@ -81,4 +75,3 @@ input[type=checkbox]{min-height:0;accent-color:#825332}
 #huntPicks{padding:8px 14px;display:flex;gap:12px;flex-wrap:wrap}
 #huntDuelTable,#rankTable{margin:8px 14px}
 #huntDuelTable td:first-child{text-align:left}
-#huntList td:last-child button{margin:2px}

@@ -59,6 +59,7 @@ function receiveRoom(observed,info){
   }
   observed.wayfareTracked=plan.sites.some(s=>s.kind==='wayfare-cast');
   journalState(observed);if(activeCave!=='')syncLiveRoster(observed.roster);
+  captureCaveArt(observed.room,info);
 }
 function currentCaveTitle(){
   return caveTitles.get(context.split('|')[0])||activeCave;

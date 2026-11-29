@@ -235,7 +235,7 @@ async function flushJournal(){
       await writeRuns(structuredClone(records));
       await recordProfiles(records.map(r=>({name:r.actor,role:r.role})));
       const channel=new BroadcastChannel(partyCheckpointChannel);
-      channel.postMessage({liveHunt:current[0]?.hunt??null});
+      channel.postMessage({liveHunt:current[0]?.hunt??null,finished:records.some(r=>r.finished)});
       channel.close();
     }
     for(const id of new Set(records.filter(r=>r.finished).map(r=>r.hunt)))displayHuntReview(id).catch(journalError);

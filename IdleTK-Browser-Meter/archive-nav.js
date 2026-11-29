@@ -27,6 +27,7 @@ function openArchivePage(){
     panel.open=true;
     if(tool&&tool===selected)panel.scrollIntoView({block:'start'});
   }
+  if(active==='history')openHuntArchive(tool);
   syncSimulatorCasts();
   for(const link of $('archiveNav').querySelectorAll('a')){if(link.hash==='#'+active)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current')}
 }

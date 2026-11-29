@@ -113,7 +113,7 @@ async function compare(){
 for(const k of sides){$('actor'+k).onchange=()=>loadSelections().catch(fail);$('weapon'+k).onchange=()=>{kits(k);compare().catch(fail)};$('kit'+k).onchange=()=>compare().catch(fail)}
 for(const id of ['room','sameParty','sameMana'])$(id).onchange=()=>compare().catch(fail);
 $('search').oninput=()=>{displayMax=48;directory()};$('more').onclick=()=>{displayMax+=48;directory()};
-$('refresh').onclick=()=>{refresh().catch(fail);if($('history').open)listHunts(true).catch(fail);if($('records').open)refreshBests();if($('tiers').open)updateTiers()};
+$('refresh').onclick=()=>{refresh().catch(fail);if(!$('history').hidden)refreshHuntArchive().catch(fail);if($('records').open)refreshBests();if($('tiers').open)updateTiers()};
 $('weapons').replaceChildren(...Object.keys(weaponData).sort().map(x=>new Option(readableItem(x),x)));
 $('entry').onsubmit=async e=>{
   e.preventDefault();const actor=$('name').value.trim(),weapon=$('item').value.trim();

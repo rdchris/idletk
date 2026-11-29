@@ -173,5 +173,3 @@ async function showHunt(id){
   const report=await readHuntReview(id,total,ms);if(token!==detailVersion||(!report.completed&&!meetsHuntMinimum(ms)))return;
   const review=document.createElement('section');if(total)shares.panel.after(review);else box.prepend(review);renderPerformance(review,{...report,roomYields:roomYields(slices)},box);
 }
-$('moreHunts').onclick=()=>listHunts(false).catch(fail);
-$('history').ontoggle=()=>{if($('history').open&&$('history').dataset.jump!=='true')listHunts(true).catch(fail);delete $('history').dataset.jump};

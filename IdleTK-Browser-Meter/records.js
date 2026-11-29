@@ -38,7 +38,7 @@ async function loadBests(){
   if(!rows.length){box.textContent='No eligible records for these filters. Raw DPS also includes older runs with unknown mana.';return}
   metricTable(box,['Hunt','Character','Weapon / kit','Room','Party size','Seconds','DPS','Weapon proc DPS','Sonia mana','DPS per 1M mana','Hunt Sentry time'],rows.map(r=>[new Date(r.date).toLocaleString(),r.name,[readableItem(r.weapon),r.kit].filter(Boolean).join(' · '),roomLabel(r.room,r.cave,r.roomName),r.size||'—',format(r.ms/1000),format(r.dps),format(r.proc*1000/r.ms),r.mana==null?'—':format(r.mana),r.ratio==null?'—':format(r.ratio),formatSentryPercent(r.sentryPct)]),{key:'recordTable',descending:[0,4,5,6,7,8,9,10],refresh:()=>loadBests().catch(fail)});
   [...box.querySelectorAll('tbody tr')].forEach((tr,i)=>{const link=document.createElement('button');link.textContent=tr.cells[0].textContent;
-    link.onclick=async()=>{location.hash='history';openArchivePage();const history=$('history');if(!history.open){history.dataset.jump='true';history.open=true}await listHunts(true);await showHunt(rows[i].hunt);$('huntDetails').scrollIntoView()};tr.cells[0].replaceChildren(link)});
+    link.onclick=()=>openArchivedHunt(rows[i].hunt).catch(fail);tr.cells[0].replaceChildren(link)});
 }
 function refreshBests(){bestLimit=50;loadBests().catch(fail)}
 $('records').ontoggle=()=>{if($('records').open)refreshBests()};

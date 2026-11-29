@@ -17,7 +17,7 @@ function archive(){
   const ctx=vm.createContext({$,document:{createElement:element},tierUpdates:{addEventListener(){}},
     format:n=>String(n),
     readableItem:item=>item});
-  for(const file of ['database','table-sort','cave-catalog','cave-labels','hunt-summary','hunt-leaderboard','hunt-search']){
+  for(const file of ['database','table-sort','cave-catalog','cave-labels','hunt-summary','hunt-leaderboard']){
     vm.runInContext(fs.readFileSync('IdleTK-Browser-Meter/'+file+'.js','utf8'),ctx);
   }
   ctx.metricTable=(_root,headers,rows,sort)=>tables.push(JSON.parse(JSON.stringify({headers,rows,sort})));
@@ -81,31 +81,4 @@ test('normalized DPS uses time-weighted Sentry max mana once per segment and nee
   assert.equal(h.sentryDpsPerMana,20);
   assert.equal(ctx.huntScore(h,'dps',true),20);
   assert.equal(hunt(ctx,'B',[first,{...second,mana:mana(6e6,2700)}]).sentryDpsPerMana,null);
-});
-
-test('hunt history defaults to Total DPS and can rank all matches by DPS per Sonia mana',async()=>{
-  const {ctx,tables}=archive();
-  const mana=cap=>({capMin:cap,capMax:cap,mean:1,ms:1000});
-  const a=hunt(ctx,'A',[{segment:'sentry',sentryRoom:true,damage:120,mana:mana(4e6),date:1000}]);
-  const b=hunt(ctx,'B',[{segment:'sentry',sentryRoom:true,damage:60,mana:mana(1e6),date:2000}]);
-  const c=hunt(ctx,'C',[{segment:'ordinary',damage:9999,date:3000}]);
-  let order='sentryDps';
-  ctx.FormData=class {constructor(){return [['room',''],['actor',''],['weapon',''],['order',order]]}};
-  ctx.visitHuntSummaries=async visit=>[c,b,a].forEach(visit);
-  await ctx.listHunts(true);
-  assert.deepEqual(tables[0].headers.slice(2,4),['Total DPS','DPS per 1M Sonia max mana']);
-  assert.deepEqual(tables[0].sort.initial,{col:2,desc:true});
-  assert.deepEqual(tables[0].rows.map(row=>row.slice(2,4)),[['120','30'],['60','60'],['—','—']]);
-
-  order='sentryDpsPerMana';
-  await ctx.listHunts(true);
-  assert.deepEqual(tables[1].sort.initial,{col:3,desc:true});
-  assert.deepEqual(tables[1].rows.map(row=>row.slice(2,4)),[['60','60'],['120','30'],['—','—']]);
-
-  order='heading';
-  vm.runInContext("ledgerOrders.set('huntList',{col:3,desc:false})",ctx);
-  await ctx.listHunts(true);
-  assert.deepEqual(tables[2].rows.map(row=>row[3]),['30','60','—']);
-  const page=fs.readFileSync('IdleTK-Browser-Meter/archive.html','utf8');
-  assert.match(page,/<select name="order"><option value="sentryDps">/);
 });

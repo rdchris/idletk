@@ -1,0 +1,105 @@
+.archiveHistoryBody { padding: 18px clamp(10px, 2.5vw, 26px); }
+.archiveHistoryBody h3 {
+  margin: 0 0 10px;
+  color: #39291f;
+  font: 700 21px Georgia, serif;
+}
+.archiveHuntRows { display: grid; gap: 9px; }
+.archiveHuntCard {
+  display: grid;
+  grid-template-columns: minmax(250px, 32%) minmax(0, 1fr);
+  overflow: hidden;
+  border: 1px solid #9c8058;
+  border-radius: 4px;
+  background: #f6e9ca;
+}
+.archiveHuntMeta { padding: 10px 13px; }
+.archiveCaveLink, .archiveAllCaves { color: #593a25; font-weight: 700; text-underline-offset: 3px; }
+.archiveCaveLink { display: block; margin: 0 0 5px; font: 700 17px Georgia, serif; }
+.archiveHuntDate, .archiveHuntRank { display: inline-block; font-size: 12px; }
+.archiveHuntDate { margin-right: 8px; color: #614c35; }
+.archiveHuntRank {
+  padding: 2px 6px;
+  border-radius: 3px;
+  background: #e9d6a9;
+  color: #412c1d;
+  font-weight: 700;
+}
+.archiveHuntMetrics { display: grid; grid-template-columns: auto 1fr; gap: 12px; margin: 8px 0; }
+.archiveHuntMetrics dt { color: #614c35; font-size: 11px; line-height: 1.2; }
+.archiveHuntMetrics dd {
+  margin: 2px 0 0;
+  font-size: 17px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+.archiveHuntActions { display: flex; gap: 5px; flex-wrap: wrap; }
+.archiveHuntActions button {
+  background: transparent;
+  color: #513824;
+  font-size: 12px;
+  min-height: 30px;
+  padding: 3px 7px;
+}
+.archiveHuntActions button:hover { background: #e8d4a8; }
+
+.archivePartyStage { position: relative; display: grid; align-items: end; min-width: 0; }
+.archivePartyStage > .archiveCaveArt { position: absolute; inset: 0; }
+.archiveCaveArt {
+  display: block;
+  overflow: hidden;
+  background-color: #322c25;
+  background-image: linear-gradient(180deg,#211d19 0%,#3d352b 52%,transparent 76%),
+    repeating-conic-gradient(from 90deg,#504234 0% 25%,#4a3d30 0% 50%);
+  background-size: auto, 24px 18px;
+}
+.archiveCaveArt img { width: 100%; height: 100%; display: block; object-fit: cover; image-rendering: pixelated; }
+.archiveParty {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: center;
+  gap: 3px;
+  padding: 8px;
+  color: #fff3d7;
+  background: linear-gradient(180deg,#18120c30,#1d1710e8);
+}
+.archivePartyMember { flex: 0 1 62px; min-width: 0; margin: 0; text-align: center; }
+.archiveStandingModel {
+  min-height: 60px;
+  display: flex;
+  align-items: end;
+  justify-content: center;
+  background: radial-gradient(ellipse 26px 5px at 50% 98%,#0d0b08bb,transparent);
+}
+.archivePartyMember figcaption { padding-top: 2px; font-size: 11px; line-height: 1.2; overflow-wrap: anywhere; }
+
+#archiveCaveLibrary, #archiveCavePanel { margin-top: 22px; }
+.archiveCaveGrid { display: grid; grid-template-columns: repeat(auto-fill,minmax(min(155px,100%),1fr)); gap: 10px; }
+.archiveCaveCard {
+  display: grid;
+  overflow: hidden;
+  grid-template-rows: 82px auto;
+  color: #3d2b20;
+  border: 1px solid #947653;
+  border-radius: 4px;
+  text-decoration: none;
+  background: #f2e2bd;
+}
+.archiveCaveCard:hover { background: #fff0ca; border-color: #6f4828; }
+.archiveCaveCaption { display: grid; gap: 3px; padding: 9px 11px; }
+.archiveCaveCaption strong { font: 700 16px Georgia, serif; }
+.archiveCaveCaption > span { font-size: 12px; }
+.archiveCaveHeading { display: flex; align-items: end; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.archiveCaveHeading h3, #archiveCaveCount { margin: 0; }
+#archiveCaveCount, .archiveRankMethod { color: #5c452f; font-size: 12px; }
+.archiveCaveHeading label { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+#archiveMoreHunts { margin-top: 8px; }
+#huntDetails:not([hidden]) { margin-top: 14px; border-top: 1px solid #a98c63; }
+.archiveRankMethod { margin: 12px 0 0; }
+
+@media (max-width: 665px) {
+  .archiveHuntCard { grid-template-columns: minmax(0,1fr); }
+  .archivePartyStage { grid-row: 1; }
+}

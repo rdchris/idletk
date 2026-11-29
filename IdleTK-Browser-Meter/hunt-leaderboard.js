@@ -84,12 +84,7 @@ function rankHuntCard(h,rank,metric,weighted){
   const open=rankElement('button','rankHuntLink',huntDate(h));
   open.type='button';
   open.setAttribute('aria-label','Open '+title.textContent+' hunt from '+huntDate(h));
-  open.onclick=async()=>{
-    try{
-      location.hash='history';openArchivePage();await showHunt(h.id);
-      $('huntDetails').focus();$('huntDetails').scrollIntoView({block:'start'});
-    }catch(error){fail(error)}
-  };
+  open.onclick=()=>openArchivedHunt(h.id).catch(fail);
   identity.append(title,open);
   const unit=weighted?' / 1M mana':'';
   const primary=rankElement('div','rankPrimary');

@@ -6,7 +6,7 @@ const vm = require('node:vm');
 
 const source = file => readFileSync(path.join(__dirname, '..', 'IdleTK-Browser-Meter', file), 'utf8');
 const ledger = vm.createContext({$: () => ({elements: {order: {}}}), readableItem: value => value, roomLabel: value => value});
-vm.runInContext(source('cave-catalog.js') + source('database.js') + source('support.js') + source('hunt-summary.js') + source('hunt-search.js'), ledger);
+vm.runInContext(source('cave-catalog.js') + source('database.js') + source('support.js') + source('hunt-summary.js'), ledger);
 
 test('a buffed weapon proc credits the wielder and caster exactly once', () => {
   const hit = {side: 'Outgoing', actor: 'Wielder', origin: 'forced', skill: 'Weapon · zinte_club', amount: 1200};

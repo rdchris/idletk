@@ -1,51 +1,170 @@
-function matchesHunt(h,f){
-  const normalize=text=>text.toLowerCase().replace(/['’]s\b/g,'').replaceAll('_',' ').replace(/([a-z])\s+(?=\d)/g,'$1').trim();
-  const has=(text,term)=>normalize(text).includes(normalize(term));
-  return has([h.rooms,h.cave,h.roomKeys].join(' '),f.room)&&(!f.xp||(h.xp!==null&&h.xp>=Number(f.xp)))&&
-    ((!f.low&&!f.high)||(Number.isFinite(h.low)&&(!f.low||h.high>=Number(f.low))&&(!f.high||h.low<=Number(f.high))))&&
-    ((!f.actor&&!f.weapon)||[...h.members].some(([name,weapons])=>has(name,f.actor)&&[...weapons].some(w=>has(w,f.weapon))));
-}
-let searchGeneration=0,huntLimit=30;
-async function listHunts(reset){
-  const token=++searchGeneration,form=$('huntFilters'),f=Object.fromEntries(new FormData(form));if(reset)huntLimit=30;else huntLimit+=30;
-  if(f.low&&f.high&&Number(f.low)>Number(f.high)){$('huntMatches').textContent='Enter a maximum mana at least as large as the minimum.';return}
-  const best=[];let count=0;
-  const score=h=>h[f.order==='heading'?'date':f.order]??-Infinity;
-  const fields=[h=>h.date||null,h=>h.cave,h=>h.sentryDps,h=>h.sentryDpsPerMana,h=>h.sentryDamage,h=>h.xp,h=>h.rate,
-    h=>Number.isFinite(h.low)?h.low:null,h=>h.avg,h=>[...h.members.keys()].sort().join(' / '),h=>h.sentryPct];
-  const fallback=(a,b)=>score(b)-score(a)||b.date-a.date||a.id.localeCompare(b.id);
-  $('huntMatches').textContent='Searching hunts…';
-  await visitHuntSummaries(h=>{
-    if(!matchesHunt(h,f))return;
-    count++;best.push(h);sortedBy('huntList',best,fields,fallback);
-    if(best.length>huntLimit)best.pop();
-  });
-  if(token!==searchGeneration)return;
-  const box=$('huntList');box.replaceChildren();$('moreHunts').hidden=count<=huntLimit;
-  $('huntMatches').textContent=count?best.length+' of '+count+' hunts':'No matching hunts. Clear filters or record a hunt with the meter connected.';
-  if(!count){$('huntDetails').replaceChildren();detailVersion++;return}
-  const number=v=>v==null?'—':format(v);
-  const orderColumns={date:0,sentryDps:2,sentryDpsPerMana:3,sentryDamage:4,xp:5,rate:6,sentryPct:10};
-  metricTable(box,['Hunt','Cave','Total DPS','DPS per 1M Sonia max mana','Sentry damage','Kill XP','XP / hr','Max mana','Avg. current mana','Party and weapons','Sentry time','Compare'],best.map(h=>[
-    h.date?new Date(h.date).toLocaleString():'Legacy hunt',h.cave||'—',number(h.sentryDps),number(h.sentryDpsPerMana),number(h.sentryDamage),number(h.xp),number(h.rate),
-    Number.isFinite(h.low)?number(h.low)+(h.high!==h.low?'–'+number(h.high):''):'—',number(h.avg),
-    [...h.members].map(([name,ws])=>name+' · '+[...ws].join(' / ')).join('\n'),formatSentryPercent(h.sentryPct),'']),{key:'huntList',skip:[11],descending:[0,2,3,4,5,6,7,8,10],
-      initial:{col:orderColumns[f.order],desc:true},refresh:()=>{
-      const select=form.elements.order,order=ledgerOrders.get('huntList');
-      let custom=select.querySelector('option[value="heading"]');
-      if(!custom){custom=new Option('','heading');select.add(custom)}
-      custom.textContent=box.querySelectorAll('th')[order.col].textContent+' '+(order.desc?'↓':'↑');
-      select.value='heading';return listHunts(true).catch(fail);
-    }});
-  [...box.querySelectorAll('tbody tr')].forEach((row,i)=>{const list=row.cells[9],text=list.textContent;
-    for(const side of ['A','B']){
-      const pick=document.createElement('button');pick.disabled=!!best[i].excluded;pick.title=pick.disabled?'Tiger Palace hunts are archived separately.':'';pick.textContent='Set '+side;pick.setAttribute('aria-label','Set hunt '+side+' to '+row.cells[0].textContent);pick.onclick=()=>pickHunt(side,best[i]);row.cells[11].append(pick)
-    }
-    if(best[i].members.size>2){const d=document.createElement('details'),title=document.createElement('summary'),items=document.createElement('p');
-      d.className='partyLoadout';title.textContent=best[i].members.size+' members · view weapons';items.textContent=text;d.append(title,items);list.replaceChildren(d)}
-    const b=document.createElement('button');b.textContent=row.cells[0].textContent;b.onclick=async()=>{try{await showHunt(best[i].id);$('huntDetails').focus();$('huntDetails').scrollIntoView({block:'start'})}catch(e){fail(e)}};row.cells[0].replaceChildren(b)});
-}
-$('huntFilters').onsubmit=e=>{e.preventDefault();$('huntDetails').replaceChildren();detailVersion++;listHunts(true).catch(fail)};
-$('huntFilters').onreset=()=>{$('huntFilters').elements.order.querySelector('option[value=heading]')?.remove();ledgerOrders.delete('huntList');queueMicrotask(()=>listHunts(true).catch(fail))};
+const archivePageSize=30;
+let huntArchive=null,huntArchiveArt=new Map(),huntArchiveProfiles=new Map();
+let selectedArchiveCave='',archiveHuntLimit=archivePageSize,archiveSort='sentryDps';
+let archiveRequest=0,archiveCaveFocus=false;
 
-$('huntFilters').elements.order.onchange=e=>{if(e.target.value!=='heading'){ledgerOrders.delete('huntList');e.target.querySelector('option[value=heading]')?.remove()}listHunts(true).catch(fail)};
+function caveArchiveUrl(key){
+  return '#history'+(key?'/'+encodeURIComponent(key):'');
+}
+function archiveCaveArt(parent,caveName){
+  const art=lineupElement(parent,'span','archiveCaveArt');
+  art.setAttribute('aria-hidden','true');
+  const source=huntArchiveArt.get(caveName);
+  if(!source)return art;
+  const image=lineupElement(art,'img');
+  image.alt='';image.loading='lazy';image.src=source;
+  image.onerror=()=>image.remove();
+  return art;
+}
+function archiveCaveLink(parent,caveKey,caveName){
+  if(!caveKey)return lineupElement(parent,'strong','archiveCaveLink',caveName);
+  const link=lineupElement(parent,'a','archiveCaveLink',caveName);
+  link.href=caveArchiveUrl(caveKey);
+  link.onclick=event=>{
+    if(location.hash!==link.hash||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+    event.preventDefault();archiveCaveFocus=true;renderArchiveCaveHunts();
+  };
+  return link;
+}
+function renderArchiveParty(parent,run){
+  const group=lineupElement(parent,'div','archiveParty');
+  group.setAttribute('aria-label','Hunt party');
+  if(!run.roster.length){lineupElement(group,'span','','Party lineup unavailable');return}
+  const members=[...run.roster].sort((a,b)=>Number(b.role==='Player'||b.name==='Sonia')-Number(a.role==='Player'||a.name==='Sonia')||a.name.localeCompare(b.name));
+  for(const member of members){
+    const figure=lineupElement(group,'figure','archivePartyMember');
+    lineupElement(figure,'div','archiveStandingModel').append(memberAvatar(member,huntArchiveProfiles.get(member.name),60,'bottom'));
+    lineupElement(figure,'figcaption','',member.name);
+  }
+}
+function archiveHuntMetrics(parent,run){
+  const metrics=lineupElement(parent,'dl','archiveHuntMetrics');
+  for(const [label,value] of [['Total DPS',run.sentryDps],['DPS per 1M Sonia max mana',run.sentryDpsPerMana]]){
+    const metric=lineupElement(metrics,'div');
+    lineupElement(metric,'dt','',label);
+    lineupElement(metric,'dd','',Number.isFinite(value)?format(value):'—');
+  }
+}
+async function pickArchivedHunt(side,id){
+  const hunt=newHuntSummary(id);
+  await visitRunIndex('hunt',IDBKeyRange.only(id),row=>addHuntRow(hunt,row));
+  $('huntDuel').open=true;
+  pickHunt(side,summarizeHunt(hunt));
+}
+async function openArchivedHunt(id){
+  if(location.hash.split('/')[0]!=='#history'){
+    location.hash='history';
+    openArchivePage();
+  }
+  const target=$('huntDetails');
+  target.hidden=false;
+  await showHunt(id);
+  if(target.hidden)return;
+  target.focus({preventScroll:true});
+  target.scrollIntoView({block:'start'});
+}
+function renderArchiveHunt(parent,run,recent){
+  const card=lineupElement(parent,'article','archiveHuntCard');
+  const meta=lineupElement(card,'div','archiveHuntMeta');
+  if(recent)archiveCaveLink(meta,run.caveKey,run.caveName);
+  const date=lineupElement(meta,'div','archiveHuntDate');
+  if(run.ended||run.date)lineupTime(date,run.ended||run.date);
+  else date.textContent='Undated capture';
+  const rank=run.caveRank?('Cave rank #'+run.caveRank+' of '+run.caveRankedCount):'Unranked';
+  const rankLabel=lineupElement(meta,'span','archiveHuntRank',rank);
+  if(run.caveRank)rankLabel.title='Rank by total Sentry DPS in '+run.caveName;
+  archiveHuntMetrics(meta,run);
+  const actions=lineupElement(meta,'div','archiveHuntActions');
+  const open=lineupElement(actions,'button','','View hunt');open.type='button';
+  open.setAttribute('aria-label','View hunt in '+run.caveName+' · '+date.textContent);
+  open.onclick=()=>openArchivedHunt(run.id).catch(fail);
+  if(!recent&&!run.excluded){
+    for(const side of ['A','B']){
+      const pick=lineupElement(actions,'button','','Set '+side);pick.type='button';
+      pick.setAttribute('aria-label','Set comparison hunt '+side+' · '+date.textContent);
+      pick.onclick=()=>pickArchivedHunt(side,run.id).catch(fail);
+    }
+  }
+  const stage=lineupElement(card,'div','archivePartyStage');
+  archiveCaveArt(stage,run.caveName);
+  renderArchiveParty(stage,run);
+}
+function renderArchiveCaves(){
+  const gallery=$('archiveCaves');gallery.replaceChildren();
+  for(const cave of huntArchive.caves){
+    const card=lineupElement(gallery,'a','archiveCaveCard');
+    card.href=caveArchiveUrl(cave.key);
+    archiveCaveArt(card,cave.name);
+    const label=lineupElement(card,'span','archiveCaveCaption');
+    lineupElement(label,'strong','',cave.name);
+    lineupElement(label,'span','',cave.hunts.length+' '+(cave.hunts.length===1?'hunt':'hunts'));
+  }
+}
+function renderArchiveCaveHunts(){
+  const cave=huntArchive?.caves.find(c=>c.key===selectedArchiveCave);
+  $('archiveCaveLibrary').hidden=!!cave;
+  $('archiveCavePanel').hidden=!cave;
+  if(!cave)return;
+  $('archiveCaveTitle').textContent=cave.name;
+  $('archiveCaveCount').textContent=cave.hunts.length+' '+(cave.hunts.length===1?'hunt':'hunts')+' · '+cave.rankedCount+' ranked by total DPS';
+  const rows=$('archiveCaveHunts');rows.replaceChildren();
+  for(const run of sortHuntArchive(cave.hunts,archiveSort).slice(0,archiveHuntLimit))renderArchiveHunt(rows,run,false);
+  $('archiveMoreHunts').hidden=cave.hunts.length<=archiveHuntLimit;
+  if(archiveCaveFocus){
+    archiveCaveFocus=false;$('archiveCaveTitle').focus({preventScroll:true});
+    $('archiveCavePanel').scrollIntoView({block:'start'});
+  }
+}
+function renderHuntArchive(){
+  const list=$('archiveRecentHunts');list.replaceChildren();
+  $('archiveEmpty').hidden=huntArchive.recent.length>0;
+  for(const run of huntArchive.recent)renderArchiveHunt(list,run,true);
+  renderArchiveCaves();
+  renderArchiveCaveHunts();
+}
+async function refreshHuntArchive(){
+  const request=++archiveRequest,entries=[];
+  await visitHuntSummaries((hunt,segments)=>entries.push(huntArchiveEntry(hunt,segments)),true);
+  if(request!==archiveRequest)return;
+  const next=buildHuntArchive(entries);
+  const cave=next.caves.find(c=>c.key===selectedArchiveCave);
+  const roster=[...next.recent,...(cave?.hunts||[])].map(run=>run.roster);
+  const portraits=new Map();
+  const [art]=await Promise.all([
+    loadCaveArt(next.caves.map(c=>c.name)),
+    loadLineupProfiles(roster,portraits)
+  ]);
+  if(request!==archiveRequest)return;
+  huntArchive=next;huntArchiveArt=art;huntArchiveProfiles=portraits;
+  renderHuntArchive();
+}
+function openHuntArchive(route){
+  let cave='';
+  try{cave=decodeURIComponent(route||'')}catch{}
+  if(selectedArchiveCave!==cave){
+    selectedArchiveCave=cave;archiveHuntLimit=archivePageSize;archiveCaveFocus=!!cave;
+    $('huntDetails').hidden=true;detailVersion++;
+  }
+  if(huntArchive)renderArchiveCaveHunts();
+  return refreshHuntArchive().catch(fail);
+}
+$('archiveHuntSort').onchange=event=>{
+  archiveSort=event.target.value;archiveHuntLimit=archivePageSize;renderArchiveCaveHunts();
+};
+$('archiveMoreHunts').onclick=()=>{
+  archiveHuntLimit+=archivePageSize;renderArchiveCaveHunts();
+};
+let archiveUpdateTimer;
+function refreshVisibleHuntArchive(){
+  if($('history').hidden)return;
+  clearTimeout(archiveUpdateTimer);
+  archiveUpdateTimer=setTimeout(()=>refreshHuntArchive().catch(fail),60);
+}
+const archiveReviewUpdates=new BroadcastChannel('idletk-hunt-reviews');
+archiveReviewUpdates.onmessage=refreshVisibleHuntArchive;
+const archiveCheckpoints=new BroadcastChannel(partyCheckpointChannel);
+archiveCheckpoints.onmessage=event=>{if(event.data?.finished)refreshVisibleHuntArchive()};
+
+globalThis.chrome?.storage?.onChanged?.addListener((changes,area)=>{
+  if(area==='local'&&Object.keys(changes).some(key=>key.startsWith(caveArtPrefix)))refreshVisibleHuntArchive();
+});

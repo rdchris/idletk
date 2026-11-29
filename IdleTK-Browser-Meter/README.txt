@@ -198,9 +198,11 @@ Capture starts on connection. Each segment stores one running total, and the arc
 regardless of roster size or checkpoints. XP per hour uses connected capture time. Historical hunts
 without this measurement show a dash. XP fields travel with the existing NDJSON archive backup.
 
-Open Hunt archive → Hunt history. Search room, member, equipped weapon, minimum XP, or Sonia's
-maximum-mana range and sort by XP earned or XP/hour. Combining a member and weapon searches for
-that member wearing the weapon. Expand the party in the results or select the dated hunt for details.
+Hunt Archive opens with the five latest saved hunts and their cave standings. Select a cave to see
+its hunts and sort by total Sentry DPS, DPS per million of Sonia’s max mana, or date. Rank is based
+on total Sentry DPS and updates when the meter finishes saving a hunt. Captures with unknown or
+mixed caves and Tiger Palace runs remain in the archive without a cave rank. Each hunt shows the
+party standing together. The meter caches cave art locally on the next visit to each cave.
 
 The navigation below the meter title switches views inside the meter window. Clicking the extension on a non-game tab opens Hunt history.
 

@@ -4,7 +4,7 @@ const {test} = require('node:test');
 const vm = require('node:vm');
 
 const meter = vm.createContext({setInterval() {}, $: () => ({elements: {order: {}}})});
-for (const name of ['cave-catalog', 'cave-labels', 'database', 'hunt-capture', 'performance', 'hunt-summary', 'hunt-search']) {
+for (const name of ['cave-catalog', 'cave-labels', 'database', 'hunt-capture', 'performance', 'hunt-summary', 'hunt-archive-ranks']) {
   vm.runInContext(fs.readFileSync('IdleTK-Browser-Meter/' + name + '.js', 'utf8'), meter);
 }
 
@@ -30,7 +30,7 @@ test('historic map IDs resolve offline without assigning a tier to shared maps',
   assert.equal(meter.roomLabel('My trial room'), 'My trial room');
 });
 
-test('history names the cave once and searches by compact tier, room name, or original ID', () => {
+test('history groups different rooms from the same cave tier', () => {
   const hunt = meter.newHuntSummary('one');
   const common = {actor: 'Poet', hunt: 'one', cave: 'Dragon 6', xp: 0, damage: 100, duration: 1000};
   for (const [key, room, roomName] of [['a', 'TK060250|', 'Hatchery 6'], ['b', 'TK060255|TK060250', 'Scales 6']]) {
@@ -40,9 +40,8 @@ test('history names the cave once and searches by compact tier, room name, or or
   assert.equal(summary.cave, 'Dragon 6');
   assert.equal(summary.ms, 2000);
   assert.doesNotMatch(summary.rooms, /TK\d+/);
-  for (const room of ['dragon6', 'Scales 6', 'TK060250']) {
-    assert.equal(meter.matchesHunt(summary, {room, actor: '', weapon: ''}), true);
-  }
+  const entry = meter.huntArchiveEntry(summary, hunt.segments);
+  assert.deepEqual(Array.from(entry.locations, cave => cave.name), ['Dragon 6']);
 });
 
 test('filters retain physical keys and mixed-tier room yields use the captured cave', () => {
