@@ -13,6 +13,7 @@ function directory(){
   const query=$('search').value.toLowerCase(),names=list([...profiles.keys()]).filter(n=>n.toLowerCase().includes(query));
   const root=$('directory');root.replaceChildren();for(const name of names.slice(0,displayMax)){
     const p=profiles.get(name),b=document.createElement('button');b.textContent=name;b.title='Select '+name+' as character A';
+    b.prepend(memberAvatar({name},p,48));
     if(p.role){const small=document.createElement('small');small.textContent=p.role;b.append(small)}
     b.onclick=()=>{location.hash='simulator/builds';$('actorA').value=name;loadSelections().catch(fail)};root.append(b)
   }
@@ -20,7 +21,7 @@ function directory(){
 }
 function sizeOf(r){return r.size|| (r.lineup?r.lineup.split(' / ').length+1:0)}
 async function refresh(){
-  const token=++refreshVersion;await migrateSnapshots();const next=new Map(defaultCharacters.map(name=>[name,{name}]));await scanArchive('profiles',null,p=>next.set(p.name,p));if(token!==refreshVersion)return;
+  const token=++refreshVersion;const next=new Map(defaultCharacters.map(name=>[name,{name}]));await scanArchive('profiles',null,p=>next.set(p.name,p));if(token!==refreshVersion)return;
   profiles.clear();for(const [name,p] of next)profiles.set(name,p);
   const first=!$('actorA').value;const names=list([...profiles.keys()]);for(const k of sides)options($('actor'+k),names.map(n=>[n,n]));
   if(first){
@@ -29,7 +30,6 @@ async function refresh(){
   }
   directory();note(names.length+' characters on this device');await loadSelections();
 }
-let manualRooms=new Map(),comparisonRooms=new Map();
 async function loadSelections(){
   const token=++version,choices=new Map();
   if($('actorA').value)localStorage.setItem('meter-compare-actor',$('actorA').value);
@@ -41,16 +41,9 @@ async function loadSelections(){
     options($('weapon'+k),list(inventory[k].map(x=>x[0])).map(x=>[x,readableItem(x)]),'All observed weapons');kits(k);
   }));
   if(token!==version)return;
-  comparisonRooms=choices;
   const rooms=roomChoices(choices);
   options($('room'),rooms,'All shared rooms');
-  manualRooms=new Map();
-  for(const [key,label] of rooms){
-    let unique=label,index=1;
-    while(manualRooms.has(unique))unique=label+' ('+(++index)+')';
-    manualRooms.set(unique,key);
-  }
-  $('rooms').replaceChildren(...[...manualRooms.keys()].map(label=>new Option(label,label)));await compare();
+  await compare();
 }
 function kits(k){
   const w=$('weapon'+k).value;
@@ -64,7 +57,7 @@ function accumulate(map,r){
   const partners=party?(r.lineup||'').split(' / ').filter(n=>n&&!focused.includes(n)).sort():[];
   const matchMana=$('sameMana').checked,m=r.mana;
   if(matchMana&&(!m||m.capMin!==m.capMax||m.ms<0.95*r.duration))return;
-  const id=JSON.stringify([r.room,size,partners,matchMana?m.capMin:null]);let g=map.get(id);
+  const id=JSON.stringify([r.room,size,partners,matchMana?m.capMin:null,r.cave]);let g=map.get(id);
   if(!g){g={ms:0,manaMs:0,manaArea:0,damage:0,skills:new Map(),huntSamples:new Map(),runs:new Set()};map.set(id,g)}
   if(r.source==='Capture'&&r.hunt){
     const h=g.huntSamples.get(r.hunt)||{hunt:r.hunt,start:r.started||0,damage:0,ms:0};
@@ -76,9 +69,9 @@ function accumulate(map,r){
 async function compare(){
   const sampleFields=[r=>r.date||null,r=>readableItem(r.weapon),r=>roomLabel(r.room,r.cave,r.roomName),r=>r.duration,r=>r.duration?r.damage/r.duration:null];
   const samples=[];const token=++version,maps=await Promise.all(sides.map(async k=>{
-    const actor=$('actor'+k).value,weapon=$('weapon'+k).value,kit=$('kit'+k).value,room=$('room').value,manual=$('manual').checked,m=new Map();
+    const actor=$('actor'+k).value,weapon=$('weapon'+k).value,kit=$('kit'+k).value,room=$('room').value,m=new Map();
     if(actor)await visitEvidenceIndex('actor',IDBKeyRange.only(actor),r=>{
-      if((!weapon||weapon===r.weapon)&&(!kit||kit===r.kit)&&(!room||room===r.room)&&(manual||r.source!=='Manual')){
+      if(archiveDamageMs(r)>0&&(!weapon||weapon===r.weapon)&&(!kit||kit===r.kit)&&(!room||room===r.room)){
         if(k==='A'){samples.push(r);sortedBy('samples',samples,sampleFields,(a,b)=>b.date-a.date);if(samples.length>20)samples.pop()}
         accumulate(m,r)
       }
@@ -111,27 +104,23 @@ async function compare(){
   for(const key of shared){
     const samples=maps.map(m=>[...m.get(key).huntSamples.values()].filter(h=>h.ms>=60000).map(h=>({...h,dps:1000*h.damage/h.ms})));
     const pair=pairedHunts(samples[1],samples[0]);
-    if(pair.pairs){const [room,size,partners,cap]=JSON.parse(key);pairs.push([roomChoiceLabel(comparisonRooms,room),size,partners.join(', ')||'—',cap==null?'—':format(cap),swapSummary(pair)])}
+    if(pair.pairs){const [room,size,partners,cap,cave]=JSON.parse(key);pairs.push([roomLabel(room,cave),size,partners.join(', ')||'—',cap==null?'—':format(cap),swapSummary(pair)])}
   }
   if(pairs.length)metricTable(root,['Room','Party size','Matched companions','Max mana','B vs A · independent hunt pairs'],pairs);
   const sk=list([...a.skills.keys(),...b.skills.keys()]).sort((x,y)=>Math.max(a.skills.get(y)||0,b.skills.get(y)||0)-Math.max(a.skills.get(x)||0,b.skills.get(x)||0));
   if(sk.length)metricTable(detail,['Skill','A DPS','A share','B DPS','B share'],sk.map(name=>[name,...totals.flatMap(t=>{const v=(t.skills.get(name)||0)/totalWeight;return [format(v),t.dps?format(100*v/t.dps)+'%':'—']})]));
 }
 for(const k of sides){$('actor'+k).onchange=()=>loadSelections().catch(fail);$('weapon'+k).onchange=()=>{kits(k);compare().catch(fail)};$('kit'+k).onchange=()=>compare().catch(fail)}
-for(const id of ['room','manual','sameParty','sameMana'])$(id).onchange=()=>compare().catch(fail);
+for(const id of ['room','sameParty','sameMana'])$(id).onchange=()=>compare().catch(fail);
 $('search').oninput=()=>{displayMax=48;directory()};$('more').onclick=()=>{displayMax+=48;directory()};
 $('refresh').onclick=()=>{refresh().catch(fail);if($('history').open)listHunts(true).catch(fail);if($('records').open)refreshBests();if($('tiers').open)updateTiers()};
 $('weapons').replaceChildren(...Object.keys(weaponData).sort().map(x=>new Option(readableItem(x),x)));
 $('entry').onsubmit=async e=>{
-  e.preventDefault();const actor=$('name').value.trim(),weapon=$('item').value.trim(),place=$('place').value.trim(),room=manualRooms.get(place)||place;
-  if(!actor)return;const measured=['seconds','damage','size','place'].some(id=>$(id).value!=='');
-  if(measured&&(!room||!$('size').value||!$('seconds').value||!$('damage').value)){note('Enter room, party size, seconds and damage together.');return}
+  e.preventDefault();const actor=$('name').value.trim(),weapon=$('item').value.trim();
+  if(!actor)return;
   try{
-    await recordProfiles([{name:actor,weapon}]);if(measured){
-      const id=crypto.randomUUID();await writeRuns([{id,hunt:id,actor,weapon:weapon||'Unknown weapon',kit:'',room,size:Number($('size').value),duration:Number($('seconds').value)*1000,damage:Number($('damage').value),source:'Manual',date:Date.now(),lfg:6}]);
-      $('manual').checked=true;
-    }
-    $('entry').reset();await refresh();$('actorA').value=actor;await loadSelections();note(measured?'Measurement saved.':'Character saved.');
+    await recordProfiles([{name:actor,weapon}]);
+    $('entry').reset();await refresh();$('actorA').value=actor;await loadSelections();note('Character saved.');
   }catch(err){fail(err)}
 };
 refresh().catch(fail);

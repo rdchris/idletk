@@ -173,11 +173,12 @@ async function loadPartyRecommendations(asOf=Infinity,reviewHuntId,liveHunt){
     huntMeta.complete||=r.huntComplete===true;
     huntMeta.excluded||=isPalaceRun(r);
     // Dragon tiers share map IDs, so only an explicitly captured tier qualifies.
-    if(!/^dragon[ _]*6$/i.test(String(r.cave||'').trim()))return;
+    if(!isDragonSix(r.cave))return;
     if(asOf===Infinity){
       rememberMemberModel(models,r,r.date||r.started||0);
       addWayfareSample(wayfare,r.cave==='Dragon 6'?r:{...r,cave:'Dragon 6'});
     }
+    if(!(archiveDamageMs(r)>0))return;
     // Drop large event tables as the cursor advances.
     const {id:rowId,hunt,actor,role,weapon,kit,lineup,size,segment,room,roomName,cave,lfg,mana,duration,date,started,offsetMs,damage}=r;
     const supportDamage=includeRoster?archivedSupportDamage(r):null;

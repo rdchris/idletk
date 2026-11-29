@@ -45,7 +45,7 @@ function renderLineupRow(parent,run,current,profiles){
   lineupElement(pace,'strong','',lineupNumber(run.xpRate));lineupElement(pace,'span','',' XP/hr');
   renderHuntParty(row,run,profiles);
   const metrics=lineupElement(row,'div','lineupMetrics');
-  for(const text of [comparisonDuration(run.duration),lineupNumber(run.xp)+' kill XP',lineupNumber(run.dps)+' party DPS','Sentry time '+formatSentryPercent(run.sentryPct)])
+  for(const text of [comparisonDuration(run.duration),lineupNumber(run.xp)+' kill XP',lineupNumber(run.dps)+' Sentry DPS','Sentry time '+formatSentryPercent(run.sentryPct)])
     lineupElement(metrics,'span','',text);
   if(!active&&Number.isFinite(current.xpRate)&&Number.isFinite(run.xpRate)){
     const delta=current.xpRate-run.xpRate;
@@ -153,7 +153,7 @@ function renderRecentComparison(panel,current,history){
   const wrap=lineupElement(details,'div','recapTableWrap'),table=lineupElement(wrap,'table');
   const caption=table.createCaption();caption.textContent='Differences show this hunt minus each previous hunt.';
   const head=table.createTHead().insertRow();
-  for(const label of ['Previous hunt','XP/hr change','Party DPS change','Kills/min change','Sentry time change (pp)']){
+  for(const label of ['Previous hunt','XP/hr change','Sentry DPS change','Kills/min change','Sentry time change (pp)']){
     const th=lineupElement(head,'th','',label);th.scope='col';
   }
   const body=table.createTBody();
@@ -183,7 +183,7 @@ function renderCaveHistory(root,report,history){
     lineupElement(toolbar,'h3','','Previous parties');
     const sort=lineupElement(toolbar,'select');
     sort.setAttribute('aria-label','Sort previous parties');
-    for(const [key,label] of [['ended','Most recent'],['xpRate','Highest XP/hr'],['dps','Highest party DPS'],['xp','Most kill XP'],['duration','Longest hunt'],['sentryPct','Highest Sentry time %']])
+    for(const [key,label] of [['ended','Most recent'],['xpRate','Highest XP/hr'],['dps','Highest Sentry DPS'],['xp','Most kill XP'],['duration','Longest hunt'],['sentryPct','Highest Sentry time %']])
       sort.add(new Option(label,key));
     const rows=lineupElement(previous,'div','previousLineupRows');
     function draw(){

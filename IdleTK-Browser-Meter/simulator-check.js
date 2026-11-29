@@ -32,6 +32,7 @@ function checkSimHunt(rows,forecasts){
   if(!only.some(r=>r.huntComplete)||only.some(isPalaceRun))return result;
   const started=only.reduce((min,r)=>Math.min(min,r.started||Infinity),Infinity),segments=new Map(),groups=new Map();
   for(const row of only){
+    if(!(archiveDamageMs(row)>0))continue;
     const id=row.segment||row.id.slice(0,-(row.actor.length+1));
     if(!segments.has(id))segments.set(id,[]);
     segments.get(id).push(row);

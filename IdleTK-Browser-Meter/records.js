@@ -24,8 +24,9 @@ async function loadBests(){
     if(r.source!=='Capture'||!r.duration)return;
     addReportSegment(segments,r.segment||r.id.slice(0,-(r.actor.length+1)),r);
     if(['Unassigned','Ally'].includes(r.role)||['Troops','Spirits','Shared venom'].includes(r.actor))return;
+    if(!(archiveDamageMs(r)>0))return;
     addRoomChoice(rooms,r);if((room&&r.room!==room)||!((r.actor+' '+readableItem(r.weapon)).toLowerCase().includes(search)))return;
-    const cap=stableMana(r),key=JSON.stringify([r.actor,r.weapon,r.kit,r.room,r.size,cap]);
+    const cap=stableMana(r),key=JSON.stringify([r.actor,r.weapon,r.kit,r.room,r.cave,r.size,cap]);
     if(!run.has(key))run.set(key,{proc:0,name:r.actor,weapon:r.weapon,kit:r.kit,room:r.room,cave:r.cave,roomName:r.roomName,size:r.size,cap,ms:0,damage:0,area:0,coverage:0,hunt:r.hunt,date:r.started||r.date});
     const t=run.get(key);t.ms+=r.duration;t.damage+=r.damage;t.proc+=(r.stats?.procs?.natural?.damage||0)+(r.stats?.procs?.forced?.damage||0);
     if(r.mana?.ms){t.area+=r.mana.mean*r.mana.ms;t.coverage+=r.mana.ms}

@@ -1,7 +1,6 @@
 // Buffs use the captured cast ledger for one hunt. They never feed the proc projection.
 const castPanel=$('simCastDetails'),castPicker=$('simCastHunt'),castResults=$('simCastResults');
-const snapshotStore='idletk-ledger-hunts-v1';
-let castSources=new Map(),castChoicesRequest=0,castResultRequest=0,castTimer=null;
+let castChoicesRequest=0,castResultRequest=0,castTimer=null;
 let castPanelActive=false,requestedCastHunt=null,lastLiveCastVersion='';
 
 function hasMeterCastSource(){
@@ -39,10 +38,10 @@ async function archivedCastData(hunt){
     if(!actors.has(row.actor))actors.set(row.actor,{});
     mergeStats(actors.get(row.actor),{buffCasts:row.stats.buffCasts});
   });
-  return {actors,sentryMs:totalSentryMs(segments.values()),ms:[...segments.values()].reduce((ms,s)=>ms+s.ms,0)};
+  return {actors,sentryMs:totalSentryMs(segments.values()),damageMs:[...segments.values()].reduce((ms,s)=>ms+s.damageMs,0),ms:[...segments.values()].reduce((ms,s)=>ms+s.ms,0)};
 }
-function renderCastHunt(actors,ms,sentryMs){
-  renderBuffs(castResults,actors,ms);
+function renderCastHunt(actors,ms,sentryMs,damageMs=ms){
+  renderBuffs(castResults,actors,damageMs);
   const note=document.createElement('p');
   note.textContent='Hunt Sentry time '+formatSentryPercent(sentryPercent(sentryMs,ms));
   castResults.prepend(note);
@@ -54,7 +53,7 @@ function drawCurrentCasts(force=false){
   const version=[data.hunt,data.revision,Math.floor(data.ms/1000)].join('|');
   if(!force&&version===lastLiveCastVersion)return;
   lastLiveCastVersion=version;
-  renderCastHunt(data.actors,data.ms,data.sentryMs);
+  renderCastHunt(data.actors,data.ms,data.sentryMs,data.damageMs);
 }
 async function showCastSource(){
   clearInterval(castTimer);castTimer=null;
@@ -66,18 +65,14 @@ async function showCastSource(){
     drawCurrentCasts(true);castTimer=setInterval(drawCurrentCasts,1000);return;
   }
   if(!source){castResults.textContent='Record a hunt in the meter to inspect its buff casts.';return}
-  const snapshot=castSources.get(source);
-  if(snapshot){renderCastHunt(Object.entries(snapshot.analysis||{}),snapshot.elapsed,snapshotSentryMs(snapshot));return}
   castResults.textContent='Loading recorded casts…';
   const data=await archivedCastData(source.slice('archive/'.length));
-  if(request===castResultRequest)renderCastHunt(data.actors,data.ms,data.sentryMs);
+  if(request===castResultRequest)renderCastHunt(data.actors,data.ms,data.sentryMs,data.damageMs);
 }
 async function loadCastSources(){
   const request=++castChoicesRequest;
   const archived=await archivedCastChoices();
   if(request!==castChoicesRequest||!castPanelActive)return;
-  const snapshots=JSON.parse(localStorage.getItem(snapshotStore)||'[]');
-  castSources=new Map(snapshots.map(s=>['snapshot/'+s.id,s]));
   const previous=requestedCastHunt??castPicker.value;
   requestedCastHunt=null;
   const choices=[];
@@ -87,7 +82,6 @@ async function loadCastSources(){
     const optgroup=document.createElement('optgroup');optgroup.label=label;
     optgroup.append(...entries.map(([value,name])=>new Option(name,value)));choices.push(optgroup);
   }
-  group('Named snapshots',[...castSources].map(([value,s])=>[value,s.name]));
   group('Hunt archive',archived.map(a=>[a.value,a.label]));
   castPicker.replaceChildren(...choices);
   if([...castPicker.options].some(o=>o.value===previous))castPicker.value=previous;
@@ -109,6 +103,3 @@ castPicker.onchange=()=>showCastSource().catch(castFailure);
 castPanel.addEventListener('toggle',syncSimulatorCasts);
 $('simulator').addEventListener('toggle',syncSimulatorCasts);
 $('refresh').addEventListener('click',()=>{if(castPanelActive)loadCastSources().catch(castFailure)});
-window.addEventListener('storage',event=>{
-  if(castPanelActive&&(event.key===snapshotStore||event.key===null))loadCastSources().catch(castFailure);
-});

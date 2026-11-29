@@ -63,11 +63,10 @@ async function refreshPortraits(){
     for(const person of live.people.values())person.roster=false;
     for(const person of roster){
       const prev=live.people.get(person.name)||{};
-      if(live.people.has(person.name)||live.people.size<LIMIT.actors)live.people.set(person.name,{...prev,...person,roster:true});
-      const member=bench.get(person.name);
-      if(member&&person.portrait&&person.portraitItem&&member.weapon===person.portraitItem){
-        member.model={item:person.portraitItem,image:person.portrait};
-        revision++;
+      if(live.people.has(person.name)||live.people.size<LIMIT.actors){
+        if(person.portrait&&person.portrait!==prev.portrait)revision++;
+        live.people.set(person.name,{...prev,...person,portrait:person.portrait||prev.portrait,
+          portraitItem:person.portrait?person.portraitItem:prev.portraitItem,roster:true});
       }
     }
     const count=roster.filter(p=>p.portrait).length;

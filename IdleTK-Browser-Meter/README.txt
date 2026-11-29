@@ -45,7 +45,7 @@ needs one full interval for the rate and two for a change. The usual interval is
 When a long hunt coarsens its timeline, the label shows the actual interval being compared.
 Open Room performance in a final report or archived hunt for time-weighted room DPS, kill XP
 and XP/hour, including repeat visits. Each segment contributes time and XP once across the party.
-Sentry time counts time on the cave’s designated Sentry map, including idle time and short visits, divided by all captured hunt time. In Dragon 6, only Scales 6 counts. The archive recalculates older hunts from their recorded room intervals. A dash means the saved data is insufficient.
+Sentry time counts time on the cave’s designated Sentry map, including idle time and short visits, divided by all captured hunt time. In Dragon 6, only Scales 6 counts. Archived damage and DPS use confirmed Sentry Room visits.
 Comparisons show differences in percentage points (pp). Prior averages pool Sentry and capture time across eligible
 hunts with room timing. A dash means the room timing was unavailable. Older captures with timed room segments
 can be calculated when opened. Named snapshots and CSV exports include Sentry timing from version 1.34.0.
@@ -112,7 +112,7 @@ Choose a kit to hold skills constant. The shorter capture in each common conditi
 The displayed hunt count counts distinct sessions in the selection, and time includes idle time. Room,
 roster and weapon transitions are detected at observed damage events, so start a fresh hunt at a swap
 for precise boundaries. Pick a row under Recorded samples to inspect its advanced measurements.
-The manual form accepts a character alone, or room, party size, seconds and credited damage together.
+The offline form adds character details. Damage comes from the meter’s Sentry Room captures.
 
 The archive checkpoints approximately every 15 seconds, on disconnect, and at observed loadout or
 context changes. The same checkpoint replaces its previous totals. Close after disconnect and after
@@ -128,8 +128,9 @@ expirations and the capture clock. Damage while active is credited damage during
 the underlying damage that would have occurred without the buff. Natural and Retribution counts are
 separate. Proc damage covers synchronous hits that the client stack can attribute to the activation.
 Use Archive backup to export and restore a portable local file, including profiles, aggregate measurements
-and portraits. Restore merges records by their original IDs. Legacy named snapshots are visible as
-historical samples. They lack room and party-size evidence for matched comparisons.
+and portraits. Restore accepts Sentry-only archive backups and merges records by their original IDs.
+On the first archive open after updating to 1.43, the extension clears the previous local Hunt Archive.
+Named snapshots remain available in the Live meter.
 
 Restore checks the entire backup before importing records and rebuilds tier-review milestones from
 eligible completed hunts. Restoring an older checkpoint preserves the longest captured interval.
@@ -139,8 +140,9 @@ are synchronized across open meter windows in the same Chrome profile.
 Automatic hunt history (1.4.0)
 While connected, the meter follows one cave visit across room changes and Sentry timer renewals. Leaving the cave closes the hunt and clears live totals. Room history lists each visit in order.
 Reconnecting and New hunt also start new records. Weapon, kit and party changes within a room
-produce separate loadout samples under the same hunt. The archive includes roster members with
-zero credited damage, separate shared effects, incoming damage to the player and self costs.
+produce separate loadout samples under the same hunt. Hunt history keeps the roster, room timing and
+kill XP for every cave. It records credited damage, incoming damage and self costs in confirmed
+Sentry Rooms, including idle time in the Sentry DPS denominator.
 Open Character archive → All hunts, select a run, then a character to inspect its skills and procs.
 The archive checkpoints every 15 seconds and requests a final write when closing normally.
 

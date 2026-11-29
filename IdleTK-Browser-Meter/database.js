@@ -2,22 +2,21 @@
 let databasePromise;
 function archiveDB(){
   if(!databasePromise)databasePromise=new Promise((resolve,reject)=>{
-    const req=indexedDB.open('IdleTK character archive',6);
-    req.onupgradeneeded=()=>{
+    const req=indexedDB.open('IdleTK character archive',7);
+    req.onupgradeneeded=event=>{
       const db=req.result;
       if(!db.objectStoreNames.contains('shareQueue'))db.createObjectStore('shareQueue');
       if(!db.objectStoreNames.contains('shareState'))db.createObjectStore('shareState');
-      if(!db.objectStoreNames.contains('sharedSnapshots'))db.createObjectStore('sharedSnapshots',{keyPath:'id'});
+      if(db.objectStoreNames.contains('sharedSnapshots'))db.deleteObjectStore('sharedSnapshots');
       if(!db.objectStoreNames.contains('profiles'))db.createObjectStore('profiles',{keyPath:'name'});
       const runs=db.objectStoreNames.contains('runs')?req.transaction.objectStore('runs'):db.createObjectStore('runs',{keyPath:'id'});
       for(const [name,key] of [['actor','actor'],['hunt','hunt'],['captureDate',['source','date']],['performance',['actor','weapon','room','started']],['encounter',['room','started']]]){
         if(!runs.indexNames.contains(name))runs.createIndex(name,key);
       }
       if(!db.objectStoreNames.contains('reviews'))db.createObjectStore('reviews',{keyPath:'id'});
-      if(!db.objectStoreNames.contains('excludedHunts')){
-        const excluded=db.createObjectStore('excludedHunts');
-        const cursor=runs.openCursor();
-        cursor.onsuccess=()=>{const c=cursor.result;if(c){if(isPalaceRun(c.value))excluded.put(true,c.value.hunt);c.continue()}};
+      if(!db.objectStoreNames.contains('excludedHunts'))db.createObjectStore('excludedHunts');
+      if(event.oldVersion>0){
+        for(const name of db.objectStoreNames)req.transaction.objectStore(name).clear();
       }
     };
     req.onsuccess=()=>{req.result.onversionchange=()=>{req.result.close();databasePromise=null};resolve(req.result)};req.onerror=()=>{databasePromise=null;reject(req.error)};
@@ -90,6 +89,18 @@ function mergeRunCheckpoint(old,row,restoring){
     palace:isPalaceRun(old)||isPalaceRun(row)||undefined};
 }
 const partyCheckpointChannel='idletk-party-checkpoints';
+function sentryArchiveRun(row){
+  if(row.archiveSentryOnly!==true||row.source!=='Capture')return null;
+  if(row.sentryRoom===true)return row;
+  const {stats,other,contributed,...timing}=row;
+  return {...timing,damage:0,rawDamage:0,supportDamage:0,hits:0};
+}
+function isDragonSix(cave){
+  return /^dragon[ _]*6$/i.test(String(cave||'').trim());
+}
+function archiveDamageMs(row){
+  return row.archiveSentryOnly?(recordedSentryMs(row)||0):row.duration;
+}
 async function writeRuns(records,restoring=false){
   const db=await archiveDB();
   return new Promise((resolve,reject)=>{
@@ -99,7 +110,9 @@ async function writeRuns(records,restoring=false){
     tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error||Error('Archive write cancelled'));
     const palaceIds=new Set();
     const unique=new Map();
-    for(const r of records){
+    for(const record of records){
+      const r=sentryArchiveRun(record);
+      if(!r)continue;
       if(isPalaceRun(r))palaceIds.add(r.hunt);
       unique.set(r.id,mergeRunCheckpoint(unique.get(r.id),r,restoring));
     }
@@ -220,22 +233,6 @@ function formatSentryPercent(value){
   if(value>0&&value<0.05)return '<0.1%';
   if(value<100&&value>=99.95)return '>99.9%';
   return Number(value.toFixed(1))+'%';
-}
-
-async function migrateSnapshots(){
-  const flag='idletk-archive-import-v1';if(localStorage.getItem(flag))return;
-  const old=JSON.parse(localStorage.getItem('idletk-ledger-hunts-v1')||'[]');
-  for(const h of old){
-    if(h.analysis||!h.id||!Array.isArray(h.rows))continue;
-    const actors=new Map();
-    for(const r of h.rows){if(r.side!=='Outgoing')continue;
-      if(!actors.has(r.actor))actors.set(r.actor,{damage:0,skills:Object.create(null)});
-      const a=actors.get(r.actor);a.damage+=r.damage;const s=a.skills[r.skill]??={damage:0,hits:0};s.damage+=r.damage;s.hits+=r.hits;
-    }
-    await recordProfiles(Object.entries(h.people||{}).map(([name,p])=>({...p,name})));
-    await writeRuns([...actors].map(([actor,a])=>({id:'legacy|'+h.id+'|'+actor,hunt:h.id,actor,weapon:h.people?.[actor]?.weapon?'Effect · '+h.people[actor].weapon:'Unknown weapon',kit:h.people?.[actor]?.kit||'',room:h.room||'',cave:h.cave,palace:isPalaceRun(h)||isPalaceRun({roomName:h.name}),duration:h.elapsed,damage:a.damage,date:0,source:'Legacy snapshot',stats:{skills:a.skills,buffs:{},procs:{}}})));
-  }
-  localStorage.setItem(flag,'1');
 }
 
 function renderBuffs(root,actors,ms){

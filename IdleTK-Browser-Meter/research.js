@@ -38,7 +38,6 @@ function editSnapshots(change){
     localStorage.setItem(storeKey,JSON.stringify(next));refreshSnapshots(next);
   });
 }
-saveSharedSnapshots(saved).catch(journalError);
 function startTimer(){if(since===null)since=performance.now();updated=true}
 function stopTimer(){if(since!==null){live.elapsed+=performance.now()-since;since=null}updated=true}
 function elapsed(){return live.elapsed+(since===null?0:performance.now()-since)}
@@ -351,7 +350,6 @@ $('saveDialog').onclose=async()=>{
       if(next.length>LIMIT.hunts||new Blob([JSON.stringify(next)]).size>LIMIT.saveBytes)throw Error('Saved hunt storage is full. Select an older snapshot and use Delete saved hunt to free space.');
       return next;
     });
-    await saveSharedSnapshots([item]);
     $('journalStatus').textContent='Saved snapshot · '+name;if(ready)flushJournal().catch(journalError);
   }catch(error){alert('Hunt could not be saved. '+error.message)}
 };
@@ -374,7 +372,7 @@ function syncLiveRoster(roster){
   for(const p of roster){
     if(!p.name||(!live.people.has(p.name)&&live.people.size>=LIMIT.actors))continue;
     const prev=live.people.get(p.name)||{};
-    const missingModel=p.item&&(!prev.portrait||prev.portraitItem!==p.item);
+    const missingModel=!prev.portrait||(p.item&&prev.portraitItem!==p.item);
     if(!prev.roster||p.item&&p.item!==prev.equipped||missingModel&&performance.now()>=artRetryAfter)needsArt=true;
     live.people.set(p.name,{...prev,role:prev.role||p.role,kit:p.kit??prev.kit,weapon:p.effect??prev.weapon,equipped:p.weaponCheck===null?'':p.item||prev.equipped,
       weaponCheck:p.weaponCheck===undefined?prev.weaponCheck:p.weaponCheck,activeProc:p.activeProc??prev.activeProc,roster:true});

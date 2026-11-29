@@ -4,14 +4,14 @@ function huntSimRecord(rows) {
   const summary=newHuntSummary(rows[0].hunt),segments=new Map(),sizes=new Set(),caves=new Set();
   for(const r of rows){
     addHuntRow(summary,r);
-    if(!(r.duration>0))continue;
+    if(!(archiveDamageMs(r)>0))continue;
     sizes.add(r.size);caves.add(exactRoomCave(r.room,r.cave));
     const key=r.segment||r.id.slice(0,-(r.actor.length+1));
     if(!segments.has(key))segments.set(key,[]);
     segments.get(key).push(r);
   }
   const h=summarizeHunt(summary),size=[...sizes][0],cave=[...caves][0];
-  if(h.ms<60000||sizes.size!==1||!partySizes.includes(size)||caves.size!==1||!cave)return null;
+  if(h.damageMs<60000||sizes.size!==1||!partySizes.includes(size)||caves.size!==1||!cave)return null;
   const configs=new Map();
   for(const group of segments.values()){
     const part=partySegment(group);
@@ -105,7 +105,7 @@ function collectSimEvidence(rows,evidence){
   for(const r of rows){
     if(!identifiedPartyWeapon(r.weapon))continue;
     const weapon=tierFamily(r.weapon),role=String(r.role).toLowerCase(),kit=orderedHuntKit(role,r.kit),cap=stableMana(r);
-    if(!kit||r.lfg!==6||!(cap>0)||!(r.duration>0))continue;
+    if(!kit||r.lfg!==6||!(cap>0)||!(archiveDamageMs(r)>0))continue;
     const credit=weaponCredit(r,weapon);if(!credit)continue;
     const cave=exactRoomCave(r.room,r.cave);
     for(const scope of new Set(['',...(cave?[cave]:[])])){

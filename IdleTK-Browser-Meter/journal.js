@@ -208,11 +208,13 @@ function liveSentryMs(time){
 }
 function segmentRecords(time){
   const duration=Math.max(0,time-began),sentryRoom=currentSentryRoom(),sentryMs=roomSentryMs(sentryRoom,duration);
-  return [...bench].map(([actor,b])=>({
+  if(!context)return [];
+  return [...bench].map(([actor,b])=>sentryArchiveRun({
+    archiveSentryOnly:true,
     id:segmentId+'|'+actor,hunt:huntId,actor,weapon:b.weapon||'Unknown weapon',kit:b.kit,role:b.role,
-    portrait:b.model&&b.model.item===b.weapon?b.model.image:undefined,
+    portrait:live.people.get(actor)?.portrait||undefined,
     room:context==='|'?'':context,roomName:roomNames.get(context.split('|')[0])||'',lineup,size:partySize,duration,sentryRoom,sentryMs,supportDamage:b.supportDamage||0,damage:b.damage,rawDamage:b.rawDamage||0,hits:b.hits,
-    control:loadoutSignature,heldControl,maxVita:heldVita,kills:segmentKills,ambers:segmentAmbers,combatMs:combatAt(time),activeProc:b.activeProc,weaponCheck:b.weaponCheck,segment:segmentId,offsetMs:began,cave:currentCaveTitle()||null,xp:segmentXp,charmXp:segmentCharmXp,started,mana:manaSummary(time),other:Object.values(b.other||{}),stats:freezeStats(b.stats,time),date:Date.now(),source:'Capture',lfg:6
+    control:loadoutSignature,heldControl,maxVita:heldVita,kills:segmentKills,ambers:segmentAmbers,combatMs:combatAt(time),activeProc:b.activeProc,weaponCheck:b.weaponCheck,segment:segmentId,offsetMs:began,cave:currentCaveTitle()||null,xp:segmentXp,charmXp:segmentCharmXp,started,mana:manaSummary(time),other:sentryRoom?Object.values(b.other||{}):undefined,stats:sentryRoom?freezeStats(b.stats,time):undefined,date:Date.now(),source:'Capture',lfg:6
   }));
 }
 function rotateSegment(time,finished=false,complete=false){

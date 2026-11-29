@@ -66,7 +66,9 @@ async function showHunt(id){
         wayfare.set(label,totals);
       }
       if(!actors.has(r.actor))actors.set(r.actor,{name:r.actor,role:r.role||'',damage:0,supportDamage:0,weapons:new Set(),activeProcs:new Set(),kits:new Set(),stats:{skills:Object.create(null),buffs:Object.create(null),procs:Object.create(null)},other:new Map()});
-      const a=actors.get(r.actor);if(typeof r.activeProc==='string')a.activeProcs.add(r.activeProc);a.damage+=r.damage;a.supportDamage=addSupportDamage(a.supportDamage,archivedSupportDamage(r));a.weapons.add(readableItem(r.weapon));if(r.kit)a.kits.add(r.kit);
+      const a=actors.get(r.actor);
+      if(r.portrait&&(r.offsetMs||0)>=(a.portraitOffset??-1)){a.portrait=r.portrait;a.portraitOffset=r.offsetMs||0}
+      if(typeof r.activeProc==='string')a.activeProcs.add(r.activeProc);a.damage+=r.damage;a.supportDamage=addSupportDamage(a.supportDamage,archivedSupportDamage(r));a.weapons.add(readableItem(r.weapon));if(r.kit)a.kits.add(r.kit);
       if(r.weaponCheck){a.weaponChecks??=new Map();a.weaponChecks.set(r.weaponCheck.item,r.weaponCheck)}
       mergeStats(a.stats,r.stats);
       for(const o of r.other||[]){const k=o.side+' · '+o.skill;a.other.set(k,(a.other.get(k)||0)+o.damage)}
@@ -79,7 +81,7 @@ async function showHunt(id){
   const time=parts.reduce((a,b)=>a+b.ms,0),avg=time?parts.reduce((a,b)=>a+b.ms*b.mean,0)/time:parts[0]?.mean;
   const mp=parts.length?'Sonia’s current mana '+format(avg)+' avg ('+format(Math.min(...parts.map(m=>m.min)))+'–'+format(Math.max(...parts.map(m=>m.max)))+'). Max mana '+format(Math.min(...parts.map(m=>m.capMin)))+'–'+format(Math.max(...parts.map(m=>m.capMax)))+'. Coverage '+format(time/1000)+' s.':'Sonia’s mana was unavailable for this hunt.';
   const xp=huntExperience(slices);
-  const sentryMs=totalSentryMs(slices),sentry=formatSentryPercent(sentryPercent(sentryMs,ms));
+  const damageMs=slices.reduce((n,s)=>n+s.damageMs,0),sentryMs=totalSentryMs(slices),sentry=formatSentryPercent(sentryPercent(sentryMs,ms));
   const head=document.createElement('p');head.textContent=(xp===null?'Kill XP unavailable':format(xp)+' kill XP'+(ms?' · '+format(xp*3600000/ms)+' XP/hr':''))+' · '+format(ms/1000)+' s captured · Sentry time '+sentry+(sentry==='—'?'':' ('+comparisonDuration(sentryMs)+')')+' · '+mp;box.append(head);
   if(wayfare.size){
     const note=document.createElement('p');
@@ -92,7 +94,7 @@ async function showHunt(id){
   const shares=archivedShareCharts(party,total,inspect,highlightSkill);
   if(total)box.append(shares.panel);
   metricTable(box,['Character','Weapons',...damageMetricHeaders,'Share'],party.map(p=>[
-    p.name,[...p.weapons].join(' / '),...formattedDamageMetrics(p.damage,p.supportDamage,ms,format),total?format(100*p.damage/total)+'%':'—'
+    p.name,[...p.weapons].join(' / '),...formattedDamageMetrics(p.damage,p.supportDamage,damageMs,format),total?format(100*p.damage/total)+'%':'—'
   ]));
   const detail=document.createElement('div');box.append(detail);
   const memberButtons=new Map(),skillButtons=new Map();
@@ -141,19 +143,21 @@ async function showHunt(id){
       }
       markSelection(skillButtons,skills[0][1].damage>0?skills[0][0]:null);
     }
-    const sub=document.createElement('div');detail.append(sub);renderAnalysis(sub,p.stats,p.name,ms);
+    const sub=document.createElement('div');detail.append(sub);renderAnalysis(sub,p.stats,p.name,damageMs);
     if(p.other.size)metricTable(detail,['Incoming damage or self cost','Amount'],[...p.other].map(([k,v])=>[k,format(v)]));
   }
   [...box.querySelectorAll('tbody tr')].forEach((row,i)=>{
     const member=party[i];
-    memberButtons.set(member,shareButton(row.cells[0],member.name,'actor',()=>inspect(member)));
+    const button=shareButton(row.cells[0],member.name,'actor',()=>inspect(member));
+    button.prepend(memberAvatar(member,profiles.get(member.name),48));
+    memberButtons.set(member,button);
   });
   if(party.length)inspect(party[0]);
   const sources=document.createElement('div');
   sources.className='damageViews';
   box.insertBefore(sources,detail);
   const sourceRows=party.flatMap(p=>Object.entries(p.stats.skills).map(([skill,value])=>({skill,damage:value.damage,hits:value.hits})));
-  const drawSources=mountDamageViews(sources,()=>drawSources(sourceRows,ms,total),format);
+  const drawSources=mountDamageViews(sources,()=>drawSources(sourceRows,damageMs,total),format);
   const casts=document.createElement('button');casts.type='button';casts.textContent='Inspect buff casts in simulator';
   casts.onclick=()=>openSimulatorHunt(id);box.append(casts);
   if(slices.some(s=>Number.isFinite(s.offset))){

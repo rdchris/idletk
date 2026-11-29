@@ -1,5 +1,6 @@
 const huntRepo = 'https://api.github.com/repos/rdchris/idletk';
 const huntBranch = 'hunt-data';
+const huntBatchDirectory = 'sentry-batches';
 const shareAlarm = 'idletk-hunt-sharing';
 
 async function huntApi(token, path, options = {}) {
@@ -37,7 +38,7 @@ async function downloadHuntBlob(token, sha, hash) {
 async function pushHuntBatch(token, rows) {
   const bytes = new TextEncoder().encode(shareHeader + rows.map(r => r.line).join(''));
   const hash = await huntDigest(bytes);
-  const path = '/contents/batches/' + hash.slice(0, 2) + '/' + hash + '.ndjson';
+  const path = '/contents/' + huntBatchDirectory + '/' + hash.slice(0, 2) + '/' + hash + '.ndjson';
   if (!await shareState(['received', hash])) {
     try {
       await huntApi(token, path, { method: 'PUT', body: JSON.stringify({
@@ -59,7 +60,7 @@ async function pullHuntBatches(token, budget) {
   const root = await huntApi(token, '/git/trees/' + huntBranch);
   if (root.truncated) throw Error('Incomplete hunt-data directory listing');
   if (root.sha === await shareState('tree')) return { pulled: 0, more: false };
-  const batches = root.tree.find(entry => entry.type === 'tree' && entry.path === 'batches');
+  const batches = root.tree.find(entry => entry.type === 'tree' && entry.path === huntBatchDirectory);
   let pulled = 0;
   if (batches) {
     const groups = await huntApi(token, '/git/trees/' + batches.sha);

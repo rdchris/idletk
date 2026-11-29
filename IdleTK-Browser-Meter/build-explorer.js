@@ -5,7 +5,7 @@ async function showBuilds(){
   const weapons=new Map(tierCatalog.Weapon),actors=new Set(),rooms=new Map(),groups=new Map();
   for(const a of slots[0])for(const b of slots[1])for(const c of slots[2])groups.set([a,b,c].join(' / '),{hunts:new Set(),weapons:new Set(),ms:0,damage:0,normalized:0,manaMs:0});
   await visitEvidenceIndex('hunt',null,r=>{
-    if(r.source!=='Capture'||r.role!==role||!r.duration||r.lfg!==6)return;
+    if(r.source!=='Capture'||r.role!==role||!(archiveDamageMs(r)>0)||r.lfg!==6)return;
     actors.add(r.actor);addRoomChoice(rooms,r);
     const item=r.weapon;
     if(!item||item==='Unknown weapon'||item.startsWith('Effect · '))return;

@@ -79,7 +79,7 @@ async function loadoutFindings(hunt,segments){
   for(const room of rooms){
     const byHunt=new Map();
     await visitEvidenceIndex('encounter',IDBKeyRange.bound([room,0],[room,latestStart]),r=>{
-      if(typeof r.control!=='string'||!r.control||!r.segment||r.source!=='Capture'||!r.duration||!stableMana(r))return;
+      if(typeof r.control!=='string'||!r.control||!r.segment||r.source!=='Capture'||!(archiveDamageMs(r)>0)||!stableMana(r))return;
       let parts=byHunt.get(r.hunt);if(!parts)byHunt.set(r.hunt,parts=new Map());
       addReportSegment(parts,r.segment,r);
     });
@@ -87,7 +87,7 @@ async function loadoutFindings(hunt,segments){
     for(const [id,parts] of byHunt){
       const groups=new Map();
       for(const s of parts.values()){
-        const key=JSON.stringify([s.control,s.cap,s.size,s.lfg]);
+        const key=JSON.stringify([s.control,s.cap,s.size,s.lfg,s.cave]);
         const g=groups.get(key)||{...s,ms:0,damage:0};g.ms+=s.ms;g.damage+=s.damage;groups.set(key,g);
       }
       for(const [k,g] of groups){
@@ -105,7 +105,7 @@ async function loadoutFindings(hunt,segments){
     for(const a of setups.values()){
       if(!a.samples.some(r=>r.hunt===hunt)||a.config[2].some(p=>!p[1]))continue;
       for(const b of setups.values()){
-        if(a===b||a.size!==b.size||a.lfg!==b.lfg)continue;
+        if(a===b||a.cave!==b.cave||a.size!==b.size||a.lfg!==b.lfg)continue;
         const label=roomLabel(room,a.cave,a.roomName);
         if(a.control===b.control&&a.cap!==b.cap){
           const first=a.samples.filter(x=>!b.samples.some(y=>y.hunt===x.hunt));

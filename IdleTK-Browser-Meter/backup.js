@@ -9,7 +9,7 @@ document.getElementById('backup').onclick=async()=>{
   let output;
   try{
     const dest=await showSaveFilePicker({suggestedName:'IdleTK-character-archive.ndjson'});
-    output=await dest.createWritable();await output.write('{"format":"idletk-archive","version":1}\n');
+    output=await dest.createWritable();await output.write('{"format":"idletk-archive","version":2}\n');
     for(const name of ['profiles','runs']){let after;
       for(;;){const batch=await backupPage(name,after);if(!batch.length)break;
         await output.write(batch.map(row=>JSON.stringify([name,row])+'\n').join(''));
@@ -27,14 +27,14 @@ async function readBackup(file,consumeBatch){
     let data;
     try{data=JSON.parse(line)}catch{throw Error('Invalid JSON on line '+lineNumber)}
     if(!header){
-      if(data?.format!=='idletk-archive'||data.version!==1)throw Error('Unknown backup format');
+      if(data?.format!=='idletk-archive'||data.version!==2)throw Error('Unknown backup format');
       header=true;return;
     }
     const [type,row]=Array.isArray(data)?data:[];
     const named=value=>typeof value==='string'&&value.length>0;
     const number=value=>Number.isFinite(value)&&value>=0;
     const profile=type==='profiles'&&named(row?.name);
-    const run=type==='runs'&&named(row?.id)&&named(row.actor)&&named(row.hunt)&&named(row.weapon)&&number(row.duration)&&number(row.damage);
+    const run=type==='runs'&&row?.archiveSentryOnly===true&&row.source==='Capture'&&named(row.id)&&named(row.actor)&&named(row.hunt)&&named(row.weapon)&&number(row.duration)&&number(row.damage);
     if(!profile&&!run)throw Error('Invalid archive record on line '+lineNumber);
     if(consumeBatch)batch.push([type,row]);
   }

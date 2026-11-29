@@ -1,5 +1,5 @@
 // The queue holds only record IDs and revision tokens. Capture data stays in its original store.
-const shareStores = ['runs', 'profiles', 'sharedSnapshots'];
+const shareStores = ['runs', 'profiles'];
 const shareProfileFields = ['role', 'portrait', 'kit', 'weapon'];
 
 function shareTransaction(db, names, mode, work) {
@@ -80,19 +80,6 @@ async function shareState(key, value) {
   });
 }
 
-async function saveSharedSnapshots(entries) {
-  if (!entries.length) return;
-  const db = await archiveDB();
-  await shareTransaction(db, ['sharedSnapshots', 'shareQueue'], 'readwrite', tx => {
-    const snapshots = tx.objectStore('sharedSnapshots');
-    for (const item of entries) {
-      if (!item?.id || !Array.isArray(item.rows)) continue;
-      const q = snapshots.getKey(item.id);
-      q.onsuccess = () => { if (q.result === undefined) queuedArchivePut(snapshots, item, item.id) };
-    }
-  });
-}
-
 function sharedProfile(old, row) {
   const merged = { ...old, name: row.name, fieldTimes: { ...old?.fieldTimes } };
   for (const field of shareProfileFields) {
@@ -117,10 +104,12 @@ function sharedRun(old, row) {
     palace: isPalaceRun(old) || isPalaceRun(row) || undefined };
 }
 
-const shareHeader = '{"format":"idletk-shared-hunts","version":1}\n';
+const shareHeader = '{"format":"idletk-shared-hunts","version":2}\n';
 function parseShareBatch(body) {
   const lines = body.trimEnd().split('\n');
-  if (lines.shift() !== shareHeader.trimEnd()) throw Error('Unsupported shared archive format');
+  const header = lines.shift();
+  if (header === '{"format":"idletk-shared-hunts","version":1}') return [];
+  if (header !== shareHeader.trimEnd()) throw Error('Unsupported shared archive format');
   return lines.map(line => {
     const [name, row] = JSON.parse(line);
     const named = value => typeof value === 'string' && value.length > 0;
@@ -128,7 +117,6 @@ function parseShareBatch(body) {
     if (name === 'runs' && named(row?.id) && named(row.hunt) && named(row.actor) && named(row.weapon) &&
       number(row.duration) && number(row.damage)) return [name, row];
     if (name === 'profiles' && named(row?.name)) return [name, row];
-    if (name === 'sharedSnapshots' && named(row?.id) && named(row.name) && Array.isArray(row.rows)) return [name, row];
     throw Error('Invalid shared hunt record');
   });
 }
@@ -143,8 +131,9 @@ async function applyShareBatch(body, hash) {
         const store = tx.objectStore(name), q = store.get(name === 'profiles' ? row.name : row.id);
         q.onsuccess = () => {
           if (name === 'profiles') { store.put(sharedProfile(q.result, row)); return }
-          if (name === 'sharedSnapshots') { if (!q.result) store.put(row); return }
-          const run = sharedRun(q.result, row);
+          const captured = sentryArchiveRun(row);
+          if (!captured) return;
+          const run = sharedRun(q.result, captured);
           store.put(run);
           if (isPalaceRun(run)) tx.objectStore('excludedHunts').put(true, run.hunt);
           tx.objectStore('reviews').delete(run.hunt);

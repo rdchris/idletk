@@ -85,23 +85,24 @@ async function loadLineupProfiles(rosters,profiles){
 
 function caveHuntResult(report){
   const {id,ended,duration,sentryMs,xp,total,roster}=report;
-  const rooms=report.roomYields||[];
+  const rooms=report.roomYields||[],damageMs=report.damageMs??duration;
   const kills=rooms.length&&rooms.every(r=>Number.isFinite(r.kills))?rooms.reduce((sum,r)=>sum+r.kills,0):null;
-  return {id,ended,duration,sentryMs,sentryPct:sentryPercent(sentryMs,duration),xp,total,kills,rankRate:Number.isFinite(report.rankXp)&&duration>0?report.rankXp*3600000/duration:null,xpRate:Number.isFinite(xp)?xp*3600000/duration:null,dps:total*1000/duration,
+  return {id,ended,duration,damageMs,sentryMs,sentryPct:sentryPercent(sentryMs,duration),xp,total,kills,rankRate:Number.isFinite(report.rankXp)&&duration>0?report.rankXp*3600000/duration:null,xpRate:Number.isFinite(xp)?xp*3600000/duration:null,dps:damageMs>0?total*1000/damageMs:null,
     members:roster.map(m=>({name:m.actor,role:m.role,portrait:m.portrait,items:m.weapons,
-      weapons:m.weapons.map(readableItem).join(' / ')||'Unknown weapon',dps:m.damage*1000/duration}))};
+      weapons:m.weapons.map(readableItem).join(' / ')||'Unknown weapon',dps:damageMs>0?m.damage*1000/damageMs:null}))};
 }
 
 const recapMetrics=[
   {key:'xp',label:'Kill XP per hour',unit:'XP/hr',period:3600000},
-  {key:'total',label:'Party DPS',unit:'DPS',period:1000},
+  {key:'total',label:'Sentry DPS',unit:'DPS',period:1000,time:'damageMs'},
   {key:'kills',label:'Kills per minute',unit:'kills/min',period:60000},
   {key:'sentryMs',label:'Sentry time',unit:'pp',period:100,share:true}
 ];
 
 function recapRate(hunt,metric){
   const value=hunt[metric.key];
-  return Number.isFinite(value)&&hunt.duration>0?value*metric.period/hunt.duration:null;
+  const time=hunt[metric.time]??hunt.duration;
+  return Number.isFinite(value)&&time>0?value*metric.period/time:null;
 }
 function recapDifference(current,prior){
   if(!Number.isFinite(current)||!Number.isFinite(prior))return null;
@@ -114,7 +115,7 @@ function recentHuntComparison(current,hunts,metric){
   for(const hunt of hunts){
     const prior=recapRate(hunt,metric);
     if(prior===null)continue;
-    total+=hunt[metric.key];duration+=hunt.duration;count++;
+    total+=hunt[metric.key];duration+=hunt[metric.time]??hunt.duration;count++;
     const difference=recapDifference(rate,prior);
     if(difference>0)ahead++;
     if(difference===0)tied++;
@@ -130,7 +131,7 @@ function brokeHuntRecord(current,priorBest){
 
 function comparisonMembers(report){
   const members=new Map(report.roster.map(member=>{
-    const [dps,personal,support]=damageMetrics(member.damage,member.supportDamage,report.duration);
+    const [dps,personal,support]=damageMetrics(member.damage,member.supportDamage,report.damageMs??report.duration);
     const known=member.weapons.filter(identifiedPartyWeapon);
     return [member.actor,{dps,personal,support,procDps:0,weapons:known.map(readableItem).sort().join(' / '),
       incompleteWeapon:known.length!==member.weapons.length,kits:new Set()}];
@@ -140,7 +141,8 @@ function comparisonMembers(report){
     const member=members.get(row.actor);
     if(member){
       if(row.kit)member.kits.add(row.kit);
-      member.procDps+=(row.proc||0)*1000/report.duration;
+      const damageMs=report.damageMs??report.duration;
+      if(damageMs>0)member.procDps+=(row.proc||0)*1000/damageMs;
     }
     if(!row.ms)continue;
     const names=(row.lineup||'').split(' / ').filter(Boolean).sort();
@@ -203,8 +205,8 @@ function compareConsecutiveHunts(previous,current,cave){
     factors.push({name,delta,detail:notes.join(' · ')});
   }
   if(rotated.size)factors.push({name:'Recruit rotation',delta:rotationDelta,detail:contributionDetail([...rotated].map(name=>byName.get(name)))});
-  const partyDps=r=>1000*r.total/r.duration;
-  const otherDps=r=>1000*(r.total-r.roster.reduce((sum,m)=>sum+m.damage,0))/r.duration;
+  const partyDps=r=>damageMetrics(r.total,null,r.damageMs??r.duration)[0];
+  const otherDps=r=>damageMetrics(r.total-r.roster.reduce((sum,m)=>sum+m.damage,0),null,r.damageMs??r.duration)[0];
   const other=otherDps(current)-otherDps(previous);
   if(other)factors.push({name:'Other credited sources',delta:other,detail:''});
   factors.sort((a,b)=>Math.abs(b.delta)-Math.abs(a.delta)||a.name.localeCompare(b.name));
@@ -214,7 +216,7 @@ function compareConsecutiveHunts(previous,current,cave){
     return r.roomYields.reduce((sum,room)=>sum+room[key],0)*unit/r.duration;
   };
   const xpRate=r=>Number.isFinite(r.xp)?r.xp*3600000/r.duration:null;
-  const metrics=[['Party DPS',partyDps(previous),partyDps(current)],['Kill XP/hour',xpRate(previous),xpRate(current)],
+  const metrics=[['Sentry DPS',partyDps(previous),partyDps(current)],['Kill XP/hour',xpRate(previous),xpRate(current)],
     ['Kills/min',rate(previous,'kills',60000),rate(current,'kills',60000)],
     ['Sentry time',sentryPercent(previous.sentryMs,previous.duration),sentryPercent(current.sentryMs,current.duration),'pp']];
   const context=[];

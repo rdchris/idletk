@@ -38,17 +38,21 @@ function renderHuntDuel(){
     const {actors,supportByActor,weapons}=hunt.sentry;
     for(const [name,damage] of actors){
       const [dps,personalDps,supportDps,total,personal,support]=formattedDamageMetrics(damage,supportByActor.get(name),hunt.confirmedSentryMs,format);
-      partyRows.push({name,side,damage,values:[name,side,total,dps,personalDps,supportDps,personal,support,
+      partyRows.push({name,side,damage,model:hunt.models.get(name),values:[name,side,total,dps,personalDps,supportDps,personal,support,
         [...(weapons.get(name)||[])].join(', ')||'—']});
     }
   }
   if(!partyRows.length)return;
   partyRows.sort((a,b)=>b.damage-a.damage||a.name.localeCompare(b.name)||a.side.localeCompare(b.side));
-  metricTable(box,['Character','Hunt','Sentry damage','Sentry DPS','Personal DPS','Support DPS','Personal damage','Support damage','Sentry weapons'],
+  const members=document.createElement('div');box.append(members);
+  metricTable(members,['Character','Hunt','Sentry damage','Sentry DPS','Personal DPS','Support DPS','Personal damage','Support damage','Sentry weapons'],
     partyRows.map(r=>r.values),{key:'huntDuelSentry',initial:{col:2,desc:true},descending:[2,3,4,5,6,7]});
-
+  [...members.querySelectorAll('tbody tr')].forEach((row,i)=>{
+    const {name,model}=partyRows[i];
+    row.cells[0].prepend(memberAvatar({name,...model},profiles.get(name),48));
+  });
 }
-const rankMetricNames={dps:'Party DPS',xp:'Kill XP',rate:'XP/hour'};
+const rankMetricNames={dps:'Sentry DPS',xp:'Kill XP',rate:'XP/hour'};
 let rankedHunts=[],rankProfiles=new Map(),rankVersion=0,rankLimit=30,rankDescending=false;
 async function loadHuntRanks(){
   const version=++rankVersion,all=[],portraits=new Map(),fallbacks=new Map();

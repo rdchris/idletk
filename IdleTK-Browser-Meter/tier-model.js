@@ -120,7 +120,7 @@ function makeTierStudy({room='',basis='actor',testGroup='all',heldSettings=heldD
       const observed=Object.keys(skillRows).filter(n=>!n.startsWith('Skill support · ')&&!n.startsWith('Weapon support · ')&&!n.startsWith('Weapon · ')&&!n.startsWith('proc:')&&!['Unattributed recruit damage','Swing modifier','Swing / on-hit','Other sources','Unattributed','Venom tick · shared source'].includes(n));
       for(const k of observed)entry('Skill',k,k);
       if(r.room)rooms.add(r.room);
-      if(!finished||!r.duration||(room&&room!==r.room))continue;
+      if(!finished||!(archiveDamageMs(r)>0)||(room&&room!==r.room))continue;
       if(conflict){excluded++;continue}
       if(base==='white_moon_axe')axeHunts.add(r.hunt);
       const cap=stableMana(r),segment=r.segment||r.id.slice(0,-(r.actor.length+1));
