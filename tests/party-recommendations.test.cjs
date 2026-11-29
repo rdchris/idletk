@@ -193,7 +193,7 @@ test('new class, missing class and an unmeasured raid tester have honest fallbac
   assert.ok(ctx.orderedHuntKit('mage',tester.skills.kit));
 });
 
-test('the four-person lineup uses only hunts at Sonia’s newest stable max mana',async()=>{
+test('the four-person lineup prefers Sonia’s latest max mana and labels the nearest fallback',async()=>{
   const old=[1,2,3].flatMap(n=>rows(n,{actor:'Old core',tester:'Old teammate',cap:2e6,damage:200000}));
   const newGroup=rows(4,{actor:'Current recruit',tester:'Current teammate',damage:6000});
   // Qualifying mana comes from Sonia even when another actor is the first row.
@@ -208,7 +208,7 @@ test('the four-person lineup uses only hunts at Sonia’s newest stable max mana
   for(const actor of ['Old core','Old teammate']){
     const row=format.roster.ranked.find(r=>r.actor===actor);
     assert.equal(row.slot,'Bench');
-    assert.equal(row.total,null);
+    assert.equal(row.evidenceCap,2e6);
   }
   assert.equal(format.roster.ranked.find(r=>r.actor==='Bob').total,100);
 
@@ -216,7 +216,9 @@ test('the four-person lineup uses only hunts at Sonia’s newest stable max mana
   records=[...records,{...rows(5,{cap:3e6})[0],size:1,lineup:'',huntComplete:false}];
   const awaiting=(await ctx.loadPartyRecommendations()).formats.get(4);
   assert.equal(awaiting.cap,3e6);
-  assert.equal(awaiting.roster.core.length,0);
+  assert.equal(awaiting.roster.tested,null);
+  assert.deepEqual(Array.from(awaiting.roster.core,r=>r.actor).sort(),['Bob','Old core','Old teammate']);
+  assert.ok(awaiting.roster.core.every(r=>r.evidenceCap===2e6&&r.provisional.includes('2,000,000 max mana')));
 });
 
 test('short segments at different mana caps cannot combine into a timed four-person sample',()=>{
@@ -225,5 +227,18 @@ test('short segments at different mana caps cannot combine into a timed four-per
   const combined=[...first,...second];
   assert.equal(ctx.summarizePartyHunt(combined),null);
   const pool=ctx.recentRecruitPool([ctx.collectRecruitHunt(combined)]);
-  assert.equal(ctx.buildRecentParty(pool,{size:4,cap:1e6}).core.length,0);
+  const {core}=ctx.buildRecentParty(pool,{size:4,cap:1e6});
+  assert.equal(core.length,3);
+  assert.ok(core.every(r=>r.total===null&&r.hunts===0&&r.provisional.includes('recent sighting')));
+});
+
+test('four-person suggestions prefer unknown-mana four-person evidence over raid DPS',async()=>{
+  const four=rows(1,{actor:'Four recruit',tester:'Four teammate'})
+    .map(row=>({...row,mana:null}));
+  const raid=rows(2,{size:9,actor:'Raid recruit',damage:1e9,cap:3e6});
+  const format=(await recentStudy([four,raid])).get(4);
+  assert.equal(format.cap,3e6);
+  assert.deepEqual(Array.from(format.roster.core,r=>r.actor).sort(),['Bob','Four recruit','Four teammate']);
+  assert.ok(format.roster.core.every(r=>r.provisional.includes('unknown max mana')));
+  assert.equal(format.roster.ranked.find(r=>r.actor==='Raid recruit').slot,'Bench');
 });

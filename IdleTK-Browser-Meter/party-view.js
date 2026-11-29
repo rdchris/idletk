@@ -70,17 +70,17 @@ function showPartyPlan(root,format){
     else name.textContent='Open';
     item.className=actor?'recommendedSlot':'openSlot';
     item.append(name,' · '+label+(weapon?' · '+readableItem(weapon):''));
+    if(member?.provisional)item.append(' · '+member.provisional);
     if(skills)item.append(partySkillDetail(skills,true));
     if(member?.grade)item.append('Weapon tier '+member.grade);
     if(label==='Main Poet')item.append(recommendedBag(size,weapon));
     members.append(item);
   }
   addMember('Main Poet',leader);
-  for(const member of core)addMember('Core',member);
+  for(const member of core)addMember(member.provisional?'Suggested recruit':'Core',member);
   if(core.length<capacity){
     const vacancies=document.createElement('li'),n=capacity-core.length;
-    vacancies.textContent=n+' open core slot'+(n===1?'':'s')+(unrestricted?' awaiting rated recruits with distinct weapons.':
-      size===4?' awaiting four-person evidence at Sonia’s selected max mana.':' awaiting distinct recruit weapons.');
+    vacancies.textContent=n+' open core slot'+(n===1?'':'s')+(unrestricted?' awaiting rated recruits with distinct weapons.':' awaiting distinct recruit weapons.');
     members.append(vacancies);
   }
   if(size>4)addMember('Test slot',tester);
@@ -125,14 +125,18 @@ function drawPartyRankings(){
       {key:'party-theory-'+size,initial:{col:0,desc:false},descending:[7]});
   }else{
     $('partyRankNote').textContent=ranked.length
-      ? size===4?'Four-person picks use captured DPS at Sonia’s latest stable max mana. Recruits without a matching sample stay on the bench.':
+      ? size===4?'Four-person picks prefer Sonia’s latest stable max mana, then the closest recorded mana. Other evidence can fill open slots as provisional or trial picks.':
         ranked.length+' of 10 recent recruits · '+size+'-person picks. Same-size evidence comes first, then total DPS within each evidence group. Fewer than three hunts is provisional.'
       : 'No recruit sightings yet. A recorded group outside Tiger Palace will populate both lineups.';
     if(!ranked.length)return;
     const rate=value=>value===null?'—':Math.round(value).toLocaleString();
     metricTable(table,['Rank','Recruit','Weapon','Recommended skills (slots 1–3)','Selection','Why','Total DPS','Personal DPS','Support DPS','Evidence'],
-      ranked.map((r,i)=>[i+1,r.actor,readableItem(r.weapon),r.skills.kit,r.slot,r.reason,rate(r.total),rate(r.personal),rate(r.support),
-        r.hunts?r.basis+' · '+r.hunts+' hunt'+(r.hunts===1?'':'s'):r.basis]),
+      ranked.map((r,i)=>{
+        const mana=r.evidenceCap>0?' · '+r.evidenceCap.toLocaleString()+' max mana':r.evidenceCap===null?' · Mana unknown':'';
+        const basis=r.hunts?r.basis+' · '+r.hunts+' hunt'+(r.hunts===1?'':'s')+mana:r.basis;
+        return [i+1,r.actor,readableItem(r.weapon),r.skills.kit,r.provisional?'Suggested':r.slot,r.reason,
+          rate(r.total),rate(r.personal),rate(r.support),basis];
+      }),
       {key:'party-ranks-'+size,initial:{col:0,desc:false},descending:[6,7,8]});
   }
   for(const row of table.querySelectorAll('tbody tr')){

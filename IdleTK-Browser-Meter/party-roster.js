@@ -66,7 +66,7 @@ function collectRecruitHunt(rows){
     const seen=Math.max(...members.map(r=>r.date||r.started||0));
     const poet=members.find(r=>r.role==='Player')||byName.get('Sonia');
     if(poet)leader=observe(leader,poet.actor,poet,seen);
-    const cap=poet?stableMana(poet):null;
+    const mana=poet?stableMana(poet):null,cap=mana>0?mana:null;
     const names=new Set(first.lineup.split(' / ').filter(Boolean));
     for(const actor of names){
       if(actor===poet?.actor || actor.toLowerCase()==='sonia')continue;
@@ -78,10 +78,10 @@ function collectRecruitHunt(rows){
       const sample=samples.get(key)||{actor,size,weapon,ms:0,damage:0,support:0,kits:new Map(),byMana:new Map()};
       const moves=weapon?orderedHuntKit(recruitClass(row.role),row.kit):null;
       measure(sample,row,moves);
-      if(size===4&&cap>0){
-        const exact=sample.byMana.get(cap)||{size,weapon,ms:0,damage:0,support:0,kits:new Map()};
-        measure(exact,row,moves);
-        sample.byMana.set(cap,exact);
+      if(size===4){
+        const group=sample.byMana.get(cap)||{size,weapon,ms:0,damage:0,support:0,kits:new Map()};
+        measure(group,row,moves);
+        sample.byMana.set(cap,group);
       }
       samples.set(key,sample);
     }
@@ -179,22 +179,34 @@ function recommendedPartySkills(person,weapon,size){
 
 function buildRecentParty(pool,format){
   const {size,current,cap}=format;
-  function matchingFour(person){
-    const samples=person.samples.flatMap(sample=>{
-      const exact=sample.byMana?.get(cap);
-      return exact?.ms>=60000?[{...exact,hunt:sample.hunt}]:[];
-    });
-    return {...person,samples};
+  function fourEvidence(person,weapon){
+    const groups=new Map();
+    for(const sample of person.samples){
+      if(sample.weapon!==weapon)continue;
+      for(const [mana,group] of sample.byMana){
+        if(group.ms<60000)continue;
+        if(!groups.has(mana))groups.set(mana,[]);
+        groups.get(mana).push({...group,hunt:sample.hunt});
+      }
+    }
+    if(!groups.size)return {person:{...person,samples:person.samples.filter(sample=>sample.size!==4)},fourPriority:2,manaDistance:0};
+    const known=[...groups.keys()].filter(mana=>mana>0);
+    const distance=mana=>cap>0?Math.abs(mana-cap):0;
+    const evidenceCap=known.sort((a,b)=>distance(a)-distance(b)||a-b)[0]??null;
+    return {person:{...person,samples:groups.get(evidenceCap)},evidenceCap,
+      fourPriority:evidenceCap===null?1:0,manaDistance:distance(evidenceCap)};
   }
   const recentNames=new Set(pool.recruits.map(r=>r.actor));
   const tested=current?.hunts>=3 && current.members.slice(1).every(m=>recentNames.has(m.actor))?current:null;
   const fixed=new Map(tested?.members.slice(1).map(m=>[m.actor,m])||[]);
   const ranked=pool.recruits.map(person=>{
     const weapon=fixed.get(person.actor)?.weapon||person.weapon;
-    const evidence=size===4?matchingFour(person):person;
-    return {actor:person.actor,weapon,seen:person.seen,skills:recommendedPartySkills(evidence,weapon,size),
-      ...recruitEvidence(evidence,weapon,size)};
-  }).sort((a,b)=>a.scope-b.scope || b.total-a.total || b.hunts-a.hunts || b.seen-a.seen || a.actor.localeCompare(b.actor));
+    const {person:evidence,evidenceCap,fourPriority=0,manaDistance=0}=size===4?fourEvidence(person,weapon):{person};
+    return {actor:person.actor,weapon,seen:person.seen,evidenceCap,fourPriority,manaDistance,
+      skills:recommendedPartySkills(evidence,weapon,size),...recruitEvidence(evidence,weapon,size)};
+  }).sort((a,b)=>a.fourPriority-b.fourPriority || a.manaDistance-b.manaDistance ||
+    (a.evidenceCap??0)-(b.evidenceCap??0) || a.scope-b.scope || b.total-a.total ||
+    b.hunts-a.hunts || b.seen-a.seen || a.actor.localeCompare(b.actor));
   const used=new Map(),core=[];
   const capacity=size===4?3:size-2;
   function pick(row,slot,reason){
@@ -210,12 +222,18 @@ function buildRecentParty(pool,format){
     if(row.slot)continue;
     row.slot='Bench';
     if(!row.weapon){row.reason='Equipped weapon unknown. A legal recruit slot requires an identified weapon.';continue}
-    if(size===4&&!row.hunts){row.reason='No timed four-person sample at the selected max mana.';continue}
     const owner=used.get(tierFamily(row.weapon));
     if(owner){row.reason='Shares a weapon family with '+owner+'.';continue}
     if(core.length<capacity){
-      pick(row,'Core',row.hunts?'Ranked #'+(index+1)+' with '+row.basis+' evidence and fills a fixed slot with a distinct weapon.':
-        'Trial pick by recency. A timed contribution is still needed.');
+      if(size===4&&(row.fourPriority>0||row.evidenceCap!==cap)){
+        row.provisional=row.evidenceCap>0?'Provisional · recorded at '+row.evidenceCap.toLocaleString()+' max mana':
+          row.fourPriority===1?'Provisional · four-person hunt with unknown max mana':
+          row.hunts?'Trial pick · '+row.basis+' evidence only':'Trial pick · recent sighting';
+        pick(row,'Core',row.provisional+'.');
+      }else{
+        pick(row,'Core',row.hunts?'Ranked #'+(index+1)+' with '+row.basis+' evidence and fills a fixed slot with a distinct weapon.':
+          'Trial pick by recency. A timed contribution is still needed.');
+      }
     }else if(size>4 && !tester){
       pick(row,'Test slot',row.hunts?'Highest-ranked remaining recruit with an unused weapon family.':
         'Available to test with an unused weapon family. Contribution is unmeasured.');
