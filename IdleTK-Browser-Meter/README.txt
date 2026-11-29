@@ -152,8 +152,10 @@ history and can be compared by turning off the mana filter. Local backups includ
 
 Hunt reviews and all-time records (1.5.0)
 New hunts rebuild the live party list from the current game roster. Old runs stay in the archive.
-All connected hunts save automatically. A completed hunt shows a performance review in the meter
-and under Character archive → All hunts. Historical baselines only use preceding, non-overlapping
+All connected hunts save automatically. After each timed hunt, the meter shows a party recommendation
+review and weapon and skill tier changes, including when the existing recommendations hold. Short
+hunts get the recommendation review. The full performance recap requires 15 minutes. Both appear
+in the meter and in Hunt archive → Hunt history. Historical baselines only use preceding, non-overlapping
 captures at the same stable maximum mana with at least 95% mana coverage. Loadout baselines also
 match character, weapon and skill kit. Party baselines match room, party size and LFG rank.
 

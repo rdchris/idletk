@@ -113,6 +113,7 @@ function rankPartyHunts(hunts){
           }
         }
       }
+      if(!incumbent&&winner)f.firstHunt=hunt.id;
       f.current=winner;
       if(incumbent&&winner!==incumbent){
         const change={size:f.size,hunt:hunt.id,end:hunt.end,changes:partyChanges(incumbent,winner),proof,hunts:winner.hunts};
@@ -124,7 +125,7 @@ function rankPartyHunts(hunts){
   }
   return {formats,decisions};
 }
-async function loadPartyRecommendations(asOf=Infinity){
+async function loadPartyRecommendations(asOf=Infinity,reviewHuntId){
   const hunts=[],rosters=[],models=new Map(),wayfare=new Map(),closedHunts=new Set();let id,rows=[];
   function flush(){
     if(!rows.length)return;
@@ -150,6 +151,12 @@ async function loadPartyRecommendations(asOf=Infinity){
   });
   flush();
   const study=rankPartyHunts(hunts);
+  if(reviewHuntId){
+    const reviewed=hunts.find(hunt=>hunt.id===reviewHuntId);
+    const plans=reviewed?[...reviewed.plans.values()]:[];
+    study.reviewedSizes=partySizes.filter(size=>plans.some(plan=>plan.size===size));
+    study.initialSizes=study.reviewedSizes.filter(size=>study.formats.get(size).firstHunt===reviewHuntId);
+  }
   if(asOf===Infinity){
     study.models=models;study.wayfare=compareWayfare(wayfare,closedHunts);
     const pool=recentRecruitPool(rosters);

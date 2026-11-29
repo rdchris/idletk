@@ -112,6 +112,7 @@ async function huntPerformance(id){
   const excludedKeys=await excludedHuntKeys();
   report.excluded||=excludedKeys.includes(id);
   const {excluded,rows,roster,duration,total}=report;
+  if(!meetsHuntMinimum(duration))return {...report,excludedCount:excludedKeys.length};
 
   for(const g of rows){
     const prior=new Set();let damage=0,ms=0;
@@ -225,20 +226,17 @@ function huntFindings(report){
 }
 function renderHuntFindings(box,report){
   const findings=huntFindings(report);
-  for(const c of report.tierReview?.changes||[]){
-    if(c.kind==='Skill')findings.push([c.name+' · '+c.previous+' → '+c.next,c.reason]);
-  }
   const list=document.createElement('ul');
   for(const [label,text] of findings){const li=document.createElement('li'),title=document.createElement('strong');title.textContent=label+' · ';li.append(title,text);list.append(li)}
   if(findings.length)box.append(list);
 }
-function renderWeaponTierReview(box,review){
+function renderTierReview(box,review){
   if(!review)return;
   const changes=review.changes.filter(c=>c.kind==='Weapon');
   const section=document.createElement('section'),title=document.createElement('h3');
-  section.className='tierReview';title.textContent='Weapon tier updates';section.append(title);
+  section.className='tierReview';title.textContent='Weapon and skill tier review';section.append(title);
   if(!changes.length){
-    const p=document.createElement('p');p.textContent='Reviewed this hunt. The evidence supports the current recommendations.';section.append(p);
+    const p=document.createElement('p');p.textContent='Weapon tiers held.';section.append(p);
   }
   for(const c of changes){
     const card=document.createElement('article'),identity=document.createElement('div'),icon=new Image();
@@ -257,27 +255,63 @@ function renderWeaponTierReview(box,review){
     icon.alt='';icon.src='weapon-icons/'+encodeURIComponent(c.id)+'.png';icon.onerror=()=>{icon.hidden=true};
     card.append(icon,identity,route,status,reason);section.append(card);
   }
+  const skills=review.changes.filter(c=>c.kind==='Skill');
+  const skillStatus=document.createElement('p');
+  skillStatus.textContent=skills.length?'Skill tier changes':'Skill tiers held.';
+  section.append(skillStatus);
+  if(skills.length){
+    const list=document.createElement('ul');
+    for(const skill of skills){
+      const row=document.createElement('li');
+      row.textContent=skill.label+' · '+skill.previous+' → '+skill.next+'. '+skill.reason;list.append(row);
+    }
+    section.append(list);
+  }
+  openRecommendation(section,'tiers','View tier lists');
+  box.append(section);
+}
+function openRecommendation(root,view,label){
+  const button=document.createElement('button');button.type='button';button.textContent=label;
+  button.onclick=()=>{
+    const dialog=$('reportDialog');
+    if(dialog){dialog.close();selectView(view)}
+    else location.hash=view;
+  };
+  root.append(button);
+}
+function renderPartyReview(box,review){
+  if(!review)return;
+  const section=document.createElement('section'),title=document.createElement('h3');
+  title.textContent='Party recommendation review';section.append(title);
+  const changed=new Set([...review.initialSizes,...review.changes.map(change=>change.size)]);
+  if(review.initialSizes.length){
+    const note=document.createElement('p');
+    note.textContent='Started provisional lineups for '+review.initialSizes.map(partyFormat).join(', ')+'.';section.append(note);
+  }
+  const held=review.sizes.filter(size=>!changed.has(size)).map(partyFormat);
+  if(held.length||!review.sizes.length){
+    const note=document.createElement('p');
+    note.textContent=held.length?'Lineups held for '+held.join(', ')+'.':
+      'No lineup qualified for an update. A sample needs at least one captured minute with a complete lineup and identified weapons in a supported party format.';
+    section.append(note);
+  }
+  for(const change of review.changes)renderPartyChange(section,change);
+  openRecommendation(section,'parties','View party recommendations');
   box.append(section);
 }
 function renderPerformance(box,report,comparisonRoot=box){
+  if(report.excluded){
+    const note=document.createElement('p');
+    note.textContent='This hunt is excluded from rankings, comparisons and recommendations.';box.append(note);
+  }else{
+    renderPartyReview(box,report.partyReview);
+    renderTierReview(box,report.tierReview);
+  }
+  if(!meetsHuntMinimum(report.duration))return;
   if(report.simCheck)renderSimCheck(box,report.simCheck);
-  if(!report.excluded)renderWeaponTierReview(box,report.tierReview);
   const heading=document.createElement('h3');heading.textContent='Performance review';box.append(heading);
   const p=document.createElement('p');p.textContent=performanceText(report);box.append(p);
-  if(report.excluded){
-    const note=document.createElement('p');note.textContent='Tiger Palace · archived for reference. This hunt is excluded from all rankings, comparisons and recommendations.';box.prepend(note);
-  }else{
-    for(const change of report.partyChanges||[])renderPartyChange(box,change);
-    if(report.partyChanges?.length){
-      const open=document.createElement('button');open.textContent='View party recommendations';
-      open.onclick=()=>{
-        if($('reportDialog')){$('reportDialog').close();selectView('parties')}
-        else location.hash='parties';
-      };
-      box.append(open);
-    }
-    renderHuntFindings(box,report);
-  }
+  if(!report.excluded)renderHuntFindings(box,report);
   const f=n=>Math.round(n).toLocaleString();
   if(report.roster){
     const context=document.createElement('p');
@@ -319,15 +353,17 @@ function renderPerformance(box,report,comparisonRoot=box){
   const method=document.createElement('small');method.textContent='Party expectations match encounter conditions across lineups. Loadout expected DPS is total damage divided by total time in earlier captures with the same character, weapon, kit, room, party size, LFG rank and stable maximum mana. One prior hunt is a preliminary estimate. Current mana and supporting recruits may differ.';box.append(method);
 }
 
+async function reviewPartyForHunt(report){
+  if(!report.rows.some(r=>partySizes.includes(r.size)))return {sizes:[],initialSizes:[],changes:[]};
+  const study=await loadPartyRecommendations(report.ended,report.id);
+  return {sizes:study.reviewedSizes,initialSizes:study.initialSizes,changes:study.decisions.get(report.id)||[]};
+}
 async function saveHuntReview(id){
   const report=await huntPerformance(id);
   if(report.completed&&report.duration>0&&!report.excluded){
     const cycle=await trackTierCompletion(id,report);
     report.tierReview=cycle?.last?.metric===tierReviewMetric&&cycle.last.batch[0]===id?cycle.last:await reviewForTierHunt(id,report);
-    if(report.rows.some(r=>partySizes.includes(r.size))){
-      const study=await loadPartyRecommendations(report.ended);
-      report.partyChanges=study.decisions.get(id)||[];
-    }
+    report.partyReview=await reviewPartyForHunt(report);
   }
   if(report.rows.length)await transact('reviews','readwrite',store=>store.put({id,report}));
   if(report.rows.length){const channel=new BroadcastChannel('idletk-hunt-reviews');channel.postMessage(id);channel.close()}
@@ -346,9 +382,6 @@ async function readHuntReview(id,total,duration){
   }
   const report=await huntPerformance(id);
   report.tierReview=await reviewForTierHunt(id,report);
-  if(!report.excluded&&report.completed&&report.rows.some(r=>partySizes.includes(r.size))){
-    const study=await loadPartyRecommendations(report.ended);
-    report.partyChanges=study.decisions.get(id)||[];
-  }
+  if(!report.excluded&&report.completed&&report.duration>0)report.partyReview=await reviewPartyForHunt(report);
   return withPreviousHunt(report);
 }
