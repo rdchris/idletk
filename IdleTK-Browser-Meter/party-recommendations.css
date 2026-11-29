@@ -9,9 +9,12 @@
 .recommendedIdentity { display:inline-flex; align-items:center; gap:.5rem; vertical-align:middle; }
 .recommendedIdentity img { background:radial-gradient(ellipse at 50% 80%,#66513b,#34281f); border-radius:4px; }
 .recommendedSlot + .recommendedSlot { border-top:1px solid #ceb68d; }
+.partySkills, .partySkills small { display:block; }
+.recommendedSlot .partySkills { margin:0 0 .55rem; padding-left:.25rem; }
+.partySkills small { margin-top:.15rem; font-weight:normal; }
 #partyRankings td:nth-child(2) { white-space:nowrap; }
 .partyLineups li, #clanPlan li { margin: .3rem 0; overflow-wrap: anywhere; }
 #partyRankings { max-width: 100%; overflow-x: auto; }
 #partyRankings table { width: 100%; }
-#partyRankings td:nth-child(5) { white-space: normal; min-width: 12rem; max-width: 26rem; }
-#partyRankings td:nth-child(n+6):nth-child(-n+8) { text-align: right; font-variant-numeric: tabular-nums; }
+#partyRankings td:nth-child(4), #partyRankings td:nth-child(6) { white-space: normal; min-width: 12rem; max-width: 26rem; }
+#partyRankings td:nth-child(n+7):nth-child(-n+9) { text-align: right; font-variant-numeric: tabular-nums; }

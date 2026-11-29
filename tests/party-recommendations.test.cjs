@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
 const ctx=vm.createContext({});
-for(const script of ['database','hunt-summary','performance','hunt-insights','weapon-data','role-ratings','tier-model','party-roster','party-plans']){
+for(const script of ['database','hunt-summary','performance','hunt-insights','weapon-data','role-ratings','tier-model','hunt-simulator','party-roster','party-plans']){
   vm.runInContext(fs.readFileSync('IdleTK-Browser-Meter/'+script+'.js','utf8'),ctx);
 }
 function rows(n,{size=4,weapon='sword',actor='Amy',damage=6000,room='Cave',duration=60000,tester='Tester',testDamage=10}={}){
@@ -134,4 +134,52 @@ test('legacy checkpoints require a later hunt, and explicit disconnects only sup
   const ranked=(await recentStudy([older,disconnect,active])).get(9).roster.ranked;
   assert.equal(ranked.find(r=>r.actor==='Amy').hunts,1);
   for(const actor of ['Disconnected','Active'])assert.equal(ranked.find(r=>r.actor===actor).hunts,0);
+});
+
+const inferno='Inferno / Hailstorm / Ju Jak Ascent',hellfire='Hellfire / Volcanic Blast / Frostbite';
+function mageBuild(n,kit,opts={}){
+  return rows(n,opts).map(row=>row.actor==='Amy'?{...row,role:'Mage',kit}:row);
+}
+function amySkills(formats,size){return formats.get(size).roster.ranked.find(r=>r.actor==='Amy').skills}
+
+test('recommend a complete kit for the exact recruit and weapon, ordering the slots and preferring the requested size',async()=>{
+  const groups=[mageBuild(1,'Ambush / Ju Jak Ascent / Hailstorm / Inferno'),mageBuild(2,hellfire,{size:9}),
+    mageBuild(3,hellfire,{weapon:'other_weapon',damage:1e9}),mageBuild(4,'Hailstorm / Inferno'),
+    mageBuild(5,'Hellfire / Inferno / Hailstorm / Frostbite')];
+  const formats=await recentStudy(groups);
+  assert.equal(amySkills(formats,4).kit,inferno);
+  assert.equal(amySkills(formats,4).basis,'Provisional · 4-person · 1 hunt');
+  assert.equal(amySkills(formats,9).kit,hellfire);
+  assert.equal(amySkills(formats,10).basis,'Provisional · 9-person · 1 hunt');
+});
+
+test('each kit needs its own minute per hunt and each qualifying hunt has one vote',async()=>{
+  const within=(part,segment)=>part.map(r=>({...r,segment,id:segment+'|'+r.actor}));
+  const mixed=[...within(mageBuild(1,inferno,{duration:45000,damage:1e9}),'one'),
+    ...within(mageBuild(1,hellfire,{duration:45000}),'two')];
+  assert.equal(amySkills(await recentStudy([mixed]),4).basis,'Modeled damage');
+  const repeated=mageBuild(2,hellfire,{duration:30000});
+  const segments=[...within(repeated,'three'),...within(repeated,'four')];
+  const common=[segments,...[3,4].map(n=>mageBuild(n,hellfire))];
+  const open=mageBuild(6,inferno,{damage:1e9}).map(r=>({...r,huntComplete:false}));
+  const result=amySkills(await recentStudy([mixed,...common,mageBuild(5,inferno,{damage:1e9}),open]),4);
+  assert.equal(result.kit,hellfire);
+  assert.equal(result.basis,'Recorded · 4-person · 3 hunts');
+  const steady=[1,2,3].map(n=>mageBuild(n,inferno,{damage:12000}));
+  const spike=[4,5,6].map(n=>mageBuild(n,hellfire,n===4?{damage:1e9,duration:9e6}:{}));
+  assert.equal(amySkills(await recentStudy([...steady,...spike]),4).kit,inferno);
+});
+
+test('new class, missing class and an unmeasured raid tester have honest fallback skills',async()=>{
+  const latest=mageBuild(2,'').map(r=>r.actor==='Amy'?{...r,role:'Warrior'}:
+    r.actor==='Bob'?{...r,role:'Recruit',kit:inferno}:r);
+  const formats=await recentStudy([mageBuild(1,inferno),latest]);
+  const warrior=amySkills(formats,4);
+  assert.match(warrior.basis,/Modeled damage.*Sanctuary/);
+  assert.ok(ctx.orderedHuntKit('warrior',warrior.kit));
+  assert.equal((await recentStudy([latest])).get(4).roster.ranked.find(r=>r.actor==='Bob').skills.kit,'');
+  const raid=rows(1,{size:9}).map(r=>({...r,huntComplete:false}));
+  const tester=(await recentStudy([raid])).get(9).roster.tester;
+  assert.equal(tester.hunts,0);assert.equal(tester.skills.basis,'Modeled damage');
+  assert.ok(ctx.orderedHuntKit('mage',tester.skills.kit));
 });

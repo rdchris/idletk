@@ -1,4 +1,9 @@
 // Roster sightings and measured performance have different evidence requirements.
+function recruitClass(role){
+  const name=String(role||'').toLowerCase();
+  return Object.hasOwn(buildSlots,name)?name:'';
+}
+
 function collectRecruitHunt(rows){
   if(!rows.length || rows.some(isPalaceRun))return null;
   const sightings=new Map(), samples=new Map(), segments=new Map();
@@ -15,6 +20,11 @@ function collectRecruitHunt(rows){
   function observe(person,actor,row,seen){
     person=person||{actor,seen:0,weapon:'',weaponSeen:0};
     person.seen=Math.max(person.seen,seen);
+    const role=recruitClass(row?.role);
+    if(role && seen>=(person.roleSeen||0)){
+      person.role=role;
+      person.roleSeen=seen;
+    }
     if(identifiedPartyWeapon(row?.weapon) && seen>=person.weaponSeen){
       person.weapon=row.weapon;
       person.weaponSeen=seen;
@@ -34,11 +44,19 @@ function collectRecruitHunt(rows){
       if(!row || !(row.duration>0) || !Number.isFinite(row.damage) || row.damage<0)continue;
       const size=row.size||names.size+1, weapon=identifiedPartyWeapon(row.weapon)?row.weapon:'';
       const key=JSON.stringify([actor,size,weapon]);
-      const sample=samples.get(key)||{actor,size,weapon,ms:0,damage:0,support:0};
+      const sample=samples.get(key)||{actor,size,weapon,ms:0,damage:0,support:0,kits:new Map()};
       sample.ms+=row.duration;
       sample.damage+=row.damage;
       if(!Number.isFinite(row.supportDamage))sample.support=null;
       else if(sample.support!==null)sample.support+=row.supportDamage;
+      const role=recruitClass(row.role),moves=orderedHuntKit(role,row.kit);
+      if(weapon && moves){
+        const kit=moves.join(' / ');
+        const reading=sample.kits.get(kit)||{role,ms:0,damage:0};
+        reading.ms+=row.duration;
+        reading.damage+=row.damage;
+        sample.kits.set(kit,reading);
+      }
       samples.set(key,sample);
     }
   }
@@ -55,6 +73,10 @@ function recentRecruitPool(hunts){
     for(const sighting of hunt.sightings.values()){
       const person=people.get(sighting.actor)||{...sighting,samples:[]};
       person.seen=Math.max(person.seen,sighting.seen);
+      if(sighting.role && sighting.roleSeen>=(person.roleSeen||0)){
+        person.role=sighting.role;
+        person.roleSeen=sighting.roleSeen;
+      }
       if(sighting.weapon && sighting.weaponSeen>=person.weaponSeen){
         person.weapon=sighting.weapon;
         person.weaponSeen=sighting.weaponSeen;
@@ -69,11 +91,16 @@ function recentRecruitPool(hunts){
   return {leader,recruits};
 }
 
+function partySizeScope(measured,requested){
+  if(measured===requested)return 0;
+  return (measured>4)===(requested>4)?1:2;
+}
+
 function recruitEvidence(person,weapon,size){
   const buckets=[[],[],[]];
   for(const sample of person.samples){
     if(sample.weapon!==weapon)continue;
-    const scope=sample.size===size?0:(sample.size>4)===(size>4)?1:2;
+    const scope=partySizeScope(sample.size,size);
     buckets[scope].push(sample);
   }
   const scope=buckets.findIndex(b=>b.length);
@@ -90,6 +117,40 @@ function recruitEvidence(person,weapon,size){
     support:support===null?null:support*1000/ms,basis};
 }
 
+function modeledPartySkills(role,size){
+  if(!role)return {kit:'',basis:'Recruit class unknown'};
+  // Weapon proc damage is constant across kits for a fixed weapon in the simulator.
+  const builds=simulatedKits(role).map(moves=>{
+    const {skill,swing}=huntKitDamage(role,moves,huntSimDefaults,size);
+    return {moves,dps:skill+swing};
+  }).sort((a,b)=>b.dps-a.dps);
+  const best=builds[0],tied=builds.filter(b=>b.dps===best.dps);
+  const alternatives=best.moves.flatMap((move,i)=>
+    buildSlots[role][i].filter(other=>other!==move && tied.some(b=>b.moves[i]===other)));
+  const basis='Modeled damage'+(alternatives.length?' · equal damage with '+alternatives.join(' or '):'');
+  return {kit:best.moves.join(' / '),basis};
+}
+
+function recommendedPartySkills(person,weapon,size){
+  const builds=new Map();
+  for(const sample of person.samples){
+    if(sample.weapon!==weapon)continue;
+    for(const [kit,reading] of sample.kits){
+      if(reading.role!==person.role || reading.ms<60000)continue;
+      const key=JSON.stringify([sample.size,kit]);
+      const build=builds.get(key)||{kit,size:sample.size,scope:partySizeScope(sample.size,size),rates:[]};
+      build.rates.push(reading.damage*1000/reading.ms);
+      builds.set(key,build);
+    }
+  }
+  if(!builds.size)return modeledPartySkills(person.role,size);
+  const ranked=[...builds.values()].map(b=>({...b,hunts:b.rates.length,dps:median(b.rates)}))
+    .sort((a,b)=>a.scope-b.scope || Number(b.hunts>=3)-Number(a.hunts>=3) ||
+      b.dps-a.dps || b.hunts-a.hunts || a.kit.localeCompare(b.kit) || a.size-b.size);
+  const best=ranked[0],count=best.hunts;
+  return {kit:best.kit,basis:(count<3?'Provisional':'Recorded')+' · '+best.size+'-person · '+count+' hunt'+(count===1?'':'s')};
+}
+
 function buildRecentParty(pool,format){
   const {size,current}=format;
   const recentNames=new Set(pool.recruits.map(r=>r.actor));
@@ -97,7 +158,8 @@ function buildRecentParty(pool,format){
   const fixed=new Map(tested?.members.slice(1).map(m=>[m.actor,m])||[]);
   const ranked=pool.recruits.map(person=>{
     const weapon=fixed.get(person.actor)?.weapon||person.weapon;
-    return {actor:person.actor,weapon,seen:person.seen,...recruitEvidence(person,weapon,size)};
+    return {actor:person.actor,weapon,seen:person.seen,skills:recommendedPartySkills(person,weapon,size),
+      ...recruitEvidence(person,weapon,size)};
   }).sort((a,b)=>a.scope-b.scope || b.total-a.total || b.hunts-a.hunts || b.seen-a.seen || a.actor.localeCompare(b.actor));
   const used=new Map(),core=[];
   const capacity=size===4?3:size-2;

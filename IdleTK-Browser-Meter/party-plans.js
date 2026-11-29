@@ -149,6 +149,7 @@ async function loadPartyRecommendations(asOf=Infinity){
   if(asOf===Infinity){
     study.models=models;
     const pool=recentRecruitPool(rosters);
+    study.recentParty={leader:pool.leader,recruits:pool.recruits.map(({actor,weapon,role})=>({actor,weapon,role}))};
     for(const format of study.formats.values())format.roster=buildRecentParty(pool,format);
   }
   return study;
