@@ -22,7 +22,7 @@ chrome.debugger?.onEvent.addListener((t,method,p)=>{
   if(method==='Debugger.scriptParsed'&&scripts(p.url)){found=p;return}
   if(method!=='Runtime.consoleAPICalled'||!ready||p.type!=='debug'||p.args?.[0]?.value!==tag)return;
   const values=p.args.map(a=>a.value),frames=p.stackTrace?.callFrames||[];
-  if(values[1]==='scene-ready'){if(sceneProbeId){cmd('Debugger.removeBreakpoint',{breakpointId:sceneProbeId}).catch(()=>{});sceneProbeId=''}pollHunt();return}
+  if(values[1]==='scene-ready'){if(sceneProbeId){cmd('Debugger.removeBreakpoint',{breakpointId:sceneProbeId}).catch(()=>{});sceneProbeId=''}pollHunt();checkDailyPowerBoard();return}
   if(values[1]==='room-ready'){roomEpoch++;receiveRoom(JSON.parse(values[2]),JSON.parse(values[3]));return}
   if(['heal-player','heal-ally','heal-group'].includes(values[1])){
     if(activeCave!=='')recordBuff(values[2],values[3],0,false,values[4]);
@@ -83,7 +83,7 @@ async function connect(){
   if(connected){await disconnect('Disconnected. Totals retained.');return}
   pending=true;controls();let token=++generation;
   try{
-    if(!chrome.debugger)throw Error('Reload IdleTK Browser Meter in Chrome Extensions and approve its debugger permission.');
+    if(!chrome.debugger)throw Error('Reload Poet Combat Ledger in Chrome Extensions and approve its debugger permission.');
     status('Connecting to the IdleTK tab…');
     const tab=await chrome.tabs.get(tabId);
     // Chrome can restore the meter after an extension reload without restoring activeTab's URL access.
@@ -98,6 +98,7 @@ async function connect(){
     scriptId=found.scriptId;
     const {scriptSource}=await cmd('Debugger.getScriptSource',{scriptId});
     plan=layout(scriptSource,true,[...supportSites,...insightSites(),...weaponObservationSites,killXpProbe,sceneProbe,roomProbe],profile);
+    const boardBinding=PowerBoard.readerBinding(scriptSource);
     const trackerKey=JSON.stringify(tag);
     await cmd('Runtime.evaluate',{expression:'globalThis['+trackerKey+']=('+buildSupportTracker.toString()+')((actor,key)=>console.debug('+trackerKey+',"buff-cast",actor,key));globalThis['+trackerKey+'].activations=('+makeActivationObserver.toString()+')((...args)=>console.debug('+trackerKey+',...args));void 0'});
 
@@ -118,7 +119,7 @@ async function connect(){
       if(p.kind==='player-weapon-fired')trace='if('+p.when+'){tracker.activations.finish(this);console.debug('+trackerKey+',"player-weapon-fired",'+p.args+')}';
       if(p.kind==='forced')trace="if(a.length)tracker.activations.begin(n,n===e.player?'Overcharge':'Retribution',t.key);"+trace;
       if(p.kind==='spell-credit')trace='tracker.activations.hit(n,e,l);'+trace;
-      if(p.kind==='scene-ready')trace='if(!tracker.scene){const game=this.sys.game;tracker.scene=()=>game.scene.keys.GameScene;tracker.weaponInfo='+profile.code(weaponReader)+';tracker.xpBarFor='+profile.code(xpBarReader)+';tracker.roomInfo=scene=>('+gameRoomInfo.toString()+profile.code(')(scene,ke,Oe,en)')+';console.debug('+trackerKey+',"scene-ready")}';
+      if(p.kind==='scene-ready')trace='if(!tracker.scene){const game=this.sys.game;tracker.scene=()=>game.scene.keys.GameScene;'+boardBinding+'tracker.weaponInfo='+profile.code(weaponReader)+';tracker.xpBarFor='+profile.code(xpBarReader)+';tracker.roomInfo=scene=>('+gameRoomInfo.toString()+profile.code(')(scene,ke,Oe,en)')+';console.debug('+trackerKey+',"scene-ready")}';
       const condition='(()=>{try{const tracker='+tracker+';'+trace+'}catch{}return false})()';
       const {actualLocation,breakpointId}=await cmd('Debugger.setBreakpoint',{location:locations[0],condition});
       if(p.kind==='scene-ready')sceneProbeId=breakpointId;

@@ -391,3 +391,8 @@ body.meter {max-width:1600px}
 .simTools a {padding:6px 9px;border-radius:3px;color:#46311d;background:#efce96}
 .simTools a[aria-current] {background:#472f20;color:#ffe1ad}
 #simulator .simTools+details {margin-top:8px}
+
+.charmForecast:not([hidden]) {display:flex;flex-wrap:wrap;gap:8px 24px;padding:8px 12px;margin:0 0 9px;background:#211a13;border:1px solid #806440;color:#dfc99d}
+.charmForecast>div {display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px}
+.charmForecast strong {color:#ffe4a7;font-variant-numeric:tabular-nums}
+.charmForecast small {color:#d3c6ac}

@@ -1,0 +1,15 @@
+#power-board .powerBody { padding: 6px 14px 14px; }
+#power-board .powerIntro { max-width: 76ch; }
+#power-board .powerCards { display: grid; grid-template-columns: repeat(auto-fit,minmax(145px,1fr)); gap: 8px; margin: 12px 0; }
+#power-board .powerCards > div { border: 1px solid #796346; background: #332b23; padding: 11px; border-radius: 4px; }
+#power-board .powerCards span, #power-board .powerCards small { display: block; color: #ded1b7; }
+#power-board .powerCards strong { display: block; font: bold 22px Georgia,serif; color: #ffe1a2; margin: 5px 0; overflow-wrap: anywhere; }
+#power-board #powerTrend { width: 100%; height: 96px; background: #2d2821; }
+#powerTable td { white-space: nowrap; font-variant-numeric: tabular-nums; }
+#powerTable td small { display: block; font-size: .82em; opacity: .8; }
+#powerTable .powerSelf td { background: #f6e5a9; color: #342b20; }
+#powerTable td.powerUp { color: #215730; }
+#powerTable td.powerDown { color: #8a3028; }
+#power-board .tablewrap { max-height: 52vh; overflow: auto; }
+#powerTable th { position: sticky; top: 0; z-index: 1; background: #e3c392; }
+#power-board [hidden] { display: none !important; }

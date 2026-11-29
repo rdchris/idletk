@@ -52,7 +52,7 @@ async function loadHuntRanks(){
   $('rankStatus').textContent='Reading completed hunts.';
   await visitHuntSummaries(h=>{
     if(h.excluded||!h.complete||!meetsHuntMinimum(h.ms))return;
-    const {id,date,cave,ms,sentryPct,dps,xp,rate,cap}=h;
+    const {id,date,cave,ms,sentryPct,dps,xp,rate,rankXp,rankRate,cap}=h;
     const roster=rankedHuntRoster(h);
     // Many hunts share an identical sprite for the same equipped character.
     for(const member of roster)if(member.portrait){
@@ -60,7 +60,7 @@ async function loadHuntRanks(){
       if(existing)member.portrait=existing;
       else portraits.set(member.portrait,member.portrait);
     }
-    all.push({id,date,cave,ms,sentryPct,dps,xp,rate,cap,roster});
+    all.push({id,date,cave,ms,sentryPct,dps,xp,rate,rankXp,rankRate,cap,roster});
   },true);
   if(version!==rankVersion)return;
   await loadLineupProfiles(all.map(h=>h.roster),fallbacks);
@@ -106,7 +106,8 @@ function rankHuntCard(h,rank,metric,weighted){
 function renderHuntRanks(){
   const weighted=$('huntBasis').value==='mana',metric=$('huntMetric').value,order=$('rankOrder').value;
   const score=h=>huntScore(h,metric,weighted);
-  const eligible=rankedHunts.filter(h=>score(h)!==null).sort((a,b)=>score(b)-score(a)||b.date-a.date||a.id.localeCompare(b.id));
+  const hunts=$('rankIncludeCharms').checked?rankedHunts:rankedHunts.map(h=>({...h,xp:h.rankXp,rate:h.rankRate}));
+  const eligible=hunts.filter(h=>score(h)!==null).sort((a,b)=>score(b)-score(a)||b.date-a.date||a.id.localeCompare(b.id));
   const ranks=new Map(eligible.map((h,i)=>[h.id,i+1]));
   const value=h=>order==='rank'?ranks.get(h.id):Object.hasOwn(rankMetricNames,order)?huntScore(h,order,weighted):h[order];
   eligible.sort((a,b)=>compareValues(value(a),value(b),rankDescending)||ranks.get(a.id)-ranks.get(b.id));
@@ -119,6 +120,7 @@ function renderHuntRanks(){
 }
 function refreshHuntRanks(){if($('leaderboard').open)loadHuntRanks().catch(fail)}
 $('leaderboard').ontoggle=refreshHuntRanks;
+$('rankIncludeCharms').onchange=()=>{rankLimit=30;renderHuntRanks()};
 $('refresh').addEventListener('click',refreshHuntRanks);
 for(const id of ['huntBasis','huntMetric'])$(id).onchange=()=>{
   $('rankOrder').value='rank';rankDescending=false;rankLimit=30;renderHuntRanks();

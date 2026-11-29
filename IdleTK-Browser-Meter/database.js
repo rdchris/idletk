@@ -186,18 +186,21 @@ function renderAnalysis(root,stats,actor,ms){
   if(!sum&&!bags.length&&!Object.keys(stats.activations||{}).length&&!skills.length&&!buffs.length&&!procs.length)root.textContent='No supported recruit events observed.';
 }
 
-// Capture keys encode the physical map and, during Sentry, its return map or "Sentry".
-function roomSentryMs(room,ms){
+// Return destinations and timer state may survive travel. Classify the occupied map.
+function roomSentryMs(sentryRoom,ms){
   if(ms===0)return 0;
-  if(!Number.isFinite(ms)||ms<0||typeof room!=='string')return null;
-  const match=/^[^|]+\|([^|]*)$/.exec(room);
-  return match?(match[1]?ms:0):null;
+  if(!Number.isFinite(ms)||ms<0||typeof sentryRoom!=='boolean')return null;
+  return sentryRoom?ms:0;
 }
 function recordedSentryMs(row){
   if(row.duration===0)return 0;
-  if(Object.hasOwn(row,'sentryMs'))return Number.isFinite(row.sentryMs)&&row.sentryMs>=0&&row.sentryMs<=row.duration?row.sentryMs:null;
-  // A named snapshot's last room cannot describe its entire duration.
-  return row.source==='Capture'?roomSentryMs(row.room,row.duration):null;
+  if(row.source!=='Capture')return null;
+  const sentryRoom=typeof row.sentryRoom==='boolean'?row.sentryRoom:catalogSentryRoom(row.room);
+  return roomSentryMs(sentryRoom,row.duration);
+}
+// Older named snapshots have only a last room and an unverified aggregate.
+function snapshotSentryMs(snapshot){
+  return snapshot.sentryTiming==='physical-map'?snapshot.sentryMs:null;
 }
 function totalSentryMs(segments){
   let total=0;
@@ -212,7 +215,10 @@ function sentryPercent(sentryMs,elapsedMs){
     ?100*Math.min(sentryMs/elapsedMs,1):null;
 }
 function formatSentryPercent(value){
-  return Number.isFinite(value)?Number(value.toFixed(1))+'%':'—';
+  if(!Number.isFinite(value))return '—';
+  if(value>0&&value<0.05)return '<0.1%';
+  if(value<100&&value>=99.95)return '>99.9%';
+  return Number(value.toFixed(1))+'%';
 }
 
 async function migrateSnapshots(){
@@ -311,4 +317,19 @@ function damageMetrics(total,support,ms){
 }
 function formattedDamageMetrics(total,support,ms,format){
   return damageMetrics(total,support,ms).map(n=>Number.isFinite(n)?format(n):'—');
+}
+
+function charmFreeXp(segment){
+  if(segment.xp===0)return 0;
+  const {xp,charmXp}=segment;
+  return Number.isFinite(xp)&&Number.isFinite(charmXp)&&charmXp>=0&&charmXp<=xp?xp-charmXp:null;
+}
+function huntExperience(segments,withoutCharms=false){
+  let sum=0,count=0;
+  for(const s of segments){
+    const value=withoutCharms?charmFreeXp(s):s.xp;
+    if(!Number.isFinite(value))return null;
+    sum+=value;count++;
+  }
+  return count?sum:null;
 }

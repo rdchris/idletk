@@ -1,20 +1,3 @@
-const procModels={white_moon_axe:{mult:2.5},flameblade:{mult:1},destiny_spear:{mult:.6,area:true},zibong_staff:{mult:.5,area:true}};
-function simulateWeapon(id,mana,targets,hitSec,forceSec,seconds){
-  const model=procModels[id],{natural,forced}=huntProcCounts(weaponData[id],hitSec,forceSec,seconds);
-  const perHit=mana*model.mult;
-  const naturalDps=natural*perHit*(model.area?targets:1)/seconds,forcedDps=forced*perHit*targets/seconds;
-  return {natural,forced,naturalDps,forcedDps,total:naturalDps+forcedDps};
-}
-function renderScenario(){
-  const output=$('simResult');output.replaceChildren();
-  const [mana,targets,hitSec,forceSec,seconds]=['simMana','simTargets','simHit','simForced','simDuration'].map(id=>$(id).valueAsNumber);
-  const rows=[$('simA').value,$('simB').value].map(id=>{
-    const p=simulateWeapon(id,mana,targets,hitSec,forceSec,seconds);
-    const baseline=forceSec?simulateWeapon(id,mana,targets,hitSec,0,seconds).total:p.total;
-    return [readableItem(id),format(p.total),format(baseline),format(p.total-baseline),format(p.natural),p.forced,format(p.naturalDps),format(p.forcedDps)];
-  });
-  metricTable(output,['Weapon','Projected proc DPS','DPS without Retribution','DPS gained from Retribution','Expected natural procs','Forced procs','Natural DPS','Forced DPS'],rows);
-}
 let buildVersion=0;
 async function showBuilds(){
   const version=++buildVersion,role=$('buildClass').value,slots=buildSlots[role];
@@ -45,14 +28,11 @@ async function showBuilds(){
     const baseline=sorted[0][0].split(' / '),distance=k=>k.split(' / ').filter((v,i)=>v!==baseline[i]).length;
     return distance(a)-distance(b);
   })[0];
-  $('buildNote').textContent=measured+' of '+total+' candidate weapon and kit combinations observed. DPS is weighted by time across the selected captures. '+(next?'Next kit to test: '+next[0]+'. Keep the recruit, weapon, room and Sonia’s max mana fixed.':'Open the hunt simulator to compare recorded builds under matched conditions.');
+  $('buildNote').textContent=measured+' of '+total+' candidate weapon and kit combinations observed. DPS is weighted by time across the selected captures. '+(next?'Next kit to test: '+next[0]+'. Keep the recruit, weapon, room and Sonia’s max mana fixed.':'Compare recorded builds to match room and party size.');
   const root=$('buildResults');root.replaceChildren();
   metricTable(root,['Skill kit','Weapons seen','Hunts','Seconds','Credited DPS','DPS / 1M max mana'],sorted.map(([kit,g])=>[kit,g.weapons.size,g.hunts.size,format(g.ms/1000),g.ms?format(g.damage*1000/g.ms):'Untested',g.manaMs?format(g.normalized*1000/g.manaMs):'—']));
 }
 options($('buildClass'),Object.keys(buildSlots).map(k=>[k,k[0].toUpperCase()+k.slice(1)]));
-for(const id of ['simA','simB'])options($(id),Object.keys(procModels).map(k=>[k,readableItem(k)]));
-$('simB').value='destiny_spear';renderScenario();
-$('procScenario').onsubmit=e=>{e.preventDefault();renderScenario()};
 function refreshBuilds(){showBuilds().catch(fail)}
 $('buildClass').onchange=()=>{$('buildActor').value='';$('buildRoom').value='';$('buildWeapon').value='';refreshBuilds()};
 for(const id of ['buildActor','buildRoom','buildWeapon'])$(id).onchange=refreshBuilds;

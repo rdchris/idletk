@@ -146,7 +146,7 @@ test('unknown XP and genuine zero XP remain distinct; overlapping hunts cannot b
 
 test('the all-time board includes older and other-cave records and preserves the record at finish',async()=>{
   const rows=[],party=[['Sonia',20],['Core',0]];
-  const add=(id,i,xp,other={})=>rows.push(...hunt(id,i*1e6,900,party,{xp,...other}));
+  const add=(id,i,xp,other={})=>rows.push(...hunt(id,i*1e6,900,party,{xp,charmXp:0,...other}));
   add('old champion',1,12000,{cave:'Dragon 5'});
   add('old cave best',2,11000);
   for(let i=3;i<=15;i++)add('ordinary'+i,i,6000);
@@ -155,7 +155,9 @@ test('the all-time board includes older and other-cave records and preserves the
   add('palace',18,1e8,{cave:'Tiger Palace'});
   add('missing',19,undefined);
   add('excluded',20,1e8);
-  add('current',21,15000);
+  add('boosted',18.1,100000,{charmXp:95000});
+  add('old unknown bonus',18.2,1e8,{charmXp:undefined});
+  add('current',21,30000,{charmXp:15000});
   add('later',22,20000);
   const {caveHistory:h}=await archive(rows,['excluded'])('current');
   assert.equal(h.hunts.length,10);
@@ -165,6 +167,11 @@ test('the all-time board includes older and other-cave records and preserves the
   assert.deepEqual(Array.from(champion.roster,m=>[m.name,m.items[0],m.dps]),[['Sonia','sword',20],['Core','sword',0]]);
   assert.deepEqual(Array.from(h.caveLeaders[0].roster,m=>m.name),['Sonia','Core']);
   assert.equal(h.priorBest.id,'old champion');
+  assert.equal(h.leaders.find(r=>r.id==='current').xpRate,60000);
+  assert.ok(!h.leaders.some(r=>r.id==='old unknown bonus'));
+  assert.deepEqual(Array.from(h.withCharms.leaders.slice(0,3),r=>r.id),['old unknown bonus','boosted','current']);
+  assert.equal(h.withCharms.priorBest.id,'old unknown bonus');
+  assert.equal(h.withCharms.caveLeaders[0].id,'old unknown bonus');
   assert.equal(h.leaders.length,10);
   assert.equal(new Set(Array.from(h.leaders,r=>r.id)).size,10);
 });
@@ -174,7 +181,7 @@ test('record notice requires a qualifying strictly higher measured rate and a pr
   for(const [now,prev,ms,expected] of [
     [42,null,900001,false],[42,42,900001,false],[41,42,900001,false],[null,0,900001,false],
     [43,42,899999,false],[43,42,900000,true],[1,0,900000,true],[0,0,900000,false]
-  ])assert.equal(ctx.brokeHuntRecord({xpRate:now,duration:ms},prev===null?null:{xpRate:prev}),expected);
+  ])assert.equal(ctx.brokeHuntRecord({rankRate:now,duration:ms},prev===null?null:{xpRate:prev}),expected);
 });
 test('the lineup keeps the last captured model for each member even when indexed rows arrive out of order',async()=>{
   const row=hunt('old',1000,450,[['Sonia',1],['Core',0]]);

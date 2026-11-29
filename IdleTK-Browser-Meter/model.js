@@ -44,6 +44,13 @@ const moves={
   pushSlam:'Push',lethalStrike:'Lethal Strike',desperateAttack:'Desperate Attack',
   drainRoom:'Drain Room',iceLance:'Hailstorm',lullaby:'Requiem',nearStrike:'Son-Kal'
 };
+// Read the pre-grant breakdown used by the game to print the charm bonus. Local
+// variable names differ across builds. Preserve total XP if the split is unavailable.
+function charmBonusArgument(source,start,anchor){
+  const before=source.slice(Math.max(0,start-400),start);
+  const match=/([\w$]+)=[\w$]+\.liveGrantBreakdown\(this\.player,[\w$]+\),([\w$]+)=\1\.total,[^;]*$/.exec(before);
+  return match&&anchor==='recordXp('+match[2]+')'?match[1]+'.bonus':'null';
+}
 function layout(source,advanced=false,extra=[],profile) {
   const code=profile?.code??(text=>text);
   const lines=[0]; for(let i=0;i<source.length;i++) if(source.charCodeAt(i)===10)lines.push(i+1);
@@ -52,7 +59,8 @@ function layout(source,advanced=false,extra=[],profile) {
     const p=profile?.site?profile.site(base):base;
     const text=p.prefix+p.anchor, idx=source.indexOf(text);
     if(idx<0 || source.indexOf(text,idx+1)>=0)throw Error('Unsupported client source at '+p.kind);
-    return {...p,index:idx+p.prefix.length,location:location(idx+p.prefix.length)};
+    const args=p.kind==='hunt-xp'?p.args+','+charmBonusArgument(source,idx,p.anchor):p.args;
+    return {...p,args,index:idx+p.prefix.length,location:location(idx+p.prefix.length)};
   });
   const start=source.indexOf('_fireKitMove(e,t,s){'),end=source.indexOf('default:return!0}}_swingAt',start);
   if(start<0||end<start)throw Error('Could not identify recruit skill dispatch.');

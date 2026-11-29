@@ -29,18 +29,18 @@ test('idle Sentry visits, renewals, loadout changes, checkpoints and cave exits 
   // The timer renewed, then stopped ticking while still on the physical Sentry map.
   visit(39000,'guard|','B',true);
   visit(50000,'hall|');
-  visit(60000,'other|Sentry');
+  visit(60000,'other|Sentry','A',false); // A stale timer in a regular room.
   ctx.now=80000;
   const summary=ctx.newHuntSummary('test'),report=ctx.huntMeasurements('test');
   const snapshots=vm.runInContext('[...pendingSegments.values()].flat().concat(segmentRecords(elapsed()))',ctx);
   for(const row of snapshots){ctx.addHuntRow(summary,row);report.add(row)}
-  assert.equal(ctx.liveSentryMs(ctx.now),50000);
-  assert.equal(ctx.summarizeHunt(summary).sentryPct,62.5);
+  assert.equal(ctx.liveSentryMs(ctx.now),30000);
+  assert.equal(ctx.summarizeHunt(summary).sentryPct,37.5);
   const captured=report.finish().report;
-  assert.equal(captured.sentryMs,50000);
+  assert.equal(captured.sentryMs,30000);
   assert.equal(captured.duration,80000);
-  assert.equal(ctx.caveHuntResult(captured).sentryPct,62.5);
-  assert.equal(ctx.liveSentryMs(ctx.now),50000);
+  assert.equal(ctx.caveHuntResult(captured).sentryPct,37.5);
+  assert.equal(ctx.liveSentryMs(ctx.now),30000);
   visit(80000,'outside|','B',false,'');
   assert.equal(ctx.liveSentryMs(0),0);
   assert.equal(ctx.sentryPercent(ctx.liveSentryMs(0),0),null);
@@ -59,14 +59,20 @@ test('old archive room intervals backfill while a last-room snapshot or missing 
     assert.equal(result.sentryMs,report.sentryMs);
     return result.sentryPct;
   }
-  assert.equal(measure([{room:'a|',duration:60000},{room:'b|a',duration:30000},{room:'b|Sentry',duration:10000}]),40);
-  assert.equal(measure([{room:'a|',duration:60000}]),0);
-  assert.equal(measure([{room:'b|Sentry',duration:1000},{room:'',duration:0}]),100);
-  assert.equal(measure([{room:'b|a',duration:30000},{room:'',duration:10000}]),null);
-  assert.equal(measure([{room:'b|a',source:'Legacy snapshot',duration:60000}]),null);
-  assert.equal(measure([{room:'b|a',sentryMs:null,duration:60000}]),null);
-  assert.equal(measure([{room:'b|',sentryMs:60000,duration:60000}]),100);
-  assert.equal(measure([{room:'b|a',duration:0}]),null);
+  const hall='TK060253|TK060250',guard='TK060255|',boss='TK060258|Sentry';
+  assert.equal(measure([{room:hall,duration:60000,sentryMs:60000},{room:guard,duration:30000,sentryMs:0},{room:boss,duration:10000,sentryMs:10000}]),30);
+  assert.equal(measure([{room:hall,duration:60000}]),0);
+  assert.equal(measure([{room:guard,duration:1000},{room:'',duration:0}]),100);
+  assert.equal(measure([{room:guard,duration:30000},{room:'',duration:10000}]),null);
+  assert.equal(measure([{room:guard,source:'Legacy snapshot',duration:60000,sentryMs:60000}]),null);
+  assert.equal(measure([{room:'TK999999|Sentry',duration:60000,sentryMs:60000}]),null);
+  assert.equal(measure([{room:'new-map|',sentryRoom:true,duration:60000}]),100);
+  assert.equal(measure([{room:'new-map|Sentry',sentryRoom:false,duration:60000}]),0);
+  assert.equal(measure([{room:guard,duration:0}]),null);
+  assert.equal(ctx.snapshotSentryMs({room:guard,sentryMs:60000}),null);
+  assert.equal(ctx.snapshotSentryMs({sentryTiming:'physical-map',sentryMs:30000}),30000);
+  assert.equal(ctx.formatSentryPercent(99.99),'>99.9%');
+  assert.equal(ctx.formatSentryPercent(100),'100%');
 });
 
 test('Sentry comparisons pool measured time, include true zeroes and report percentage-point changes',()=>{
@@ -78,4 +84,18 @@ test('Sentry comparisons pool measured time, include true zeroes and report perc
   assert.equal(comparison.rate,50);
   assert.equal(comparison.average,25);
   assert.equal(comparison.delta,25);
+});
+
+test('Dragon 6 room classification uses the occupied map with stale or absent timers',()=>{
+  const ctx=meter(),familyOf=()=>({family:'dragon',tier:6});
+  const rooms={TK060253:{caveSystem:'DRAGON_5'},TK060255:{caveSystem:'DRAGON_5'},TK060258:{caveSystem:'DRAGON_5'}};
+  const caves={DRAGON_5:{name:'Dragon 5',sentryRoomId:'TK060255'}};
+  for(const [id,sentry] of [['TK060253',false],['TK060255',true],['TK060258',false]]){
+    for(const timer of [true,false]){
+      const scene={_mapId:id,_sentryReturnMapId:'TK060253',_sentryRoomTick:timer};
+      assert.equal(ctx.gameRoomInfo(scene,rooms,caves,familyOf).sentry,sentry);
+      assert.equal(ctx.catalogSentryRoom(id+'|'+(timer?'TK060253':'')),sentry);
+    }
+  }
+  assert.doesNotMatch(ctx.roomLabel('TK060258|Sentry','Dragon 6'),/Sentry/);
 });

@@ -1,5 +1,5 @@
 // Bootstrap once in the active GameScene. The observer retains its own accessors only.
-let roomEpoch=0,sceneProbeId='',pollBusy=false,caveMaps=new Map(),roomNames=new Map(),caveTitles=new Map(),sentryMaps=new Set();
+let roomEpoch=0,sceneProbeId='',pollBusy=false,caveMaps=new Map(),roomNames=new Map(),caveTitles=new Map(),sentryMaps=new Map();
 const sceneProbe={kind:'scene-ready',prefix:'update(e,t){if(!this._mapLoadFailed)try{',anchor:'let s=this.time.now',action:''};
 // Resolve the physical map first. A sentry return destination can remain on the
 // scene after travel, including on the Mythic Nexus exterior.
@@ -7,7 +7,7 @@ function gameRoomInfo(scene,rooms,caves,familyOf){
   const id=scene._mapId;
   if(!id)return null;
   const map=rooms[id];
-  if(map?.towerMap)return {cave:'tiger_palace',title:'Tiger Palace',name:map.zoneName};
+  if(map?.towerMap)return {cave:'tiger_palace',title:'Tiger Palace',name:map.zoneName,sentry:false};
   const parent=map?.sentryRoom?(map.sentryRoomFor||scene._sentryReturnMapId):null;
   let system=map?.caveSystem||rooms[parent]?.caveSystem;
   if(!system&&!map?.safe){
@@ -54,7 +54,7 @@ function receiveRoom(observed,info){
   if(info){
     const id=observed.room.split('|')[0];
     if(context===observed.room&&caveTitles.get(id)&&info.title&&caveTitles.get(id)!==info.title)rotateSegment(elapsed());
-    if(info.sentry)sentryMaps.add(id);
+    if(typeof info.sentry==='boolean')sentryMaps.set(id,info.sentry);
     caveMaps.set(id,info.cave);roomNames.set(id,info.name);caveTitles.set(id,info.title);
   }
   journalState(observed);if(activeCave!=='')syncLiveRoster(observed.roster);
@@ -68,7 +68,7 @@ async function withGameScene(reader){
   if(data.exceptionDetails)throw Error('Scene read unavailable');
   return data.result?.value;
 }
-function readHuntState(weaponInfo,xpBarFor){
+function readHuntState(weaponInfo,xpBarFor,charmBalanceFor){
   const scene=this;
   if(!scene)return null;
   const p=scene.player,actors=[p,...(scene._troopAllies||[]).filter(a=>a._isRecruit)];
@@ -86,7 +86,28 @@ function readHuntState(weaponInfo,xpBarFor){
     .map(([slot,item])=>[slot,item.identifier,item.work??null]);
   const heldControl=JSON.stringify([p.baseStats?.maxHp,p.baseStats?.maxMana,p.level,equipment,bags,
     [...(scene._autocastState||[])].filter(([,v])=>v.enabled).map(([k,v])=>[k,v.rank]).sort()]);
-  return {roster,bags,control,heldControl,maxVita:p.maxHp,xpBar:xpBarFor?.(p),name:p.name,current:p.mana,max:p.maxMana,stamp:scene._sentryRoomTick?scene._sentryDeadlineWall||0:0,
+  let targetFrame;
+  if (actors.length===4 && /^TK06025[0-8]$/i.test(scene._mapId) && Array.isArray(scene.monsters)) {
+    const now=scene.time?.now || 0, active=p.questProgress?.active;
+    const catalog=scene.cache?.json?.get?.('quests');
+    const defs=Array.isArray(catalog)?catalog:catalog?.quests;
+    const needed=new Set();
+    let known=!!active;
+    for (const [id,progress] of Object.entries(active || {})) {
+      const def=Array.isArray(defs)?defs.find(q=>q.id===id):defs?.[id];
+      if(!def?.objective){known=false;continue}
+      const obj=def.objective;
+      if(['kill','boss'].includes(obj.type) && (progress?.progress||0)<(obj.count||1))needed.add(obj.type+'|'+obj.target);
+    }
+    const mobs=scene.monsters.filter(m=>m?.alive && m.currentHp>0 && Number.isFinite(m.gridCol) && Number.isFinite(m.gridRow));
+    if(mobs.length<=64 && actors.every(a=>Number.isFinite(a.gridCol)&&Number.isFinite(a.gridRow))) {
+      targetFrame={actors:actors.map(a=>[a.gridCol,a.gridRow,a._dir||'',a.name]),questKnown:known,
+        mobs:mobs.map(m=>[m.gridCol,m.gridRow,m.currentHp,!!m.type?.isBoss,
+          m.venomUntil>now||m.sunderedUntil>now||m.mageCurseUntil>now,
+          needed.has('kill|'+m.type?.identifier)||!!m.type?.isBoss&&needed.has('boss|'+m.type?.identifier)])};
+    }
+  }
+  return {roster,bags,control,heldControl,targetFrame,rawWill:p._preCapStats?.will,maxVita:p.maxHp,expCharms:charmBalanceFor?.(p),xpBar:xpBarFor?.(p),name:p.name,current:p.mana,max:p.maxMana,stamp:scene._sentryRoomTick?scene._sentryDeadlineWall||0:0,
     room:String(scene._mapId||'')+'|'+String(scene._sentryRoomTick?(scene._sentryReturnMapId||'Sentry'):'')};
 }
 async function pollHunt(){
@@ -95,7 +116,7 @@ async function pollHunt(){
   try{
     const priorRoom=context,priorEpoch=roomEpoch;
     const tracker='globalThis['+JSON.stringify(tag)+']';
-    const expression='(()=>{const t='+tracker+',s=t?.scene?.();if(!s?.player||!s.sys.isActive()||s._mapLoadFailed)return null;return [('+readHuntState.toString()+').call(s,t.weaponInfo,t.xpBarFor),t.roomInfo(s)]})()';
+    const expression='(()=>{const t='+tracker+',s=t?.scene?.();if(!s?.player||!s.sys.isActive()||s._mapLoadFailed)return null;return [('+readHuntState.toString()+').call(s,t.weaponInfo,t.xpBarFor,('+readExpCharms.toString()+')),t.roomInfo(s)]})()';
     const result=await cmd('Runtime.evaluate',{expression,returnByValue:true});
     const observation=result.result?.value;
     if(token!==generation||!observation)return;

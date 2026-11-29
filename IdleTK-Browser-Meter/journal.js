@@ -1,7 +1,7 @@
 const buffNames=['Ascent','Berserk','Stealth','Venom','Immunity'];
 let heldControl='',heldVita=null;
 let closedSentryMs=0;
-let segmentXp=0,huntXp=0,segmentKills=0,huntKills=0,segmentAmbers=0;
+let segmentCharmXp=0,segmentXp=0,huntXp=0,segmentKills=0,huntKills=0,segmentAmbers=0;
 let combatMs=0,lastCombat=null,loadoutSignature='',bagObservation=null;
 function combatAt(time){
   return combatMs+(lastCombat===null?0:Math.max(0,Math.min(3000,time-lastCombat)));
@@ -59,12 +59,14 @@ function observeBoundary(room,stamp,time){
   if(context&&room!==context)rotateSegment(time);
   return time;
 }
-function recordKillXp(amount,name,current,max,room,names,stamp){
+function recordKillXp(amount,name,current,max,room,names,stamp,charmBonus){
   if(!(Number.isFinite(amount)&&amount>0))return;
   const time=observeBoundary(room,stamp,elapsed());if(activeCave==='')return;
   if(partySize&&room&&room!=='|'&&lineup!==names)rotateSegment(time);
   if(room&&room!=='|'){context=room;lineup=names||'';partySize=lineup?lineup.split(' / ').length+1:1}
   benchActor(name||'Player');for(const member of (names||'').split(' / ').filter(Boolean))benchActor(member);
+  if(!Number.isFinite(charmBonus)||charmBonus<0||charmBonus>amount)segmentCharmXp=null;
+  else if(segmentCharmXp!==null)segmentCharmXp+=charmBonus;
   observeMana(name,current,max,time);segmentXp+=amount;huntXp+=amount;revision++;updated=true;
 }
 function observeMana(name,current,max,time){
@@ -84,6 +86,7 @@ function journalState(s){
   if(!s.room||s.room==='|')return;
   const time=observeBoundary(s.room,s.stamp,elapsed());if(activeCave==='')return;
   live.xpBar=s.xpBar??null;
+  if(s.expCharms!==undefined)observeCharmBalance(live.charmMeter??={},s.expCharms,time,s.xpBar?.remaining===0);
   const names=s.roster.slice(1).map(a=>a.name).sort().join(' / ');
   const changed=s.roster.some(p=>{
     const b=bench.get(p.name);
@@ -100,6 +103,15 @@ function journalState(s){
   for(const p of s.roster){if(!p.name)continue;const b=benchActor(p.name);if(!b)continue;
     b.present=true;if(p.activeProc!==undefined)b.activeProc=p.activeProc;if(p.weaponCheck!==undefined)b.weaponCheck=p.weaponCheck;
     b.role=b.role||p.role;b.weapon=b.weapon||p.item||(p.effect?'Effect · '+p.effect:'');b.kit=b.kit||p.kit||''}
+  if(s.name && Number.isFinite(s.rawWill)){const b=benchActor(s.name);if(b)b.stats.rawWill=s.rawWill}
+  if (s.targetFrame && s.name) {
+    const actor=benchActor(s.name);
+    if(actor){
+      const sample=actor.stats.targetFrames??={seen:0,points:[]};
+      const index=++sample.seen<=12?sample.seen-1:Math.floor(Math.random()*sample.seen);
+      if(index<12)sample.points[index]=s.targetFrame;
+    }
+  }
   revision++;
 }
 const pendingSegments=new Map();
@@ -175,20 +187,20 @@ function journalHit(hit){
   }
   revision++;
 }
-function currentSegmentSentryMs(ms){
-  return sentryMaps.has(context.split('|')[0])?ms:roomSentryMs(context,ms);
+function currentSentryRoom(){
+  return sentryMaps.get(context.split('|')[0])??catalogSentryRoom(context);
 }
 function liveSentryMs(time){
-  const open=currentSegmentSentryMs(Math.max(0,time-began));
+  const open=roomSentryMs(currentSentryRoom(),Math.max(0,time-began));
   return closedSentryMs===null||open===null?null:closedSentryMs+open;
 }
 function segmentRecords(time){
-  const duration=Math.max(0,time-began),sentryMs=currentSegmentSentryMs(duration);
+  const duration=Math.max(0,time-began),sentryRoom=currentSentryRoom(),sentryMs=roomSentryMs(sentryRoom,duration);
   return [...bench].map(([actor,b])=>({
     id:segmentId+'|'+actor,hunt:huntId,actor,weapon:b.weapon||'Unknown weapon',kit:b.kit,role:b.role,
     portrait:b.model&&b.model.item===b.weapon?b.model.image:undefined,
-    room:context==='|'?'':context,roomName:roomNames.get(context.split('|')[0])||'',lineup,size:partySize,duration,sentryMs,supportDamage:b.supportDamage||0,damage:b.damage,rawDamage:b.rawDamage||0,hits:b.hits,
-    control:loadoutSignature,heldControl,maxVita:heldVita,kills:segmentKills,ambers:segmentAmbers,combatMs:combatAt(time),activeProc:b.activeProc,weaponCheck:b.weaponCheck,segment:segmentId,offsetMs:began,cave:currentCaveTitle()||null,xp:segmentXp,started,mana:manaSummary(time),other:Object.values(b.other||{}),stats:freezeStats(b.stats,time),date:Date.now(),source:'Capture',lfg:6
+    room:context==='|'?'':context,roomName:roomNames.get(context.split('|')[0])||'',lineup,size:partySize,duration,sentryRoom,sentryMs,supportDamage:b.supportDamage||0,damage:b.damage,rawDamage:b.rawDamage||0,hits:b.hits,
+    control:loadoutSignature,heldControl,maxVita:heldVita,kills:segmentKills,ambers:segmentAmbers,combatMs:combatAt(time),activeProc:b.activeProc,weaponCheck:b.weaponCheck,segment:segmentId,offsetMs:began,cave:currentCaveTitle()||null,xp:segmentXp,charmXp:segmentCharmXp,started,mana:manaSummary(time),other:Object.values(b.other||{}),stats:freezeStats(b.stats,time),date:Date.now(),source:'Capture',lfg:6
   }));
 }
 function rotateSegment(time,finished=false,complete=false){
@@ -197,7 +209,7 @@ function rotateSegment(time,finished=false,complete=false){
     if(finished){records[0].finished=true;if(complete)records[0].huntComplete=true;}pendingSegments.set(segmentId,structuredClone(records));
   }
   closedSentryMs=liveSentryMs(time);
-  bench.clear();heldControl='';heldVita=null;segmentKills=0;segmentAmbers=0;combatMs=0;lastCombat=null;loadoutSignature='';bagObservation=null;segmentXp=0;mana=null;partySize=0;context='';lineup='';began=time;segmentId=crypto.randomUUID();revision++;if(finished||pendingSegments.size>=8)flushJournal();
+  bench.clear();heldControl='';heldVita=null;segmentKills=0;segmentAmbers=0;combatMs=0;lastCombat=null;loadoutSignature='';bagObservation=null;segmentXp=0;segmentCharmXp=0;mana=null;partySize=0;context='';lineup='';began=time;segmentId=crypto.randomUUID();revision++;if(finished||pendingSegments.size>=8)flushJournal();
 }
 async function flushJournal(){
   if(busy||(!pendingSegments.size&&written===revision))return;

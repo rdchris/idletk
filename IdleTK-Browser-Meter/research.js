@@ -63,7 +63,7 @@ function remember(hit){
   const bin=Math.floor(timeSeconds/live.binSeconds);bins[bin]=(bins[bin]||0)+hit.amount;live.trend.set(series,bins);
   updated=true;
 }
-function snapshot(includeAnalysis=true){const time=elapsed();return {...(live.lastLocation??{cave:currentCaveTitle(),room:context}),kills:huntKills,xp:huntXp,xpBar:live.xpBar,analysis:includeAnalysis?journalSummary():undefined,rows:[...live.rows.values()],people:Object.fromEntries(live.people),trend:Object.fromEntries(live.trend),binSeconds:live.binSeconds,elapsed:time,sentryMs:liveSentryMs(time)}}
+function snapshot(includeAnalysis=true){const time=elapsed();return {...(live.lastLocation??{cave:currentCaveTitle(),room:context}),kills:huntKills,xp:huntXp,xpBar:live.xpBar,analysis:includeAnalysis?journalSummary():undefined,rows:[...live.rows.values()],people:Object.fromEntries(live.people),trend:Object.fromEntries(live.trend),binSeconds:live.binSeconds,elapsed:time,sentryTiming:'physical-map',sentryMs:liveSentryMs(time)}}
 function group(rows,field){
   const map=new Map();
   for(const row of rows){const key=row[field],entry=map.get(key)||{name:key,damage:0,supportDamage:0,hits:0,peak:0};entry.supportDamage=addSupportDamage(entry.supportDamage,supportDamageForRow(row));entry.damage+=row.damage;entry.hits+=row.hits;entry.peak=Math.max(entry.peak,row.peak);map.set(key,entry)}
@@ -295,12 +295,13 @@ function draw(force=false){
   const estimate=xp=>xpPerMinute>0&&Number.isFinite(xp)?duration(Math.ceil(xp*60/xpPerMinute)*1000):'—';
   setText($('xpRemaining'),hunt.xpBar?.remaining===0?'Full':estimate(hunt.xpBar?.remaining));
   setText($('xpFullTime'),estimate(hunt.xpBar?.size));
+  renderExpCharms(live.charmMeter,hunt.elapsed);
   setNumber($('dps'),hunt.elapsed?rate(total,hunt.elapsed):null);
   setText($('elapsed'),duration(hunt.elapsed));
-  const share=sentryPercent(hunt.sentryMs,hunt.elapsed);
+  const share=sentryPercent(snapshotSentryMs(hunt),hunt.elapsed);
   setText($('sentryShare'),formatSentryPercent(share));
   $('sentryShare').title=share===null?'Room timing unavailable':duration(hunt.sentryMs)+' in Sentry Rooms / '+duration(hunt.elapsed)+' captured';
-  const prior=ref?sentryPercent(ref.sentryMs,ref.elapsed):null;
+  const prior=ref?sentryPercent(snapshotSentryMs(ref),ref.elapsed):null;
   const change=$('sentryChange');
   change.hidden=!ref;
   if(ref)setText(change,prior===null||share===null?'Comparison unavailable':signedHuntNumber(share-prior)+' pp vs. snapshot');
@@ -386,7 +387,7 @@ $('export').onclick=()=>{
   const values=h.rows.map(r=>{
     const metrics=damageMetrics(r.damage,r.side==='Outgoing'?supportDamageForRow(r):null,h.elapsed);
     const sideDamage=sides.get(r.side),actorDamage=actors.get(JSON.stringify([r.side,r.actor]));
-    return [h.name||'Current hunt',r.side,r.actor,r.skill,r.target,r.damage,r.hits,metrics[0]??'',sideDamage?100*r.damage/sideDamage:0,actorDamage?100*r.damage/actorDamage:0,r.hits?r.damage/r.hits:'',r.peak,h.elapsed/1000,h.people[r.actor]?.role||'',h.people[r.actor]?.weapon||'',h.people[r.actor]?.kit||'',...metrics.map(n=>n??''),Number.isFinite(h.sentryMs)?h.sentryMs/1000:'',sentryPercent(h.sentryMs,h.elapsed)??''];
+    return [h.name||'Current hunt',r.side,r.actor,r.skill,r.target,r.damage,r.hits,metrics[0]??'',sideDamage?100*r.damage/sideDamage:0,actorDamage?100*r.damage/actorDamage:0,r.hits?r.damage/r.hits:'',r.peak,h.elapsed/1000,h.people[r.actor]?.role||'',h.people[r.actor]?.weapon||'',h.people[r.actor]?.kit||'',...metrics.map(n=>n??''),Number.isFinite(snapshotSentryMs(h))?h.sentryMs/1000:'',sentryPercent(snapshotSentryMs(h),h.elapsed)??''];
   });
   const quote=x=>'"'+String(typeof x==='string'&&/^[=+@-]/.test(x)?"'"+x:x).replaceAll('"','""')+'"';
   const url=URL.createObjectURL(new Blob([[heads,...values].map(r=>r.map(quote).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));

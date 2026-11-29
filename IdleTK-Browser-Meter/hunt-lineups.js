@@ -53,18 +53,28 @@ function renderLineupRow(parent,run,current,profiles){
     diff.dataset.direction=delta>0?'up':delta<0?'down':'even';
   }
 }
-function renderHuntLeaders(parent,current,history){
+function renderHuntLeaders(parent,current,history,notice){
   const board=lineupElement(parent,'details','huntLeaders');
   board.open=!window.matchMedia('(max-width:900px)').matches;
   lineupElement(board,'summary','','All-time leaders');
   const controls=lineupElement(board,'div','leaderControls');
   lineupElement(controls,'span','','Kill XP per hour');
+  const label=lineupElement(controls,'label','');
+  const toggle=lineupElement(label,'input','');toggle.type='checkbox';
+  label.append(' Include charm bonus XP');
   const select=lineupElement(controls,'select');select.setAttribute('aria-label','Leaderboard cave');
   select.add(new Option('All caves','all'));
   if(history.cave)select.add(new Option(history.cave,'cave'));
   const list=lineupElement(board,'ol','huntRanks');
   function draw(){
-    const leaders=select.value==='cave'?history.caveLeaders:history.leaders;
+    const basis=toggle.checked?history.withCharms:history;
+    const leaders=select.value==='cave'?basis.caveLeaders:basis.leaders;
+    const rankRate=toggle.checked?current.xpRate:current.rankRate;
+    notice.hidden=!brokeHuntRecord({...current,rankRate},basis.priorBest);
+    if(!notice.hidden){
+      const basisName=toggle.checked?'including':'excluding';
+      notice.textContent='New all-time XP/hr record '+basisName+' charm bonuses! '+lineupNumber(rankRate)+' XP/hr, up from '+lineupNumber(basis.priorBest.xpRate)+'.';
+    }
     list.replaceChildren();
     let rank=0;
     leaders.forEach((run,i)=>{
@@ -81,9 +91,9 @@ function renderHuntLeaders(parent,current,history){
       lineupElement(summary,'strong','rankRate',lineupNumber(run.xpRate));
       renderHuntParty(li,{members:run.roster},history.profiles,true);
     });
-    if(!leaders.length)lineupElement(list,'li','rankEmpty','No qualifying hunts with recorded XP yet.');
+    if(!leaders.length)lineupElement(list,'li','rankEmpty',toggle.checked?'No qualifying hunts with recorded XP yet.':'No qualifying hunts with verified charm-free XP yet.');
   }
-  select.onchange=draw;draw();
+  select.onchange=draw;toggle.onchange=draw;draw();
 }
 const smallRecapNumber=new Intl.NumberFormat(undefined,{maximumSignificantDigits:2});
 function recapNumber(n){
@@ -159,18 +169,14 @@ function renderRecentComparison(panel,current,history){
   sortableTable(table,{key:'recap-individual-hunts',initial:{col:0,desc:true},descending:[0,1,2,3,4]});
 }
 function renderCaveHistory(root,report,history){
-  const {cave,hunts,profiles,priorBest}=history,current=caveHuntResult(report);
+  const {cave,hunts,profiles}=history,current=caveHuntResult(report);
   const panel=document.createElement('section');panel.className='huntComparison';root.prepend(panel);
   lineupElement(panel,'h2','',(cave?cave+' · ':'')+'Hunt comparison');
   renderRecentComparison(panel,current,history);
-  if(brokeHuntRecord(current,priorBest)){
-    const notice=lineupElement(panel,'p','huntRecord');notice.setAttribute('role','status');
-    lineupElement(notice,'strong','','New all-time XP/hr record!');
-    notice.append(' '+lineupNumber(current.xpRate)+' XP/hr, up from '+lineupNumber(priorBest.xpRate)+'.');
-  }
+  const notice=lineupElement(panel,'p','huntRecord');notice.setAttribute('role','status');
   const columns=lineupElement(panel,'div','huntColumns'),lineups=lineupElement(columns,'div','huntLineups');
   renderLineupRow(lineups,current,current,profiles);
-  renderHuntLeaders(columns,current,history);
+  renderHuntLeaders(columns,current,history,notice);
   const previous=lineupElement(lineups,'div','pastHunts');
   if(hunts.length){
     const toolbar=lineupElement(previous,'div','previousLineups');

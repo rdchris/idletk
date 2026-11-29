@@ -37,7 +37,7 @@ function roomLabel(room, cave, roomName) {
   const name = locationName(roomName) || caveCatalog.get(map.toUpperCase())?.name || locationName(map);
   const parts = new Set([caveName]);
   if (name) parts.add(name);
-  if (parent && parent !== map) {
+  if (parent && parent !== map && catalogSentryRoom(room) === true) {
     const origin = caveCatalog.get(parent.toUpperCase())?.name || locationName(parent);
     if (origin && origin !== 'Sentry') parts.add('from ' + origin);
     else parts.add('Sentry');

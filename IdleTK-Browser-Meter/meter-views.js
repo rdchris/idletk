@@ -7,9 +7,11 @@ const viewSelect=$('viewSelect');
 viewSelect.replaceChildren(...viewButtons.map(button=>new Option(button.textContent,button.dataset.view)));
 viewSelect.onchange=()=>selectView(viewSelect.value);
 
-function markView(view){
+function markView(view,board){
   const screen=new URL(location.href);
-  if((screen.searchParams.get('view')||'live')!==view){
+  if(view!=='leaderboard'||board==='')screen.searchParams.delete('board');
+  if(view==='leaderboard'&&board==='power')screen.searchParams.set('board','power');
+  if((screen.searchParams.get('view')||'live')!==view || screen.href!==location.href){
     if(view==='live')screen.searchParams.delete('view');
     else screen.searchParams.set('view',view);
     history.replaceState(history.state,'',screen);
@@ -31,13 +33,14 @@ function selectView(view){
   skip.textContent=live?'Skip to combat data':'Skip to research';
   markView(view);
   if(live){updated=true;draw(true);return}
-  const url='archive.html#'+view;
+  const power=view==='leaderboard'&&new URL(location.href).searchParams.get('board')==='power';
+  const url='archive.html#'+view+(power?'/power':'');
   if(archiveFrame.contentWindow.location.hash.split('/')[0]!=='#'+view)archiveFrame.src=url;
 }
 for(const button of viewButtons)button.onclick=()=>selectView(button.dataset.view);
 window.addEventListener('message',event=>{
   if(event.source!==archiveFrame.contentWindow||event.origin!==location.origin||archiveFrame.hidden)return;
-  if(event.data?.type==='archive-view'&&availableViews.has(event.data.view))markView(event.data.view);
+  if(event.data?.type==='archive-view'&&availableViews.has(event.data.view))markView(event.data.view,event.data.board);
 });
 
 function updateHuntClock(){

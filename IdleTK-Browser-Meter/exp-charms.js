@@ -1,0 +1,82 @@
+// This reader also runs in the game scene. Return only charm balances from the bag.
+function readExpCharms(player){
+  if(!Number.isFinite(player.level)||!Array.isArray(player.inventory))return null;
+  const crafted=player.level>=99;
+  const active=crafted?player.activeExpCharm:null;
+  const remaining=crafted?(active?.remainingExp??0):player.expCharmRemaining;
+  if(!Number.isFinite(remaining)||remaining<0)return null;
+  const id=remaining>0?(crafted?active.identifier:'exp_charm'):'';
+  if(remaining>0&&!id)return null;
+  const pool={small:1e10,medium:2e10,large:5e10,grand:125e9};
+  let spareCharge=0,spares=0,matchingSpares=0;
+  if(crafted)for(const item of player.inventory){
+    // A waking charm can have its own display token alongside a stack of identical spares.
+    if(!item||item.charmActive)continue;
+    const match=/^(fine_)?(small|medium|large|grand)_exp_charm(?:_(p{1,3}))?$/.exec(item.identifier);
+    if(!match)continue;
+    const quantity=item.amount??1;
+    if(!Number.isSafeInteger(quantity)||quantity<=0)return null;
+    spares+=quantity;
+    if(item.identifier===id)matchingSpares+=quantity;
+    spareCharge+=quantity*pool[match[2]]*(match[1]?1.5:1)*3**(match[3]?.length||0);
+  }
+  return {id,remaining,spares,matchingSpares,total:remaining+spareCharge,paused:!!player.expCharmPaused,crafted};
+}
+
+// Measure actual charge spent. Changes to spare inventory never enter the rate.
+function observeCharmBalance(meter,balance,time,full){
+  const previous=meter.previous;
+  const sample=balance?{...balance,time,full:balance.crafted&&full}:null;
+  meter.previous=sample;
+  meter.intervals??=[];
+  if(!sample||!previous||sample.paused||previous.paused||sample.full||previous.full||
+      time<previous.time||time-previous.time>90000||sample.crafted!==previous.crafted){
+    meter.intervals.length=0;
+    return;
+  }
+  while(meter.intervals.length&&meter.intervals[0].end<=time-180000)meter.intervals.shift();
+  if(!sample.id||sample.id!==previous.id||sample.remaining>previous.remaining||
+      sample.matchingSpares<previous.matchingSpares||time===previous.time)return;
+  meter.intervals.push({ms:time-previous.time,spent:previous.remaining-sample.remaining,end:time});
+}
+
+function charmForecast(meter,time){
+  const sample=meter?.previous;
+  if(!sample||time-sample.time>90000)return {current:'Awaiting reading',all:'Awaiting reading'};
+  let status;
+  if(sample.paused)status='Paused';
+  else if(sample.full)status='XP bar full';
+  else{
+    let ms=0,spent=0;
+    for(const interval of meter.intervals){
+      if(interval.end<=time-180000)continue;
+      ms+=interval.ms;spent+=interval.spent;
+    }
+    if(ms<10000)status='Measuring pace';
+    else if(!spent)status='No drain observed';
+    else{
+      const eta=charge=>charge>0?Math.ceil(charge*ms/spent):null;
+      return {current:sample.id?eta(sample.remaining):'None active',all:sample.total?eta(sample.total):'None in bag',sample};
+    }
+  }
+  return {current:sample.id?status:'None active',all:sample.total?status:'None in bag',sample};
+}
+
+function renderExpCharms(meter,time){
+  const panel=$('charmForecast');
+  panel.hidden=!!$('hunt').value||!ready||!activeCave;
+  if(panel.hidden)return;
+  const {current,all,sample}=charmForecast(meter,time);
+  function label(value){
+    if(typeof value!=='number')return value;
+    if(value<60000)return '<1 min';
+    const minutes=Math.ceil(value/60000),hours=Math.floor(minutes/60);
+    return hours?hours+'h '+minutes%60+'m':minutes+'m';
+  }
+  const name=sample?.id==='exp_charm'?'Minor EXP Charm':sample?.id?.replace(/_(p+)$/,(_,p)=>'+'.repeat(p.length)).replaceAll('_',' ').replace(/\b[a-z]/g,c=>c.toUpperCase());
+  setText($('currentCharmEta'),label(current));
+  setText($('allCharmsEta'),label(all));
+  setText($('charmName'),name||'');
+  setText($('charmSpares'),sample?sample.spares+' spare'+(sample.spares===1?'':'s')+' in bag':'');
+  panel.title=sample?'Estimated hunting time at the recent measured charge drain. Current charge '+fmt.format(sample.remaining)+' · Total usable charge '+fmt.format(sample.total):'Waiting for a current bag reading.';
+}

@@ -22,7 +22,7 @@ async function loadRecentChecks(){
   await scanArchive('reviews',null,row=>{
     const r=row.report;
     if(!r?.completed||r.excluded||r.simCheck?.version!==simReviewVersion)return;
-    entries.push({id:row.id,end:r.ended,cave:r.caves?.join(', ')||'Unknown cave',sentryPct:Object.hasOwn(r,'sentryMs')?sentryPercent(r.sentryMs,r.duration):undefined,check:r.simCheck});
+    entries.push({id:row.id,end:r.ended,cave:r.caves?.join(', ')||'Unknown cave',sentryPct:r.schema>=10?sentryPercent(r.sentryMs,r.duration):undefined,check:r.simCheck});
     entries.sort((a,b)=>b.end-a.end||a.id.localeCompare(b.id));if(entries.length>12)entries.pop();
   });
   if(token!==checkRequest)return;

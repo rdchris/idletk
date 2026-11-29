@@ -33,7 +33,7 @@ async function displaySharedSnapshot() {
   });
   if (!row || shareElement('shareSnapshots').value !== id) return;
   const meta = document.createElement('p');
-  meta.textContent = [row.cave, row.room, (Number(row.elapsed || 0) / 60000).toFixed(1) + ' minutes', 'Sentry time ' + formatSentryPercent(sentryPercent(row.sentryMs, row.elapsed))].filter(Boolean).join(' · ');
+  meta.textContent = [row.cave, row.room, (Number(row.elapsed || 0) / 60000).toFixed(1) + ' minutes', 'Sentry time ' + formatSentryPercent(sentryPercent(snapshotSentryMs(row), row.elapsed))].filter(Boolean).join(' · ');
   const save = document.createElement('button');
   save.textContent = 'Download full snapshot';
   save.onclick = () => {

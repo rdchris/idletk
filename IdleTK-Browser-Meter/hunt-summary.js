@@ -2,11 +2,6 @@
 function meetsHuntMinimum(duration){
   return Number.isFinite(duration)&&duration>=15*60000;
 }
-function huntExperience(segments){
-  let sum=0,count=0;
-  for(const s of segments){if(!Number.isFinite(s.xp))return null;sum+=s.xp;count++}
-  return count?sum:null;
-}
 function rememberMemberModel(models,row,time){
   let model=models.get(row.actor);
   if(!model){model={};models.set(row.actor,model)}
@@ -31,7 +26,7 @@ function addHuntRow(h,r){
   }
   // Discard the heavy combat stats as soon as the cursor advances.
   if(segment.duration==null||r.duration>=segment.duration)Object.assign(segment,{
-    room:r.room,cave:r.cave,duration:r.duration,sentryMs:recordedSentryMs(r),xp:r.xp,mana:r.mana,started:r.started,date:r.date
+    room:r.room,cave:r.cave,duration:r.duration,sentryMs:recordedSentryMs(r),xp:r.xp,charmXp:r.charmXp,mana:r.mana,started:r.started,date:r.date
   });
   segment.hasDamage||=r.damage>0;
   h.complete||=r.source==='Capture'&&r.huntComplete===true;
@@ -59,7 +54,7 @@ function summarizeHunt({id,members,models,segments,rooms,roomKeys,actors,support
       const measured=Math.min(r.duration,m.ms);capArea+=cap*measured;capCoverage+=measured;
     }
     if(r.mana){low=Math.min(low,r.mana.capMin);high=Math.max(high,r.mana.capMax);area+=r.mana.mean*r.mana.ms;coverage+=r.mana.ms}}
-  const xp=huntExperience(segments.values());
+  const xp=huntExperience(segments.values()),rankXp=huntExperience(segments.values(),true);
   const incompleteMembers=new Set();
   for(const segment of segments.values())for(const name of segment.listed){
     if(segment.measured.has(name))continue;
@@ -69,7 +64,7 @@ function summarizeHunt({id,members,models,segments,rooms,roomKeys,actors,support
   }
   const cap=ms>0&&capCoverage>=ms*.95?capArea/capCoverage:null;
   const sentryMs=totalSentryMs(segments.values());
-  return {sentryMs,sentryPct:sentryPercent(sentryMs,ms),excluded,ended,models,damage,dps:ms?damage*1000/ms:null,complete,actors,supportByActor,cave:[...caves].join(', '),cap,id,date,roomKeys:[...roomKeys].join(' '),rooms:[...rooms].join(', '),members,incompleteMembers,xp,ms,rate:xp!==null&&ms?xp*3600000/ms:null,low,high,avg:coverage?area/coverage:null};
+  return {sentryMs,sentryPct:sentryPercent(sentryMs,ms),excluded,ended,models,damage,dps:ms?damage*1000/ms:null,complete,actors,supportByActor,cave:[...caves].join(', '),cap,id,date,roomKeys:[...roomKeys].join(' '),rooms:[...rooms].join(', '),members,incompleteMembers,xp,ms,rankXp,rankRate:rankXp!==null&&ms?rankXp*3600000/ms:null,rate:xp!==null&&ms?xp*3600000/ms:null,low,high,avg:coverage?area/coverage:null};
 }
 async function visitHuntSummaries(visit,capturedOnly=false){
   let current=null;

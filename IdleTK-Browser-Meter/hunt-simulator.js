@@ -43,7 +43,7 @@ function huntProcCounts(def,step,forceSec,seconds) {
   }
   return {natural,forced:force?Math.floor(end/force):0};
 }
-function huntKitDamage(role,kit,s,size) {
+function huntKitDamage(role,kit,s,size,areaHits) {
   // Base damage here assumes the level-based mana floor is inactive and Valor is 1.
   const pool=size>4?Math.max(s.mana,s.vita/2):s.mana;
   const base=pool*s.skillScale,n=Math.min(s.targets,s.nearby);
@@ -57,6 +57,9 @@ function huntKitDamage(role,kit,s,size) {
     'Lethal Strike':(.5625+.5*.15*(n-1))/14,'Desperate Attack':.825/18,
     'Drain Room':.0975*n/15,'Son-Kal':1.315/8,Tornado:.435*(.45+.55*n)/12,Requiem:.6/10
   };
+  if (areaHits) {
+    for (const [move, rate] of Object.entries(areaHits)) effects[move] = rate;
+  }
   const ascent=kit.includes('Ju Jak Ascent')?1+.65*Math.min(1,7/24*s.castRate):1;
   const rageStages=Math.min(4,Math.floor(s.seconds/30));
   let rageTime=0;

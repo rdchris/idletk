@@ -19,7 +19,7 @@ function addReportSegment(segments,key,row){
   const damage=(existing?.damage||0)+(row.damage||0);
   if(existing&&existing.ms>row.duration){existing.damage=damage;return}
   segments.set(key,{
-    damage,kills:row.kills,ambers:row.ambers,combatMs:row.combatMs,control:row.control,ms:row.duration||0,sentryMs:recordedSentryMs(row),xp:row.xp,room:row.room,roomName:row.roomName,offset:row.offsetMs,
+    damage,kills:row.kills,ambers:row.ambers,combatMs:row.combatMs,control:row.control,ms:row.duration||0,sentryMs:recordedSentryMs(row),xp:row.xp,charmXp:row.charmXp,room:row.room,roomName:row.roomName,offset:row.offsetMs,
     cave:row.cave,mana:row.mana,size:row.size,cap:stableMana(row),start:row.started,lfg:row.lfg
   });
 }
@@ -93,10 +93,10 @@ function huntMeasurements(id){
   function finish(){
     const slices=[...segments.values()],duration=slices.reduce((n,s)=>n+s.ms,0);
     const roster=[...actors.values()].map(a=>({...a,weapons:[...a.weapons]})).sort((a,b)=>b.damage-a.damage||a.actor.localeCompare(b.actor));
-    const xp=slices.length&&slices.every(s=>Number.isFinite(s.xp))?slices.reduce((n,s)=>n+s.xp,0):null;
+    const xp=huntExperience(slices);
     const caves=[...new Set(slices.map(s=>caveLabel(s.room,s.cave,s.roomName)))];
     const caps=slices.flatMap(s=>s.mana?[s.mana.capMin,s.mana.capMax].filter(Number.isFinite):[]);
-    const report={id,excluded,completed,ended,started:Math.min(...slices.map(s=>s.start||ended)),hits,xp,caves,
+    const report={id,excluded,completed,ended,rankXp:huntExperience(slices,true),started:Math.min(...slices.map(s=>s.start||ended)),hits,xp,caves,
       total,duration,sentryMs:totalSentryMs(slices),roster,rows:[...groups.values()],roomYields:roomYields(slices),manaRange:caps.length?[Math.min(...caps),Math.max(...caps)]:null};
     return {report,slices};
   }
@@ -145,7 +145,7 @@ async function huntPerformance(id){
   const suggestions=excluded?[]:await suggestHuntTests(roster,rows,duration,total);
   rows.sort((a,b)=>b.damage-a.damage);
   if(report.completed&&!report.excluded&&report.duration>0)report.simCheck=await reviewSimHunt(id);
-  return {...report,schema:9,excludedCount:excludedKeys.length,loadoutFindings:excluded?[]:await loadoutFindings(id,slices),suggestions,
+  return {...report,schema:10,excludedCount:excludedKeys.length,loadoutFindings:excluded?[]:await loadoutFindings(id,slices),suggestions,
     expected:duration&&covered===duration?projected*1000/duration:null,partyHunts:partyHunts.size,leader:roster[0]&&[roster[0].actor,roster[0].damage]};
 }
 async function suggestHuntTests(roster,groups,duration,total){
@@ -338,7 +338,7 @@ async function readHuntReview(id,total,duration){
   if(await tierRecord('restore-pending'))await readTierCycle();
   let cached;
   await transact('reviews','readonly',store=>{const q=store.get(id);q.onsuccess=()=>{cached=q.result?.report}});
-  if((!cached?.completed||cached.excluded||cached.simCheck?.version===simReviewVersion)&&cached?.schema===9&&cached.total===total&&cached.duration===duration){
+  if((!cached?.completed||cached.excluded||cached.simCheck?.version===simReviewVersion)&&cached?.schema===10&&cached.total===total&&cached.duration===duration){
     const excluded=await excludedHuntKeys();
     if(cached.excludedCount===excluded.length&&cached.excluded===excluded.includes(id)){
       return withPreviousHunt({...cached,id,tierReview:await reviewForTierHunt(id,cached)});

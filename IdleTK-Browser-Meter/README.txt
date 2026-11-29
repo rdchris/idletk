@@ -1,9 +1,9 @@
-IdleTK Browser Meter • Chrome
+Poet Combat Ledger • Chrome
 =============================
 
 1. Extract the ZIP. In Chrome, open chrome://extensions and enable Developer mode if needed.
 2. Choose Load unpacked and select the extracted IdleTK-Browser-Meter folder (the folder containing manifest.json).
-3. In your existing play.idletk.com game tab, open the Extensions menu and click IdleTK Browser Meter.
+3. In your existing play.idletk.com game tab, open the Extensions menu and click Poet Combat Ledger.
 4. In the separate meter window, click Connect to IdleTK. Chrome requires debugger permission when loading the extension.
    The game tab can stay open throughout. Chrome displays its debugging banner while attached.
 5. Switch between Live meter, Hunt archive and Tier lists in the meter window. The Live hunt clock measures observed time in the current cave across room changes. Connecting partway through a hunt starts timing from connection.
@@ -20,7 +20,7 @@ For hands-free Windows updates, run Install-IdleTK-Updates.cmd from the developm
 
 Combat ledger 1.15.0
 Select a party member to inspect their skills and the portion of credited damage supplied by their
-weapon support. Open Hunt simulator and expand Buff contribution by cast for individual spell casts. Compact numbers are the default.
+weapon support. Open Hunt evidence and expand Buff contribution by cast for individual spell casts. Compact numbers are the default.
 Choose Exact to see full live totals, or hover a number for its exact value. Share charts toggles
 the two large charts above the ranked tables. Click a chart slice or character name to select
 the character, see their portrait and inspect their skills. Click a column heading to sort.
@@ -33,6 +33,11 @@ The Hunt leaderboard shows a group portrait of every recorded party member, thei
 and their total DPS over the full captured time. Member DPS stays in raw units on mana rankings.
 A measured zero appears as 0 DPS. Incomplete damage or equipment readings are labeled.
 Use List order to sort the hunt cards and select a hunt date to open the detailed report.
+The all-time board and the leaders in each hunt report open with charm bonuses excluded.
+Select Include charm bonus XP for recorded totals. Other XP bonuses stay in both views.
+Older hunts with unknown charm contributions qualify for the inclusive XP view and for DPS.
+The live meter estimates hunting time for the current EXP charm and all usable charms in the bag.
+It measures actual charge spent over the last three minutes, with the first estimate after ten seconds of observation and measured drain.
 Both leaderboards show character models alongside each score. Party recommendations show an avatar beside every selected and ranked character.
 
 Last-interval DPS uses complete timeline buckets in the selected damage direction. A new hunt
@@ -40,7 +45,7 @@ needs one full interval for the rate and two for a change. The usual interval is
 When a long hunt coarsens its timeline, the label shows the actual interval being compared.
 Open Room performance in a final report or archived hunt for time-weighted room DPS, kill XP
 and XP/hour, including repeat visits. Each segment contributes time and XP once across the party.
-Sentry time is the percentage of captured hunt time spent in any Sentry Room, including idle time and short visits.
+Sentry time counts time on the cave’s designated Sentry map, including idle time and short visits, divided by all captured hunt time. In Dragon 6, only Scales 6 counts. The archive recalculates older hunts from their recorded room intervals. A dash means the saved data is insufficient.
 Comparisons show differences in percentage points (pp). Prior averages pool Sentry and capture time across eligible
 hunts with room timing. A dash means the room timing was unavailable. Older captures with timed room segments
 can be calculated when opened. Named snapshots and CSV exports include Sentry timing from version 1.34.0.
@@ -199,7 +204,7 @@ Build explorer (1.9.0)
 Open Build explorer from the meter or the offline archive. Select a class, recruit, room and
 weapon to see all eight three-slot recruit kits. Captured damage and duration are pooled for
 each kit. DPS per million uses only samples with reliable, stable Sonia max-mana readings.
-Open Hunt simulator for expected direct weapon proc DPS under the displayed assumptions. Expand Compare recorded builds to match two characters, weapons and skill kits against the archive, inspect skill shares and review individual samples. Buff contribution by cast shows damage, healing and individual casts from a named snapshot or archived hunt. Opening the simulator inside the meter also offers the current hunt.
+Open Hunt evidence for captured loadouts, matched build comparisons and recorded buff casts.
 
 Post-hunt report and tier reviews
 Finishing a cave or selecting New hunt opens the final report in the meter. A disconnect shows a capture summary. Room transitions within the cave stay in the same hunt. Reopen the last report in the meter or select the hunt in Offline database → Hunt history. Character DPS uses the entire hunt duration. The suggested experiments look at low contribution, participation time, recorded support, and historical weapon alternatives. Party DPS and XP/hour help evaluate a swap.
@@ -213,12 +218,7 @@ The pool contains up to ten distinct recruits from the most recent recorded grou
 The meter scores total credited damage from the fixed members. It shows a provisional lineup until one has three qualifying hunts. Replacing an established lineup requires a median gain of at least 5% and wins in two thirds of at least three independent hunt pairs under matching room, max mana, LFG rank and test-slot conditions. A change appears in the finishing hunt’s report and the recommendations tab.
 Tiger Palace (the Tiger’s Steps tower floors) is archived for inspection. An entire hunt containing a palace segment is excluded from the evidence used for party choices, tiers, records, comparisons, and post-hunt advice.
 
-Hunt simulator (1.30.0)
-Open Hunt simulator in the meter or archive. Select a four-person party, nine-person raid or clan, then choose a cave record and recorded loadout or start a custom scenario. Lock any recruit class, weapon or skill, adjust the encounter, and click Run simulation. The search ranks direct recruit DPS and shows one-change trials against the chosen record, including outgoing weapon support and the break-even share to retain.
-
 Private hunt sharing
 Open Offline database > Backups > Private hunt sharing to connect this profile to rdchris/idletk. A repository-scoped GitHub token with Contents read/write enables automatic two-way sync. See the repository README for setup and SQLite export instructions.
 
-Hunt simulator workspace
-Open Hunt simulator for the recruit planner, Build explorer, Characters, matched build comparisons, weapon procs and buff casts. Choose Single recruit with Sonia for one loadout. Every recruit class has three legal skill slots. All catalog weapon families and observed equipment are selectable. Unpriced effects display separately from modeled swings and skills. Compare recorded weapon damage and support when matching hunts exist.
-Run simulation saves the latest 32 explicit forecasts on this device. Completed hunt reports compare direct damage by recruit, room and kit, using an earlier matching forecast or the default scenario. Open Recent model checks in the simulator to revisit the last twelve checked hunts, including shorter captures. The check reports the largest component difference and labels short or incomplete evidence. Tiger Palace is excluded.
+Dragon 6 target formations are recorded with eligible four-person hunts for offline analysis.

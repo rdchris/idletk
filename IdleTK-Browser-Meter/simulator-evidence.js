@@ -67,7 +67,7 @@ async function showCastSource(){
   }
   if(!source){castResults.textContent='Record a hunt in the meter to inspect its buff casts.';return}
   const snapshot=castSources.get(source);
-  if(snapshot){renderCastHunt(Object.entries(snapshot.analysis||{}),snapshot.elapsed,snapshot.sentryMs);return}
+  if(snapshot){renderCastHunt(Object.entries(snapshot.analysis||{}),snapshot.elapsed,snapshotSentryMs(snapshot));return}
   castResults.textContent='Loading recorded casts…';
   const data=await archivedCastData(source.slice('archive/'.length));
   if(request===castResultRequest)renderCastHunt(data.actors,data.ms,data.sentryMs);

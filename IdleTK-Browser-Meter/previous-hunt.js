@@ -33,15 +33,20 @@ async function withPreviousHunt(report){
   const excluded=new Set(await excludedHuntKeys());
   if(excluded.has(report.id))return report;
   const cave=comparisonCave(report),current=caveHuntResult(report);
-  const history={cave,hunts:[],leaders:[],caveLeaders:[],priorBest:null};
+  const newBoard=()=>({leaders:[],caveLeaders:[],priorBest:null});
+  const history={cave,hunts:[],...newBoard(),withCharms:newBoard()};
   const result={...report,caveHistory:history},recent=[];
-  function consider(run,exactCave){
+  function rank(board,run,exactCave){
+    if(!Number.isFinite(run.xpRate))return;
+    keepTopHunts(board.leaders,run,10,fastestHunt);
+    if(cave&&exactCave===cave)keepTopHunts(board.caveLeaders,run,10,fastestHunt);
+    if(run.id!==report.id&&run.ended<report.ended&&(!board.priorBest||fastestHunt(run,board.priorBest)<0))board.priorBest=run;
+  }
+  function consider(run,exactCave,totalRate){
     if(run.id!==report.id&&cave&&cave===exactCave&&run.ended<=report.started)
       keepTopHunts(recent,run,caveHistoryLimit,newestHunt);
-    if(!Number.isFinite(run.xpRate))return;
-    keepTopHunts(history.leaders,run,10,fastestHunt);
-    if(cave&&exactCave===cave)keepTopHunts(history.caveLeaders,run,10,fastestHunt);
-    if(run.id!==report.id&&run.ended<report.ended&&(!history.priorBest||fastestHunt(run,history.priorBest)<0))history.priorBest=run;
+    rank(history,run,exactCave);
+    rank(history.withCharms,{...run,xpRate:totalRate},exactCave);
   }
   // Rank from one indexed scan. Keep only compact roster entries on the winning hunts.
   let currentRoster=current.members;
@@ -51,9 +56,9 @@ async function withPreviousHunt(report){
     if(!h.complete||!meetsHuntMinimum(h.ms))return;
     const roomYields=Array.from(segments.values(),s=>({key:s.room,cave:s.cave,ms:s.duration,damage:s.hasDamage}));
     const exact=comparisonCave({completed:true,duration:h.ms,started:0,roomYields});
-    consider({id:h.id,ended:h.ended,cave:exact||h.cave,duration:h.ms,sentryMs:h.sentryMs,xpRate:h.rate,roster:rankedHuntRoster(h)},exact);
+    consider({id:h.id,ended:h.ended,cave:exact||h.cave,duration:h.ms,sentryMs:h.sentryMs,xpRate:h.rankRate,roster:rankedHuntRoster(h)},exact,h.rate);
   },true);
-  consider({id:current.id,ended:current.ended,cave:cave||report.caves.join(' / '),duration:current.duration,sentryMs:current.sentryMs,xpRate:current.xpRate,roster:currentRoster},cave);
+  consider({id:current.id,ended:current.ended,cave:cave||report.caves.join(' / '),duration:current.duration,sentryMs:current.sentryMs,xpRate:current.rankRate,roster:currentRoster},cave,current.xpRate);
   const previous=await Promise.all(recent.map(h=>readHuntMeasures(h.id)));
   for(const {report:prior} of previous){
     if(!history.hunts.length)result.previousHunt=compareConsecutiveHunts(prior,report,cave);
@@ -61,7 +66,7 @@ async function withPreviousHunt(report){
   }
   history.profiles=new Map();
   await loadLineupProfiles([current.members,...history.hunts.map(h=>h.members),
-    ...history.leaders.map(h=>h.roster),...history.caveLeaders.map(h=>h.roster)],history.profiles);
+    ...[history,history.withCharms].flatMap(board=>[...board.leaders,...board.caveLeaders].map(h=>h.roster))],history.profiles);
   return result;
 }
 
@@ -82,7 +87,7 @@ function caveHuntResult(report){
   const {id,ended,duration,sentryMs,xp,total,roster}=report;
   const rooms=report.roomYields||[];
   const kills=rooms.length&&rooms.every(r=>Number.isFinite(r.kills))?rooms.reduce((sum,r)=>sum+r.kills,0):null;
-  return {id,ended,duration,sentryMs,sentryPct:sentryPercent(sentryMs,duration),xp,total,kills,xpRate:Number.isFinite(xp)?xp*3600000/duration:null,dps:total*1000/duration,
+  return {id,ended,duration,sentryMs,sentryPct:sentryPercent(sentryMs,duration),xp,total,kills,rankRate:Number.isFinite(report.rankXp)&&duration>0?report.rankXp*3600000/duration:null,xpRate:Number.isFinite(xp)?xp*3600000/duration:null,dps:total*1000/duration,
     members:roster.map(m=>({name:m.actor,role:m.role,portrait:m.portrait,items:m.weapons,
       weapons:m.weapons.map(readableItem).join(' / ')||'Unknown weapon',dps:m.damage*1000/duration}))};
 }
@@ -120,7 +125,7 @@ function recentHuntComparison(current,hunts,metric){
 }
 
 function brokeHuntRecord(current,priorBest){
-  return meetsHuntMinimum(current.duration)&&Number.isFinite(current.xpRate)&&!!priorBest&&current.xpRate>priorBest.xpRate;
+  return meetsHuntMinimum(current.duration)&&Number.isFinite(current.rankRate)&&!!priorBest&&current.rankRate>priorBest.xpRate;
 }
 
 function comparisonMembers(report){

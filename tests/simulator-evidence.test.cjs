@@ -17,7 +17,7 @@ test('archived simulator casts share the party clock and retain cross-segment im
   for(const record of rows)delete record.segment;
   const node={addEventListener(){}};
   const ctx=vm.createContext({$:()=>node,window:node,IDBKeyRange:{only:id=>id}});
-  for(const file of ['database.js','performance.js','hunt-history.js','simulator-evidence.js'])vm.runInContext(source(file),ctx);
+  for(const file of ['cave-catalog.js','database.js','performance.js','hunt-history.js','simulator-evidence.js'])vm.runInContext(source(file),ctx);
   ctx.visitRunIndex=async(index,id,visit)=>{
     assert.equal(index,'hunt');assert.equal(id,'capture');rows.forEach(visit);
   };
@@ -27,7 +27,7 @@ test('archived simulator casts share the party clock and retain cross-segment im
   assert.equal(result.actors.get('Sonia').buffCasts[key].casts,1);
 });
 
-test('the meter and archive expose one simulator entry and retain both evidence tools',()=>{
+test('the meter and archive expose captured hunt evidence and keep simulations offline',()=>{
   const meter=source('meter.html'),archive=source('archive.html');
   const meterNav=meter.match(/<nav class="libraryBar"[\s\S]*?<\/nav>/)[0];
   const archiveNav=archive.match(/<nav id="archiveNav"[\s\S]*?<\/nav>/)[0];
@@ -36,7 +36,10 @@ test('the meter and archive expose one simulator entry and retain both evidence 
   assert.equal((meterNav.match(/data-view="simulator"/g)||[]).length,1);
   assert.equal((archiveNav.match(/href="#simulator"/g)||[]).length,1);
   assert.equal((archive.match(/id="simulator"/g)||[]).length,1);
-  for(const id of ['simBuildComparison','simCastDetails','simCastHunt','procScenario'])
+  for(const id of ['simBuildComparison','simCastDetails','simCastHunt','characters','explorer'])
     assert.equal((archive.match(new RegExp('id="'+id+'"','g'))||[]).length,1);
+  assert.match(meterNav,/Hunt evidence/);
+  assert.match(archiveNav,/Hunt evidence/);
+  assert.doesNotMatch(archive,/dragon-view\.js|src="simulator-view\.js"|id="procScenario"|Dragon 6 tournament/);
   assert.doesNotMatch(source('research.js'),/\$\('buffView'\)/);
 });

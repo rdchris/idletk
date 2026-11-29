@@ -901,3 +901,23 @@ indexCaveRooms("Winter Wonderland", {
   TK062072: "Lantern Lake",
   TK062073: "Holly Crossroads"
 });
+
+// Physical Sentry rooms from the cave definitions (client bundle SHA-256 prefix c04973bfef45).
+for (const id of [
+  'TK000052', 'TK000057', 'TK000076', 'TK000087', 'TK000095', 'TK000110',
+  'TK000112', 'TK000118', 'TK000125', 'TK000138', 'TK000146', 'TK000154',
+  'TK000169', 'TK000180', 'TK000183', 'TK000196', 'TK000208', 'TK000217',
+  'TK000235', 'TK000244', 'TK000255', 'TK000374', 'TK000383', 'TK000391',
+  'TK000404', 'TK000413', 'TK000454', 'TK000479', 'TK000508', 'TK001277',
+  'TK001305', 'TK001317', 'TK001357', 'TK004736', 'TK004883', 'TK060052',
+  'TK060057', 'TK060076', 'TK060087', 'TK060095', 'TK060110', 'TK060112',
+  'TK060118', 'TK060125', 'TK060146', 'TK060154', 'TK060169', 'TK060180',
+  'TK060183', 'TK060196', 'TK060208', 'TK060217', 'TK060235', 'TK060244',
+  'TK060255', 'TK060360', 'TK060413', 'TK060479', 'TK061670', 'TK061714',
+  'TK061754', 'TK061807', 'TK062048'
+]) caveCatalog.get(id).sentry = true;
+
+function catalogSentryRoom(room) {
+  const map = typeof room === 'string' && caveCatalog.get(room.split('|')[0].toUpperCase());
+  return map ? map.sentry === true : null;
+}
