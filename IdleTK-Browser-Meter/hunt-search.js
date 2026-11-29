@@ -11,7 +11,8 @@ async function listHunts(reset){
   if(f.low&&f.high&&Number(f.low)>Number(f.high)){$('huntMatches').textContent='Enter a maximum mana at least as large as the minimum.';return}
   const best=[];let count=0;
   const score=h=>h[f.order==='heading'?'date':f.order]??-Infinity;
-  const fields=[h=>h.date||null,h=>h.cave,h=>h.xp,h=>h.rate,h=>Number.isFinite(h.low)?h.low:null,h=>h.avg,h=>[...h.members.keys()].sort().join(' / '),h=>h.sentryPct];
+  const fields=[h=>h.date||null,h=>h.cave,h=>h.sentryDamage,h=>h.sentryDps,h=>h.xp,h=>h.rate,
+    h=>Number.isFinite(h.low)?h.low:null,h=>h.avg,h=>[...h.members.keys()].sort().join(' / '),h=>h.sentryPct];
   const fallback=(a,b)=>score(b)-score(a)||b.date-a.date||a.id.localeCompare(b.id);
   $('huntMatches').textContent='Searching hunts…';
   await visitHuntSummaries(h=>{
@@ -24,19 +25,21 @@ async function listHunts(reset){
   $('huntMatches').textContent=count?best.length+' of '+count+' hunts':'No matching hunts. Clear filters or record a hunt with the meter connected.';
   if(!count){$('huntDetails').replaceChildren();detailVersion++;return}
   const number=v=>v==null?'—':format(v);
-  metricTable(box,['Hunt','Cave','Kill XP','XP / hr','Max mana','Avg. current mana','Party and weapons','Sentry time','Compare'],best.map(h=>[
-    h.date?new Date(h.date).toLocaleString():'Legacy hunt',h.cave||'—',number(h.xp),number(h.rate),
+  const orderColumns={date:0,sentryDamage:2,sentryDps:3,xp:4,rate:5,sentryPct:9};
+  metricTable(box,['Hunt','Cave','Sentry damage','Sentry DPS','Kill XP','XP / hr','Max mana','Avg. current mana','Party and weapons','Sentry time','Compare'],best.map(h=>[
+    h.date?new Date(h.date).toLocaleString():'Legacy hunt',h.cave||'—',number(h.sentryDamage),number(h.sentryDps),number(h.xp),number(h.rate),
     Number.isFinite(h.low)?number(h.low)+(h.high!==h.low?'–'+number(h.high):''):'—',number(h.avg),
-    [...h.members].map(([name,ws])=>name+' · '+[...ws].join(' / ')).join('\n'),formatSentryPercent(h.sentryPct),'']),{key:'huntList',skip:[8],descending:[0,2,3,4,5,7],refresh:()=>{
+    [...h.members].map(([name,ws])=>name+' · '+[...ws].join(' / ')).join('\n'),formatSentryPercent(h.sentryPct),'']),{key:'huntList',skip:[10],descending:[0,2,3,4,5,6,7,9],
+      initial:{col:orderColumns[f.order],desc:true},refresh:()=>{
       const select=form.elements.order,order=ledgerOrders.get('huntList');
       let custom=select.querySelector('option[value="heading"]');
       if(!custom){custom=new Option('','heading');select.add(custom)}
       custom.textContent=box.querySelectorAll('th')[order.col].textContent+' '+(order.desc?'↓':'↑');
       select.value='heading';return listHunts(true).catch(fail);
     }});
-  [...box.querySelectorAll('tbody tr')].forEach((row,i)=>{const list=row.cells[6],text=list.textContent;
+  [...box.querySelectorAll('tbody tr')].forEach((row,i)=>{const list=row.cells[8],text=list.textContent;
     for(const side of ['A','B']){
-      const pick=document.createElement('button');pick.disabled=!!best[i].excluded;pick.title=pick.disabled?'Tiger Palace hunts are archived separately.':'';pick.textContent='Set '+side;pick.setAttribute('aria-label','Set hunt '+side+' to '+row.cells[0].textContent);pick.onclick=()=>pickHunt(side,best[i]);row.cells[8].append(pick)
+      const pick=document.createElement('button');pick.disabled=!!best[i].excluded;pick.title=pick.disabled?'Tiger Palace hunts are archived separately.':'';pick.textContent='Set '+side;pick.setAttribute('aria-label','Set hunt '+side+' to '+row.cells[0].textContent);pick.onclick=()=>pickHunt(side,best[i]);row.cells[10].append(pick)
     }
     if(best[i].members.size>2){const d=document.createElement('details'),title=document.createElement('summary'),items=document.createElement('p');
       d.className='partyLoadout';title.textContent=best[i].members.size+' members · view weapons';items.textContent=text;d.append(title,items);list.replaceChildren(d)}

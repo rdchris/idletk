@@ -9,7 +9,8 @@ function rememberMemberModel(models,row,time){
   if(row.portrait&&time>=(model.portraitTime??-Infinity)){model.portrait=row.portrait;model.portraitTime=time}
 }
 function newHuntSummary(id){
-  return {id,members:new Map(),models:new Map(),segments:new Map(),rooms:new Set(),roomKeys:new Set(),actors:new Map(),supportByActor:new Map(),caves:new Set(),complete:false,damage:0,ended:0};
+  return {id,members:new Map(),models:new Map(),segments:new Map(),rooms:new Set(),roomKeys:new Set(),actors:new Map(),supportByActor:new Map(),caves:new Set(),complete:false,damage:0,ended:0,
+    sentry:{damage:0,actors:new Map(),supportByActor:new Map(),weapons:new Map()}};
 }
 function addHuntRow(h,r){
   h.excluded||=isPalaceRun(r);
@@ -24,14 +25,29 @@ function addHuntRow(h,r){
     segment.lineup=r.lineup;
     for(const name of r.lineup.split(' / ').filter(Boolean))segment.listed.add(name);
   }
+  const sentryMs=recordedSentryMs(r),support=archivedSupportDamage(r);
+  if(sentryMs>0){
+    segment.confirmedSentryMs=Math.max(segment.confirmedSentryMs||0,sentryMs);
+    if(Number.isFinite(r.damage)){
+      const sentry=h.sentry;
+      sentry.damage+=r.damage;
+      sentry.actors.set(r.actor,(sentry.actors.get(r.actor)||0)+r.damage);
+      const previous=sentry.supportByActor.has(r.actor)?sentry.supportByActor.get(r.actor):0;
+      sentry.supportByActor.set(r.actor,addSupportDamage(previous,support));
+      if(identifiedPartyWeapon(r.weapon)){
+        if(!sentry.weapons.has(r.actor))sentry.weapons.set(r.actor,new Set());
+        sentry.weapons.get(r.actor).add(readableItem(r.weapon));
+      }
+    }
+  }
   // Discard the heavy combat stats as soon as the cursor advances.
   if(segment.duration==null||r.duration>=segment.duration)Object.assign(segment,{
-    room:r.room,cave:r.cave,duration:r.duration,sentryMs:recordedSentryMs(r),xp:r.xp,charmXp:r.charmXp,mana:r.mana,started:r.started,date:r.date
+    room:r.room,cave:r.cave,duration:r.duration,sentryMs,xp:r.xp,charmXp:r.charmXp,mana:r.mana,started:r.started,date:r.date
   });
   segment.hasDamage||=r.damage>0;
   h.complete||=r.source==='Capture'&&r.huntComplete===true;
   const previous=h.supportByActor.has(r.actor)?h.supportByActor.get(r.actor):0;
-  h.supportByActor.set(r.actor,addSupportDamage(previous,archivedSupportDamage(r)));
+  h.supportByActor.set(r.actor,addSupportDamage(previous,support));
   h.damage+=r.damage;h.actors.set(r.actor,(h.actors.get(r.actor)||0)+r.damage);
   if(r.cave||r.room||r.roomName)h.caves.add(caveLabel(r.room,r.cave,r.roomName));
   if(r.room){
@@ -45,10 +61,11 @@ function addHuntRow(h,r){
   if(!h.members.has(r.actor))h.members.set(r.actor,new Set());
   h.members.get(r.actor).add(readableItem(r.weapon));
 }
-function summarizeHunt({id,members,models,segments,rooms,roomKeys,actors,supportByActor,caves,complete,damage,excluded,ended}){
+function summarizeHunt({id,members,models,segments,rooms,roomKeys,actors,supportByActor,caves,complete,damage,excluded,ended,sentry}){
   let ms=0,low=Infinity,high=-Infinity,area=0,coverage=0,date=0;
-  let capArea=0,capCoverage=0;
+  let capArea=0,capCoverage=0,confirmedSentryMs=0;
   for(const r of segments.values()){ms+=r.duration||0;date=Math.max(date,r.started||r.date||0);
+    confirmedSentryMs+=r.confirmedSentryMs||0;
     const m=r.mana,cap=m?.capMean??(m?.capMin===m?.capMax?m?.capMax:null);
     if(Number.isFinite(cap)&&cap>0&&m.ms>0){
       const measured=Math.min(r.duration,m.ms);capArea+=cap*measured;capCoverage+=measured;
@@ -64,7 +81,9 @@ function summarizeHunt({id,members,models,segments,rooms,roomKeys,actors,support
   }
   const cap=ms>0&&capCoverage>=ms*.95?capArea/capCoverage:null;
   const sentryMs=totalSentryMs(segments.values());
-  return {sentryMs,sentryPct:sentryPercent(sentryMs,ms),excluded,ended,models,damage,dps:ms?damage*1000/ms:null,complete,actors,supportByActor,cave:[...caves].join(', '),cap,id,date,roomKeys:[...roomKeys].join(' '),rooms:[...rooms].join(', '),members,incompleteMembers,xp,ms,rankXp,rankRate:rankXp!==null&&ms?rankXp*3600000/ms:null,rate:xp!==null&&ms?xp*3600000/ms:null,low,high,avg:coverage?area/coverage:null};
+  const sentryDamage=confirmedSentryMs>0&&sentry.actors.size?sentry.damage:null;
+  const sentryDps=sentryDamage!==null?sentryDamage*1000/confirmedSentryMs:null;
+  return {sentry,sentryDamage,sentryDps,confirmedSentryMs,sentryMs,sentryPct:sentryPercent(sentryMs,ms),excluded,ended,models,damage,dps:ms?damage*1000/ms:null,complete,actors,supportByActor,cave:[...caves].join(', '),cap,id,date,roomKeys:[...roomKeys].join(' '),rooms:[...rooms].join(', '),members,incompleteMembers,xp,ms,rankXp,rankRate:rankXp!==null&&ms?rankXp*3600000/ms:null,rate:xp!==null&&ms?xp*3600000/ms:null,low,high,avg:coverage?area/coverage:null};
 }
 async function visitHuntSummaries(visit,capturedOnly=false){
   let current=null;
