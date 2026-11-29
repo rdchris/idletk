@@ -136,7 +136,7 @@ function rankPartyHunts(hunts,fourMana){
   formats.set(4,fourFormats.get(cap)||createFormat(4,cap));
   return {formats,fourFormats,decisions};
 }
-async function loadPartyRecommendations(asOf=Infinity,reviewHuntId){
+async function loadPartyRecommendations(asOf=Infinity,reviewHuntId,liveHunt){
   const hunts=[],rosters=[],models=new Map(),wayfare=new Map(),closedHunts=new Set();
   let id,rows=[],latestMana=null;
   const includeRoster=asOf===Infinity||Boolean(reviewHuntId);
@@ -187,7 +187,7 @@ async function loadPartyRecommendations(asOf=Infinity,reviewHuntId){
   }
   if(asOf===Infinity){
     study.models=models;study.wayfare=compareWayfare(wayfare,closedHunts);
-    const pool=recentRecruitPool(rosters);
+    const pool=recentRecruitPool(rosters,liveHunt);
     study.recentParty={leader:pool.leader,recruits:pool.recruits.map(({actor,weapon,role})=>({actor,weapon,role}))};
     for(const format of study.formats.values())format.roster=buildRecentParty(pool,format);
   }

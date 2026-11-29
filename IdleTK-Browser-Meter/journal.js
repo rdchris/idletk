@@ -227,8 +227,15 @@ async function flushJournal(){
   if(busy||(!pendingSegments.size&&written===revision))return;
   busy=true;const version=revision,ids=[...pendingSegments.keys()];
   try{
-    const records=[...ids.flatMap(id=>pendingSegments.get(id)),...segmentRecords(elapsed())];
-    if(records.length){await writeRuns(structuredClone(records));await recordProfiles(records.map(r=>({name:r.actor,role:r.role})))}
+    const current=segmentRecords(elapsed());
+    const records=[...ids.flatMap(id=>pendingSegments.get(id)),...current];
+    if(records.length){
+      await writeRuns(structuredClone(records));
+      await recordProfiles(records.map(r=>({name:r.actor,role:r.role})));
+      const channel=new BroadcastChannel(partyCheckpointChannel);
+      channel.postMessage({liveHunt:current[0]?.hunt??null});
+      channel.close();
+    }
     for(const id of new Set(records.filter(r=>r.finished).map(r=>r.hunt)))displayHuntReview(id).catch(journalError);
     for(const id of ids)pendingSegments.delete(id);written=version;
     if(records.length)$('journalStatus').textContent='Archived on this device · '+new Date().toLocaleTimeString();

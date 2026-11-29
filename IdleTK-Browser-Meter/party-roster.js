@@ -118,7 +118,7 @@ function collectRecruitHunt(rows){
     finished:rows.some(r=>r.finished),samples:[...samples.values()].filter(s=>s.ms>=60000)};
 }
 
-function recentRecruitPool(hunts){
+function recentRecruitPool(hunts,liveHunt){
   const people=new Map();
   let leader=null,latestStart=0;
   for(const hunt of hunts)latestStart=Math.max(latestStart,hunt.start);
@@ -138,8 +138,9 @@ function recentRecruitPool(hunts){
       people.set(person.actor,person);
     }
     // Older checkpoints have no completion flag. A later hunt proves capture moved on.
-    if(!hunt.complete && (hunt.finished || !hunt.end || hunt.end>=latestStart))continue;
-    for(const sample of hunt.samples)people.get(sample.actor).samples.push({...sample,hunt:hunt.id});
+    const live=hunt.id===liveHunt&&!hunt.complete&&!hunt.finished&&hunt.start===latestStart;
+    if(!live&&!hunt.complete&&(hunt.finished||!hunt.end||hunt.end>=latestStart))continue;
+    for(const sample of hunt.samples)people.get(sample.actor).samples.push({...sample,hunt:hunt.id,live});
   }
   const recruits=[...people.values()].sort((a,b)=>b.seen-a.seen||a.actor.localeCompare(b.actor)).slice(0,10);
   return {leader,recruits};
@@ -160,15 +161,15 @@ function recruitEvidence(person,weapon,size){
   const scope=buckets.findIndex(b=>b.length);
   if(scope<0)return {scope:3,hunts:0,total:null,observed:null,personal:null,support:null,basis:'No timed sample'};
   const samples=buckets[scope],hunts=new Set(),sizes=new Set();
-  let damage=0,observed=0,support=0,ms=0,unknownManaMs=0;
+  let damage=0,observed=0,support=0,ms=0,unknownManaMs=0,live=false;
   for(const s of samples){
     damage+=s.damage;observed+=s.observed??s.damage;ms+=s.ms;unknownManaMs+=s.unknownManaMs||0;
-    hunts.add(s.hunt);sizes.add(s.size);
+    hunts.add(s.hunt);sizes.add(s.size);live||=s.live===true;
     if(s.support===null)support=null;
     else if(support!==null)support+=s.support;
   }
   const basis=[...sizes].sort((a,b)=>a-b).join('/')+'-person';
-  return {scope,hunts:hunts.size,total:damage*1000/ms,observed:observed*1000/ms,unknownManaMs,personal:support===null?null:(damage-support)*1000/ms,
+  return {scope,hunts:hunts.size,total:damage*1000/ms,observed:observed*1000/ms,unknownManaMs,live,personal:support===null?null:(damage-support)*1000/ms,
     support:support===null?null:support*1000/ms,basis};
 }
 
@@ -193,8 +194,8 @@ function recommendedPartySkills(person,weapon,size){
     for(const [kit,reading] of sample.kits){
       if(reading.role!==person.role || reading.ms<60000)continue;
       const key=JSON.stringify([sample.size,kit]);
-      const build=builds.get(key)||{kit,size:sample.size,scope:partySizeScope(sample.size,size),rates:[]};
-      build.rates.push(reading.damage*1000/reading.ms);
+        const build=builds.get(key)||{kit,size:sample.size,scope:partySizeScope(sample.size,size),rates:[],live:false};
+      build.rates.push(reading.damage*1000/reading.ms);build.live||=sample.live===true;
       builds.set(key,build);
     }
   }
@@ -203,7 +204,8 @@ function recommendedPartySkills(person,weapon,size){
     .sort((a,b)=>a.scope-b.scope || Number(b.hunts>=3)-Number(a.hunts>=3) ||
       b.dps-a.dps || b.hunts-a.hunts || a.kit.localeCompare(b.kit) || a.size-b.size);
   const best=ranked[0],count=best.hunts;
-  return {kit:best.kit,basis:(count<3?'Provisional':'Recorded')+' · '+best.size+'-person · '+count+' hunt'+(count===1?'':'s')};
+  return {kit:best.kit,basis:(count<3||best.live?'Provisional':'Recorded')+' · '+best.size+'-person · '+count+' hunt'+(count===1?'':'s')+
+    (best.live?' · Includes live hunt':'')};
 }
 
 function weightedFourSample(sample,cap){

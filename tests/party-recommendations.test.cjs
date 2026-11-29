@@ -70,10 +70,10 @@ test('separate raid sizes keep one test slot open and test-slot rotation creates
   }
 });
 
-async function recentStudy(groups){
+async function recentStudy(groups,liveHunt){
   const records=groups.flat().sort((a,b)=>a.hunt.localeCompare(b.hunt));
   ctx.visitEvidenceIndex=async(index,range,visit)=>records.forEach(visit);
-  return (await ctx.loadPartyRecommendations()).formats;
+  return (await ctx.loadPartyRecommendations(Infinity,undefined,liveHunt)).formats;
 }
 test('last ten are distinct roster sightings, including partial and open hunts, excluding palace and nonmembers',async()=>{
   const groups=Array.from({length:12},(_,i)=>rows(i+1,{actor:'Guest'+i}));
@@ -254,4 +254,25 @@ test('four-person suggestions prefer unknown-mana four-person evidence over raid
   assert.deepEqual(Array.from(format.roster.core,r=>r.actor).sort(),['Bob','Four recruit','Four teammate']);
   assert.ok(format.roster.core.every(r=>r.unknownManaMs===60000&&r.observed===r.total));
   assert.equal(format.roster.ranked.find(r=>r.actor==='Raid recruit').slot,'Bench');
+});
+
+test('both party sizes include a live checkpoint provisionally and retire it when capture ends',async()=>{
+  for(const size of [4,9]){
+    const complete=rows(1,{size});
+    const live=rows(2,{size,actor:'Live recruit',weapon:'axe',damage:15000})
+      .map(r=>({...r,huntComplete:false}));
+    const recruit=formats=>formats.get(size).roster.ranked.find(r=>r.actor==='Live recruit');
+    const checkpoint=await recentStudy([complete,live],'hunt2');
+    assert.equal(recruit(checkpoint).total,250);
+    assert.equal(recruit(checkpoint).live,true);
+    assert.equal(checkpoint.get(size).candidates.size,study([complete]).formats.get(size).candidates.size);
+    const unannounced=await recentStudy([complete,live]);
+    assert.equal(recruit(unannounced).total,null);
+    const disconnected=live.map(r=>({...r,finished:true}));
+    assert.equal(recruit(await recentStudy([complete,disconnected],'hunt2')).total,null);
+    const finished=live.map(r=>({...r,huntComplete:true}));
+    const saved=recruit(await recentStudy([complete,finished]));
+    assert.equal(saved.total,250);
+    assert.equal(saved.live,false);
+  }
 });

@@ -1,4 +1,4 @@
-let partyViewVersion=0,partyStudy=null;
+let partyStudy=null,livePartyHunt=null,partyRefresh=null,partyRefreshQueued=false;
 
 function recommendedBag(size,weapon){
   const names=new Map(tierCatalog.Weapon);
@@ -71,6 +71,7 @@ function showPartyPlan(root,format){
     item.className=actor?'recommendedSlot':'openSlot';
     item.append(name,' · '+label+(weapon?' · '+readableItem(weapon):''));
     if(member?.provisional)item.append(' · '+member.provisional);
+    if(member?.live)item.append(' · Includes live hunt');
     if(skills)item.append(partySkillDetail(skills,true));
     if(member?.grade)item.append('Weapon tier '+member.grade);
     if(label==='Main Poet')item.append(recommendedBag(size,weapon));
@@ -137,7 +138,8 @@ function drawPartyRankings(){
       ranked.map((r,i)=>{
         const observedOnly=adjusted&&r.hunts&&r.scope>0;
         const basis=r.hunts?r.basis+' · '+r.hunts+' hunt'+(r.hunts===1?'':'s')+
-          (observedOnly?' · Trial only':r.unknownManaMs?' · Includes unknown mana':''):r.basis;
+          (observedOnly?' · Trial only':r.unknownManaMs?' · Includes unknown mana':'')+
+          (r.live?' · Includes live hunt':''):r.basis;
         const dps=adjusted?[observedOnly?'—':rate(r.total),rate(r.observed),observedOnly?'—':rate(r.personal),observedOnly?'—':rate(r.support)]:
           [rate(r.total),rate(r.personal),rate(r.support)];
         return [i+1,r.actor,readableItem(r.weapon),r.skills.kit,r.provisional?'Suggested':r.slot,r.reason,...dps,basis];
@@ -165,16 +167,17 @@ function drawPartyRecommendations(){
   drawPartyRankings();
 }
 
-async function refreshPartyPlans(){
-  if(!$('parties').open)return;
-  const version=++partyViewVersion;
-  $('partyStatus').textContent='Reading recorded groups…';
+function partyViewVisible(){
+  return $('parties').open&&!document.hidden&&!window.frameElement?.hidden;
+}
+async function loadVisiblePartyPlans(){
+  if(!partyStudy)$('partyStatus').textContent='Reading recorded groups…';
   try{
-    const study=await loadPartyRecommendations();
+    const study=await loadPartyRecommendations(Infinity,undefined,livePartyHunt);
     const rosters=[...study.formats.values()].map(({roster})=>[roster.leader,...roster.ranked].map(r=>({name:r.actor})));
     study.profiles=new Map();
     await loadLineupProfiles(rosters,study.profiles);
-    if(version!==partyViewVersion)return;
+    if(!partyViewVisible())return;
     for(const {size,roster} of study.formats.values()){
       for(const recruit of roster.ranked){
         if(recruit.skills.kit)continue;
@@ -186,8 +189,22 @@ async function refreshPartyPlans(){
     drawPartyRecommendations();
     $('partyStatus').textContent='';
   }catch(e){
-    if(version===partyViewVersion)$('partyStatus').textContent='Could not load party recommendations · '+e.message;
+    $('partyStatus').textContent='Could not load party recommendations · '+e.message;
   }
+}
+async function refreshPartyPlans(){
+  if(!partyViewVisible())return;
+  if(partyRefresh){
+    partyRefreshQueued=true;
+    return partyRefresh;
+  }
+  partyRefresh=(async()=>{
+    do {
+      partyRefreshQueued=false;
+      await loadVisiblePartyPlans();
+    }while(partyRefreshQueued&&partyViewVisible());
+  })();
+  try{await partyRefresh}finally{partyRefresh=null}
 }
 const partyBasisKey='ledger-party-recommendation-basis';
 $('partyBasis').value=localStorage.getItem(partyBasisKey)==='theory'?'theory':'evidence';
@@ -198,4 +215,10 @@ $('partyBasis').onchange=()=>{
 $('partyRankSize').onchange=drawPartyRankings;
 $('parties').ontoggle=refreshPartyPlans;
 $('refresh').addEventListener('click',refreshPartyPlans);
-tierUpdates.addEventListener('message',refreshPartyPlans);
+const partyCheckpoints=new BroadcastChannel(partyCheckpointChannel);
+partyCheckpoints.onmessage=event=>{
+  livePartyHunt=event.data?.liveHunt??null;
+  return refreshPartyPlans();
+};
+document.addEventListener('visibilitychange',refreshPartyPlans);
+if(window.frameElement)new MutationObserver(refreshPartyPlans).observe(window.frameElement,{attributeFilter:['hidden']});

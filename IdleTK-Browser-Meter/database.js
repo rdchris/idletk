@@ -89,6 +89,7 @@ function mergeRunCheckpoint(old,row,restoring){
   return {...kept,finished:old.finished||row.finished,huntComplete:old.huntComplete||row.huntComplete,
     palace:isPalaceRun(old)||isPalaceRun(row)||undefined};
 }
+const partyCheckpointChannel='idletk-party-checkpoints';
 async function writeRuns(records,restoring=false){
   const db=await archiveDB();
   return new Promise((resolve,reject)=>{
