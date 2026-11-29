@@ -57,6 +57,7 @@ function receiveRoom(observed,info){
     if(typeof info.sentry==='boolean')sentryMaps.set(id,info.sentry);
     caveMaps.set(id,info.cave);roomNames.set(id,info.name);caveTitles.set(id,info.title);
   }
+  observed.wayfareTracked=plan.sites.some(s=>s.kind==='wayfare-cast');
   journalState(observed);if(activeCave!=='')syncLiveRoster(observed.roster);
 }
 function currentCaveTitle(){
@@ -79,13 +80,14 @@ function readHuntState(weaponInfo,xpBarFor,charmBalanceFor){
         item:check?.item||(a===p?p.equipment?.[0]?.identifier:p.clanMembers?.find(m=>m.name===a.name)?.equipment?.weapon),
         weaponCheck:check,activeProc:a._weaponProc?.key||'',effect:a._weaponProc?.key||a._weaponPassive?.key||''};
   });
-  const control=JSON.stringify([bags,[...(scene._autocastState||[])].filter(([,v])=>v.enabled).map(([k,v])=>[k,v.rank]).sort(),
+  const autocasts=[...(scene._autocastState||[])].filter(([,v])=>v.enabled).map(([k,v])=>
+    k==='wayfare_poet'?[k,v.rank,Math.min(p.skillRanks?.get(k)||1,v.castRank??6)]:[k,v.rank]).sort();
+  const control=JSON.stringify([bags,autocasts,
     roster.map(a=>[a.name,a.item,(a.kit||'').split(' / ').filter(Boolean).sort()]).sort()]);
   // Pair held swaps across resulting pool totals while keeping other equipment and the build fixed.
   const equipment=Object.entries(p.equipment||{}).filter(([slot,item])=>slot!=='0'&&item&&item.identifier!=='immortality_charm_pp')
     .map(([slot,item])=>[slot,item.identifier,item.work??null]);
-  const heldControl=JSON.stringify([p.baseStats?.maxHp,p.baseStats?.maxMana,p.level,equipment,bags,
-    [...(scene._autocastState||[])].filter(([,v])=>v.enabled).map(([k,v])=>[k,v.rank]).sort()]);
+  const heldControl=JSON.stringify([p.baseStats?.maxHp,p.baseStats?.maxMana,p.level,equipment,bags,autocasts]);
   let targetFrame;
   if (actors.length===4 && /^TK06025[0-8]$/i.test(scene._mapId) && Array.isArray(scene.monsters)) {
     const now=scene.time?.now || 0, active=p.questProgress?.active;

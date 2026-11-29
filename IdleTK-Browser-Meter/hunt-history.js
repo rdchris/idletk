@@ -48,13 +48,23 @@ function archivedShareCharts(party,total,selectActor,selectSkill){
 }
 async function showHunt(id){
   let legacySplit=false;
-  const token=++detailVersion,actors=new Map(),segments=new Map(),db=await archiveDB();
+  const token=++detailVersion,actors=new Map(),segments=new Map(),wayfare=new Map(),db=await archiveDB();
   await new Promise((resolve,reject)=>{
     const q=db.transaction('runs').objectStore('runs').index('hunt').openCursor(IDBKeyRange.only(id));
     q.onerror=()=>reject(q.error);q.onsuccess=()=>{
       const c=q.result;if(!c){resolve();return}const r=c.value;legacySplit||=!Number.isFinite(r.supportDamage)&&!Number.isFinite(r.contributed);
       const key=r.segment||(r.source==='Capture'?r.id.slice(0,-(r.actor.length+1)):id);
       addReportSegment(segments,key,r);
+      const setting=wayfareSetting(r);
+      if(setting&&r.source==='Capture'&&r.duration>0){
+        const label=wayfareLabel(setting),totals=wayfare.get(label)||{ms:0,tracked:0,auto:0,manual:0};
+        totals.ms+=r.duration;
+        if(r.stats?.wayfare){
+          totals.tracked+=r.duration;
+          totals.auto+=r.stats.wayfare.auto||0;totals.manual+=r.stats.wayfare.manual||0;
+        }
+        wayfare.set(label,totals);
+      }
       if(!actors.has(r.actor))actors.set(r.actor,{name:r.actor,role:r.role||'',damage:0,supportDamage:0,weapons:new Set(),activeProcs:new Set(),kits:new Set(),stats:{skills:Object.create(null),buffs:Object.create(null),procs:Object.create(null)},other:new Map()});
       const a=actors.get(r.actor);if(typeof r.activeProc==='string')a.activeProcs.add(r.activeProc);a.damage+=r.damage;a.supportDamage=addSupportDamage(a.supportDamage,archivedSupportDamage(r));a.weapons.add(readableItem(r.weapon));if(r.kit)a.kits.add(r.kit);
       if(r.weaponCheck){a.weaponChecks??=new Map();a.weaponChecks.set(r.weaponCheck.item,r.weaponCheck)}
@@ -71,6 +81,12 @@ async function showHunt(id){
   const xp=huntExperience(slices);
   const sentryMs=totalSentryMs(slices),sentry=formatSentryPercent(sentryPercent(sentryMs,ms));
   const head=document.createElement('p');head.textContent=(xp===null?'Kill XP unavailable':format(xp)+' kill XP'+(ms?' · '+format(xp*3600000/ms)+' XP/hr':''))+' · '+format(ms/1000)+' s captured · Sentry time '+sentry+(sentry==='—'?'':' ('+comparisonDuration(sentryMs)+')')+' · '+mp;box.append(head);
+  if(wayfare.size){
+    const note=document.createElement('p');
+    note.textContent='Sonia’s Wayfare · '+[...wayfare].map(([label,w])=>label+' for '+comparisonDuration(w.ms)+
+      (w.tracked?' · '+w.auto+' auto / '+w.manual+' manual enemy casts'+(w.tracked<w.ms?' in '+comparisonDuration(w.tracked)+' of tracked time':''):' · cast counts unavailable')).join(' | ');
+    box.append(note);
+  }
   if(legacySplit){const note=document.createElement('p');note.textContent='This hunt includes older records. Support reflects the effects those records tracked. A dash means the damage breakdown is unavailable.';box.append(note)}
   const party=[...actors.values()].sort((a,b)=>b.damage-a.damage),total=party.reduce((a,p)=>a+p.damage,0);
   const shares=archivedShareCharts(party,total,inspect,highlightSkill);

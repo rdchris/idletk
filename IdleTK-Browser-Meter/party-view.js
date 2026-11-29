@@ -145,6 +145,7 @@ function drawPartyRecommendations(){
     note.textContent='Recent recruits keep their last-seen weapons. Skills use the rank-six damage model at '+s.mana.toLocaleString()+' mana, '+s.vita.toLocaleString()+' vita, '+s.targets+' targets, '+s.nearby+' nearby and Retribution every '+s.forceSec+'s. Weapon tiers account for utility. Projected direct DPS covers swings, skills and quantified procs.';
   }
   if(!partyStudy)return;
+  renderWayfareRecommendations($('wayfareRecommendations'),partyStudy.wayfare);
   showPartyPlan($('fourPlan'),partyStudy.formats.get(4));
   showPartyPlan($('raidPlan'),partyStudy.formats.get(9));
   drawPartyRankings();

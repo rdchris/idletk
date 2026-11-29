@@ -44,6 +44,7 @@ chrome.debugger?.onEvent.addListener((t,method,p)=>{
     return;
   }
   if(['activation-sample','bag-roll','bag-overcharge'].includes(values[1])){observeActivation(values.slice(1));return}
+  if(values[1]==='wayfare-cast'){recordWayfare(...values.slice(2));return}
   if(values[1]==='hunt-xp'){recordKillXp(...values.slice(2));return}
   // A staff reports from its own successful effect even if the equipment slot is empty or stale.
   if(values[1].startsWith('staff-fired-')||values[1]==='curse-blade-fired'){
@@ -97,7 +98,7 @@ async function connect(){
     const profile=clientProfile(new URL(found.url).searchParams.get('v'));
     scriptId=found.scriptId;
     const {scriptSource}=await cmd('Debugger.getScriptSource',{scriptId});
-    plan=layout(scriptSource,true,[...supportSites,...insightSites(),...weaponObservationSites,killXpProbe,sceneProbe,roomProbe],profile);
+    plan=layout(scriptSource,true,[...supportSites,...insightSites(scriptSource),...weaponObservationSites,killXpProbe,sceneProbe,roomProbe],profile);
     const boardBinding=PowerBoard.readerBinding(scriptSource);
     const trackerKey=JSON.stringify(tag);
     await cmd('Runtime.evaluate',{expression:'globalThis['+trackerKey+']=('+buildSupportTracker.toString()+')((actor,key)=>console.debug('+trackerKey+',"buff-cast",actor,key));globalThis['+trackerKey+'].activations=('+makeActivationObserver.toString()+')((...args)=>console.debug('+trackerKey+',...args));void 0'});

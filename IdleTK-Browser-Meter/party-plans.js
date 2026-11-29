@@ -125,7 +125,7 @@ function rankPartyHunts(hunts){
   return {formats,decisions};
 }
 async function loadPartyRecommendations(asOf=Infinity){
-  const hunts=[],rosters=[],models=new Map();let id,rows=[];
+  const hunts=[],rosters=[],models=new Map(),wayfare=new Map(),closedHunts=new Set();let id,rows=[];
   function flush(){
     if(!rows.length)return;
     const hunt=summarizePartyHunt(rows);if(hunt&&hunt.end<=asOf)hunts.push(hunt);
@@ -138,7 +138,11 @@ async function loadPartyRecommendations(asOf=Infinity){
   await visitEvidenceIndex('hunt',null,r=>{
     if(r.source!=='Capture')return;
     if(r.hunt!==id){flush();id=r.hunt}
-    if(asOf===Infinity)rememberMemberModel(models,r,r.date||r.started||0);
+    if(asOf===Infinity){
+      rememberMemberModel(models,r,r.date||r.started||0);
+      if(r.finished||r.huntComplete)closedHunts.add(r.hunt);
+      addWayfareSample(wayfare,r);
+    }
     // Drop large event tables before retaining data for the current hunt.
     const {id:rowId,hunt,actor,role,weapon,kit,lineup,size,segment,room,roomName,cave,lfg,mana,duration,date,started,finished,huntComplete,damage,palace}=r;
     const supportDamage=asOf===Infinity?archivedSupportDamage(r):null;
@@ -147,7 +151,7 @@ async function loadPartyRecommendations(asOf=Infinity){
   flush();
   const study=rankPartyHunts(hunts);
   if(asOf===Infinity){
-    study.models=models;
+    study.models=models;study.wayfare=compareWayfare(wayfare,closedHunts);
     const pool=recentRecruitPool(rosters);
     study.recentParty={leader:pool.leader,recruits:pool.recruits.map(({actor,weapon,role})=>({actor,weapon,role}))};
     for(const format of study.formats.values())format.roster=buildRecentParty(pool,format);

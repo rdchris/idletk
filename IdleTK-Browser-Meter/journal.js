@@ -103,6 +103,10 @@ function journalState(s){
   for(const p of s.roster){if(!p.name)continue;const b=benchActor(p.name);if(!b)continue;
     b.present=true;if(p.activeProc!==undefined)b.activeProc=p.activeProc;if(p.weaponCheck!==undefined)b.weaponCheck=p.weaponCheck;
     b.role=b.role||p.role;b.weapon=b.weapon||p.item||(p.effect?'Effect · '+p.effect:'');b.kit=b.kit||p.kit||''}
+  if(s.wayfareTracked&&s.name?.toLowerCase()==='sonia'){
+    const actor=benchActor(s.name);
+    if(actor)actor.stats.wayfare??={auto:0,manual:0};
+  }
   if(s.name && Number.isFinite(s.rawWill)){const b=benchActor(s.name);if(b)b.stats.rawWill=s.rawWill}
   if (s.targetFrame && s.name) {
     const actor=benchActor(s.name);
@@ -150,6 +154,14 @@ function recordBuff(caster,key,damage,cast=false,healing=0){
     entry.damage+=damage;if(healing)entry.healing=(entry.healing||0)+healing;if(cast)entry.casts=1;
   }
   revision++;updated=true;
+}
+function recordWayfare(actor,automatic){
+  if(activeCave===''||actor?.toLowerCase()!=='sonia')return;
+  const row=benchActor(actor);
+  if(!row)return;
+  const counts=row.stats.wayfare??={auto:0,manual:0};
+  counts[automatic?'auto':'manual']++;
+  revision++;
 }
 function journalEvent(kind,[actor,label,remaining]){
   if(!actor||!label||activeCave==='')return;

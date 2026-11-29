@@ -16,7 +16,15 @@ function makeActivationObserver(emit){
   }
   return {begin,hit,finish};
 }
-function insightSites(){return [
+// This call occurs after a successful teleport toward an enemy. Ground clicks use a separate path.
+const wayfareProbe={kind:'wayfare-cast',prefix:',',
+  anchor:'t.showFloatingText?.(n.container.x,n.container.y-48,"WAYFARE",10092526)',
+  when:'n===t.player',args:'n.name,!!t._castViaAuto'};
+function insightSites(source=''){
+  const anchor=wayfareProbe.prefix+wayfareProbe.anchor;
+  const wayfare=source.includes(anchor)&&source.indexOf(anchor)===source.lastIndexOf(anchor);
+  return [
+  ...(wayfare?[wayfareProbe]:[]),
   {kind:'kill-count',prefix:'this._recordBossKillIfCapped(e),',anchor:'this.player.totalKills++',when:'true',args:roomFor('this')},
   {kind:'amber-drops',prefix:'',anchor:'this.noteKeyGrants(O),R&&this.addChatMessage',when:'I.some(x=>/^(?:(?:white|yellow|dark|green|tarnished)_)?amber$/.test(x.item?.identifier))',args:roomFor('this')+',I.reduce((n,x)=>n+(/^(?:(?:white|yellow|dark|green|tarnished)_)?amber$/.test(x.item?.identifier)?x.amount:0),0)'},
   {kind:'recruit-proc-start',prefix:'?!1:',anchor:'s.run({player:this._procActor',action:"tracker.activations.begin(this._procActor,'Natural',s.key)"},
