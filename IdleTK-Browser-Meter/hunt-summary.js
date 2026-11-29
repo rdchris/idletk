@@ -27,7 +27,7 @@ function addHuntRow(h,r){
     for(const name of r.lineup.split(' / ').filter(Boolean))segment.listed.add(name);
   }
   const sentryMs=recordedSentryMs(r),support=archivedSupportDamage(r);
-  if(sentryMs>0){
+  if(sentryMs>0&&!r.sentryDamageUnavailable){
     segment.confirmedSentryMs=Math.max(segment.confirmedSentryMs||0,sentryMs);
     if(Number.isFinite(r.damage)){
       const sentry=h.sentry;
@@ -91,17 +91,28 @@ function summarizeHunt({id,members,models,segments,rooms,roomKeys,actors,support
   const damageMs=sentryOnly?confirmedSentryMs:ms;
   return {sentry,sentryOnly,damageMs,sentryDamage,sentryDps,sentryDpsPerMana,confirmedSentryMs,sentryMs,sentryPct:sentryPercent(sentryMs,ms),excluded,ended,models,damage,dps:damageMs?damage*1000/damageMs:null,complete,actors,supportByActor,cave:[...caves].join(', '),cap,id,date,roomKeys:[...roomKeys].join(' '),rooms:[...rooms].join(', '),members,incompleteMembers,xp,ms,rankXp,rankRate:rankXp!==null&&ms?rankXp*3600000/ms:null,rate:xp!==null&&ms?xp*3600000/ms:null,low,high,avg:coverage?area/coverage:null};
 }
-async function visitHuntSummaries(visit,capturedOnly=false){
-  let current=null;
-  await visitRunIndex('hunt',null,row=>{
-    if(capturedOnly&&row.source!=='Capture')return;
-    if(current?.id!==row.hunt){
-      if(current)visit(summarizeHunt(current),current.segments);
-      current=newHuntSummary(row.hunt);
+const cachedHuntSummaries=new Map();
+async function visitHuntSummaries(visit,capturedOnly=false,options={}){
+  await visitCompactEvidenceHunts((rows,meta)=>{
+    let cached=cachedHuntSummaries.get(meta.id);
+    if(cached?.revision!==meta.revision){
+      cached={revision:meta.revision,views:new Map()};
+      cachedHuntSummaries.set(meta.id,cached);
     }
-    addHuntRow(current,row);
-  });
-  if(current)visit(summarizeHunt(current),current.segments);
+    if(!cached.views.has(capturedOnly)){
+      const hunt=newHuntSummary(meta.id);
+      hunt.excluded=meta.excluded;
+      let hasRows=false;
+      for(const row of rows){
+        if(capturedOnly&&row.source!=='Capture')continue;
+        hasRows=true;
+        addHuntRow(hunt,row);
+      }
+      cached.views.set(capturedOnly,hasRows?[summarizeHunt(hunt),hunt.segments]:null);
+    }
+    const summary=cached.views.get(capturedOnly);
+    if(summary)visit(...summary);
+  },{includeExcluded:true,...options});
 }
 
 function rankedHuntRoster(h){

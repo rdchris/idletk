@@ -24,11 +24,16 @@ function openArchivePage(){
     for(const link of document.querySelectorAll('#simulator .simTools a')){
       if(link.hash==='#simulator/'+selected)link.setAttribute('aria-current','location');else link.removeAttribute('aria-current');
     }
-    panel.open=true;
+    for(const [key,id] of Object.entries(routes)){
+      const toolPanel=$(id),current=key===selected;
+      toolPanel.hidden=!current;
+      toolPanel.open=current;
+    }
     if(tool&&tool===selected)panel.scrollIntoView({block:'start'});
   }
   if(active==='history')openHuntArchive(tool);
   syncSimulatorCasts();
+  syncArchiveComparison().catch(fail);
   for(const link of $('archiveNav').querySelectorAll('a')){if(link.hash==='#'+active)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current')}
 }
 window.addEventListener('hashchange',openArchivePage);

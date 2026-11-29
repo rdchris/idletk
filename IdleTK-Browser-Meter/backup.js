@@ -12,7 +12,8 @@ document.getElementById('backup').onclick=async()=>{
     output=await dest.createWritable();await output.write('{"format":"idletk-archive","version":2}\n');
     for(const name of ['profiles','runs']){let after;
       for(;;){const batch=await backupPage(name,after);if(!batch.length)break;
-        await output.write(batch.map(row=>JSON.stringify([name,row])+'\n').join(''));
+        const rows=name==='runs'?batch.filter(row=>row.source==='Capture').map(archiveEvidenceRun):batch;
+        if(rows.length)await output.write(rows.map(row=>JSON.stringify([name,row])+'\n').join(''));
         after=name==='profiles'?batch.at(-1).name:batch.at(-1).id;
       }
     }

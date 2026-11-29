@@ -2,20 +2,23 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
+const {compactArchive}=require('./support/compact-archive.cjs');
 const ctx=vm.createContext({});
 for(const script of ['database','hunt-summary','performance','hunt-insights','weapon-data','role-ratings','tier-model','hunt-simulator','wayfare','party-roster','party-plans']){
   vm.runInContext(fs.readFileSync('IdleTK-Browser-Meter/'+script+'.js','utf8'),ctx);
 }
-function rows(n,{size=4,weapon='sword',actor='Amy',damage=6000,room='Cave',cave='Dragon 6',duration=60000,cap=1e6,tester='Tester',testDamage=10}={}){
+function rows(n,{size=4,weapon='sword',actor='Amy',damage=6000,room='Cave',cave='Dragon 6',duration=60000,cap=1e6,tester='Tester',testDamage=10,xp=damage,bag='Bag',teamKit='Kit'}={}){
   const names=['Sonia',actor,'Bob',...Array.from({length:size-4},(_,i)=>'Recruit'+i),tester];
+  const equipment=names.map((name,i)=>[name,i===0?'sword':i===1?weapon:'weapon_'+i,i?[teamKit]:[]]);
   const shared={hunt:'hunt'+n,segment:'segment'+n,source:'Capture',size,room,cave,lineup:names.slice(1).sort().join(' / '),duration,
-    lfg:6,mana:{ms:duration,capMin:cap,capMax:cap},date:n*1e6,started:n*1e6-duration};
-  return names.map((name,i)=>({...shared,actor:name,id:shared.segment+'|'+name,role:i?'mage':'Player',
-    huntComplete:i===0,weapon:i===0?'sword':i===1?weapon:'weapon_'+i,
-    kit:'Kit',damage:i===1?damage:name===tester?testDamage:6000,supportDamage:i===1?damage/2:0}));
+    lfg:6,mana:{ms:duration,capMin:cap,capMax:cap},date:n*1e6,started:n*1e6-duration,
+    maxVita:6e6,control:JSON.stringify([[bag],[],equipment]),heldControl:JSON.stringify([6e6,cap,99,[],[bag],[]]),
+    xp,charmXp:0};
+  return equipment.map(([name,item],i)=>({...shared,actor:name,id:shared.segment+'|'+name,role:i?'mage':'Player',
+    huntComplete:i===0,weapon:item,kit:teamKit,damage:i===1?damage:name===tester?testDamage:6000,supportDamage:i===1?damage/2:0}));
 }
-function study(hunts){
-  return ctx.rankPartyHunts(hunts.map(r=>ctx.summarizePartyHunt(r)).filter(Boolean));
+function study(hunts,objective){
+  return ctx.rankPartyHunts(hunts.map(r=>ctx.summarizePartyHunt(r)).filter(Boolean),undefined,objective);
 }
 test('bag recommendations follow the modeled mana and party size and skip the main-hand family',()=>{
   const picks=(size,weapon)=>Array.from(ctx.partyBagPicks(size,weapon),r=>[r.pick,r.backup]);
@@ -72,10 +75,10 @@ test('separate raid sizes keep one test slot open and test-slot rotation creates
 
 async function recentStudy(groups,liveHunt){
   const records=groups.flat().sort((a,b)=>a.hunt.localeCompare(b.hunt));
-  ctx.visitEvidenceIndex=async(index,range,visit)=>records.forEach(visit);
+  ctx.visitCompactEvidenceHunts=compactArchive(()=>records);
   return (await ctx.loadPartyRecommendations(Infinity,undefined,liveHunt)).formats;
 }
-test('last ten are distinct roster sightings, including partial and open hunts, excluding palace and nonmembers',async()=>{
+test('all distinct roster sightings include partial and open hunts and exclude palace and nonmembers',async()=>{
   const groups=Array.from({length:12},(_,i)=>rows(i+1,{actor:'Guest'+i}));
   const open=rows(14,{actor:'Unmeasured'}).filter(r=>r.actor!=='Unmeasured').map(r=>({...r,huntComplete:false}));
   open.push({...open[0],actor:'Shared venom',role:'Unassigned'});
@@ -83,8 +86,8 @@ test('last ten are distinct roster sightings, including partial and open hunts, 
   const formats=await recentStudy([open,...groups,palace]);
   for(const size of [4,9,10]){
     const ranked=formats.get(size).roster.ranked;
-    assert.equal(ranked.length,10);
-    assert.deepEqual(new Set(ranked.map(r=>r.actor)),new Set(['Bob','Tester','Unmeasured',...Array.from({length:7},(_,i)=>'Guest'+(5+i))]));
+    assert.equal(ranked.length,15);
+    assert.deepEqual(new Set(ranked.map(r=>r.actor)),new Set(['Bob','Tester','Unmeasured',...Array.from({length:12},(_,i)=>'Guest'+i)]));
     const unseen=ranked.find(r=>r.actor==='Unmeasured');
     assert.equal(unseen.total,null);assert.equal(unseen.slot,'Bench');assert.match(unseen.reason,/weapon unknown/);
   }
@@ -98,8 +101,9 @@ test('party-only captures produce a provisional nine-person raid, one named test
     assert.equal(core.length,size===4?3:size-2);
     assert.equal(!!tester,size>4);
     assert.equal(new Set([...core,...(tester?[tester]:[])].map(r=>ctx.tierFamily(r.weapon))).size,size-1);
-    assert.equal(ranked[0].actor,'Guest7');assert.equal(ranked[0].total,800);
-    assert.equal(ranked[0].scope,size===4?0:2);assert.equal(ranked[0].basis,'4-person');
+    const guest=ranked.find(row=>row.actor==='Guest7');
+    assert.equal(guest.total,800);
+    assert.equal(guest.scope,size===4?0:2);assert.equal(guest.basis,'4-person');
     assert.ok(ranked.every(r=>r.reason));assert.equal(ranked.length,10);
   }
 });
@@ -125,26 +129,24 @@ test('unknown historical splits stay unknown, current loadout is used, weapon co
   assert.equal(old.total,1);assert.equal(old.personal,null);assert.equal(old.support,null);
   assert.equal(old.weapon,'axe');assert.equal(old.slot,'Bench');assert.match(old.reason,/family with New/);
 });
-test('four-person ranks can overtake a matched core while raid cores retain their tested picks',async()=>{
+test('one-hunt candidates never remove a tested core and can appear as a separate trial',async()=>{
   for(const size of [4,9]){
     const baseline=[1,2,3].map(n=>rows(n,{size}));
     const challenger=rows(4,{size,actor:'Challenger',weapon:'axe',damage:600000});
     const formats=await recentStudy([...baseline,challenger]);
     const confirmed=formats.get(size).roster;
     assert.equal(formats.get(size).current.hunts,3);
-    assert.equal(confirmed.ranked[0].actor,'Challenger');
-    if(size===4){
-      assert.equal(confirmed.tested,null);
-      assert.equal(confirmed.ranked[0].slot,'Core');
-    }else{
-      assert.equal(confirmed.tested.hunts,3);
-      assert.notEqual(confirmed.ranked[0].slot,'Core');
-    }
+    assert.equal(confirmed.tested.hunts,3);
+    assert.ok(confirmed.core.some(row=>row.actor==='Amy'));
+    assert.equal(confirmed.trial.challenger.actor,'Challenger');
+    assert.equal(confirmed.trial.evidence.pairs,1);
     const recent=Array.from({length:10},(_,i)=>rows(5+i,{size,actor:'New'+i,weapon:'new'+i}));
     const rotated=(await recentStudy([...baseline,challenger,...recent])).get(size).roster;
-    assert.equal(rotated.tested,null);assert.ok(rotated.core.every(r=>r.actor!=='Amy'));
+    assert.equal(rotated.tested.hunts,3);
+    assert.ok(rotated.core.some(row=>row.actor==='Amy'));
   }
 });
+
 test('legacy checkpoints require a later hunt, and explicit disconnects only supply sightings',async()=>{
   const older=rows(1).map(r=>({...r,huntComplete:false}));
   const disconnect=rows(2,{actor:'Disconnected'}).map(r=>({...r,huntComplete:false,finished:true}));
@@ -202,7 +204,7 @@ test('new class, missing class and an unmeasured raid tester have honest fallbac
   assert.ok(ctx.orderedHuntKit('mage',tester.skills.kit));
 });
 
-test('adjusted four-person DPS pools all mana levels and preserves observed damage and support',async()=>{
+test('adjusted four-person DPS uses known mana time and preserves observed damage and support',async()=>{
   const high=rows(1,{cap:2e6,damage:12000}).map(r=>r.actor==='Amy'?{...r,supportDamage:2000,stats:{skills:{
     'Swing / on-hit':{damage:6000},'Weapon support · spectral leaf':{damage:2000},'proc:midnight_broadsword':{damage:4000}
   }}}:r);
@@ -213,10 +215,11 @@ test('adjusted four-person DPS pools all mana levels and preserves observed dama
   assert.equal(match.cap,1e6);
   assert.equal(amy.hunts,3);
   assert.equal(amy.observed,24000/180);
-  assert.equal(amy.total,20000/180);
-  assert.equal(amy.support,1000/180);
-  assert.equal(amy.personal,19000/180);
+  assert.equal(amy.total,17000/120);
+  assert.equal(amy.support,1000/120);
+  assert.equal(amy.personal,16000/120);
   assert.equal(amy.unknownManaMs,60000);
+  assert.ok(Math.abs(amy.manaCoverage-2/3)<1e-12);
 });
 
 test('different mana levels can contribute to a timed sample without extending matched lineup tests',()=>{
@@ -235,7 +238,7 @@ test('adding a low-mana hunt can change weighted four-person picks in the comple
   const old=rows(1,{cap:2e6,damage:12000}).map(r=>r.actor==='Amy'?{...r,supportDamage:0,stats:{skills:{Inferno:{damage:12000}}}}:r);
   const newGroup=rows(2,{actor:'Better recruit',damage:9000});
   const records=[...old,...newGroup];
-  ctx.visitEvidenceIndex=async (_index,_range,visit)=>records.forEach(visit);
+  ctx.visitCompactEvidenceHunts=compactArchive(()=>records);
   const live=(await ctx.loadPartyRecommendations()).formats.get(4);
   assert.equal(live.roster.core[0].actor,'Better recruit');
   assert.equal(live.roster.ranked.find(r=>r.actor==='Amy').total,100);
@@ -252,7 +255,7 @@ test('four-person suggestions prefer unknown-mana four-person evidence over raid
   const format=(await recentStudy([four,raid])).get(4);
   assert.equal(format.cap,3e6);
   assert.deepEqual(Array.from(format.roster.core,r=>r.actor).sort(),['Bob','Four recruit','Four teammate']);
-  assert.ok(format.roster.core.every(r=>r.unknownManaMs===60000&&r.observed===r.total));
+  assert.ok(format.roster.core.every(r=>r.unknownManaMs===60000&&r.observed>0&&r.total===null));
   assert.equal(format.roster.ranked.find(r=>r.actor==='Raid recruit').slot,'Bench');
 });
 
@@ -308,9 +311,69 @@ test('Wayfare recommendations pool only explicitly recorded Dragon 6 hunts',asyn
   }
   const records=[capture(1,'DRAGON_6',false,1000),capture(2,'Dragon 6',true,1100),
     capture(3,'Dragon 7',false,1000),capture(4,'Dragon 7',true,900)];
-  ctx.visitEvidenceIndex=async (_index,_range,visit)=>records.forEach(visit);
+  ctx.visitCompactEvidenceHunts=compactArchive(()=>records);
   const study=await ctx.loadPartyRecommendations();
   assert.equal(study.wayfare.length,1);
   assert.equal(study.wayfare[0].cave,'Dragon 6');
   assert.equal(study.wayfare[0].gain.pairs,1);
+});
+
+test('lineup progress uses charm-free whole-party XP and keeps contradictory DPS visible',()=>{
+  const baseline=[1,2,3].map(n=>rows(n,{damage:6000,xp:1000}));
+  const trials=[4,5,6].map(n=>rows(n,{actor:'Challenger',weapon:'axe',damage:12000,xp:1500})
+    .map(row=>({...row,charmXp:1000,kills:14,combatMs:48000,other:[{side:'Incoming',damage:300}]})));
+  const hunts=[...baseline,...trials];
+  const progression=study(hunts);
+  assert.equal(progression.decisions.size,0);
+  const [challenger]=progression.formats.get(4).challenges;
+  assert.equal(challenger.evidence.gain,-50);
+  const sample=challenger.evidence.dates[0].challenger;
+  assert.equal(sample.xpPerHour,30000);
+  assert.ok(sample.sentryDps>challenger.evidence.dates[0].incumbent.sentryDps);
+  assert.equal(sample.killsPerMinute,14);
+  assert.equal(sample.combatShare,.8);
+  assert.equal(sample.sentryShare,1);
+  assert.equal(sample.incomingDps,5);
+  assert.equal(challenger.candidate.outcomes.xpPerHour.lowerQuartile,30000);
+  assert.equal(study(hunts,'dps').decisions.size,1);
+});
+
+test('observed differences in teammates, Sonia gear, and distant or overlapping hunts block matched promotion',()=>{
+  const baseline=[1,2,3].map(n=>rows(n,{xp:1000}));
+  const overrides=[
+    (n)=>rows(n,{actor:'Challenger',weapon:'axe',xp:2000,bag:'Other bag'}),
+    (n)=>rows(n,{actor:'Challenger',weapon:'axe',xp:2000,teamKit:'Other kit'}),
+    (n)=>rows(n,{actor:'Challenger',weapon:'axe',xp:2000}).map(row=>({...row,heldControl:undefined})),
+    (n)=>rows(n+1000,{actor:'Challenger',weapon:'axe',xp:2000}),
+    (n)=>rows(n,{actor:'Challenger',weapon:'axe',xp:2000}).map(row=>({...row,started:1,date:row.date+5e6})),
+    (n)=>rows(n,{actor:'Challenger',weapon:'axe',xp:2000,tester:'Other recruit'}),
+  ];
+  for(const override of overrides){
+    const result=study([...baseline,...[4,5,6].map(override)]);
+    assert.equal(result.decisions.size,0);
+    assert.equal(result.formats.get(4).challenges.length,0);
+  }
+});
+
+test('raid Sentry DPS includes the rotating tester',()=>{
+  const result=study([rows(1,{size:9,damage:6000,testDamage:12000})],'dps');
+  const candidate=result.formats.get(9).current;
+  assert.equal(candidate.rates[0],1000);
+  assert.equal(candidate.members.length,8);
+});
+
+test('non-Sentry and unavailable recruits retain sightings while legal alternates keep observed evidence',async()=>{
+  const offSentry=rows(10,{actor:'Scout',weapon:'scout_weapon'}).map(row=>({...row,archiveSentryOnly:true,sentryRoom:false}));
+  const runs=[rows(1,{actor:'Amy',weapon:'alternate'}),rows(2,{actor:'Amy',weapon:'sword'}),offSentry];
+  const records=runs.flat().sort((a,b)=>a.hunt.localeCompare(b.hunt));
+  ctx.visitCompactEvidenceHunts=compactArchive(()=>records);
+  const format=(await ctx.loadPartyRecommendations(Infinity,undefined,undefined,{unavailable:['Amy']})).formats.get(4);
+  const scout=format.roster.ranked.find(row=>row.actor==='Scout');
+  assert.equal(scout.hunts,0);
+  assert.equal(scout.weapon,'scout_weapon');
+  const amy=format.roster.ranked.find(row=>row.actor==='Amy');
+  assert.equal(amy.slot,'Bench');
+  assert.equal(amy.alternates[0].weapon,'alternate');
+  assert.equal(amy.alternates[0].ms,60000);
+  assert.equal(amy.alternates[0].huntIds[0],'hunt1');
 });

@@ -46,13 +46,14 @@ function archivedShareCharts(party,total,selectActor,selectSkill){
     skill=skills[0];skillTotal=skills.reduce((sum,s)=>sum+s.damage,0);draw();
   }};
 }
-async function showHunt(id){
-  let legacySplit=false;
+async function showHunt(id,{actor}={}){
+  let legacySplit=false,legacyTiming=false;
   const token=++detailVersion,actors=new Map(),segments=new Map(),wayfare=new Map(),db=await archiveDB();
   await new Promise((resolve,reject)=>{
     const q=db.transaction('runs').objectStore('runs').index('hunt').openCursor(IDBKeyRange.only(id));
     q.onerror=()=>reject(q.error);q.onsuccess=()=>{
-      const c=q.result;if(!c){resolve();return}const r=c.value;legacySplit||=!Number.isFinite(r.supportDamage)&&!Number.isFinite(r.contributed);
+      const c=q.result;if(!c){resolve();return}const r=archiveEvidenceRun(c.value);legacySplit||=!Number.isFinite(r.supportDamage)&&!Number.isFinite(r.contributed);
+      legacyTiming||=r.sentryDamageUnavailable===true;
       const key=r.segment||(r.source==='Capture'?r.id.slice(0,-(r.actor.length+1)):id);
       addReportSegment(segments,key,r);
       const setting=wayfareSetting(r);
@@ -83,6 +84,7 @@ async function showHunt(id){
   const xp=huntExperience(slices);
   const damageMs=slices.reduce((n,s)=>n+s.damageMs,0),sentryMs=totalSentryMs(slices),sentry=formatSentryPercent(sentryPercent(sentryMs,ms));
   const head=document.createElement('p');head.textContent=(xp===null?'Kill XP unavailable':format(xp)+' kill XP'+(ms?' · '+format(xp*3600000/ms)+' XP/hr':''))+' · '+format(ms/1000)+' s captured · Sentry time '+sentry+(sentry==='—'?'':' ('+comparisonDuration(sentryMs)+')')+' · '+mp;box.append(head);
+  if(legacyTiming){const note=document.createElement('p');note.textContent='Some older segments have timing and XP only because their Sentry damage could not be verified.';box.append(note)}
   if(wayfare.size){
     const note=document.createElement('p');
     note.textContent='Sonia’s Wayfare · '+[...wayfare].map(([label,w])=>label+' for '+comparisonDuration(w.ms)+
@@ -152,7 +154,7 @@ async function showHunt(id){
     button.prepend(memberAvatar(member,profiles.get(member.name),48));
     memberButtons.set(member,button);
   });
-  if(party.length)inspect(party[0]);
+  if(party.length)inspect(actors.get(actor)||party[0]);
   const sources=document.createElement('div');
   sources.className='damageViews';
   box.insertBefore(sources,detail);

@@ -1,218 +1,419 @@
-// Rank only combinations actually fielded. Damage on a member row already includes credited support.
+// Test observed Dragon 6 lineups against whole-party outcomes.
 const partySizes=[4,9,10];
+const partyObjectives={xp:'Charm-free XP/hour',dps:'Party Sentry DPS'};
+const partyEvidenceCache=new Map(),partyReplayCache=new Map();
+const partyTrialMaxGap=7*24*60*60000;
 function partyFormat(size){
   return size===10?'Sonia + nine recruits':size+'-person party';
 }
+
 function partySegment(rows){
   const first=rows[0],size=first.size;
   const player=rows.find(r=>r.role==='Player')||rows.find(r=>r.actor.toLowerCase()==='sonia');
   if(!player||!partySizes.includes(size)||!first.room||!(first.duration>0))return null;
   const recruits=(first.lineup||'').split(' / ').filter(Boolean).sort();
   if(recruits.length!==size-1||new Set([player.actor,...recruits]).size!==size)return null;
-  const members=[player,...recruits.map(name=>rows.find(r=>r.actor===name))];
+  const byName=new Map(rows.map(row=>[row.actor,row]));
+  const members=[player,...recruits.map(name=>byName.get(name))];
   if(members.some(r=>!r||r.duration!==first.duration||r.lineup!==first.lineup||r.size!==size||
       !Number.isFinite(r.damage)||r.damage<0||!identifiedPartyWeapon(r.weapon)))return null;
-  const families=recruits.map((_,i)=>tierFamily(members[i+1].weapon));
-  if(new Set(families).size!==families.length)return null;
-  return {members,room:first.room,cap:stableMana(size===4?player:first),lfg:first.lfg,ms:first.duration,size};
+  if(new Set(members.slice(1).map(row=>tierFamily(row.weapon))).size!==recruits.length)return null;
+  const ms=first.duration,sentryMs=archiveDamageMs(player);
+  const incoming=player.other?.filter(row=>row.side==='Incoming').reduce((sum,row)=>sum+(row.damage||0),0);
+  return {members,player,room:first.room,cap:stableMana(player),lfg:player.lfg,
+    ms,sentryMs,size,xp:charmFreeXp(player),kills:player.kills,combatMs:player.combatMs,incoming,
+    damage:sentryMs>0?rows.reduce((total,row)=>total+(Number.isFinite(row.damage)?row.damage:0),0):0};
 }
+
+function partyTrialSetup(segment,tester){
+  const {members,player,room,cap,lfg}=segment;
+  if(!(cap>0)||!Number.isFinite(lfg)||!Number.isFinite(player.maxVita))return null;
+  let control,held;
+  try{
+    control=JSON.parse(player.control);
+    held=JSON.parse(player.heldControl);
+  }catch{return null}
+  if(!Array.isArray(control)||control.length!==3||!control.every(Array.isArray)||
+      !Array.isArray(held)||held.length!==6||!Array.isArray(held[3])||!Array.isArray(held[4])||!Array.isArray(held[5]))return null;
+  const lookups=new Map(control[2].filter(Array.isArray).map(([actor,weapon,kit])=>[actor,{weapon,kit}]));
+  const builds=[];
+  for(const member of members){
+    const reading=lookups.get(member.actor);
+    if(reading?.weapon!==member.weapon||!Array.isArray(reading?.kit)||(member!==player&&!reading.kit.length))return null;
+    builds.push([member.actor,member.weapon,member.role,[...reading.kit].sort()]);
+  }
+  return {room,roomName:player.roomName,cap,lfg,assumedLfg:player.lfgObserved!==true,
+    tester:tester?builds.find(build=>build[0]===tester.actor):null,
+    leader:[player.maxVita,held,control.slice(0,2)],builds};
+}
+
+function addPartySegment(target,{ms,sentryMs,xp,damage,kills,combatMs,incoming}){
+  if(xp!==null){target.xp+=xp;target.xpMs+=ms}
+  if(Number.isFinite(kills)){target.kills+=kills;target.killMs+=ms}
+  if(Number.isFinite(combatMs)){target.combatMs+=combatMs;target.combatObservedMs+=ms}
+  if(Number.isFinite(incoming)){target.incoming+=incoming;target.incomingMs+=sentryMs}
+  target.ms+=ms;target.sentryMs+=sentryMs;target.damage+=damage;
+}
+function newPartyTotals(){
+  return {ms:0,sentryMs:0,xp:0,xpMs:0,damage:0,kills:0,killMs:0,combatMs:0,combatObservedMs:0,incoming:0,incomingMs:0};
+}
+function partyDiagnostics(sample){
+  return {xpPerHour:partyOutcome(sample,'xp'),sentryDps:partyOutcome(sample,'dps'),
+    killsPerMinute:sample.killMs===sample.ms?sample.kills*60000/sample.ms:null,
+    combatShare:sample.combatObservedMs===sample.ms?sample.combatMs/sample.ms:null,
+    sentryShare:sample.sentryMs/sample.ms,
+    incomingDps:sample.incomingMs>0&&sample.incomingMs===sample.sentryMs?sample.incoming*1000/sample.incomingMs:null};
+}
+function partyOutcomeSummary(values){
+  const sorted=values.filter(Number.isFinite).sort((a,b)=>a-b);
+  if(!sorted.length)return {hunts:0,median:null,low:null,high:null,lowerQuartile:null};
+  const index=(sorted.length-1)/4,below=Math.floor(index),above=Math.ceil(index);
+  return {hunts:sorted.length,median:median(sorted),low:sorted[0],high:sorted.at(-1),
+    lowerQuartile:sorted[below]+(sorted[above]-sorted[below])*(index-below)};
+}
+function partyOutcome(sample,objective){
+  if(objective==='xp')return sample.xpMs===sample.ms&&sample.ms>=60000?sample.xp*3600000/sample.ms:null;
+  return sample.sentryMs>=60000?sample.damage*1000/sample.sentryMs:null;
+}
+
 function summarizePartyHunt(rows){
   if(!rows.some(r=>r.huntComplete)||rows.some(isPalaceRun))return null;
-  const hunt={id:rows[0].hunt,end:0,plans:new Map()},segments=new Map();
+  const hunt={id:rows[0].hunt,start:Infinity,end:0,plans:new Map()},segments=new Map();
   for(const row of rows){
+    hunt.start=Math.min(hunt.start,row.started||row.date||0);
     hunt.end=Math.max(hunt.end,row.date||row.started||0);
     if(!partySizes.includes(row.size)||!row.segment)continue;
     if(!segments.has(row.segment))segments.set(row.segment,[]);
     segments.get(row.segment).push(row);
   }
   for(const rows of segments.values()){
-    const segment=partySegment(rows);if(!segment)continue;
-    const {members,room,cap,lfg,ms,size}=segment;
+    const segment=partySegment(rows);
+    if(!segment)continue;
+    const {members,cap,size}=segment;
     if(size===4&&!(cap>0))continue;
     const testSlots=size===4?[null]:members.slice(1);
     for(const tester of testSlots){
-      const core=members.filter(m=>m!==tester);
-      const key=JSON.stringify([size,size===4?cap:null,core.map(m=>[m.actor,m.weapon])]);
-      let plan=hunt.plans.get(key);
-      if(!plan){
-        plan={key,size,cap:size===4?cap:null,members:core.map(m=>({actor:m.actor,weapon:m.weapon,role:m.role})),ms:0,damage:0,amounts:core.map(()=>0),conditions:new Map()};
-        hunt.plans.set(key,plan);
-      }
-      const damage=core.reduce((n,r)=>n+r.damage,0);
-      plan.ms+=ms;plan.damage+=damage;
-      core.forEach((r,i)=>plan.amounts[i]+=r.damage);
-      if(!(cap>0)||!Number.isFinite(lfg))continue;
-      const condition=JSON.stringify([room,cap,lfg,tester?[tester.actor,tester.weapon,tester.kit||'']:null]);
-      const sample=plan.conditions.get(condition)||{ms:0,damage:0};
-      sample.ms+=ms;sample.damage+=damage;plan.conditions.set(condition,sample);
+      const core=members.filter(member=>member!==tester);
+      const key=JSON.stringify([size,size===4?cap:null,core.map(member=>[member.actor,member.weapon])]);
+      const roster=core.map(({actor,weapon,role})=>({actor,weapon,role}));
+      const plan=hunt.plans.get(key)||{key,size,cap:size===4?cap:null,members:roster,amounts:core.map(()=>0),
+        conditions:new Map(),...newPartyTotals()};
+      hunt.plans.set(key,plan);
+      addPartySegment(plan,segment);
+      if(segment.sentryMs>0)core.forEach((member,index)=>plan.amounts[index]+=member.damage);
+      const setup=partyTrialSetup(segment,tester);
+      if(!setup)continue;
+      const condition=partyConditionKey(setup),sample=plan.conditions.get(condition)||{setup,...newPartyTotals()};
+      addPartySegment(sample,segment);plan.conditions.set(condition,sample);
     }
   }
-  for(const [key,p] of hunt.plans)if(p.ms<60000||!p.damage)hunt.plans.delete(key);
+  for(const [key,plan] of hunt.plans)if(plan.ms<60000)hunt.plans.delete(key);
   return hunt.plans.size?hunt:null;
 }
-function addPartySample(candidates,hunt,p){
-  let c=candidates.get(p.key);
-  if(!c){
-    c={key:p.key,size:p.size,members:p.members,hunts:0,rates:[],ms:0,amounts:p.amounts.map(()=>0),conditions:new Map()};
-    candidates.set(p.key,c);
+
+function addPartySample(candidates,hunt,plan,objective){
+  const candidate=candidates.get(plan.key)||{key:plan.key,size:plan.size,cap:plan.cap,members:plan.members,hunts:0,
+    rates:[],xpRates:[],objectiveRates:[],huntIds:[],ms:0,sentryMs:0,amounts:plan.amounts.map(()=>0),
+    conditions:new Map(),observations:new Map()};
+  candidates.set(plan.key,candidate);
+  const dps=partyOutcome(plan,'dps'),xp=partyOutcome(plan,'xp'),result=partyOutcome(plan,objective);
+  if(dps!==null)candidate.rates.push(dps);
+  if(xp!==null)candidate.xpRates.push(xp);
+  if(result!==null){
+    candidate.hunts++;
+    candidate.objectiveRates.push(result);
+    candidate.huntIds.push(hunt.id);
   }
-  c.hunts++;c.ms+=p.ms;c.rates.push(1000*p.damage/p.ms);
-  p.amounts.forEach((n,i)=>c.amounts[i]+=n);
-  for(const [key,v] of p.conditions){
-    if(v.ms<60000)continue;
-    if(!c.conditions.has(key))c.conditions.set(key,[]);
-    c.conditions.get(key).push({hunt:hunt.id,start:hunt.end,dps:v.damage*1000/v.ms});
+  for(const [metric,value] of Object.entries(partyDiagnostics(plan))){
+    if(!candidate.observations.has(metric))candidate.observations.set(metric,[]);
+    candidate.observations.get(metric).push(value);
+  }
+  candidate.ms+=plan.ms;candidate.sentryMs+=plan.sentryMs;
+  plan.amounts.forEach((number,index)=>candidate.amounts[index]+=number);
+  for(const [key,condition] of plan.conditions){
+    const value=partyOutcome(condition,objective);
+    if(value===null)continue;
+    const evidence=candidate.conditions.get(key)||{setup:condition.setup,samples:[]};
+    evidence.samples.push({hunt:hunt.id,start:hunt.start,end:hunt.end,value,
+      ms:objective==='xp'?condition.xpMs:condition.sentryMs,diagnostics:partyDiagnostics(condition)});
+    candidate.conditions.set(key,evidence);
   }
 }
-function comparePartyPlans(candidate,incumbent){
-  // Select the most replicated comparison independently of its outcome. Each hunt gets one vote.
-  let best=null;
-  for(const [condition,samples] of candidate.conditions){
-    const baseline=incumbent.conditions.get(condition);if(!baseline)continue;
-    if(Math.min(samples.length,baseline.length)<3)continue;
-    const pair=pairedHunts(samples,baseline);
-    if(pair.pairs<3)continue;
-    if(!best||pair.pairs>best.pairs||(pair.pairs===best.pairs&&condition<best.condition))
-      best={...pair,condition};
+
+function samePartyMember(a,b){
+  return a.actor===b.actor&&a.weapon===b.weapon&&a.role===b.role;
+}
+function onePartyChange(before,after){
+  if(before.members.length!==after.members.length||!samePartyMember(before.members[0],after.members[0]))return null;
+  const remainingBefore=before.members.filter(member=>!after.members.some(other=>samePartyMember(member,other)));
+  const remainingAfter=after.members.filter(member=>!before.members.some(other=>samePartyMember(member,other)));
+  if(remainingBefore.length!==1||remainingAfter.length!==1)return null;
+  return {incumbent:remainingBefore[0],challenger:remainingAfter[0]};
+}
+function partyConditionKey(setup,changed){
+  return JSON.stringify([setup.room,setup.cap,setup.lfg,setup.assumedLfg,setup.tester,setup.leader,
+    setup.builds.filter(build=>build[0]!==changed?.actor)]);
+}
+
+function pairPartyRuns(candidate,incumbent){
+  const ids=new Set(incumbent.map(run=>run.hunt)),other=new Set(candidate.map(run=>run.hunt));
+  const order=(a,b)=>a.start-b.start||a.end-b.end||a.hunt.localeCompare(b.hunt);
+  const trials=candidate.filter(run=>!ids.has(run.hunt)).sort(order);
+  const controls=incumbent.filter(run=>!other.has(run.hunt)).sort(order);
+  const dates=[],gains=[];
+  let a=0,b=0;
+  while(a<trials.length&&b<controls.length){
+    const trial=trials[a],baseline=controls[b];
+    const [first,second]=trial.start<baseline.start?[trial,baseline]:[baseline,trial];
+    if(second.start<first.end||second.start-first.end>partyTrialMaxGap){
+      if(first===trial)a++;
+      else b++;
+      continue;
+    }
+    b++;
+    if(baseline.value<=0)continue;
+    a++;
+    const gain=100*(trial.value/baseline.value-1);
+    gains.push(gain);
+    const detail=sample=>({hunt:sample.hunt,started:sample.start,ended:sample.end,value:sample.value,
+      ms:sample.ms,...sample.diagnostics});
+    dates.push({incumbent:detail(baseline),challenger:detail(trial),gain});
   }
-  return best&&best.gain>=5&&best.wins*3>=best.pairs*2?best:null;
+  return {pairs:gains.length,wins:gains.filter(gain=>gain>0).length,ties:gains.filter(gain=>gain===0).length,
+    gain:median(gains),low:gains.length?Math.min(...gains):null,high:gains.length?Math.max(...gains):null,dates};
+}
+
+function partyTrialEvidence(candidate,incumbent,change,objective){
+  const controls=new Map();
+  for(const group of incumbent.conditions.values()){
+    const key=partyConditionKey(group.setup,change.incumbent);
+    if(!controls.has(key))controls.set(key,[]);
+    controls.get(key).push(group);
+  }
+  let best=null;
+  for(const [key,{setup,samples}] of candidate.conditions){
+    const matches=controls.get(partyConditionKey(setup,change.challenger))||[];
+    for(const baseline of matches){
+      const from=baseline.setup.builds.find(build=>build[0]===change.incumbent.actor);
+      const to=setup.builds.find(build=>build[0]===change.challenger.actor);
+      if(from[0]===to[0]&&JSON.stringify(from[3])!==JSON.stringify(to[3]))continue;
+      const pair=pairPartyRuns(samples,baseline.samples);
+      if(!pair.pairs)continue;
+      const condition=JSON.stringify([JSON.stringify(baseline.setup),key]);
+      if(!best||pair.pairs>best.pairs||(pair.pairs===best.pairs&&condition<best.condition)){
+        const {room,roomName,cap,lfg,assumedLfg,tester}=setup;
+        best={...pair,condition,room,roomName,cap,lfg,assumedLfg,tester,metric:partyObjectives[objective]};
+      }
+    }
+  }
+  return best;
+}
+
+function partyTrialPasses(evidence){
+  return evidence?.pairs>=3&&evidence.gain>=5&&evidence.wins*3>=evidence.pairs*2;
 }
 function partyChanges(before,after){
-  const changes=[],byName=new Map(before.members.map(m=>[m.actor,m]));
-  const incoming=after.members.filter(m=>!byName.has(m.actor));
-  const left=before.members.filter(m=>!after.members.some(a=>a.actor===m.actor));
-  for(let i=0;i<incoming.length;i++){
-    changes.push('Replace '+left[i].actor+' ('+readableItem(left[i].weapon)+') with '+incoming[i].actor+' ('+readableItem(incoming[i].weapon)+').');
-  }
-  for(const m of after.members){
-    const old=byName.get(m.actor);
-    if(old&&old.weapon!==m.weapon)changes.push('Change '+m.actor+'’s weapon from '+readableItem(old.weapon)+' to '+readableItem(m.weapon)+'.');
+  const byName=new Map(before.members.map(member=>[member.actor,member]));
+  const incoming=after.members.filter(member=>!byName.has(member.actor));
+  const left=before.members.filter(member=>!after.members.some(other=>other.actor===member.actor));
+  const changes=incoming.map((member,index)=>'Replace '+left[index].actor+' ('+readableItem(left[index].weapon)+
+    ') with '+member.actor+' ('+readableItem(member.weapon)+').');
+  for(const member of after.members){
+    const old=byName.get(member.actor);
+    if(old&&old.weapon!==member.weapon)changes.push('Change '+member.actor+'’s weapon from '+readableItem(old.weapon)+' to '+readableItem(member.weapon)+'.');
   }
   return changes;
 }
-function rankPartyHunts(hunts,fourMana){
-  const createFormat=(size,cap=null)=>({size,cap,candidates:new Map(),current:null,lastChange:null});
+
+function partyChallenges(format,objective,candidates=format.candidates.values()){
+  const incumbent=format.current;
+  if(!incumbent||incumbent.hunts<3)return [];
+  const challenges=[];
+  for(const candidate of candidates){
+    if(candidate===incumbent)continue;
+    const change=onePartyChange(incumbent,candidate);
+    if(!change)continue;
+    const evidence=partyTrialEvidence(candidate,incumbent,change,objective);
+    if(!evidence)continue;
+    challenges.push({...change,candidate,evidence,after:candidate.members,changes:partyChanges(incumbent,candidate)});
+  }
+  return challenges.sort((a,b)=>b.evidence.pairs-a.evidence.pairs||a.candidate.key.localeCompare(b.candidate.key));
+}
+
+function newPartyFormat(size,cap,objective){
+  return {size,cap,candidates:new Map(),current:null,lastChange:null,objective};
+}
+function replayPartyHunts(hunts,objective){
+  const createFormat=(size,cap=null)=>newPartyFormat(size,cap,objective);
   const formats=new Map(partySizes.map(size=>[size,createFormat(size)])),fourFormats=new Map(),decisions=new Map();
   let latestFourMana=null;
-  for(const hunt of hunts.sort((a,b)=>a.end-b.end||a.id.localeCompare(b.id))){
-    const touched=new Set();
+  for(const hunt of hunts.slice().sort((a,b)=>a.end-b.end||a.id.localeCompare(b.id))){
+    const touched=new Map();
     for(const plan of hunt.plans.values()){
-      let f=formats.get(plan.size);
+      let format=formats.get(plan.size);
       if(plan.size===4){
         latestFourMana=plan.cap;
         if(!fourFormats.has(plan.cap))fourFormats.set(plan.cap,createFormat(4,plan.cap));
-        f=fourFormats.get(plan.cap);
+        format=fourFormats.get(plan.cap);
       }
-      addPartySample(f.candidates,hunt,plan);touched.add(f);
+      addPartySample(format.candidates,hunt,plan,objective);
+      if(!touched.has(format))touched.set(format,new Set());
+      touched.get(format).add(format.candidates.get(plan.key));
     }
-    for(const f of touched){
-      const incumbent=f.current;
-      const observed=[...f.candidates.values()];
+    for(const [format,updated] of touched){
+      const incumbent=format.current;
       let winner=incumbent,proof=null;
       if(!incumbent||incumbent.hunts<3){
-        // Seed from the strongest sampled core. Retain that reference until a lineup repeats.
-        const pool=incumbent?observed.filter(c=>c.hunts>=3):observed;
-        if(pool.length)winner=pool.sort((a,b)=>b.hunts-a.hunts||median(b.rates)-median(a.rates)||a.key.localeCompare(b.key))[0];
+        const pool=[...format.candidates.values()].filter(candidate=>candidate.hunts>0);
+        winner=pool.sort((a,b)=>b.hunts-a.hunts||median(b.objectiveRates)-median(a.objectiveRates)||a.key.localeCompare(b.key))[0]||null;
       }else{
-        for(const c of observed){
-          if(c===incumbent||c.hunts<3||(!hunt.plans.has(c.key)&&!hunt.plans.has(incumbent.key)))continue;
-          const match=comparePartyPlans(c,incumbent);
-          if(match&&(!proof||match.pairs>proof.pairs||(match.pairs===proof.pairs&&match.gain>proof.gain))){
-            winner=c;proof=match;
-          }
-        }
+        const candidates=updated.has(incumbent)?format.candidates.values():updated;
+        const qualified=partyChallenges(format,objective,candidates).filter(({evidence})=>partyTrialPasses(evidence));
+        const best=qualified.sort((a,b)=>b.evidence.pairs-a.evidence.pairs||b.evidence.gain-a.evidence.gain)[0];
+        if(best){winner=best.candidate;proof=best.evidence}
       }
-      if(!incumbent&&winner)f.firstHunt=hunt.id;
-      f.current=winner;
-      if(incumbent&&winner!==incumbent){
-        const change={size:f.size,cap:f.cap,hunt:hunt.id,end:hunt.end,changes:partyChanges(incumbent,winner),proof,hunts:winner.hunts};
-        f.lastChange=change;
+      if(!incumbent&&winner)format.firstHunt=hunt.id;
+      if(incumbent?.hunts>=3&&winner!==incumbent){
+        const change={size:format.size,cap:format.cap,hunt:hunt.id,end:hunt.end,changes:partyChanges(incumbent,winner),
+          proof,hunts:winner.hunts};
+        format.lastChange=change;
         if(!decisions.has(hunt.id))decisions.set(hunt.id,[]);
         decisions.get(hunt.id).push(change);
       }
+      format.current=winner;
     }
   }
-  const cap=fourMana===undefined?latestFourMana:fourMana;
-  formats.set(4,fourFormats.get(cap)||createFormat(4,cap));
-  return {formats,fourFormats,decisions};
+  for(const format of [...formats.values(),...fourFormats.values()]){
+    for(const candidate of format.candidates.values()){
+      candidate.outcomes=Object.fromEntries([...candidate.observations].map(([metric,values])=>[metric,partyOutcomeSummary(values)]));
+      delete candidate.observations;
+    }
+  }
+  return {formats,fourFormats,decisions,latestFourMana};
 }
-async function loadPartyRecommendations(asOf=Infinity,reviewHuntId,liveHunt){
-  const hunts=[],rosters=[],models=new Map(),wayfare=new Map(),closedHunts=new Set();
-  let huntMeta,rows=[],latestMana=null;
-  const includeRoster=asOf===Infinity||Boolean(reviewHuntId);
-  function flush(){
-    const accepted=rows;
-    rows=[];
-    if(!accepted.length||huntMeta.excluded||huntMeta.end>asOf)return;
-    // A hunt can finish in another tier of the same cave family.
-    Object.assign(accepted[0],{finished:huntMeta.finished,huntComplete:huntMeta.complete});
-    const hunt=summarizePartyHunt(accepted);
-    if(hunt){hunt.end=huntMeta.end;hunts.push(hunt)}
-    if(includeRoster){
-      const roster=collectRecruitHunt(accepted);
-      if(roster){roster.end=huntMeta.end;rosters.push(roster)}
-      for(const row of accepted){
-        if(row.actor?.toLowerCase()!=='sonia')continue;
-        const cap=stableMana(row),start=row.started||0,end=row.date||start,offset=row.offsetMs||0;
-        if(cap>0&&(!latestMana||start>latestMana.start||
-          (start===latestMana.start&&(offset>latestMana.offset||(offset===latestMana.offset&&end>latestMana.end))))){
-          latestMana={cap,start,end,offset};
-        }
-      }
-    }
-    if(asOf===Infinity&&(huntMeta.finished||huntMeta.complete))closedHunts.add(huntMeta.id);
+
+function rankPartyHunts(hunts,fourMana,objective='xp'){
+  let cached=partyReplayCache.get(objective);
+  if(cached?.hunts.length!==hunts.length||hunts.some((hunt,index)=>hunt!==cached.hunts[index])){
+    cached={hunts:hunts.slice(),study:replayPartyHunts(hunts,objective)};
+    partyReplayCache.set(objective,cached);
   }
-  await visitEvidenceIndex('hunt',null,r=>{
-    if(r.source!=='Capture'||!r.hunt)return;
-    if(r.hunt!==huntMeta?.id){
-      flush();
-      huntMeta={id:r.hunt,end:0,finished:false,complete:false,excluded:false};
-    }
-    huntMeta.end=Math.max(huntMeta.end,r.date||r.started||0);
-    huntMeta.finished||=r.finished===true;
-    huntMeta.complete||=r.huntComplete===true;
-    huntMeta.excluded||=isPalaceRun(r);
-    // Dragon tiers share map IDs, so only an explicitly captured tier qualifies.
-    if(!isDragonSix(r.cave))return;
-    if(asOf===Infinity){
-      rememberMemberModel(models,r,r.date||r.started||0);
-      addWayfareSample(wayfare,r.cave==='Dragon 6'?r:{...r,cave:'Dragon 6'});
-    }
-    if(!(archiveDamageMs(r)>0))return;
-    // Drop large event tables as the cursor advances.
-    const {id:rowId,hunt,actor,role,weapon,kit,lineup,size,segment,room,roomName,cave,lfg,mana,duration,date,started,offsetMs,damage}=r;
-    const supportDamage=includeRoster?archivedSupportDamage(r):null;
-    const stats=includeRoster&&size===4?{skills:r.stats?.skills}:undefined;
-    rows.push({id:rowId,hunt,actor,role,weapon,kit,lineup,size,segment,room,roomName,cave,lfg,mana,duration,date,started,offsetMs,damage,supportDamage,stats});
+  const {formats,fourFormats,decisions,latestFourMana}=cached.study;
+  const cap=fourMana===undefined?latestFourMana:fourMana;
+  const selected=new Map(formats);
+  selected.set(4,fourFormats.get(cap)||newPartyFormat(4,cap,objective));
+  for(const [size,format] of selected){
+    selected.set(size,{...format,challenges:partyChallenges(format,objective)});
+  }
+  return {formats:selected,fourFormats,decisions,objective};
+}
+
+function readPartyHunt(records){
+  const rows=records.filter(row=>row.source==='Capture'&&row.hunt);
+  if(!rows.length||rows.some(isPalaceRun))return null;
+  const id=rows[0].hunt,end=rows.reduce((latest,row)=>Math.max(latest,row.date||row.started||0),0);
+  const finished=rows.some(row=>row.finished===true),complete=rows.some(row=>row.huntComplete===true);
+  const accepted=rows.filter(row=>isDragonSix(row.cave))
+    .map(row=>({...row,supportDamage:archivedSupportDamage(row)}));
+  if(!accepted.length)return null;
+  // A hunt may finish after moving to another tier of the same cave family.
+  accepted[0]={...accepted[0],finished,huntComplete:complete};
+  const hunt=summarizePartyHunt(accepted),roster=collectRecruitHunt(accepted);
+  if(hunt)hunt.end=end;
+  if(roster)roster.end=end;
+  const models=new Map(),wayfareRows=[];
+  let latestMana=null;
+  for(const row of accepted){
+    rememberMemberModel(models,row,row.date||row.started||0);
+    if(row.actor?.toLowerCase()!=='sonia')continue;
+    const cap=stableMana(row),start=row.started||0,date=row.date||start,offset=row.offsetMs||0;
+    if(cap>0&&laterPartyReading({start,offset,date},latestMana))latestMana={cap,start,offset,date};
+    if(row.stats?.wayfare)wayfareRows.push({...row,cave:'Dragon 6',stats:{wayfare:row.stats.wayfare}});
+  }
+  return {id,end,finished,complete,hunt,roster,models,wayfareRows,latestMana};
+}
+function laterPartyReading(a,b){
+  return !b||a.start>b.start||(a.start===b.start&&(a.offset>b.offset||(a.offset===b.offset&&a.date>b.date)));
+}
+
+async function visitPartyHunts(visit){
+  if(typeof visitCompactEvidenceHunts==='function'){
+    const seen=new Set();
+    await visitCompactEvidenceHunts((rows,meta)=>{
+      seen.add(meta.id);
+      const cached=partyEvidenceCache.get(meta.id);
+      const result=cached?.revision===meta.revision?cached.result:readPartyHunt(rows);
+      if(cached?.revision!==meta.revision)partyEvidenceCache.set(meta.id,{revision:meta.revision,result});
+      if(result)visit(result);
+    });
+    for(const id of partyEvidenceCache.keys())if(!seen.has(id))partyEvidenceCache.delete(id);
+    return;
+  }
+  let id,rows=[];
+  function flush(){
+    if(!rows.length)return;
+    const result=readPartyHunt(rows);
+    rows=[];
+    if(result)visit(result);
+  }
+  await visitEvidenceIndex('hunt',null,row=>{
+    if(row.hunt!==id){flush();id=row.hunt}
+    rows.push(row);
   });
   flush();
-  const study=rankPartyHunts(hunts,includeRoster?(latestMana?.cap??null):undefined);
+}
+
+async function loadPartyRecommendations(asOf=Infinity,reviewHuntId,liveHunt,{objective='xp',unavailable=[]}={}){
+  if(!Object.hasOwn(partyObjectives,objective))objective='xp';
+  const hunts=[],rosters=[],models=new Map(),wayfare=new Map(),closedHunts=new Set();
+  let latestMana=null;
+  const includeRoster=asOf===Infinity||Boolean(reviewHuntId);
+  await visitPartyHunts(result=>{
+    if(result.end>asOf)return;
+    if(result.hunt)hunts.push(result.hunt);
+    if(includeRoster&&result.roster){
+      rosters.push(result.roster);
+      if(result.latestMana&&laterPartyReading(result.latestMana,latestMana))latestMana=result.latestMana;
+    }
+    if(asOf!==Infinity)return;
+    for(const [actor,model] of result.models){
+      if(model.role)rememberMemberModel(models,{actor,role:model.role},model.roleTime);
+      if(model.portrait)rememberMemberModel(models,{actor,portrait:model.portrait},model.portraitTime);
+    }
+    for(const row of result.wayfareRows)addWayfareSample(wayfare,row);
+    if(result.finished||result.complete)closedHunts.add(result.id);
+  });
+  const study=rankPartyHunts(hunts,includeRoster?(latestMana?.cap??null):undefined,objective);
   if(reviewHuntId){
     const reviewed=hunts.find(hunt=>hunt.id===reviewHuntId);
     const plans=reviewed?[...reviewed.plans.values()]:[];
     study.reviewedSizes=partySizes.filter(size=>plans.some(plan=>plan.size===size));
     study.initialSizes=study.reviewedSizes.filter(size=>plans.some(plan=>plan.size===size&&
       (size===4?study.fourFormats.get(plan.cap):study.formats.get(size))?.firstHunt===reviewHuntId));
-    if(rosters.find(r=>r.id===reviewHuntId)?.samples.some(sample=>sample.size===4)){
+    if(rosters.find(roster=>roster.id===reviewHuntId)?.samples.some(sample=>sample.size===4)){
       const format=study.formats.get(4);
       const recommend=source=>buildRecentParty(recentRecruitPool(source),format).core.map(({actor,weapon})=>({actor,weapon}));
-      const now=recommend(rosters),before=recommend(rosters.filter(r=>r.id!==reviewHuntId));
-      const key=members=>members.map(m=>[m.actor,m.weapon]).sort().map(pair=>JSON.stringify(pair)).join('|');
+      const now=recommend(rosters),before=recommend(rosters.filter(roster=>roster.id!==reviewHuntId));
+      const key=members=>JSON.stringify(members.map(member=>[member.actor,member.weapon]).sort());
       study.fourReview={cap:format.cap,members:now,changed:key(now)!==key(before)};
     }
   }
   if(asOf===Infinity){
     study.models=models;study.wayfare=compareWayfare(wayfare,closedHunts);
     const pool=recentRecruitPool(rosters,liveHunt);
+    const excluded=new Set(unavailable);
     study.recentParty={leader:pool.leader,recruits:pool.recruits.map(({actor,weapon,role})=>({actor,weapon,role}))};
-    for(const format of study.formats.values())format.roster=buildRecentParty(pool,format);
+    for(const format of study.formats.values())format.roster=buildRecentParty(pool,format,excluded);
   }
   return study;
 }
+
 function partyChangeEvidence(change){
   if(!change.proof)return 'First lineup recorded in '+change.hunts+' qualifying hunts. Its advantage over the provisional lineup is unmeasured.';
-  const {pairs,wins,gain,condition}=change.proof,[room,cap]=JSON.parse(condition);
-  return '+'+gain.toFixed(1)+'% median fixed-roster DPS, with '+wins+' wins in '+pairs+' matched hunt pairs in '+room.split('|').filter(Boolean).join(' / ')+' at '+cap.toLocaleString()+' max mana.';
+  const {pairs,wins,gain,low,high,metric,room,cap,assumedLfg}=change.proof;
+  return '+'+gain.toFixed(1)+'% median '+(metric||'Party Sentry DPS')+', with '+wins+' wins in '+pairs+
+    ' matched hunt pairs'+(room?' in '+roomLabel(room):'')+(cap?' at '+cap.toLocaleString()+' max mana':'')+
+    (assumedLfg?' · LFG rank assumed':'')+(Number.isFinite(low)&&Number.isFinite(high)?' · Range '+low.toFixed(1)+'% to '+high.toFixed(1)+'%':'')+'.';
 }
 function renderPartyChange(root,change){
   const title=document.createElement('h3'),list=document.createElement('ul'),evidence=document.createElement('p');

@@ -116,7 +116,7 @@ async function finishTierReviews(cycle){
     const review=await calculateTierReview(id,end,cycle.excludedCount||0);
     cycle.pending.shift();review.number=cycle.count-cycle.pending.length;
     cycle.asOf=Math.max(cycle.asOf,end);
-    if(!cycle.last||end>=cycle.last.end)cycle.last=review;
+    if(cycle.last?.metric!==tierReviewMetric||end>=cycle.last.end)cycle.last=review;
     await transact('reviews','readwrite',s=>{s.put(cycle);s.put(review)});
   }
   return cycle;

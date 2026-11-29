@@ -232,11 +232,9 @@ async function flushJournal(){
     const current=segmentRecords(elapsed());
     const records=[...ids.flatMap(id=>pendingSegments.get(id)),...current];
     if(records.length){
-      await writeRuns(structuredClone(records));
+      const changedHunts=await writeRuns(structuredClone(records),false,{announce:false});
       await recordProfiles(records.map(r=>({name:r.actor,role:r.role})));
-      const channel=new BroadcastChannel(partyCheckpointChannel);
-      channel.postMessage({liveHunt:current[0]?.hunt??null,finished:records.some(r=>r.finished)});
-      channel.close();
+      announceArchiveChange(changedHunts,current[0]?.hunt??null,records.some(r=>r.finished));
     }
     for(const id of new Set(records.filter(r=>r.finished).map(r=>r.hunt)))displayHuntReview(id).catch(journalError);
     for(const id of ids)pendingSegments.delete(id);written=version;

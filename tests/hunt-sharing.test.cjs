@@ -38,7 +38,7 @@ test('profile fields converge independently across out-of-order imports', () => 
 });
 test('validate the whole immutable batch before applying its records', () => {
   const box = sharing();
-  const lines = '{"format":"idletk-shared-hunts","version":1}\n' + JSON.stringify(['runs', run]) + '\n';
+  const lines = '{"format":"idletk-shared-hunts","version":2}\n' + JSON.stringify(['runs', {...run, archiveSentryOnly:true, sentryRoom:true}]) + '\n';
   assert.equal(box.parseShareBatch(lines)[0][1].actor, 'Kardov');
   assert.throws(() => box.parseShareBatch(lines + '["runs",{}]\n'), /Invalid shared hunt/);
 });

@@ -1,13 +1,14 @@
 // IndexedDB is local to this extension and this Chrome profile.
 let databasePromise;
+const compactArchiveStores=['huntEvidence','huntRevisions'];
+const compactEvidenceCache=new Map();
 function archiveDB(){
   if(!databasePromise)databasePromise=new Promise((resolve,reject)=>{
-    const req=indexedDB.open('IdleTK character archive',7);
-    req.onupgradeneeded=event=>{
+    const req=indexedDB.open('IdleTK character archive',8);
+    req.onupgradeneeded=()=>{
       const db=req.result;
       if(!db.objectStoreNames.contains('shareQueue'))db.createObjectStore('shareQueue');
       if(!db.objectStoreNames.contains('shareState'))db.createObjectStore('shareState');
-      if(db.objectStoreNames.contains('sharedSnapshots'))db.deleteObjectStore('sharedSnapshots');
       if(!db.objectStoreNames.contains('profiles'))db.createObjectStore('profiles',{keyPath:'name'});
       const runs=db.objectStoreNames.contains('runs')?req.transaction.objectStore('runs'):db.createObjectStore('runs',{keyPath:'id'});
       for(const [name,key] of [['actor','actor'],['hunt','hunt'],['captureDate',['source','date']],['performance',['actor','weapon','room','started']],['encounter',['room','started']]]){
@@ -15,11 +16,17 @@ function archiveDB(){
       }
       if(!db.objectStoreNames.contains('reviews'))db.createObjectStore('reviews',{keyPath:'id'});
       if(!db.objectStoreNames.contains('excludedHunts'))db.createObjectStore('excludedHunts');
-      if(event.oldVersion>0){
-        for(const name of db.objectStoreNames)req.transaction.objectStore(name).clear();
+      const needsEvidence=compactArchiveStores.some(name=>!db.objectStoreNames.contains(name));
+      for(const name of compactArchiveStores){
+        if(!db.objectStoreNames.contains(name))db.createObjectStore(name,{keyPath:'id'});
       }
+      if(needsEvidence)rebuildCompactEvidence(req.transaction,runs);
     };
-    req.onsuccess=()=>{req.result.onversionchange=()=>{req.result.close();databasePromise=null};resolve(req.result)};req.onerror=()=>{databasePromise=null;reject(req.error)};
+    req.onsuccess=()=>{
+      req.result.onversionchange=()=>{req.result.close();databasePromise=null;compactEvidenceCache.clear()};
+      resolve(req.result);
+    };
+    req.onerror=()=>{databasePromise=null;reject(req.error)};
   });
   return databasePromise;
 }
@@ -72,7 +79,7 @@ async function visitEvidenceIndex(index,range,visit){
     const keys=tx.objectStore('excludedHunts').getAllKeys();
     keys.onsuccess=()=>{
       const excluded=new Set(keys.result),q=tx.objectStore('runs').index(index).openCursor(range);
-      q.onsuccess=()=>{const c=q.result;if(c){const row=c.value;if(!excluded.has(row.hunt))visit(row);c.continue()}};
+      q.onsuccess=()=>{const c=q.result;if(c){const row=c.value;if(!excluded.has(row.hunt))visit(archiveEvidenceRun(row));c.continue()}};
     };
   });
 }
@@ -89,25 +96,144 @@ function mergeRunCheckpoint(old,row,restoring){
     palace:isPalaceRun(old)||isPalaceRun(row)||undefined};
 }
 const partyCheckpointChannel='idletk-party-checkpoints';
+function announceArchiveChange(changedHunts,liveHunt,finished=false){
+  if(!changedHunts.length&&liveHunt===undefined)return;
+  const channel=new BroadcastChannel(partyCheckpointChannel);
+  channel.postMessage(liveHunt===undefined?{changedHunts}:{changedHunts,liveHunt,finished});
+  channel.close();
+}
 function sentryArchiveRun(row){
   if(row.archiveSentryOnly!==true||row.source!=='Capture')return null;
   if(row.sentryRoom===true)return row;
   const {stats,other,contributed,...timing}=row;
   return {...timing,damage:0,rawDamage:0,supportDamage:0,hits:0};
 }
+// Keep historical source records intact. Only a physically confirmed legacy segment can
+// contribute combat to Sentry measurements. Its room timing and XP remain available either way.
+function archiveEvidenceRun(row){
+  if(row.source!=='Capture'||row.archiveSentryOnly===true)return row;
+  const sentryRoom=typeof row.sentryRoom==='boolean'?row.sentryRoom:catalogSentryRoom(row.room);
+  const confirmed=!!row.segment&&(row.sentryRoom===true||
+    (sentryRoom===true&&Number.isFinite(row.duration)&&row.duration>0&&row.sentryMs===row.duration));
+  return sentryArchiveRun({...row,archiveSentryOnly:true,sentryRoom:confirmed?true:sentryRoom===false?false:null,
+    sentryMs:confirmed?row.duration:sentryRoom===false?0:null,sentryDamageUnavailable:!confirmed});
+}
+
+function compactEvidenceRow(source){
+  const row=archiveEvidenceRun(source),stats=row.stats;
+  const {id,hunt,source:kind,actor,role,portrait,weapon,kit,room,roomName,lineup,size,segment,offsetMs,cave,
+    duration,archiveSentryOnly,sentryRoom,sentryMs,sentryDamageUnavailable,started,date,mana,lfg,lfgObserved,damage,rawDamage,supportDamage,
+    hits,control,heldControl,maxVita,kills,xp,charmXp,ambers,combatMs,other,finished,huntComplete,palace}=row;
+  let healing=stats?.healing;
+  if(stats?.buffCasts)for(const cast of Object.values(stats.buffCasts)){
+    if(Number.isFinite(cast.healing))healing=(healing??0)+cast.healing;
+  }
+  return {id,hunt,source:kind,actor,role,portrait,weapon,kit,room,roomName,lineup,size,segment,offsetMs,cave,
+    duration,archiveSentryOnly,sentryRoom,sentryMs,sentryDamageUnavailable,started,date,mana,lfg,lfgObserved,damage,rawDamage,supportDamage,
+    hits,control,heldControl,maxVita,kills,xp,charmXp,ambers,combatMs,other,finished,huntComplete,palace,
+    stats:stats?{skills:stats.skills,buffs:stats.buffs,procs:stats.procs,wayfare:stats.wayfare,healing}:undefined};
+}
+
+function putCompactEvidence(tx,id,rows,excluded){
+  tx.objectStore('huntEvidence').put({id,rows});
+  tx.objectStore('huntRevisions').put({id,revision:crypto.randomUUID(),excluded});
+  if(excluded)tx.objectStore('excludedHunts').put(true,id);
+}
+
+function rebuildCompactEvidence(tx,runs){
+  let id,rows=[],excluded=false;
+  const store=tx.objectStore('excludedHunts'),keys=store.getAllKeys();
+  keys.onsuccess=()=>{
+    const known=new Set(keys.result),request=runs.index('hunt').openCursor();
+    request.onsuccess=()=>{
+      const cursor=request.result,row=cursor?.value;
+      if(id&&(id!==row?.hunt))putCompactEvidence(tx,id,rows,excluded||known.has(id));
+      if(!cursor)return;
+      if(id!==row.hunt){id=row.hunt;rows=[];excluded=false}
+      if(id){rows.push(compactEvidenceRow(row));excluded||=isPalaceRun(row)}
+      cursor.continue();
+    };
+  };
+}
+
+// Raw and compact evidence commit in the same transaction, including imports.
+function trackCompactChanges(tx){
+  const changes=new Map(),store=tx.objectStore('huntEvidence'),revisions=tx.objectStore('huntRevisions');
+  function mark(row){
+    if(!row.hunt)return;
+    let updates=changes.get(row.hunt);
+    if(!updates){
+      updates=new Map();changes.set(row.hunt,updates);
+      const saved=store.get(row.hunt),prior=revisions.get(row.hunt);
+      prior.onsuccess=()=>{
+        const merged=new Map((saved.result?.rows||[]).map(r=>[r.id,r]));
+        let excluded=prior.result?.excluded===true;
+        for(const replacement of updates.values()){
+          merged.set(replacement.id,compactEvidenceRow(replacement));excluded||=isPalaceRun(replacement);
+        }
+        const rows=[...merged.values()].sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0);
+        putCompactEvidence(tx,row.hunt,rows,excluded);
+      };
+    }
+    updates.set(row.id,row);
+  }
+  return {mark,changes};
+}
+
+async function visitCompactEvidenceHunts(visit,{includeExcluded=false,ids}={}){
+  const db=await archiveDB();
+  const snapshot=await new Promise((resolve,reject)=>{
+    const tx=db.transaction(compactArchiveStores,'readonly'),store=tx.objectStore('huntEvidence');
+    const revisions=tx.objectStore('huntRevisions');
+    const result=[];
+    tx.oncomplete=()=>resolve(result);tx.onabort=()=>reject(tx.error||Error('Archive read cancelled'));
+    function load(meta){
+      if(!meta||(meta.excluded&&!includeExcluded))return;
+      const item={meta};
+      result.push(item);
+      const cached=compactEvidenceCache.get(meta.id);
+      if(cached?.revision===meta.revision)item.rows=cached.rows;
+      else{
+        const query=store.get(meta.id);
+        query.onsuccess=()=>{item.rows=query.result?.rows||[]};
+      }
+    }
+    if(ids){
+      for(const id of new Set(ids)){
+        const query=revisions.get(id);
+        query.onsuccess=()=>load(query.result);
+      }
+    }else{
+      const query=revisions.getAll();
+      query.onsuccess=()=>query.result.forEach(load);
+    }
+  });
+  for(const {meta,rows} of snapshot){
+    compactEvidenceCache.set(meta.id,{revision:meta.revision,rows});
+    visit(rows,meta);
+  }
+}
 function isDragonSix(cave){
   return /^dragon[ _]*6$/i.test(String(cave||'').trim());
 }
 function archiveDamageMs(row){
+  if(row.sentryDamageUnavailable)return 0;
   return row.archiveSentryOnly?(recordedSentryMs(row)||0):row.duration;
 }
-async function writeRuns(records,restoring=false){
+async function writeRuns(records,restoring=false,{announce=true}={}){
   const db=await archiveDB();
   return new Promise((resolve,reject)=>{
-    const stores=restoring?['runs','excludedHunts','shareQueue','reviews']:['runs','excludedHunts','shareQueue'];
+    const stores=['runs','excludedHunts','shareQueue',...compactArchiveStores];
+    if(restoring)stores.push('reviews');
     const tx=db.transaction(stores,'readwrite'),runs=tx.objectStore('runs'),excluded=tx.objectStore('excludedHunts');
+    const compact=trackCompactChanges(tx);
     let marked=false;
-    tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error||Error('Archive write cancelled'));
+    tx.oncomplete=()=>{
+      const changedHunts=[...compact.changes.keys()];
+      if(announce)announceArchiveChange(changedHunts);
+      resolve(changedHunts);
+    };
+    tx.onabort=()=>reject(tx.error||Error('Archive write cancelled'));
     const palaceIds=new Set();
     const unique=new Map();
     for(const record of records){
@@ -122,6 +248,7 @@ async function writeRuns(records,restoring=false){
         const next=mergeRunCheckpoint(q.result,r,restoring);
         if(next!==q.result){
           queuedArchivePut(runs,next,r.id);
+          compact.mark(next);
           if(restoring&&!marked&&next.source==='Capture'){
             tx.objectStore('reviews').put({id:'restore-pending',version:crypto.randomUUID()});
             marked=true;

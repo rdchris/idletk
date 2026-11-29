@@ -9,7 +9,7 @@ function visitStoredRuns(store,index,range,visit,done){
   const request=store.index(index).openCursor(range);
   request.onsuccess=()=>{
     const cursor=request.result;
-    if(cursor){visit(cursor.value);cursor.continue()}
+    if(cursor){visit(archiveEvidenceRun(cursor.value));cursor.continue()}
     else done?.();
   };
 }

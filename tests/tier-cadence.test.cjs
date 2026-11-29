@@ -37,7 +37,7 @@ test('each completed hunt publishes once and older reports retain their own revi
 
 test('drain an interrupted ten-hunt cycle into individual reviews exactly once',async()=>{
   const {ctx,complete,records,scans}=archive({id:'tier-cycle-v1',count:8,asOf:650,
-    last:{metric:'weapon-contribution',number:6,end:650,changes:[]},pending:[{id:'h7',end:750},{id:'h8',end:850}]});
+    last:{metric:'weapon-contribution',number:6,changes:[]},pending:[{id:'h7',end:750},{id:'h8',end:850}]});
   const migrated=await ctx.readTierCycle();
   assert.deepEqual(records.get('tier-result:h7').batch,['h7']);
   assert.deepEqual(records.get('tier-result:h8').batch,['h8']);

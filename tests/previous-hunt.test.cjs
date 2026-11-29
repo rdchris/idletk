@@ -2,6 +2,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const {test}=require('node:test');
 const vm=require('node:vm');
+const {compactArchive}=require('./support/compact-archive.cjs');
 
 function archive(rows,excluded=[]){
   const ctx=vm.createContext({});
@@ -10,6 +11,7 @@ function archive(rows,excluded=[]){
   }
   ctx.IDBKeyRange={only:id=>id,bound:(low,high)=>({low,high})};
   ctx.excludedHuntKeys=async()=>excluded;
+  ctx.visitCompactEvidenceHunts=compactArchive(()=>rows.map(ctx.compactEvidenceRow),excluded);
   ctx.transact=async(store,mode,read)=>{
     const pending=[];
     if(store==='profiles'){
@@ -45,7 +47,7 @@ function hunt(id,started,seconds,actors,options={}){
   return actors.map(([actor,dps,support=0,weapon='sword',kit='three skills'],i)=>({
     actor,id:id+'|'+actor,hunt:id,segment:id,role:actor==='Sonia'?'Player':'warrior',damage:dps*seconds,
     supportDamage:support===null?undefined:support*seconds,kit,weapon,started,date:started+1000*seconds,duration:1000*seconds,
-    source:'Capture',huntComplete:i===0,room:'TK060250|',cave:'Dragon 6',xp:seconds*100,kills:seconds/2,
+    source:'Capture',archiveSentryOnly:true,sentryRoom:true,huntComplete:i===0,room:'TK060255|',cave:'Dragon 6',xp:seconds*100,kills:seconds/2,
     size:recruits.length+1,lineup:recruits.join(' / '),...options
   }));
 }
@@ -60,7 +62,7 @@ test('unequal captures isolate a two-recruit rotation and the largest offsetting
   assert.deepEqual(Array.from(result.factors,f=>[f.name,f.delta]),[['Recruit rotation',25],['Sonia',-20],['Other credited sources',4]]);
   assert.equal(result.factors[0].detail,'personal +10, support +15');
   assert.equal(result.factors[1].detail,'personal -25, support +5');
-  assert.deepEqual(Array.from(result.metrics,m=>Array.from(m)),[['Party DPS',162,172],['Kill XP/hour',360000,360000],['Kills/min',30,30],['Sentry time',0,0,'pp']]);
+  assert.deepEqual(Array.from(result.metrics,m=>Array.from(m)),[['Sentry DPS',162,172],['Kill XP/hour',360000,360000],['Kills/min',30,30],['Sentry time',100,100,'pp']]);
 });
 
 test('history skips intervening caves, incomplete captures, snapshots and exclusions',async()=>{
@@ -92,7 +94,7 @@ test('same recruits track prior low contributors, weapons, kits and missing meas
 });
 
 test('same-cave room changes share a baseline and unstable lineups cannot imply a slot swap',async()=>{
-  const later=second.map(r=>({...r,id:'extra|'+r.actor,segment:'extra',room:'TK060251|',lineup:'Core / D',size:3,huntComplete:false}));
+  const later=second.map(r=>({...r,id:'extra|'+r.actor,segment:'extra',room:'TK060255|TK060251',lineup:'Core / D',size:3,huntComplete:false}));
   const result=(await archive([...first,...second,...later])('second')).previousHunt;
   assert.equal(result.cave,'Dragon 6');assert.equal(result.rotationKnown,false);
   assert.deepEqual(Array.from(result.focus,r=>r.name),['B','A']);assert.ok(result.context.some(t=>t.includes('50%')));
@@ -125,12 +127,12 @@ test('the newest ten qualifying prior hunts are counted once and exactly fifteen
 
 test('whole-hunt time and XP span rooms once and preserve swapped weapons and zero-damage members',async()=>{
   const a=hunt('multi',1000,510,[['Sonia',100,0,'white_moon_axe'],['Core',0,0,'staff']],{huntComplete:false});
-  const b=hunt('multi',511000,450,[['Sonia',60,0,'dark_staff'],['Core',0,0,'staff']],{segment:'next room',room:'TK060251|'});
+  const b=hunt('multi',511000,450,[['Sonia',0,0,'dark_staff'],['Core',0,0,'staff']],{segment:'next room',room:'TK060251|',sentryRoom:false});
   const result=await archive([...a,...b,...second])('second');
   const [prior]=result.caveHistory.hunts;
   assert.equal(prior.duration,960000);assert.equal(prior.xp,96000);assert.equal(prior.xpRate,360000);
-  assert.equal(prior.dps,81.25);assert.deepEqual(Array.from(prior.members,m=>[m.name,m.weapons,m.dps]),
-    [['Sonia','white moon axe / dark staff',81.25],['Core','staff',0]]);
+  assert.equal(prior.dps,100);assert.deepEqual(Array.from(prior.members,m=>[m.name,m.weapons,m.dps]),
+    [['Sonia','white moon axe / dark staff',100],['Core','staff',0]]);
   assert.equal((await archive([...a.map(r=>({...r,cave:'Dragon 5'})),...b,...second])('second')).caveHistory.hunts.length,0);
 });
 

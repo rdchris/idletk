@@ -5,8 +5,8 @@ const vm=require('node:vm');
 
 function meter(){
   const ctx=vm.createContext({
-    crypto,structuredClone,setInterval(){},$:()=>({}),ready:false,state:{},live:{},now:0,
-    elapsed:()=>ctx.now,syncLiveRoster(){},resetLiveHunt(){ctx.now=0},stopTimer(){},
+    crypto,structuredClone,setInterval(){},$:()=>({}),ready:false,state:{},live:{people:new Map()},now:0,plan:{sites:[]},
+    elapsed:()=>ctx.now,syncLiveRoster(){},resetLiveHunt(){ctx.now=0},startTimer(){},stopTimer(){},captureCaveArt(){},
     writeRuns:async()=>{},recordProfiles:async()=>{}
   });
   for(const file of ['cave-catalog','cave-labels','database','hunt-summary','previous-hunt','performance','journal','hunt-capture']){

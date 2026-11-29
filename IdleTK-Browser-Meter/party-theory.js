@@ -1,6 +1,6 @@
 // The two theory views share a scenario. Recent recruits keep their observed
 // weapons. The unrestricted comparison can use every quantified family.
-function projectParty(pool, size, profiles) {
+function projectParty(pool, size, profiles, unavailable=[]) {
   const catalog = huntSimCatalog(huntSimDefaults, size);
   const byFamily = new Map(), byClass = new Map();
   for (const row of catalog) {
@@ -29,7 +29,10 @@ function projectParty(pool, size, profiles) {
   const core = [], owners = new Map();
   let tester = null;
   for (const row of ranked) {
-    if (!row.weapon) row.reason = 'Equipped weapon unknown.';
+    if (unavailable.includes(row.actor)) {
+      row.slot = 'Unavailable';
+      row.reason = 'Marked unavailable on this device.';
+    } else if (!row.weapon) row.reason = 'Equipped weapon unknown.';
     else if (!row.grade && row.projected === null) row.reason = 'No recruit weapon grade or damage projection available.';
     else if (owners.has(row.family)) row.reason = 'Shares a weapon family with ' + owners.get(row.family) + '.';
     else if (core.length < capacity || (size > 4 && !tester)) {

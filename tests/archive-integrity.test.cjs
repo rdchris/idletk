@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const {compactArchive} = require('./support/compact-archive.cjs');
 
 const extension = path.join(__dirname, '..', 'IdleTK-Browser-Meter');
 function load(context, file) {
@@ -20,7 +21,7 @@ test('an invalid backup after a full batch leaves the archive untouched', async 
     refresh: async () => {}, updateTiers() {}, refreshPartyPlans: async () => {}, readTierCycle: async () => {}
   });
   load(context, 'backup.js');
-  const header = JSON.stringify({format: 'idletk-archive', version: 1});
+  const header = JSON.stringify({format: 'idletk-archive', version: 2});
   const records = Array.from({length: 103}, (_, i) => JSON.stringify(['profiles', {name: 'Recruit ' + i}]));
   async function restore(lines) {
     const input = {files: [new Blob([lines.join('\r\n')])]};
@@ -74,6 +75,7 @@ test('the background entry point saves completed party reports and an individual
     excludedHuntKeys: async () => [],
     visitRunIndex: async (_, id, visit) => runs.filter(r => r.hunt === id).forEach(visit),
     visitEvidenceIndex: async (index, range, visit) => { if (index === 'hunt') runs.forEach(visit); },
+    visitCompactEvidenceHunts: compactArchive(() => runs),
     tierRecord: async id => structuredClone(reviews.get(id)),
     transact: async (_, mode, work) => work({put: row => reviews.set(row.id, structuredClone(row))})
   });
@@ -83,8 +85,8 @@ test('the background entry point saves completed party reports and an individual
     const rows = names.map((actor, n) => ({
       id: id + '|' + actor, hunt: id, segment: id, actor, role: n ? 'Warrior' : 'Player',
       weapon: ['dark_staff', 'flameblade', 'white_moon_axe', 'winter_scepter'][n],
-      lineup: names.slice(1).join(' / '), kit: '', room: 'TK000516|', cave: 'Dragon 6',
-      size: 4, source: 'Capture', started: i*100000, date: i*100000+60000,
+      lineup: names.slice(1).join(' / '), kit: '', room: 'TK060255|', cave: 'Dragon 6',
+      size: 4, source: 'Capture', archiveSentryOnly: true, sentryRoom: true, started: i*100000, date: i*100000+60000,
       duration: 60000, damage: 500, supportDamage: 0, huntComplete: !n, lfg: 6
     }));
     const ok = await new Promise(resolve => checkpoint({type: 'final-checkpoint', rows}, {url: 'qa://meter.html?tab=1'}, resolve));

@@ -129,8 +129,8 @@ the underlying damage that would have occurred without the buff. Natural and Ret
 separate. Proc damage covers synchronous hits that the client stack can attribute to the activation.
 Use Archive backup to export and restore a portable local file, including profiles, aggregate measurements
 and portraits. Restore accepts Sentry-only archive backups and merges records by their original IDs.
-On the first archive open after updating to 1.43, the extension clears the previous local Hunt Archive.
-Named snapshots remain available in the Live meter.
+The archive preserves existing captures and profiles when upgrading. Older captures with unverified
+combat scope retain their hunt timing and XP. Only confirmed Sentry Room segments supply DPS.
 
 Restore checks the entire backup before importing records and rebuilds tier-review milestones from
 eligible completed hunts. Restoring an older checkpoint preserves the longest captured interval.
@@ -218,11 +218,10 @@ Hunt recaps and leaderboard entries require at least 15 minutes of captured time
 The detailed comparison uses the most recent qualifying hunt. It names incoming and outgoing recruits, shows their combined DPS change, and tracks the previous hunt's two lowest-contributing recruits. The largest changes use credited damage over each full capture, including support. Differences in mana, combat uptime or room mix can also affect the result. Tiger Palace hunts are excluded.
 After every completed, timed hunt outside Tiger Palace, the meter reviews weapon recommendations and skill tiers automatically. The hunt report shows each weapon’s old and new grade, role and supporting comparison. A prediction that testing confirms at the same grade is marked Confirmed. Checkpoints and room changes do not trigger a review.
 
-Party recommendations
-Sonia's row lists one Restless Relic for her bag and a backup for each modeled mana range. The Dragon 6 picks exclude her main-hand family and use the nine-person raid projection for the clan format.
-Open Party recommendations in the meter or archive to see the four-person party and nine-person raid together. Both include Sonia. The raid names a rotating tester. Choose a format under Recent recruits by party value to see each pick and bench decision, or inspect the separate clan raid of Sonia plus nine recruits.
-The pool contains up to ten distinct recruits from the most recent recorded groups outside Tiger Palace. Lineups use a tested core from this pool when available. Otherwise the meter fills provisional slots by individual contribution with distinct recruit weapon families. The Poet may share a recruit weapon. Rankings prefer the selected size, then other formats of the same type (small group or raid), then the remaining sizes. Total DPS pools credited damage and time for the listed weapon across qualifying captures. Partial rosters can supply individual evidence. Missing support splits display a dash. Untimed recruits stay visible, and may fill trial slots if their weapon is known.
-The meter scores total credited damage from the fixed members. It shows a provisional lineup until one has three qualifying hunts. Replacing an established lineup requires a median gain of at least 5% and wins in two thirds of at least three independent hunt pairs under matching room, max mana, LFG rank and test-slot conditions. A change appears in the finishing hunt’s report and the recommendations tab.
+Party recommendations (1.45)
+Choose a four-person party, a nine-person raid or a clan raid of Sonia plus nine recruits. Each raid keeps a rotating recruit slot. Start with the current lineup and the suggested trial, then search all observed Dragon 6 recruits. Pin recruits you want to revisit and mark who is unavailable. Use Compare to review the incumbent and a challenger or open their source hunts. Expand Sonia's setup for Restless Relic and Wayfare recommendations.
+The default comparison goal is whole-party kill XP per hour excluding charm bonuses. Choose Party Sentry DPS to evaluate damage instead. The meter shows a provisional lineup until one has three qualifying hunts. Promotion requires a single changed recruit or weapon, at least three independent matched pairs, a median gain of at least 5%, and wins in at least two thirds of the pairs. The pairing uses nearby hunts with the same room, stable Sonia max mana, LFG rank, comparable setup and raid tester. The screen labels the assumed LFG rank where the capture lacks an observed value. Match details link to both hunts and show supporting metrics when recorded.
+Recruit evidence gives preference to the requested party size and shows credited Sentry DPS, separate personal and support contributions, timed minutes, sample range, last seen, and available healing and buff measurements. Four-person adjustments use verified mana-dependent damage from samples with recorded mana. Observed values also include samples without mana. Untimed and live observations can inform trials. Recruit weapons need distinct families, and Sonia can share a recruit's family.
 Tiger Palace (the Tiger’s Steps tower floors) is archived for inspection. An entire hunt containing a palace segment is excluded from the evidence used for party choices, tiers, records, comparisons, and post-hunt advice.
 
 Private hunt sharing

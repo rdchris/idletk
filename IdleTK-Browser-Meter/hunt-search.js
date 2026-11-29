@@ -1,4 +1,5 @@
 const archivePageSize=30;
+const archiveEntries=new WeakMap(),archiveCaveOrders=new WeakMap();
 let huntArchive=null,huntArchiveArt=new Map(),huntArchiveProfiles=new Map();
 let selectedArchiveCave='',archiveHuntLimit=archivePageSize,archiveSort='sentryDps';
 let archiveRequest=0,archiveCaveFocus=false;
@@ -39,30 +40,33 @@ function renderArchiveParty(parent,run){
 }
 function archiveHuntMetrics(parent,run){
   const metrics=lineupElement(parent,'dl','archiveHuntMetrics');
-  for(const [label,value] of [['Total DPS',run.sentryDps],['DPS per 1M Sonia max mana',run.sentryDpsPerMana]]){
+  for(const [label,value] of [['Sentry DPS',run.sentryDps],['Sentry DPS per 1M max mana',run.sentryDpsPerMana]]){
     const metric=lineupElement(metrics,'div');
     lineupElement(metric,'dt','',label);
     lineupElement(metric,'dd','',Number.isFinite(value)?format(value):'—');
   }
 }
 async function pickArchivedHunt(side,id){
-  const hunt=newHuntSummary(id);
-  await visitRunIndex('hunt',IDBKeyRange.only(id),row=>addHuntRow(hunt,row));
+  let hunt;
+  await visitHuntSummaries(result=>{hunt=result},true,{ids:[id],includeExcluded:false});
+  if(!hunt)return;
   $('huntDuel').open=true;
-  pickHunt(side,summarizeHunt(hunt));
+  pickHunt(side,hunt);
 }
-async function openArchivedHunt(id){
+async function openArchivedHunt(id,{actor}={}){
   if(location.hash.split('/')[0]!=='#history'){
     location.hash='history';
     openArchivePage();
   }
   const target=$('huntDetails');
   target.hidden=false;
-  await showHunt(id);
-  if(target.hidden)return;
+  const version=detailVersion+1;
+  await showHunt(id,{actor});
+  if(target.hidden||version!==detailVersion)return;
   target.focus({preventScroll:true});
   target.scrollIntoView({block:'start'});
 }
+const openRecordedHunt=openArchivedHunt;
 function renderArchiveHunt(parent,run,recent){
   const card=lineupElement(parent,'article','archiveHuntCard');
   const meta=lineupElement(card,'div','archiveHuntMeta');
@@ -106,9 +110,12 @@ function renderArchiveCaveHunts(){
   $('archiveCavePanel').hidden=!cave;
   if(!cave)return;
   $('archiveCaveTitle').textContent=cave.name;
-  $('archiveCaveCount').textContent=cave.hunts.length+' '+(cave.hunts.length===1?'hunt':'hunts')+' · '+cave.rankedCount+' ranked by total DPS';
+  $('archiveCaveCount').textContent=cave.hunts.length+' '+(cave.hunts.length===1?'hunt':'hunts')+' · '+cave.rankedCount+' ranked by Sentry DPS';
   const rows=$('archiveCaveHunts');rows.replaceChildren();
-  for(const run of sortHuntArchive(cave.hunts,archiveSort).slice(0,archiveHuntLimit))renderArchiveHunt(rows,run,false);
+  let orders=archiveCaveOrders.get(cave);
+  if(!orders)archiveCaveOrders.set(cave,orders=new Map());
+  if(!orders.has(archiveSort))orders.set(archiveSort,archiveSort==='sentryDps'?cave.hunts:sortHuntArchive(cave.hunts,archiveSort));
+  for(const run of orders.get(archiveSort).slice(0,archiveHuntLimit))renderArchiveHunt(rows,run,false);
   $('archiveMoreHunts').hidden=cave.hunts.length<=archiveHuntLimit;
   if(archiveCaveFocus){
     archiveCaveFocus=false;$('archiveCaveTitle').focus({preventScroll:true});
@@ -124,7 +131,11 @@ function renderHuntArchive(){
 }
 async function refreshHuntArchive(){
   const request=++archiveRequest,entries=[];
-  await visitHuntSummaries((hunt,segments)=>entries.push(huntArchiveEntry(hunt,segments)),true);
+  await visitHuntSummaries((hunt,segments)=>{
+    let entry=archiveEntries.get(hunt);
+    if(!entry){entry=huntArchiveEntry(hunt,segments);archiveEntries.set(hunt,entry)}
+    entries.push(entry);
+  },true);
   if(request!==archiveRequest)return;
   const next=buildHuntArchive(entries);
   const cave=next.caves.find(c=>c.key===selectedArchiveCave);
@@ -163,7 +174,9 @@ function refreshVisibleHuntArchive(){
 const archiveReviewUpdates=new BroadcastChannel('idletk-hunt-reviews');
 archiveReviewUpdates.onmessage=refreshVisibleHuntArchive;
 const archiveCheckpoints=new BroadcastChannel(partyCheckpointChannel);
-archiveCheckpoints.onmessage=event=>{if(event.data?.finished)refreshVisibleHuntArchive()};
+archiveCheckpoints.onmessage=({data})=>{
+  if(data?.finished||(data?.changedHunts?.length&&!Object.hasOwn(data,'liveHunt')))refreshVisibleHuntArchive();
+};
 
 globalThis.chrome?.storage?.onChanged?.addListener((changes,area)=>{
   if(area==='local'&&Object.keys(changes).some(key=>key.startsWith(caveArtPrefix)))refreshVisibleHuntArchive();

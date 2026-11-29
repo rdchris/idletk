@@ -7,7 +7,7 @@ const decimalMark=numericParts.find(p=>p.type==='decimal')?.value||'.';
 function sortableValue(value){
   if(typeof value!=='string')return Number.isFinite(value)?value:null;
   const text=value.trim();
-  if(!text||['—','Unknown','Untested','Unmeasured'].includes(text))return null;
+  if(!text||['—','Unknown','Untested','Unmeasured','Unpriced'].includes(text))return null;
   const time=/^(\d+)m\s+(\d+)s$/.exec(text);
   if(time)return Number(time[1])*60+Number(time[2]);
   const normalized=text.replaceAll(groupMark,'').replace(decimalMark,'.').replaceAll('−','-').replace(/%$/,'');
@@ -37,7 +37,8 @@ function sortableTable(table,config={}){
     const order=ledgerOrders.get(key);if(!order)return;
     const body=table.tBodies[0],values=[...body.rows].map(tr=>{
       const cell=tr.cells[order.col];
-      return {tr,value:sortableValue(cell?.dataset.sortValue??cell?.textContent)};
+      const value=cell?.dataset.sortValue??cell?.textContent;
+      return {tr,value:cell?.dataset.sortType==='number'&&value?sortableValue(Number(value)):sortableValue(value)};
     });
     values.sort((a,b)=>compareValues(a.value,b.value,order.desc));
     for(const [i,{tr}] of values.entries())if(body.rows[i]!==tr)body.insertBefore(tr,body.rows[i]||null);

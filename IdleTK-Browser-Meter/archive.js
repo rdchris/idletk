@@ -2,6 +2,7 @@ const $=id=>document.getElementById(id), sides=['A','B'];
 const profiles=new Map(), inventory={A:[],B:[]};
 const format=n=>Number(n).toLocaleString(undefined,{maximumFractionDigits:1});
 let displayMax=48,version=0,refreshVersion=0;
+let profilesLoaded=false,comparisonDirty=true,buildPreselection=null;
 function note(text){$('notice').textContent=text}
 function fail(e){note('Archive could not complete the request · '+e.message)}
 function options(el,items,first){
@@ -15,7 +16,7 @@ function directory(){
     const p=profiles.get(name),b=document.createElement('button');b.textContent=name;b.title='Select '+name+' as character A';
     b.prepend(memberAvatar({name},p,48));
     if(p.role){const small=document.createElement('small');small.textContent=p.role;b.append(small)}
-    b.onclick=()=>{location.hash='simulator/builds';$('actorA').value=name;loadSelections().catch(fail)};root.append(b)
+    b.onclick=()=>openRecordedBuildComparison([{actor:name}]).catch(fail);root.append(b)
   }
   $('more').hidden=names.length<=displayMax;if(!names.length)root.textContent=query?'No matching character.':'Capture a hunt or add your first character below.';
 }
@@ -28,90 +29,225 @@ async function refresh(){
     const prior=localStorage.getItem('meter-compare-actor'),initial=profiles.has(prior)?prior:names.find(n=>profiles.get(n).weapon)||names[0];
     if(initial)for(const k of sides)$('actor'+k).value=initial;
   }
-  directory();note(names.length+' characters on this device');await loadSelections();
+  directory();note(names.length+' characters on this device');
+  profilesLoaded=true;comparisonDirty=true;
+  await syncArchiveComparison();
 }
+function archiveComparisonVisible(){
+  return !$('simulator').hidden&&$('simulator').open&&$('simBuildComparison').open&&
+    !$('simBuildComparison').hidden&&!window.frameElement?.hidden&&!document.hidden;
+}
+async function syncArchiveComparison(){
+  if(!archiveComparisonVisible()){
+    version++;comparisonDirty=true;
+    return;
+  }
+  if(!profilesLoaded||!comparisonDirty)return;
+  comparisonDirty=false;
+  try{await loadSelections()}catch(error){comparisonDirty=true;throw error}
+}
+async function openRecordedBuildComparison(rows,size){
+  buildPreselection={rows,size};
+  comparisonDirty=true;
+  location.hash='simulator/builds';
+  openArchivePage();
+  $('actorA').focus({preventScroll:true});
+  await syncArchiveComparison();
+}
+function pickBuildOption(select,value,normalize=String){
+  if(!value)return;
+  const wanted=normalize(value);
+  const option=[...select.options].find(choice=>normalize(choice.value)===wanted);
+  if(option)select.value=option.value;
+}
+function buildSkillKey(value){return value.split(' / ').sort().join(' / ')}
+
 async function loadSelections(){
-  const token=++version,choices=new Map();
+  const token=++version,choices=new Map(),selection=buildPreselection;
+  if(selection){
+    for(const [index,row] of selection.rows.entries()){
+      const picker=$('actor'+sides[index]);
+      if(row.actor&&![...picker.options].some(option=>option.value===row.actor))picker.add(new Option(row.actor,row.actor));
+      pickBuildOption(picker,row.actor);
+    }
+    if(selection.size){
+      $('comparePartySize').value=String(selection.size);
+      $('sameParty').checked=true;$('sameMana').checked=true;
+      $('room').value='';
+    }
+  }
   if($('actorA').value)localStorage.setItem('meter-compare-actor',$('actorA').value);
-  await Promise.all(sides.map(async k=>{
+  $('verdict').textContent='Reading recorded builds…';
+  await Promise.all(sides.map(async (k,index)=>{
     const name=$('actor'+k).value,keys=new Map();
-    if(name)await visitEvidenceIndex('actor',IDBKeyRange.only(name),r=>{addRoomChoice(choices,r);const id=JSON.stringify([r.weapon,r.kit||'',r.room||'']);keys.set(id,[r.weapon,r.kit||'',r.room||''])});
-    if(token!==version)return;inventory[k]=[...keys.values()];
-    const p=profiles.get(name)||{};const img=$('img'+k);showPortrait(img,p.portrait||(['mage','rogue','warrior','poet'].includes(p.role?.toLowerCase())?p.role.toLowerCase():'ally')+'.png');
-    options($('weapon'+k),list(inventory[k].map(x=>x[0])).map(x=>[x,readableItem(x)]),'All observed weapons');kits(k);
+    if(name)await visitEvidenceIndex('actor',IDBKeyRange.only(name),r=>{
+      if(!(archiveDamageMs(r)>0))return;
+      addRoomChoice(choices,r);
+      const id=JSON.stringify([r.weapon,r.kit||'',r.room||'']);keys.set(id,[r.weapon,r.kit||'',r.room||'']);
+    });
+    if(token!==version)return;
+    inventory[k]=[...keys.values()];
+    const p=profiles.get(name)||{},img=$('img'+k);
+    showPortrait(img,p.portrait||(['mage','rogue','warrior','poet'].includes(p.role?.toLowerCase())?p.role.toLowerCase():'ally')+'.png');
+    const weapon=$('weapon'+k),kit=$('kit'+k),preset=selection?.rows[index];
+    options(weapon,list(inventory[k].map(x=>x[0]).filter(Boolean)).map(x=>[x,readableItem(x)]),'All observed weapons');
+    if(preset){weapon.value='';kit.value='';pickBuildOption(weapon,preset.weapon)}
+    kits(k);
+    if(preset)pickBuildOption(kit,preset.skills?.kit,buildSkillKey);
   }));
   if(token!==version)return;
-  const rooms=roomChoices(choices);
-  options($('room'),rooms,'All shared rooms');
+  if(buildPreselection===selection)buildPreselection=null;
+  options($('room'),roomChoices(choices),'All shared rooms');
   await compare();
 }
 function kits(k){
   const w=$('weapon'+k).value;
   options($('kit'+k),list(inventory[k].filter(x=>!w||w===x[0]).map(x=>x[1]).filter(Boolean)).map(x=>[x,x]),'All observed kits');
 }
-function accumulate(map,r){
-  const size=sizeOf(r);if(!size||!r.room||!r.duration)return;
-  const party=$('sameParty').checked;
-  if(party&&!r.lineup&&size>1)return;
-  const focused=[$('actorA').value,$('actorB').value];
-  const partners=party?(r.lineup||'').split(' / ').filter(n=>n&&!focused.includes(n)).sort():[];
-  const matchMana=$('sameMana').checked,m=r.mana;
-  if(matchMana&&(!m||m.capMin!==m.capMax||m.ms<0.95*r.duration))return;
-  const id=JSON.stringify([r.room,size,partners,matchMana?m.capMin:null,r.cave]);let g=map.get(id);
-  if(!g){g={ms:0,manaMs:0,manaArea:0,damage:0,skills:new Map(),huntSamples:new Map(),runs:new Set()};map.set(id,g)}
-  if(r.source==='Capture'&&r.hunt){
-    const h=g.huntSamples.get(r.hunt)||{hunt:r.hunt,start:r.started||0,damage:0,ms:0};
-    h.damage+=r.damage;h.ms+=r.duration;g.huntSamples.set(r.hunt,h);
+function accumulateBuildCondition(map,row,filters,ms){
+  const size=sizeOf(row);
+  if(!size||!row.room||(filters.size&&filters.size!==size))return;
+  if(filters.party&&!row.lineup&&size>1)return;
+  const partners=filters.party?(row.lineup||'').split(' / ').filter(n=>n&&!filters.actors.includes(n)).sort():[];
+  const cap=filters.mana?stableMana(row):null;
+  if(filters.mana&&!(cap>0))return;
+  const id=JSON.stringify([row.room,size,partners,cap,row.cave||'',row.lfg??null]);
+  let group=map.get(id);
+  if(!group){
+    group={ms:0,damage:0,skills:new Map(),hunts:new Map()};
+    map.set(id,group);
   }
-  if(m?.ms){g.manaMs+=m.ms;g.manaArea+=m.mean*m.ms}g.ms+=r.duration;g.damage+=r.damage;g.runs.add(r.hunt);
-  for(const [key,s] of Object.entries(r.stats?.skills||{}))g.skills.set(key,(g.skills.get(key)||0)+s.damage);
+  if(row.source==='Capture'&&row.hunt){
+    const hunt=group.hunts.get(row.hunt)||{hunt:row.hunt,start:row.started||0,damage:0,ms:0};
+    hunt.damage+=row.damage;hunt.ms+=ms;group.hunts.set(row.hunt,hunt);
+  }
+  group.ms+=ms;group.damage+=row.damage;
+  for(const [key,skill] of Object.entries(row.stats?.skills||{}))if(Number.isFinite(skill.damage)){
+    group.skills.set(key,(group.skills.get(key)||0)+skill.damage);
+  }
 }
-async function compare(){
-  const sampleFields=[r=>r.date||null,r=>readableItem(r.weapon),r=>roomLabel(r.room,r.cave,r.roomName),r=>r.duration,r=>r.duration?r.damage/r.duration:null];
-  const samples=[];const token=++version,maps=await Promise.all(sides.map(async k=>{
-    const actor=$('actor'+k).value,weapon=$('weapon'+k).value,kit=$('kit'+k).value,room=$('room').value,m=new Map();
-    if(actor)await visitEvidenceIndex('actor',IDBKeyRange.only(actor),r=>{
-      if(archiveDamageMs(r)>0&&(!weapon||weapon===r.weapon)&&(!kit||kit===r.kit)&&(!room||room===r.room)){
-        if(k==='A'){samples.push(r);sortedBy('samples',samples,sampleFields,(a,b)=>b.date-a.date);if(samples.length>20)samples.pop()}
-        accumulate(m,r)
+
+function buildConditionResults(maps,closedHunts){
+  const matches=[];
+  for(const [condition,first] of maps[0]){
+    const second=maps[1].get(condition);
+    if(!second)continue;
+    const groups=[first,second];
+    const samples=groups.map(group=>[...group.hunts.values()].filter(hunt=>hunt.ms>=60000&&closedHunts.has(hunt.hunt))
+      .map(hunt=>({...hunt,dps:1000*hunt.damage/hunt.ms})));
+    const wins=pairedHunts(samples[1],samples[0]);
+    matches.push({condition,groups,samples,wins});
+  }
+  return matches.sort((a,b)=>b.wins.pairs-a.wins.pairs||a.condition.localeCompare(b.condition));
+}
+
+function buildComparisonVerdict(matches){
+  if(!matches.length)return 'No shared conditions for these selections. Check the room, size, supporting recruits, and mana filters.';
+  const best=matches[0],pair=best.wins;
+  if(pair.pairs<3)return 'Too few matched hunts for a verdict. '+pair.pairs+' of 3 independent pairs in the most sampled shared condition; each side needs at least one minute per hunt.';
+  const [room,size,,,cave]=JSON.parse(best.condition);
+  return 'B vs. A · '+(pair.gain>=0?'+':'')+pair.gain.toFixed(1)+'% median Sentry DPS · '+pair.wins+' of '+pair.pairs+
+    ' wins · '+roomLabel(room,cave)+' · '+size+' players';
+}
+
+function renderBuildSamples(root,samples){
+  const stats=$('sampleStats');root.replaceChildren();stats.replaceChildren();
+  if(!samples.length){root.textContent='No recorded samples for these selections.';return}
+  metricTable(root,['Side','Date','Weapon','Room','Seconds','Sentry DPS'],samples.map(({side,row,ms})=>[
+    side,row.date?new Date(row.date).toLocaleString():'Legacy snapshot',readableItem(row.weapon),roomLabel(row.room,row.cave,row.roomName),
+    format(ms/1000),format(1000*row.damage/ms)]),{key:'build-samples',descending:[1,4,5],skip:[1]});
+  for(const [index,tr] of [...root.querySelectorAll('tbody tr')].entries()){
+    const {row,ms}=samples[index],sample=document.createElement('button');
+    sample.type='button';sample.textContent=tr.cells[1].textContent;
+    sample.onclick=()=>{
+      stats.replaceChildren();
+      renderAnalysis(stats,row.stats,row.actor,ms);
+      if(row.hunt){
+        const source=document.createElement('button');
+        source.type='button';source.textContent='Open source hunt';
+        source.onclick=()=>openRecordedHunt(row.hunt,{actor:row.actor}).catch(fail);
+        stats.prepend(source);
       }
-    });return m;
+      const keys=Object.entries(row.stats?.skills||{}).filter(([,v])=>v.damage).sort((a,b)=>b[1].damage-a[1].damage);
+      if(keys.length)metricTable(stats,['Skill','Damage','Character share'],keys.map(([name,value])=>
+        [name,format(value.damage),row.damage?format(100*value.damage/row.damage)+'%':'—']));
+    };
+    tr.cells[1].replaceChildren(sample);
+  }
+}
+
+async function compare(){
+  const token=++version,filters={actors:sides.map(k=>$('actor'+k).value),room:$('room').value,
+    size:Number($('comparePartySize').value),party:$('sameParty').checked,mana:$('sameMana').checked};
+  const results=await Promise.all(sides.map(async (side,index)=>{
+    const actor=filters.actors[index],weapon=$('weapon'+side).value,kit=$('kit'+side).value;
+    const groups=new Map(),samples=[];
+    if(actor)await visitEvidenceIndex('actor',IDBKeyRange.only(actor),row=>{
+      const ms=archiveDamageMs(row);
+      if(!(ms>0)||!Number.isFinite(row.damage)||(weapon&&weapon!==row.weapon)||(kit&&kit!==row.kit)||
+        (filters.room&&filters.room!==row.room)||(filters.size&&filters.size!==sizeOf(row)))return;
+      samples.push({side,row,ms});samples.sort((a,b)=>(b.row.date||0)-(a.row.date||0));if(samples.length>10)samples.pop();
+      accumulateBuildCondition(groups,row,filters,ms);
+    });
+    return {groups,samples};
   }));
   if(token!==version)return;
-  const sr=$('samples');sr.replaceChildren();$('sampleStats').replaceChildren();
-  if(samples.length){
-    metricTable(sr,['Date','Weapon','Room','Seconds','DPS'],samples.map(r=>[r.date?new Date(r.date).toLocaleString():'Legacy snapshot',readableItem(r.weapon),roomLabel(r.room,r.cave,r.roomName),format(r.duration/1000),r.duration?format(1000*r.damage/r.duration):'—']),{key:'samples',descending:[0,3,4],refresh:()=>compare().catch(fail)});
-    for(const [i,row] of [...sr.querySelectorAll('tbody tr')].entries()){
-      const b=document.createElement('button');b.textContent=row.cells[0].textContent;b.title='Inspect this sample';row.cells[0].replaceChildren(b);b.onclick=()=>{const r=samples[i];const box=$('sampleStats');renderAnalysis(box,r.stats,r.actor,r.duration);
-      const keys=Object.entries(r.stats?.skills||{}).filter(([,v])=>v.damage).sort((a,b)=>b[1].damage-a[1].damage);
-      if(keys.length)metricTable(box,['Skill','Damage','Character share'],keys.map(([n,v])=>[n,format(v.damage),r.damage?format(100*v.damage/r.damage)+'%':'—']))}
-    }
-  }else sr.textContent='No recorded samples for this selection.';
-  const root=$('comparison'),detail=$('skillsCompare');root.replaceChildren();detail.replaceChildren();
-  const shared=[...maps[0].keys()].filter(key=>maps[1].has(key));if(!shared.length){
-    $('verdict').textContent='No shared conditions for these selections. Older runs lack mana measurements. Uncheck the mana filter to include them.';return}
-  const totals=maps.map(()=>({dps:0,ms:0,manaArea:0,manaMs:0,damage:0,runs:new Set(),skills:new Map()}));let totalWeight=0;
-  for(const id of shared){
-    const groups=maps.map(m=>m.get(id)),weight=Math.min(...groups.map(g=>g.ms));totalWeight+=weight;
-    groups.forEach((g,i)=>{const t=totals[i];t.ms+=g.ms;t.manaMs+=g.manaMs;t.manaArea+=g.manaArea;t.damage+=g.damage;t.dps+=weight*g.damage*1000/g.ms;
-      for(const run of g.runs)t.runs.add(run);for(const [skill,d] of g.skills)t.skills.set(skill,(t.skills.get(skill)||0)+weight*d*1000/g.ms)});
+  const maps=results.map(result=>result.groups),ids=new Set();
+  for(const [condition,first] of maps[0]){
+    const second=maps[1].get(condition);
+    if(second)for(const group of [first,second])for(const hunt of group.hunts.values())if(hunt.ms>=60000)ids.add(hunt.hunt);
   }
-  for(const t of totals)t.dps/=totalWeight;
-  const [a,b]=totals,delta=b.dps-a.dps;
-  $('verdict').textContent='B − A   '+(delta>0?'+':'')+format(delta)+' DPS'+(a.dps?' ('+(delta>0?'+':'')+format(100*delta/a.dps)+'%)':'')+' across '+shared.length+' matched condition'+(shared.length===1?'':'s');
-  metricTable(root,['Measurement','A','B'],[['Matched DPS',format(a.dps),format(b.dps)],['Hunts',a.runs.size,b.runs.size],['Time sampled (min)',format(a.ms/60000),format(b.ms/60000)],['Credited damage',format(a.damage),format(b.damage)],['Sonia’s average current mana',...totals.map(t=>t.manaMs?format(t.manaArea/t.manaMs):'Unknown')]]);
-  const pairs=[];
-  for(const key of shared){
-    const samples=maps.map(m=>[...m.get(key).huntSamples.values()].filter(h=>h.ms>=60000).map(h=>({...h,dps:1000*h.damage/h.ms})));
-    const pair=pairedHunts(samples[1],samples[0]);
-    if(pair.pairs){const [room,size,partners,cap,cave]=JSON.parse(key);pairs.push([roomLabel(room,cave),size,partners.join(', ')||'—',cap==null?'—':format(cap),swapSummary(pair)])}
+  const closed=await comparisonClosedHunts(ids);
+  if(token!==version)return;
+  const matches=buildConditionResults(maps,closed),root=$('comparison'),detail=$('skillsCompare');
+  root.replaceChildren();detail.replaceChildren();
+  $('verdict').textContent=buildComparisonVerdict(matches);
+  renderBuildSamples($('samples'),results.flatMap(result=>result.samples));
+  if(!matches.length)return;
+  const totals=maps.map(()=>({dps:0,ms:0,damage:0,hunts:new Set(),skills:new Map()}));
+  let totalWeight=0;
+  for(const {groups} of matches){
+    const weight=Math.min(...groups.map(group=>group.ms));totalWeight+=weight;
+    groups.forEach((group,index)=>{
+      const total=totals[index];total.ms+=group.ms;total.damage+=group.damage;total.dps+=weight*group.damage*1000/group.ms;
+      for(const hunt of group.hunts.keys())total.hunts.add(hunt);
+      for(const [skill,damage] of group.skills)total.skills.set(skill,(total.skills.get(skill)||0)+weight*damage*1000/group.ms);
+    });
   }
-  if(pairs.length)metricTable(root,['Room','Party size','Matched companions','Max mana','B vs A · independent hunt pairs'],pairs);
-  const sk=list([...a.skills.keys(),...b.skills.keys()]).sort((x,y)=>Math.max(a.skills.get(y)||0,b.skills.get(y)||0)-Math.max(a.skills.get(x)||0,b.skills.get(x)||0));
-  if(sk.length)metricTable(detail,['Skill','A DPS','A share','B DPS','B share'],sk.map(name=>[name,...totals.flatMap(t=>{const v=(t.skills.get(name)||0)/totalWeight;return [format(v),t.dps?format(100*v/t.dps)+'%':'—']})]));
+  for(const total of totals)total.dps/=totalWeight;
+  const fields=[['Descriptive Sentry DPS',total=>format(total.dps)],['Recorded hunts',total=>total.hunts.size],
+    ['Sampled time (min)',total=>format(total.ms/60000)],['Credited damage',total=>format(total.damage)]];
+  metricTable(root,['Shared conditions · '+matches.length,...filters.actors.map((actor,index)=>sides[index]+' · '+actor)],fields.map(([label,value])=>[label,...totals.map(value)]),
+    {skip:[0,1,2]});
+  const rows=matches.map(({condition,samples,wins})=>{
+    const [room,size,partners,cap,cave,lfg]=JSON.parse(condition);
+    return [roomLabel(room,cave),size,partners.join(', ')||'—',cap==null?'—':format(cap),lfg??'—',
+      samples.map(side=>side.length).join(' / '),swapSummary(wins)];
+  });
+  metricTable(root,['Room','Size','Supporting recruits','Max mana','LFG rank','Timed hunts A / B','Independent pairs'],rows,{skip:[6]});
+  const skills=list(totals.flatMap(total=>[...total.skills.keys()]));
+  if(skills.length)metricTable(detail,['Skill','A Sentry DPS','B Sentry DPS'],skills.map(name=>
+    [name,...totals.map(total=>format((total.skills.get(name)||0)/totalWeight))]));
 }
-for(const k of sides){$('actor'+k).onchange=()=>loadSelections().catch(fail);$('weapon'+k).onchange=()=>{kits(k);compare().catch(fail)};$('kit'+k).onchange=()=>compare().catch(fail)}
-for(const id of ['room','sameParty','sameMana'])$(id).onchange=()=>compare().catch(fail);
+
+async function comparisonClosedHunts(ids){
+  const closed=new Set();
+  if(ids.size)await visitCompactEvidenceHunts((rows,meta)=>{
+    if(ids.has(meta.id)&&rows.some(row=>row.huntComplete===true))closed.add(meta.id);
+  },{ids});
+  return closed;
+}
+
+for(const k of sides){
+  $('actor'+k).onchange=()=>loadSelections().catch(fail);
+  $('weapon'+k).onchange=()=>{kits(k);compare().catch(fail)};
+  $('kit'+k).onchange=()=>compare().catch(fail);
+}
+for(const id of ['room','comparePartySize','sameParty','sameMana'])$(id).onchange=()=>compare().catch(fail);
+$('simulator').addEventListener('toggle',()=>syncArchiveComparison().catch(fail));
+$('simBuildComparison').addEventListener('toggle',()=>syncArchiveComparison().catch(fail));
+document.addEventListener('visibilitychange',()=>syncArchiveComparison().catch(fail));
+if(window.frameElement)new MutationObserver(()=>syncArchiveComparison().catch(fail)).observe(window.frameElement,{attributeFilter:['hidden']});
 $('search').oninput=()=>{displayMax=48;directory()};$('more').onclick=()=>{displayMax+=48;directory()};
 $('refresh').onclick=()=>{refresh().catch(fail);if(!$('history').hidden)refreshHuntArchive().catch(fail);if($('records').open)refreshBests();if($('tiers').open)updateTiers()};
 $('weapons').replaceChildren(...Object.keys(weaponData).sort().map(x=>new Option(readableItem(x),x)));
@@ -120,7 +256,7 @@ $('entry').onsubmit=async e=>{
   if(!actor)return;
   try{
     await recordProfiles([{name:actor,weapon}]);
-    $('entry').reset();await refresh();$('actorA').value=actor;await loadSelections();note('Character saved.');
+    $('entry').reset();await refresh();$('actorA').value=actor;comparisonDirty=true;await syncArchiveComparison();note('Character saved.');
   }catch(err){fail(err)}
 };
 refresh().catch(fail);

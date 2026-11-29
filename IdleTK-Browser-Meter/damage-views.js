@@ -52,6 +52,7 @@ function mountDamageViews(host, refresh, formatNumber) {
     const columns = [[kind, 'name'], ['DPS', 'dps'], ...(weapon ? [['Direct', 'direct'], ['Est. added', 'support']] : []),
       ['Damage', 'damage'], ['Party share', 'share'], ['Hits', 'hits']];
     let sort = 'damage', direction = -1;
+    let lastRows, lastSort, lastDirection, lastAnalysis, lastFormat, dpsCells=[];
     for (const [title, key] of columns) {
       const th = document.createElement('th'), button = document.createElement('button');
       th.scope = 'col';
@@ -71,14 +72,31 @@ function mountDamageViews(host, refresh, formatNumber) {
     const activations=document.createElement('div');
     if(weapon){activations.className='tablewrap';panel.append(activations)}
     host.append(panel);
-    return (rows, ms, party, analysis) => {
+    return (rows, ms, party, analysis, analysisRevision, numberStyle) => {
       if (!panel.open) return;
+      if(weapon && analysis && lastAnalysis!==analysisRevision){
+        lastAnalysis=analysisRevision;
+        activations.replaceChildren();
+        renderActivationSamples(activations,analysis);
+      }
+      const showDps = (node, damage) => {
+        const value = ms > 0 ? damage * 1000 / ms : null;
+        const label = value == null ? '—' : formatNumber(value);
+        const title = value == null ? '' : Math.round(value).toLocaleString();
+        if(node.textContent!==label)node.textContent=label;
+        if(node.title!==title)node.title=title;
+      };
+      if(lastRows===rows && lastSort===sort && lastDirection===direction && lastFormat===numberStyle){
+        for(const [cell,damage] of dpsCells)showDps(cell,damage);
+        return;
+      }
+      lastRows=rows;lastSort=sort;lastDirection=direction;lastFormat=numberStyle;dpsCells=[];
       const entries = summarizeSources(rows, kind);
       for (const entry of entries) {
-        entry.dps = ms > 0 ? entry.damage * 1000 / ms : null;
         entry.share = party > 0 ? 100 * entry.damage / party : 0;
       }
-      entries.sort((a,b) => direction * (sort === 'name' ? a.name.localeCompare(b.name) : a[sort]-b[sort]) || a.name.localeCompare(b.name));
+      const sortValue=sort==='dps'?'damage':sort;
+      entries.sort((a,b) => direction * (sort === 'name' ? a.name.localeCompare(b.name) : a[sortValue]-b[sortValue]) || a.name.localeCompare(b.name));
       columns.forEach(([,key], i) => {
         const th = head.cells[i];
         if (key === sort) th.setAttribute('aria-sort', direction === 1 ? 'ascending' : 'descending');
@@ -90,6 +108,7 @@ function mountDamageViews(host, refresh, formatNumber) {
         for (const [,key] of columns) {
           const value = entry[key];
           const td = tr.insertCell();
+          if(key==='dps'){dpsCells.push([td,entry.damage]);showDps(td,entry.damage);continue}
           td.textContent = key === 'name' ? value : key === 'share' ? value.toFixed(1)+'%' : value == null ? '—' : formatNumber(value);
           if (typeof value === 'number' && key !== 'share') td.title = Math.round(value).toLocaleString();
         }
@@ -103,8 +122,9 @@ function mountDamageViews(host, refresh, formatNumber) {
         content.append(tr);
       }
       body.replaceChildren(content);
-      if(weapon&&analysis){activations.replaceChildren();renderActivationSamples(activations,analysis)}
     };
   });
-  return (rows, ms, total, analysis) => panels.forEach(render => render(rows, ms, total, analysis));
+  return (rows, ms, total, analysis, revision, numberStyle) => {
+    for(const render of panels)render(rows,ms,total,analysis,revision,numberStyle);
+  };
 }

@@ -123,8 +123,10 @@ function parseShareBatch(body) {
 
 async function applyShareBatch(body, hash) {
   const entries = parseShareBatch(body), db = await archiveDB();
-  await shareTransaction(db, [...shareStores, 'reviews', 'excludedHunts', 'shareState'], 'readwrite', tx => {
+  const changes=await shareTransaction(db, [...shareStores, 'reviews', 'excludedHunts', 'shareState', ...compactArchiveStores], 'readwrite', (tx, result) => {
     const state = tx.objectStore('shareState'), receipt = state.get(['received', hash]);
+    const compact=trackCompactChanges(tx);
+    result(compact.changes);
     receipt.onsuccess = () => {
       if (receipt.result) return;
       for (const [name, row] of entries) {
@@ -135,6 +137,7 @@ async function applyShareBatch(body, hash) {
           if (!captured) return;
           const run = sharedRun(q.result, captured);
           store.put(run);
+          compact.mark(run);
           if (isPalaceRun(run)) tx.objectStore('excludedHunts').put(true, run.hunt);
           tx.objectStore('reviews').delete(run.hunt);
         };
@@ -145,4 +148,5 @@ async function applyShareBatch(body, hash) {
       state.put(true, ['received', hash]);
     };
   });
+  announceArchiveChange([...changes.keys()]);
 }

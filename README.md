@@ -6,9 +6,13 @@ The Chrome extension records combat from an open IdleTK game tab and displays a 
 
 1. Open `chrome://extensions` and enable **Developer mode**.
 2. Click **Load unpacked** and select `IdleTK-Browser-Meter/`, the folder containing `manifest.json`. If you downloaded the extension ZIP, extract it first.
-3. Open your game tab at `https://play.idletk.com`, click **IdleTK Browser Meter** in Chrome’s Extensions menu, then click **Connect to IdleTK** in the meter window. The **Live** indicator confirms capture has started.
+3. Open your game tab at `https://play.idletk.com`, click **Poet Combat Ledger** in Chrome’s Extensions menu, then click **Connect to IdleTK** in the meter window. The **Live** indicator confirms capture has started.
 
 See the [meter guide](IdleTK-Browser-Meter/README.txt) for debugger permissions, hunt controls, and damage attribution.
+
+## Package the Chrome extension
+
+Run `python3 tools/package-extension.py` from the project folder to regenerate `IdleTK-Browser-Meter.zip` from the unpacked extension. Run `python3 tools/package-extension.py --check` to verify the ZIP’s version, file list, and contents against the source.
 
 ## Enable automatic commits and pushes on macOS
 
