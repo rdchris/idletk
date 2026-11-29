@@ -1,6 +1,5 @@
-// The original trace descriptions use the names in 722672a1fed8. Only translate
-// those descriptions for specifically verified clients, never the game source.
-const currentBuild='00dd2ff6f25e';
+// The original trace descriptions use the names in 722672a1fed8.
+// Each profile translates those descriptions into the identifiers used by that bundle.
 const clientNames={
   // Damage accounting, proc classifiers, and scene readers.
   kk:'Ek', Dw:'Kw', y_:'v_', ou:'lu', YDe:'vLe', wn:'kn', cV:'vV', Pm:'Wm', Ude:'b0e',
@@ -25,31 +24,53 @@ const siteNames={
   'poet-awe':{b:'g',g:'b'}, 'physical-estimate':{b:'g',g:'b',T:'E'},
   'amber-drops':{O:'C'}, 'hunt-xp':{b:'g'}, 'axe-sweep':{p:'m'}
 };
-function currentCode(code,site){
-  const locals=siteNames[site];
+const latestNames={
+  ...clientNames,
+  kk:'Lk', Dw:'Vw', YDe:'JLe', wn:'xn', cV:'LV', Pm:'Gm', Ude:'D0e',
+  Fr:'zr', Bm:'Um', n7:'g7', ts:'zt', en:'nn', pt:'yt', ro:'_o',
+  yh:'Ah', E1:'D1', RDe:'K0e', zm:'eg', Ede:'m0e', Lvt:'_7t', Pvt:'p7t',
+  ZS:'u7', VL:'g8', EDe:'LLe', Bz:'hV', BNe:'YDe', KNe:'zDe', Ade:'_0e',
+  Sde:'u0e', QNe:'oLe', qNe:'aLe', Nvt:'d7t', Ovt:'f7t', Ho:'$o', C_:'P_',
+  Bo:'Go', B1:'U1', h7:'v7', T1:'N1', A1:'O1', X7:'hA', D1:'W1',
+  kr:'Sr', J$e:'dje', p7:'M7', m8:'K8', Dn:'En', g2:'N2', r7:'k7',
+  H1:'j1', j4:'aR', l7:'L2', k2:'H2', Um:'Zm', h4:'T4', T2:'$2',
+  l0e:'tue', MV:'eX', EV:'JV', bV:'GV', y0e:'due', H_:'$_', H7t:'bTt',
+  z1:'ey', bSt:'Q7t', Ms:'Is', FDe:'zLe', KDe:'YLe', IL:'ZL', T_:'C_',
+  R1:'P1', qL:'y8', XR:'hI', s8:'A8', Zz:'SV', LNe:'GDe', jde:'N0e',
+  gl:'xl', i7t:'WAt', Oe:'Ne', dt:'ut', os:'is'
+};
+const latestSiteNames={
+  ...siteNames,
+  'physical-estimate':{...siteNames['physical-estimate'], I:'C'},
+  'amber-drops':{O:'I', I:'C'}
+};
+function currentCode(code,site,names=clientNames,localNames=siteNames){
+  const locals=localNames[site];
   // Substitute whole identifiers in one pass so swapped names stay distinct.
   // String literals and property names in these snippets retain their meaning.
   return code.replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[a-zA-Z_$][\w$]*/g,(word,index)=>{
       if(code[index-1]==='.')return word;
       if(locals&&Object.hasOwn(locals,word))return locals[word];
-      return Object.hasOwn(clientNames,word)?clientNames[word]:word;
+      return Object.hasOwn(names,word)?names[word]:word;
     });
 }
 const summonSite={kind:'summon-owner',prefix:'o.shift();',anchor:'a._dealtTotal=(a._dealtTotal??0)+s',
   when:'a!==n&&a?._isRecruit&&!n._isRecruit&&!n._isWindMaster',
   args:"a.name,s,n.name||'Troop',a.classId||'Recruit',n._isSpirit?'ally:spirit':'ally:troop'"};
-function currentSite(probe){
+function currentSite(probe,translate=currentCode){
   if(probe.kind==='wind-credit')return {...probe,prefix:'a._dealtTotal=(a._dealtTotal??0)+s}',
     anchor:'n?._scene?.player?.recordDamage?.(s,n?._isWindMaster?',
     args:"n._scene.player.name,s,tracker.sourced(n._scene.player,'Wind Master',null,s)"};
   const result={...probe};
   for(const field of ['prefix','anchor','when','args','action']){
-    if(result[field])result[field]=currentCode(result[field],probe.kind);
+    if(result[field])result[field]=translate(result[field],probe.kind);
   }
   return result;
 }
 function clientProfile(build){
-  if(build===currentBuild)return {code:currentCode,site:currentSite,extra:[summonSite]};
   if(build==='722672a1fed8')return {code:code=>code,site:probe=>probe,extra:[]};
-  throw Error('Unverified IdleTK client build '+(build||'(unknown)')+'. Its damage trace locations need verification.');
+  if(build==='00dd2ff6f25e')return {code:currentCode,site:currentSite,extra:[summonSite]};
+  // c316a79ef396 is the newest mapped build. Try it on subsequent updates too.
+  const code=(source,site)=>currentCode(source,site,latestNames,latestSiteNames);
+  return {code,site:probe=>currentSite(probe,code),extra:[summonSite]};
 }

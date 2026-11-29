@@ -20,11 +20,25 @@ const blank=()=>({rows:new Map(),people:new Map(),trend:new Map(),binSeconds:5,e
 let live=blank(),since=null,selected='',skillFilter='',sampleSecond=-1;
 const storeKey='idletk-ledger-hunts-v1';
 let saved=[];
-try{
+function readSnapshots(){
   const items=JSON.parse(localStorage.getItem(storeKey)||'[]');
-  saved=items.map(({recent,...summary})=>({...summary,palace:isPalaceRun(summary)||isPalaceRun({roomName:summary.name})}));
-  if(items.some(h=>'recent' in h))localStorage.setItem(storeKey,JSON.stringify(saved));
-}catch{status('Saved hunt history could not be read.')}
+  return items.map(({recent,...summary})=>({...summary,palace:isPalaceRun(summary)||isPalaceRun({roomName:summary.name})}));
+}
+try{saved=readSnapshots()}catch{status('Saved hunt history could not be read.')}
+function refreshSnapshots(items){
+  saved=items;updateMenus();updated=true;draw(true);
+}
+window.addEventListener('storage',event=>{
+  if(event.key!==storeKey&&event.key!==null)return;
+  try{refreshSnapshots(readSnapshots())}catch{status('Saved hunt history could not be read.')}
+});
+function editSnapshots(change){
+  return navigator.locks.request(storeKey,()=>{
+    const next=change(readSnapshots());
+    localStorage.setItem(storeKey,JSON.stringify(next));refreshSnapshots(next);
+  });
+}
+saveSharedSnapshots(saved).catch(journalError);
 function startTimer(){if(since===null)since=performance.now();updated=true}
 function stopTimer(){if(since!==null){live.elapsed+=performance.now()-since;since=null}updated=true}
 function elapsed(){return live.elapsed+(since===null?0:performance.now()-since)}
@@ -49,7 +63,7 @@ function remember(hit){
   const bin=Math.floor(timeSeconds/live.binSeconds);bins[bin]=(bins[bin]||0)+hit.amount;live.trend.set(series,bins);
   updated=true;
 }
-function snapshot(includeAnalysis=true){return {cave:currentCaveTitle(),room:context,kills:huntKills,xp:huntXp,xpBar:live.xpBar,analysis:includeAnalysis?journalSummary():undefined,rows:[...live.rows.values()],people:Object.fromEntries(live.people),trend:Object.fromEntries(live.trend),binSeconds:live.binSeconds,elapsed:elapsed()}}
+function snapshot(includeAnalysis=true){const time=elapsed();return {...(live.lastLocation??{cave:currentCaveTitle(),room:context}),kills:huntKills,xp:huntXp,xpBar:live.xpBar,analysis:includeAnalysis?journalSummary():undefined,rows:[...live.rows.values()],people:Object.fromEntries(live.people),trend:Object.fromEntries(live.trend),binSeconds:live.binSeconds,elapsed:time,sentryMs:liveSentryMs(time)}}
 function group(rows,field){
   const map=new Map();
   for(const row of rows){const key=row[field],entry=map.get(key)||{name:key,damage:0,supportDamage:0,hits:0,peak:0};entry.supportDamage=addSupportDamage(entry.supportDamage,supportDamageForRow(row));entry.damage+=row.damage;entry.hits+=row.hits;entry.peak=Math.max(entry.peak,row.peak);map.set(key,entry)}
@@ -58,7 +72,8 @@ function group(rows,field){
 function current(){return saved.find(s=>s.id===$('hunt').value)||snapshot(false)}
 function updateMenus(){
   for(const id of ['hunt','compare']){const el=$(id),old=el.value;
-    el.replaceChildren(new Option(id==='hunt'?'Current hunt':'None',''),...saved.filter(s=>id==='hunt'||!isPalaceRun(s)).map(s=>new Option(s.name,s.id)));el.value=old||''}
+    el.replaceChildren(new Option(id==='hunt'?'Current hunt':'None',''),...saved.filter(s=>id==='hunt'||!isPalaceRun(s)).map(s=>new Option(s.name,s.id)));
+    el.value=[...el.options].some(o=>o.value===old)?old:''}
 }
 function rate(d,ms){return ms>0?d*1000/ms:0}
 function duration(ms){const s=Math.floor(ms/1000);return [Math.floor(s/3600),Math.floor(s/60)%60,s%60].map(v=>String(v).padStart(2,'0')).slice(s>=3600?0:1).join(':')}
@@ -282,6 +297,13 @@ function draw(force=false){
   setText($('xpFullTime'),estimate(hunt.xpBar?.size));
   setNumber($('dps'),hunt.elapsed?rate(total,hunt.elapsed):null);
   setText($('elapsed'),duration(hunt.elapsed));
+  const share=sentryPercent(hunt.sentryMs,hunt.elapsed);
+  setText($('sentryShare'),formatSentryPercent(share));
+  $('sentryShare').title=share===null?'Room timing unavailable':duration(hunt.sentryMs)+' in Sentry Rooms / '+duration(hunt.elapsed)+' captured';
+  const prior=ref?sentryPercent(ref.sentryMs,ref.elapsed):null;
+  const change=$('sentryChange');
+  change.hidden=!ref;
+  if(ref)setText(change,prior===null||share===null?'Comparison unavailable':signedHuntNumber(share-prior)+' pp vs. snapshot');
   setText($('dpsLabel'),side==='Outgoing'?'Party DPS':side==='Incoming'?'Incoming DPS':'Self cost / sec');
   setText($('partyTitle'),side==='Outgoing'?'Party damage':side==='Incoming'?'Damage taken':'Self cost');
   setText($('partySummary'),$('partyTitle').textContent);
@@ -318,17 +340,24 @@ $('graph').ontoggle=()=>draw(true);
 $('detail').ontoggle=()=>draw(true);
 for(const id of ['direction','hunt','compare'])$(id).onchange=()=>{if(id!=='compare'){selected='';skillFilter=''}updated=true;draw(true)};
 $('save').onclick=()=>{$('saveDialog').returnValue='';$('huntName').value='Hunt '+new Date().toLocaleString();$('saveDialog').showModal();$('huntName').select()};
-$('saveDialog').onclose=()=>{
+$('saveDialog').onclose=async()=>{
   if($('saveDialog').returnValue!=='save')return;
   const name=$('huntName').value.trim();if(!name)return;
   const item=structuredClone({...snapshot(),id:crypto.randomUUID(),name});
-  try{const next=[item,...saved];const payload=JSON.stringify(next);if(next.length>LIMIT.hunts||new Blob([payload]).size>LIMIT.saveBytes){alert('Saved hunt storage is full. Select an older snapshot and use Delete saved hunt to free space.');return}localStorage.setItem(storeKey,payload);saved=next;updateMenus();updated=true;$('journalStatus').textContent='Saved snapshot · '+name;if(ready)flushJournal().catch(journalError)}
-  catch{alert('Hunt could not be saved. Export its CSV before closing the meter.')}
+  try{
+    await editSnapshots(items=>{
+      const next=[item,...items];
+      if(next.length>LIMIT.hunts||new Blob([JSON.stringify(next)]).size>LIMIT.saveBytes)throw Error('Saved hunt storage is full. Select an older snapshot and use Delete saved hunt to free space.');
+      return next;
+    });
+    await saveSharedSnapshots([item]);
+    $('journalStatus').textContent='Saved snapshot · '+name;if(ready)flushJournal().catch(journalError);
+  }catch(error){alert('Hunt could not be saved. '+error.message)}
 };
-$('removeHunt').onclick=()=>{
+$('removeHunt').onclick=async()=>{
   const item=saved.find(h=>h.id===$('hunt').value);if(!item||!confirm('Delete saved hunt “'+item.name+'”?'))return;
-  const next=saved.filter(h=>h.id!==item.id);localStorage.setItem(storeKey,JSON.stringify(next));saved=next;
-  $('hunt').value='';if($('compare').value===item.id)$('compare').value='';updateMenus();updated=true;draw();
+  try{await editSnapshots(items=>items.filter(h=>h.id!==item.id))}
+  catch(error){alert('Snapshot could not be deleted. '+error.message)}
 };
 $('reset').onclick=()=>{if(live.rows.size&&!confirm('Start a new hunt? The archive keeps your measurements. Save a named snapshot first if you also want to revisit these live charts.'))return;
   journalReset();$('hunt').value='';resetLiveHunt();draw();if(ready)pollHunt()};
@@ -352,12 +381,12 @@ function syncLiveRoster(roster){
   updated=true;if(needsArt)refreshPortraits();
 }
 $('export').onclick=()=>{
-  const h=current(),heads=['hunt','direction','actor','skill','target','damage','hits','DPS','party_percent','actor_percent','average_hit','largest_hit','capture_seconds','class','weapon_proc','enabled_skills',...damageMetricHeaders.map(label=>label.toLowerCase().replace(' ','_').replace('dps','DPS'))];
+  const h=current(),heads=['hunt','direction','actor','skill','target','damage','hits','DPS','party_percent','actor_percent','average_hit','largest_hit','capture_seconds','class','weapon_proc','enabled_skills',...damageMetricHeaders.map(label=>label.toLowerCase().replace(' ','_').replace('dps','DPS')),'sentry_seconds','sentry_percent'];
   const sides=new Map(),actors=new Map();for(const r of h.rows){sides.set(r.side,(sides.get(r.side)||0)+r.damage);const k=JSON.stringify([r.side,r.actor]);actors.set(k,(actors.get(k)||0)+r.damage)}
   const values=h.rows.map(r=>{
     const metrics=damageMetrics(r.damage,r.side==='Outgoing'?supportDamageForRow(r):null,h.elapsed);
     const sideDamage=sides.get(r.side),actorDamage=actors.get(JSON.stringify([r.side,r.actor]));
-    return [h.name||'Current hunt',r.side,r.actor,r.skill,r.target,r.damage,r.hits,metrics[0]??'',sideDamage?100*r.damage/sideDamage:0,actorDamage?100*r.damage/actorDamage:0,r.hits?r.damage/r.hits:'',r.peak,h.elapsed/1000,h.people[r.actor]?.role||'',h.people[r.actor]?.weapon||'',h.people[r.actor]?.kit||'',...metrics.map(n=>n??'')];
+    return [h.name||'Current hunt',r.side,r.actor,r.skill,r.target,r.damage,r.hits,metrics[0]??'',sideDamage?100*r.damage/sideDamage:0,actorDamage?100*r.damage/actorDamage:0,r.hits?r.damage/r.hits:'',r.peak,h.elapsed/1000,h.people[r.actor]?.role||'',h.people[r.actor]?.weapon||'',h.people[r.actor]?.kit||'',...metrics.map(n=>n??''),Number.isFinite(h.sentryMs)?h.sentryMs/1000:'',sentryPercent(h.sentryMs,h.elapsed)??''];
   });
   const quote=x=>'"'+String(typeof x==='string'&&/^[=+@-]/.test(x)?"'"+x:x).replaceAll('"','""')+'"';
   const url=URL.createObjectURL(new Blob([[heads,...values].map(r=>r.map(quote).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));

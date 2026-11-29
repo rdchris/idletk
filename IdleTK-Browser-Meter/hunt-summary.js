@@ -31,7 +31,7 @@ function addHuntRow(h,r){
   }
   // Discard the heavy combat stats as soon as the cursor advances.
   if(segment.duration==null||r.duration>=segment.duration)Object.assign(segment,{
-    room:r.room,cave:r.cave,duration:r.duration,xp:r.xp,mana:r.mana,started:r.started,date:r.date
+    room:r.room,cave:r.cave,duration:r.duration,sentryMs:recordedSentryMs(r),xp:r.xp,mana:r.mana,started:r.started,date:r.date
   });
   segment.hasDamage||=r.damage>0;
   h.complete||=r.source==='Capture'&&r.huntComplete===true;
@@ -68,7 +68,8 @@ function summarizeHunt({id,members,models,segments,rooms,roomKeys,actors,support
     if(segment.duration>0)incompleteMembers.add(name);
   }
   const cap=ms>0&&capCoverage>=ms*.95?capArea/capCoverage:null;
-  return {excluded,ended,models,damage,dps:ms?damage*1000/ms:null,complete,actors,supportByActor,cave:[...caves].join(', '),cap,id,date,roomKeys:[...roomKeys].join(' '),rooms:[...rooms].join(', '),members,incompleteMembers,xp,ms,rate:xp!==null&&ms?xp*3600000/ms:null,low,high,avg:coverage?area/coverage:null};
+  const sentryMs=totalSentryMs(segments.values());
+  return {sentryMs,sentryPct:sentryPercent(sentryMs,ms),excluded,ended,models,damage,dps:ms?damage*1000/ms:null,complete,actors,supportByActor,cave:[...caves].join(', '),cap,id,date,roomKeys:[...roomKeys].join(' '),rooms:[...rooms].join(', '),members,incompleteMembers,xp,ms,rate:xp!==null&&ms?xp*3600000/ms:null,low,high,avg:coverage?area/coverage:null};
 }
 async function visitHuntSummaries(visit,capturedOnly=false){
   let current=null;

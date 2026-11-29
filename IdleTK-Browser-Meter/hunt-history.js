@@ -69,7 +69,8 @@ async function showHunt(id){
   const time=parts.reduce((a,b)=>a+b.ms,0),avg=time?parts.reduce((a,b)=>a+b.ms*b.mean,0)/time:parts[0]?.mean;
   const mp=parts.length?'Sonia’s current mana '+format(avg)+' avg ('+format(Math.min(...parts.map(m=>m.min)))+'–'+format(Math.max(...parts.map(m=>m.max)))+'). Max mana '+format(Math.min(...parts.map(m=>m.capMin)))+'–'+format(Math.max(...parts.map(m=>m.capMax)))+'. Coverage '+format(time/1000)+' s.':'Sonia’s mana was unavailable for this hunt.';
   const xp=huntExperience(slices);
-  const head=document.createElement('p');head.textContent=(xp===null?'Kill XP unavailable':format(xp)+' kill XP'+(ms?' · '+format(xp*3600000/ms)+' XP/hr':''))+' · '+format(ms/1000)+' s captured · '+mp;box.append(head);
+  const sentryMs=totalSentryMs(slices),sentry=formatSentryPercent(sentryPercent(sentryMs,ms));
+  const head=document.createElement('p');head.textContent=(xp===null?'Kill XP unavailable':format(xp)+' kill XP'+(ms?' · '+format(xp*3600000/ms)+' XP/hr':''))+' · '+format(ms/1000)+' s captured · Sentry time '+sentry+(sentry==='—'?'':' ('+comparisonDuration(sentryMs)+')')+' · '+mp;box.append(head);
   if(legacySplit){const note=document.createElement('p');note.textContent='This hunt includes older records. Support reflects the effects those records tracked. A dash means the damage breakdown is unavailable.';box.append(note)}
   const party=[...actors.values()].sort((a,b)=>b.damage-a.damage),total=party.reduce((a,p)=>a+p.damage,0);
   const shares=archivedShareCharts(party,total,inspect,highlightSkill);
@@ -137,10 +138,8 @@ async function showHunt(id){
   box.insertBefore(sources,detail);
   const sourceRows=party.flatMap(p=>Object.entries(p.stats.skills).map(([skill,value])=>({skill,damage:value.damage,hits:value.hits})));
   const drawSources=mountDamageViews(sources,()=>drawSources(sourceRows,ms,total),format);
-  const buffs=document.createElement('details'),buffTitle=document.createElement('summary');
-  buffTitle.textContent='Buff contribution';buffs.append(buffTitle);box.append(buffs);
-  const buffBody=document.createElement('div');buffs.append(buffBody);
-  buffs.ontoggle=()=>{if(buffs.open)renderBuffs(buffBody,party.map(p=>[p.name,p.stats]),ms)};
+  const casts=document.createElement('button');casts.type='button';casts.textContent='Inspect buff casts in simulator';
+  casts.onclick=()=>openSimulatorHunt(id);box.append(casts);
   if(slices.some(s=>Number.isFinite(s.offset))){
     const visits=[];
     for(const s of slices.sort((a,b)=>a.offset-b.offset)){

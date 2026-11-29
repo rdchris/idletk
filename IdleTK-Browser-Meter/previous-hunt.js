@@ -51,9 +51,9 @@ async function withPreviousHunt(report){
     if(!h.complete||!meetsHuntMinimum(h.ms))return;
     const roomYields=Array.from(segments.values(),s=>({key:s.room,cave:s.cave,ms:s.duration,damage:s.hasDamage}));
     const exact=comparisonCave({completed:true,duration:h.ms,started:0,roomYields});
-    consider({id:h.id,ended:h.ended,cave:exact||h.cave,duration:h.ms,xpRate:h.rate,roster:rankedHuntRoster(h)},exact);
+    consider({id:h.id,ended:h.ended,cave:exact||h.cave,duration:h.ms,sentryMs:h.sentryMs,xpRate:h.rate,roster:rankedHuntRoster(h)},exact);
   },true);
-  consider({id:current.id,ended:current.ended,cave:cave||report.caves.join(' / '),duration:current.duration,xpRate:current.xpRate,roster:currentRoster},cave);
+  consider({id:current.id,ended:current.ended,cave:cave||report.caves.join(' / '),duration:current.duration,sentryMs:current.sentryMs,xpRate:current.xpRate,roster:currentRoster},cave);
   const previous=await Promise.all(recent.map(h=>readHuntMeasures(h.id)));
   for(const {report:prior} of previous){
     if(!history.hunts.length)result.previousHunt=compareConsecutiveHunts(prior,report,cave);
@@ -79,10 +79,10 @@ async function loadLineupProfiles(rosters,profiles){
 }
 
 function caveHuntResult(report){
-  const {id,ended,duration,xp,total,roster}=report;
+  const {id,ended,duration,sentryMs,xp,total,roster}=report;
   const rooms=report.roomYields||[];
   const kills=rooms.length&&rooms.every(r=>Number.isFinite(r.kills))?rooms.reduce((sum,r)=>sum+r.kills,0):null;
-  return {id,ended,duration,xp,total,kills,xpRate:Number.isFinite(xp)?xp*3600000/duration:null,dps:total*1000/duration,
+  return {id,ended,duration,sentryMs,sentryPct:sentryPercent(sentryMs,duration),xp,total,kills,xpRate:Number.isFinite(xp)?xp*3600000/duration:null,dps:total*1000/duration,
     members:roster.map(m=>({name:m.actor,role:m.role,portrait:m.portrait,items:m.weapons,
       weapons:m.weapons.map(readableItem).join(' / ')||'Unknown weapon',dps:m.damage*1000/duration}))};
 }
@@ -90,7 +90,8 @@ function caveHuntResult(report){
 const recapMetrics=[
   {key:'xp',label:'Kill XP per hour',unit:'XP/hr',period:3600000},
   {key:'total',label:'Party DPS',unit:'DPS',period:1000},
-  {key:'kills',label:'Kills per minute',unit:'kills/min',period:60000}
+  {key:'kills',label:'Kills per minute',unit:'kills/min',period:60000},
+  {key:'sentryMs',label:'Sentry time',unit:'pp',period:100,share:true}
 ];
 
 function recapRate(hunt,metric){
@@ -125,7 +126,9 @@ function brokeHuntRecord(current,priorBest){
 function comparisonMembers(report){
   const members=new Map(report.roster.map(member=>{
     const [dps,personal,support]=damageMetrics(member.damage,member.supportDamage,report.duration);
-    return [member.actor,{dps,personal,support,procDps:0,weapons:member.weapons.map(readableItem).sort().join(' / '),kits:new Set()}];
+    const known=member.weapons.filter(identifiedPartyWeapon);
+    return [member.actor,{dps,personal,support,procDps:0,weapons:known.map(readableItem).sort().join(' / '),
+      incompleteWeapon:known.length!==member.weapons.length,kits:new Set()}];
   }));
   const lineups=new Set();
   for(const row of report.rows){
@@ -185,7 +188,8 @@ function compareConsecutiveHunts(previous,current,cave){
     if(rotated.has(name)||!delta)continue;
     const notes=[];
     if(old&&now){
-      if(old.weapons!==now.weapons)notes.push(old.weapons+' → '+now.weapons);
+      if(old.weapons&&now.weapons&&old.weapons!==now.weapons)notes.push(old.weapons+' → '+now.weapons);
+      if(old.incompleteWeapon||now.incompleteWeapon)notes.push('equipment coverage incomplete');
       const kits=m=>[...m.kits].sort().join(' | ');
       if(old.kits.size&&now.kits.size&&kits(old)!==kits(now))notes.push('kit changed from '+kits(old)+' to '+kits(now));
       const detail=contributionDetail([{old,now}]);
@@ -206,7 +210,8 @@ function compareConsecutiveHunts(previous,current,cave){
   };
   const xpRate=r=>Number.isFinite(r.xp)?r.xp*3600000/r.duration:null;
   const metrics=[['Party DPS',partyDps(previous),partyDps(current)],['Kill XP/hour',xpRate(previous),xpRate(current)],
-    ['Kills/min',rate(previous,'kills',60000),rate(current,'kills',60000)]];
+    ['Kills/min',rate(previous,'kills',60000),rate(current,'kills',60000)],
+    ['Sentry time',sentryPercent(previous.sentryMs,previous.duration),sentryPercent(current.sentryMs,current.duration),'pp']];
   const context=[];
   const caps=r=>r.manaRange&&[...new Set(r.manaRange)].map(n=>comparisonNumber.format(n)).join('–');
   if(caps(previous)!==caps(current))context.push('Sonia’s max mana '+(caps(previous)||'unrecorded')+' → '+(caps(current)||'unrecorded'));
@@ -235,12 +240,12 @@ function renderPreviousHunt(root,result){
   add('h2',result.cave+' · vs. most recent qualifying hunt');
   add('p','Previous hunt ended '+new Date(result.ended).toLocaleString()+'. Captured '+comparisonDuration(result.oldMs)+' previously and '+comparisonDuration(result.newMs)+' this hunt.');
   const metrics=add('dl','');metrics.className='comparisonMetrics';
-  for(const [label,old,now] of result.metrics){
+  for(const [label,old,now,unit] of result.metrics){
     const cell=add('div','',metrics);add('dt',label,cell);
     const both=Number.isFinite(old)&&Number.isFinite(now);
-    const change=both?signedHuntNumber(now-old)+(old>0?' ('+signedHuntNumber(100*(now-old)/old)+'%)':''):'—';
+    const change=both?signedHuntNumber(now-old)+(unit==='pp'?' pp':old>0?' ('+signedHuntNumber(100*(now-old)/old)+'%)':''):'—';
     add('dd',change,cell);
-    const number=n=>Number.isFinite(n)?comparisonNumber.format(n):'—';
+    const number=n=>unit==='pp'?formatSentryPercent(n):Number.isFinite(n)?comparisonNumber.format(n):'—';
     add('small',number(old)+' → '+number(now),cell);
   }
   const swapped=result.left.length||result.joined.length;
@@ -255,7 +260,8 @@ function renderPreviousHunt(root,result){
     if(result.bottom.length)add('p','Previous lowest '+(result.bottom.length===1?'contributor':'contributors')+' among recruits · '+result.bottom.join(', ')+'.');
     const table=add('div','');table.className='tablewrap';
     metricTable(table,['Recruit / weapon','Previous DPS','This hunt DPS','Δ total DPS'],result.focus.map(({name,old,now,delta})=>{
-      const weapons=[...new Set([old?.weapons,now?.weapons].filter(Boolean))].join(' → ');
+      let weapons=[...new Set([old?.weapons,now?.weapons].filter(Boolean))].join(' → ')||'Unknown weapon';
+      if((old?.incompleteWeapon||now?.incompleteWeapon)&&weapons!=='Unknown weapon')weapons+=' (partial equipment readings)';
       return [name+' · '+weapons,old?comparisonNumber.format(old.dps):'—',now?comparisonNumber.format(now.dps):'—',signedHuntNumber(delta)];
     }));
   }

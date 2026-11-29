@@ -2,9 +2,12 @@
 let databasePromise;
 function archiveDB(){
   if(!databasePromise)databasePromise=new Promise((resolve,reject)=>{
-    const req=indexedDB.open('IdleTK character archive',5);
+    const req=indexedDB.open('IdleTK character archive',6);
     req.onupgradeneeded=()=>{
       const db=req.result;
+      if(!db.objectStoreNames.contains('shareQueue'))db.createObjectStore('shareQueue');
+      if(!db.objectStoreNames.contains('shareState'))db.createObjectStore('shareState');
+      if(!db.objectStoreNames.contains('sharedSnapshots'))db.createObjectStore('sharedSnapshots',{keyPath:'id'});
       if(!db.objectStoreNames.contains('profiles'))db.createObjectStore('profiles',{keyPath:'name'});
       const runs=db.objectStoreNames.contains('runs')?req.transaction.objectStore('runs'):db.createObjectStore('runs',{keyPath:'id'});
       for(const [name,key] of [['actor','actor'],['hunt','hunt'],['captureDate',['source','date']],['performance',['actor','weapon','room','started']],['encounter',['room','started']]]){
@@ -23,17 +26,28 @@ function archiveDB(){
 }
 async function transact(store,mode,action){
   const db=await archiveDB();return new Promise((resolve,reject)=>{
-    const tx=db.transaction(store,mode);let result;
+    const names=store==='profiles'&&mode==='readwrite'?[store,'shareQueue']:store;
+    const tx=db.transaction(names,mode);let result;
     tx.oncomplete=()=>resolve(result);tx.onabort=()=>reject(tx.error||Error('Archive write cancelled'));
     try{result=action(tx.objectStore(store))}catch(e){tx.abort();reject(e)}
   });
+}
+function queuedArchivePut(store, row, key) {
+  store.put(row);
+  store.transaction.objectStore('shareQueue').put(crypto.randomUUID(), [store.name, key]);
 }
 function recordProfiles(records){
   return transact('profiles','readwrite',s=>{
     const merged=new Map();
     for(const p of records){if(!p.name)continue;const row=merged.get(p.name)||{name:p.name};
       for(const k of ['role','portrait','kit','weapon'])if(p[k])row[k]=p[k];merged.set(p.name,row)}
-    for(const row of merged.values()){const q=s.get(row.name);q.onsuccess=()=>s.put({...q.result,...row})}
+    for(const row of merged.values()){const q=s.get(row.name);q.onsuccess=()=>{
+      const old=q.result, changed=Object.keys(row).filter(k=>k!=='name'&&row[k]!==old?.[k]);
+      if(old&&!changed.length)return;
+      const fieldTimes={...old?.fieldTimes};
+      for(const k of changed)fieldTimes[k]=Math.max(Date.now(),(fieldTimes[k]||0)+1);
+      queuedArchivePut(s,{...old,...row,fieldTimes},row.name);
+    }}
   });
 }
 // A single palace segment disqualifies the entire hunt, including earlier checkpoints.
@@ -63,22 +77,38 @@ async function visitEvidenceIndex(index,range,visit){
     };
   });
 }
+function mergeRunCheckpoint(old,row,restoring){
+  if(!old)return row;
+  // Elapsed time grows within a captured segment. A close and a periodic save
+  // can arrive in either order, including within one restore batch.
+  const timed=old.source==='Capture'&&row.source==='Capture';
+  const newer=timed&&old.duration!==row.duration?row.duration>old.duration:
+    restoring?(row.date??0)>(old.date??0):(row.date??0)>=(old.date??0);
+  const kept=newer?row:old;
+  if(kept===old&&(!row.finished||old.finished)&&(!row.huntComplete||old.huntComplete)&&(!isPalaceRun(row)||isPalaceRun(old)))return old;
+  return {...kept,finished:old.finished||row.finished,huntComplete:old.huntComplete||row.huntComplete,
+    palace:isPalaceRun(old)||isPalaceRun(row)||undefined};
+}
 async function writeRuns(records,restoring=false){
   const db=await archiveDB();
   return new Promise((resolve,reject)=>{
-    const stores=restoring?['runs','excludedHunts','reviews']:['runs','excludedHunts'];
+    const stores=restoring?['runs','excludedHunts','shareQueue','reviews']:['runs','excludedHunts','shareQueue'];
     const tx=db.transaction(stores,'readwrite'),runs=tx.objectStore('runs'),excluded=tx.objectStore('excludedHunts');
     let marked=false;
     tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error||Error('Archive write cancelled'));
     const palaceIds=new Set();
+    const unique=new Map();
     for(const r of records){
       if(isPalaceRun(r))palaceIds.add(r.hunt);
+      unique.set(r.id,mergeRunCheckpoint(unique.get(r.id),r,restoring));
+    }
+    for(const r of unique.values()){
       const q=runs.get(r.id);
       q.onsuccess=()=>{
-        const old=q.result;
-        if(!old||(restoring?r.date>old.date:old.duration<=r.duration)){
-          runs.put({...r,palace:isPalaceRun(r)||!!(old&&isPalaceRun(old))||undefined,finished:r.finished||old?.finished,huntComplete:r.huntComplete||old?.huntComplete});
-          if(restoring&&!marked&&r.source==='Capture'){
+        const next=mergeRunCheckpoint(q.result,r,restoring);
+        if(next!==q.result){
+          queuedArchivePut(runs,next,r.id);
+          if(restoring&&!marked&&next.source==='Capture'){
             tx.objectStore('reviews').put({id:'restore-pending',version:crypto.randomUUID()});
             marked=true;
           }
@@ -95,6 +125,9 @@ function scanArchive(store,actor,visit){
   });
 }
 function readableItem(value){return String(value||'Unknown weapon').replaceAll('_',' ')}
+function identifiedPartyWeapon(weapon){
+  return typeof weapon==='string'&&weapon.length>0&&weapon!=='Unknown weapon'&&!weapon.startsWith('Effect · ');
+}
 function weaponObservations(check,stats){
   const key=check.key;
   if(check.passive){
@@ -151,6 +184,35 @@ function renderAnalysis(root,stats,actor,ms){
   const buffs=Object.entries(stats.buffs);if(buffs.length)metricTable(root,['Observed buff','Est. active seconds','Uptime','Damage while active'],buffs.map(([k,b])=>[k,f(b.ms/1000),ms?f(100*b.ms/ms)+'%':'—',f(b.damage)]));
   const named=Object.entries(stats.procs).filter(([key])=>key.includes('|'));const procs=named.length?named:Object.entries(stats.procs);if(procs.length)metricTable(root,['Weapon trigger','Activations','Directly attributed damage'],procs.map(([k,p])=>[(k.startsWith('forced')?'Forced / overcharge':'Natural roll')+(k.includes('|')?' · '+readableItem(k.split('|')[1]):''),p.casts,f(p.damage)]));
   if(!sum&&!bags.length&&!Object.keys(stats.activations||{}).length&&!skills.length&&!buffs.length&&!procs.length)root.textContent='No supported recruit events observed.';
+}
+
+// Capture keys encode the physical map and, during Sentry, its return map or "Sentry".
+function roomSentryMs(room,ms){
+  if(ms===0)return 0;
+  if(!Number.isFinite(ms)||ms<0||typeof room!=='string')return null;
+  const match=/^[^|]+\|([^|]*)$/.exec(room);
+  return match?(match[1]?ms:0):null;
+}
+function recordedSentryMs(row){
+  if(row.duration===0)return 0;
+  if(Object.hasOwn(row,'sentryMs'))return Number.isFinite(row.sentryMs)&&row.sentryMs>=0&&row.sentryMs<=row.duration?row.sentryMs:null;
+  // A named snapshot's last room cannot describe its entire duration.
+  return row.source==='Capture'?roomSentryMs(row.room,row.duration):null;
+}
+function totalSentryMs(segments){
+  let total=0;
+  for(const segment of segments){
+    if(!Number.isFinite(segment.sentryMs))return null;
+    total+=segment.sentryMs;
+  }
+  return total;
+}
+function sentryPercent(sentryMs,elapsedMs){
+  return Number.isFinite(sentryMs)&&sentryMs>=0&&Number.isFinite(elapsedMs)&&elapsedMs>0
+    ?100*Math.min(sentryMs/elapsedMs,1):null;
+}
+function formatSentryPercent(value){
+  return Number.isFinite(value)?Number(value.toFixed(1))+'%':'—';
 }
 
 async function migrateSnapshots(){

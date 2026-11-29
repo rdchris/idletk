@@ -1,34 +1,19 @@
-// Each recruit selects one move from each slot. Always-on moves do not identify a kit.
-const buildSlots={
-  warrior:[['Berserk','Rage'],['Whirlwind','Push'],['Invincibility','Sanctuary']],
-  rogue:[['Invisible','Venom Blade'],['Lethal Strike','Desperate Attack'],['Set Trap','Drain Room']],
-  mage:[['Inferno','Hellfire'],['Volcanic Blast','Hailstorm'],['Frostbite','Ju Jak Ascent']],
-  poet:[['Sea Breeze','Heal'],['Son-Kal','Tornado'],['Requiem','Awe']]
-};
 const procModels={white_moon_axe:{mult:2.5},flameblade:{mult:1},destiny_spear:{mult:.6,area:true},zibong_staff:{mult:.5,area:true}};
 function simulateWeapon(id,mana,targets,hitSec,forceSec,seconds){
-  const def=weaponData[id],model=procModels[id],step=Math.round(hitSec*1000),force=Math.round(forceSec*1000);
-  const end=seconds*1000,delay=Math.ceil(def.icdMs/step);
-  // Probability mass from a successful roll returns to the ready pool after the cooldown.
-  let releases=new Map(),readyMass=1,natural=0,lastForce=0;
-  for(let i=1;i*step<=end;i++){
-    const forceCount=force?Math.floor(i*step/force):0;
-    if(forceCount>lastForce){releases.clear();readyMass=1;lastForce=forceCount}
-    readyMass+=releases.get(i)||0;releases.delete(i);
-    const success=readyMass*def.chance;readyMass-=success;natural+=success;releases.set(i+delay,success);
-  }
-  const forced=force?Math.floor(end/force):0,perHit=mana*model.mult;
+  const model=procModels[id],{natural,forced}=huntProcCounts(weaponData[id],hitSec,forceSec,seconds);
+  const perHit=mana*model.mult;
   const naturalDps=natural*perHit*(model.area?targets:1)/seconds,forcedDps=forced*perHit*targets/seconds;
   return {natural,forced,naturalDps,forcedDps,total:naturalDps+forcedDps};
 }
 function renderScenario(){
   const output=$('simResult');output.replaceChildren();
-  const inputs=['simMana','simTargets','simHit','simForced','simDuration'].map(id=>$(id).valueAsNumber);
+  const [mana,targets,hitSec,forceSec,seconds]=['simMana','simTargets','simHit','simForced','simDuration'].map(id=>$(id).valueAsNumber);
   const rows=[$('simA').value,$('simB').value].map(id=>{
-    const p=simulateWeapon(id,...inputs);
-    return [readableItem(id),format(p.natural),p.forced,format(p.naturalDps),format(p.forcedDps),format(p.total)];
+    const p=simulateWeapon(id,mana,targets,hitSec,forceSec,seconds);
+    const baseline=forceSec?simulateWeapon(id,mana,targets,hitSec,0,seconds).total:p.total;
+    return [readableItem(id),format(p.total),format(baseline),format(p.total-baseline),format(p.natural),p.forced,format(p.naturalDps),format(p.forcedDps)];
   });
-  metricTable(output,['Weapon','Expected natural procs','Forced procs','Natural DPS','Forced DPS','Direct proc DPS'],rows);
+  metricTable(output,['Weapon','Projected proc DPS','DPS without Retribution','DPS gained from Retribution','Expected natural procs','Forced procs','Natural DPS','Forced DPS'],rows);
 }
 let buildVersion=0;
 async function showBuilds(){
@@ -60,7 +45,7 @@ async function showBuilds(){
     const baseline=sorted[0][0].split(' / '),distance=k=>k.split(' / ').filter((v,i)=>v!==baseline[i]).length;
     return distance(a)-distance(b);
   })[0];
-  $('buildNote').textContent=measured+' of '+total+' candidate weapon and kit combinations observed. DPS is weighted by time across the selected captures. '+(next?'Next kit to test: '+next[0]+'. Keep the recruit, weapon, room and Sonia’s max mana fixed.':'Use Compare builds for matched head-to-head results.');
+  $('buildNote').textContent=measured+' of '+total+' candidate weapon and kit combinations observed. DPS is weighted by time across the selected captures. '+(next?'Next kit to test: '+next[0]+'. Keep the recruit, weapon, room and Sonia’s max mana fixed.':'Open the hunt simulator to compare recorded builds under matched conditions.');
   const root=$('buildResults');root.replaceChildren();
   metricTable(root,['Skill kit','Weapons seen','Hunts','Seconds','Credited DPS','DPS / 1M max mana'],sorted.map(([kit,g])=>[kit,g.weapons.size,g.hunts.size,format(g.ms/1000),g.ms?format(g.damage*1000/g.ms):'Untested',g.manaMs?format(g.normalized*1000/g.manaMs):'—']));
 }

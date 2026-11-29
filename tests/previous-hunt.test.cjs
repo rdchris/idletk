@@ -60,7 +60,7 @@ test('unequal captures isolate a two-recruit rotation and the largest offsetting
   assert.deepEqual(Array.from(result.factors,f=>[f.name,f.delta]),[['Recruit rotation',25],['Sonia',-20],['Other credited sources',4]]);
   assert.equal(result.factors[0].detail,'personal +10, support +15');
   assert.equal(result.factors[1].detail,'personal -25, support +5');
-  assert.deepEqual(Array.from(result.metrics,m=>Array.from(m)),[['Party DPS',162,172],['Kill XP/hour',360000,360000],['Kills/min',30,30]]);
+  assert.deepEqual(Array.from(result.metrics,m=>Array.from(m)),[['Party DPS',162,172],['Kill XP/hour',360000,360000],['Kills/min',30,30],['Sentry time',0,0,'pp']]);
 });
 
 test('history skips intervening caves, incomplete captures, snapshots and exclusions',async()=>{

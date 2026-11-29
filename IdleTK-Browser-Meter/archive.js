@@ -14,7 +14,7 @@ function directory(){
   const root=$('directory');root.replaceChildren();for(const name of names.slice(0,displayMax)){
     const p=profiles.get(name),b=document.createElement('button');b.textContent=name;b.title='Select '+name+' as character A';
     if(p.role){const small=document.createElement('small');small.textContent=p.role;b.append(small)}
-    b.onclick=()=>{location.hash='compare-builds';$('actorA').value=name;loadSelections().catch(fail)};root.append(b)
+    b.onclick=()=>{location.hash='simulator/builds';$('actorA').value=name;loadSelections().catch(fail)};root.append(b)
   }
   $('more').hidden=names.length<=displayMax;if(!names.length)root.textContent=query?'No matching character.':'Capture a hunt or add your first character below.';
 }

@@ -10,9 +10,17 @@ IdleTK Browser Meter • Chrome
 6. Select a combatant or damage direction. Click Disconnect or close the meter to stop.
    New hunt starts fresh live totals. Disconnect to checkpoint your measurements before closing.
 
+Reloading the extension at chrome://extensions refreshes open meter and archive windows in place.
+Each returns to its selected section. Live capture stops on reload. To keep the latest measurements,
+disconnect before reloading, then use Connect to IdleTK to start the next capture.
+
+The Chrome extension button and the Windows taskbar button for the meter and archive use the Charm weapon.
+After the first icon update, close and reopen the popup from the extension button so Chrome refreshes its Windows icon.
+For hands-free Windows updates, run Install-IdleTK-Updates.cmd from the development checkout once. It updates the folder already loaded in Chrome every five minutes using a committed local build or a newer GitHub release. A local build can run on a managed detached revision while your main branch is preserved. After setup, Chrome activates version changes on its five-minute check once all ledger windows are closed and the game is detached.
+
 Combat ledger 1.15.0
 Select a party member to inspect their skills and the portion of credited damage supplied by their
-weapon support. Use Buff contribution for individual spell casts. Compact numbers are the default.
+weapon support. Open Hunt simulator and expand Buff contribution by cast for individual spell casts. Compact numbers are the default.
 Choose Exact to see full live totals, or hover a number for its exact value. Share charts toggles
 the two large charts above the ranked tables. Click a chart slice or character name to select
 the character, see their portrait and inspect their skills. Click a column heading to sort.
@@ -32,6 +40,10 @@ needs one full interval for the rate and two for a change. The usual interval is
 When a long hunt coarsens its timeline, the label shows the actual interval being compared.
 Open Room performance in a final report or archived hunt for time-weighted room DPS, kill XP
 and XP/hour, including repeat visits. Each segment contributes time and XP once across the party.
+Sentry time is the percentage of captured hunt time spent in any Sentry Room, including idle time and short visits.
+Comparisons show differences in percentage points (pp). Prior averages pool Sentry and capture time across eligible
+hunts with room timing. A dash means the room timing was unavailable. Older captures with timed room segments
+can be calculated when opened. Named snapshots and CSV exports include Sentry timing from version 1.34.0.
 When you connect or a loadout changes, the ledger checks each equipped weapon, including rares.
 Select a character to see the item, its rarity and the number of observed activations this hunt.
 Curse and Corrupt are recorded when the staff effect actually fires, even with an empty recruit
@@ -49,7 +61,7 @@ Outgoing shares use the client’s credited damage, including overkill if the ga
 labels come from the executing combat code. The client can combine venom sources and some weapon effects.
 The meter preserves those shared or unresolved categories. Incoming tracks the main player's damage taken.
 Percentages are within the selected direction and combatant. Only aggregate statistics are retained during capture. If DevTools or another debugger takes over, reconnect in the meter.
-Verified game builds are 00dd2ff6f25e and 722672a1fed8. Other builds require revalidating trace locations.
+New game builds automatically use the damage trace locations from c316a79ef396. The meter checks those locations in the loaded client when it connects. Builds 722672a1fed8 and 00dd2ff6f25e use their original mappings.
 In 00dd2ff6f25e the client credits Wind Master hits to the Poet and groups a recruit’s leashed troop
 with its owner. The meter follows those credits and counts each forwarded hit once.
 
@@ -62,7 +74,7 @@ the live totals. Choose any saved hunt to review it and a second one under Compa
 Personal damage includes your attacks, skills and direct weapon procs after tracked support is credited.
 Support damage is the extra damage credited to your tracked buffs, debuffs and support effects. Total damage adds both.
 All three DPS columns divide by the same captured time. A dash means the capture lacks enough detail to calculate the split.
-Buff contribution shows cast impact. Retribution can trigger a recruit’s weapon, whose direct hits stay in the wielder’s Personal damage.
+The simulator’s cast detail shows recorded cast impact. Retribution can trigger a recruit’s weapon, whose direct hits stay in the wielder’s Personal damage.
 Use different names for loadout trials. CSV lists every recorded actor/skill/target combination.
 The meter keeps per-target totals throughout the capture.
 
@@ -113,6 +125,11 @@ separate. Proc damage covers synchronous hits that the client stack can attribut
 Use Archive backup to export and restore a portable local file, including profiles, aggregate measurements
 and portraits. Restore merges records by their original IDs. Legacy named snapshots are visible as
 historical samples. They lack room and party-size evidence for matched comparisons.
+
+Restore checks the entire backup before importing records and rebuilds tier-review milestones from
+eligible completed hunts. Restoring an older checkpoint preserves the longest captured interval.
+Named snapshots saved after disconnect keep the last observed room and cave tier. Snapshot changes
+are synchronized across open meter windows in the same Chrome profile.
 
 Automatic hunt history (1.4.0)
 While connected, the meter follows one cave visit across room changes and Sentry timer renewals. Leaving the cave closes the hunt and clears live totals. Room history lists each visit in order.
@@ -182,7 +199,7 @@ Build explorer (1.9.0)
 Open Build explorer from the meter or the offline archive. Select a class, recruit, room and
 weapon to see all eight three-slot recruit kits. Captured damage and duration are pooled for
 each kit. DPS per million uses only samples with reliable, stable Sonia max-mana readings.
-The simulator compares expected direct weapon proc DPS under the displayed assumptions.
+Open Hunt simulator for expected direct weapon proc DPS under the displayed assumptions. Expand Compare recorded builds to match two characters, weapons and skill kits against the archive, inspect skill shares and review individual samples. Buff contribution by cast shows damage, healing and individual casts from a named snapshot or archived hunt. Opening the simulator inside the meter also offers the current hunt.
 
 Post-hunt report and tier reviews
 Finishing a cave or selecting New hunt opens the final report in the meter. A disconnect shows a capture summary. Room transitions within the cave stay in the same hunt. Reopen the last report in the meter or select the hunt in Offline database → Hunt history. Character DPS uses the entire hunt duration. The suggested experiments look at low contribution, participation time, recorded support, and historical weapon alternatives. Party DPS and XP/hour help evaluate a swap.
@@ -195,3 +212,13 @@ Open Party recommendations in the meter or archive to see the four-person party 
 The pool contains up to ten distinct recruits from the most recent recorded groups outside Tiger Palace. Lineups use a tested core from this pool when available. Otherwise the meter fills provisional slots by individual contribution with distinct recruit weapon families. The Poet may share a recruit weapon. Rankings prefer the selected size, then other formats of the same type (small group or raid), then the remaining sizes. Total DPS pools credited damage and time for the listed weapon across qualifying captures. Partial rosters can supply individual evidence. Missing support splits display a dash. Untimed recruits stay visible, and may fill trial slots if their weapon is known.
 The meter scores total credited damage from the fixed members. It shows a provisional lineup until one has three qualifying hunts. Replacing an established lineup requires a median gain of at least 5% and wins in two thirds of at least three independent hunt pairs under matching room, max mana, LFG rank and test-slot conditions. A change appears in the finishing hunt’s report and the recommendations tab.
 Tiger Palace (the Tiger’s Steps tower floors) is archived for inspection. An entire hunt containing a palace segment is excluded from the evidence used for party choices, tiers, records, comparisons, and post-hunt advice.
+
+Hunt simulator (1.30.0)
+Open Hunt simulator in the meter or archive. Select a four-person party, nine-person raid or clan, then choose a cave record and recorded loadout or start a custom scenario. Lock any recruit class, weapon or skill, adjust the encounter, and click Run simulation. The search ranks direct recruit DPS and shows one-change trials against the chosen record, including outgoing weapon support and the break-even share to retain.
+
+Private hunt sharing
+Open Offline database > Backups > Private hunt sharing to connect this profile to rdchris/idletk. A repository-scoped GitHub token with Contents read/write enables automatic two-way sync. See the repository README for setup and SQLite export instructions.
+
+Hunt simulator workspace
+Open Hunt simulator for the recruit planner, Build explorer, Characters, matched build comparisons, weapon procs and buff casts. Choose Single recruit with Sonia for one loadout. Every recruit class has three legal skill slots. All catalog weapon families and observed equipment are selectable. Unpriced effects display separately from modeled swings and skills. Compare recorded weapon damage and support when matching hunts exist.
+Run simulation saves the latest 32 explicit forecasts on this device. Completed hunt reports compare direct damage by recruit, room and kit, using an earlier matching forecast or the default scenario. Open Recent model checks in the simulator to revisit the last twelve checked hunts, including shorter captures. The check reports the largest component difference and labels short or incomplete evidence. Tiger Palace is excluded.

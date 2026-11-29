@@ -19,28 +19,56 @@ document.getElementById('backup').onclick=async()=>{
     await output.close();note('Archive backup saved.');
   }catch(e){if(output)await output.abort().catch(()=>{});if(e.name!=='AbortError')fail(e)}
 };
-document.getElementById('restore').onchange=async e=>{
-  const file=e.target.files[0];if(!file)return;let count=0;
+async function readBackup(file,consumeBatch){
+  let header=false,batch=[],lineNumber=0,tail='';
+  function read(line){
+    lineNumber++;
+    if(!line.trim())return;
+    let data;
+    try{data=JSON.parse(line)}catch{throw Error('Invalid JSON on line '+lineNumber)}
+    if(!header){
+      if(data?.format!=='idletk-archive'||data.version!==1)throw Error('Unknown backup format');
+      header=true;return;
+    }
+    const [type,row]=Array.isArray(data)?data:[];
+    const named=value=>typeof value==='string'&&value.length>0;
+    const number=value=>Number.isFinite(value)&&value>=0;
+    const profile=type==='profiles'&&named(row?.name);
+    const run=type==='runs'&&named(row?.id)&&named(row.actor)&&named(row.hunt)&&named(row.weapon)&&number(row.duration)&&number(row.damage);
+    if(!profile&&!run)throw Error('Invalid archive record on line '+lineNumber);
+    if(consumeBatch)batch.push([type,row]);
+  }
+  // A fresh stream over the same immutable File is used for each pass.
+  for await(const chunk of file.stream().pipeThrough(new TextDecoderStream())){
+    const lines=(tail+chunk).split('\n');
+    tail=lines.pop();
+    for(const line of lines){
+      read(line);
+      if(batch.length===100){await consumeBatch(batch);batch=[]}
+    }
+  }
+  if(tail)read(tail);
+  if(!header)throw Error('Empty backup');
+  if(batch.length)await consumeBatch(batch);
+}
+
+document.getElementById('restore').onchange=async event=>{
+  const input=event.currentTarget,file=input.files[0];
+  if(!file||input.disabled)return;
+  input.disabled=true;
+  let count=0;
   try{
-    const stream=file.stream().pipeThrough(new TextDecoderStream()),reader=stream.getReader();
-    let tail='',header=false,profiles=[],runs=[];
-    async function commit(){if(profiles.length)await recordProfiles(profiles);if(runs.length)await writeRuns(runs,true);count+=profiles.length+runs.length;profiles=[];runs=[]}
-    function read(line){
-      if(!line.trim())return;const data=JSON.parse(line);
-      if(!header){if(data.format!=='idletk-archive'||data.version!==1)throw Error('Unknown backup format');header=true;return}
-      const [type,row]=data;
-      if(type==='profiles'&&typeof row?.name==='string'){profiles.push(row);return}
-      if(type==='runs'&&typeof row?.id==='string'&&typeof row.actor==='string'&&typeof row.hunt==='string'&&typeof row.weapon==='string'&&Number.isFinite(row.duration)&&row.duration>=0&&Number.isFinite(row.damage)&&row.damage>=0){runs.push(row);return}
-      throw Error('Invalid archive record')
-    }
-    for(;;){
-      const {done,value}=await reader.read();if(done)break;
-      const lines=(tail+value).split('\n');tail=lines.pop();
-      for(const line of lines){read(line);if(profiles.length+runs.length>=100)await commit()}
-      if(tail.length>8e6)throw Error('Invalid backup line length');
-    }
-    if(tail)read(tail);if(!header)throw Error('Empty backup');await commit();
+    note('Checking backup.');
+    await readBackup(file);
+    note('Restoring backup.');
+    await readBackup(file,async batch=>{
+      const profiles=batch.filter(([type])=>type==='profiles').map(([,row])=>row);
+      const runs=batch.filter(([type])=>type==='runs').map(([,row])=>row);
+      if(profiles.length){await recordProfiles(profiles);count+=profiles.length}
+      if(runs.length){await writeRuns(runs,true);count+=runs.length}
+    });
+    await readTierCycle();
     await refresh();updateTiers();await refreshPartyPlans();note(count+' backup records restored.');
   }catch(err){note('Restore stopped after '+count+' records · '+err.message)}
-  finally{e.target.value=''}
+  finally{input.value='';input.disabled=false}
 };

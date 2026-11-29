@@ -32,7 +32,7 @@ input[type=checkbox]{min-height:0;accent-color:#825332}
 #huntList .partyLoadout summary{padding:3px;background:none;color:#453321;font-family:inherit;font-size:13px;font-weight:600;border:0;text-decoration:underline}
 #huntList .partyLoadout p{margin:4px;line-height:1.5}
 #huntDetails:empty{padding:0;margin:0}#huntDetails h3{padding:0 10px}
-.meter .metrics{grid-template-columns:repeat(6,minmax(0,1fr))}.metrics strong{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.metrics small{display:block;color:#e1d0ae;margin-top:2px}
+.meter .metrics{grid-template-columns:repeat(7,minmax(0,1fr))}.metrics strong{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.metrics small{display:block;color:#e1d0ae;margin-top:2px}
 .toolbar #status{max-width:none;flex:1 1 240px}.toolbar #status[data-live=true]{color:#b5ddbb}
 @media(max-width:760px){.meter .metrics{grid-template-columns:repeat(3,minmax(0,1fr))}.archiveFilters label,.duel fieldset{min-width:0}header h1{font-size:24px}.archive main>.tablewrap{overflow-x:auto}}
 @media(max-width:500px){body{padding:6px}header img{width:34px;height:34px}header h1{font-size:22px}.meter header h1{flex:1 1 65%}.meter .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.metrics div{padding:8px}.navlink,#archiveNav a{padding:7px 9px}.duel{display:grid;grid-template-columns:minmax(0,1fr)}.archive .archiveFilters{gap:8px}.tablewrap{overscroll-behavior-x:contain}}

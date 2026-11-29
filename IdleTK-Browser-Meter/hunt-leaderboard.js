@@ -28,6 +28,8 @@ function renderHuntDuel(){
     rows.push([label,huntNumber(a),huntNumber(b),diff===null?'—':(diff>0?'+':'')+format(diff)]);
   }
   compare('Captured seconds',A.ms/1000,B.ms/1000);
+  const difference=recapDifference(B.sentryPct,A.sentryPct);
+  rows.push(['Sentry time',formatSentryPercent(A.sentryPct),formatSentryPercent(B.sentryPct),difference===null?'—':signedHuntNumber(difference)+' pp']);
   for(const [key,label] of [['damage','Party damage'],['dps','Party DPS'],['xp','Total kill XP'],['rate','Kill XP / hour'],['cap','Sonia’s average max mana']])compare(label,A[key],B[key]);
   for(const [key,label] of [['dps','Party DPS'],['xp','Kill XP'],['rate','XP / hour']])compare(label+' per 1M mana',huntScore(A,key,true),huntScore(B,key,true));
   metricTable(box,['Metric','Hunt A','Hunt B','B − A'],rows);
@@ -50,7 +52,7 @@ async function loadHuntRanks(){
   $('rankStatus').textContent='Reading completed hunts.';
   await visitHuntSummaries(h=>{
     if(h.excluded||!h.complete||!meetsHuntMinimum(h.ms))return;
-    const {id,date,cave,ms,dps,xp,rate,cap}=h;
+    const {id,date,cave,ms,sentryPct,dps,xp,rate,cap}=h;
     const roster=rankedHuntRoster(h);
     // Many hunts share an identical sprite for the same equipped character.
     for(const member of roster)if(member.portrait){
@@ -58,7 +60,7 @@ async function loadHuntRanks(){
       if(existing)member.portrait=existing;
       else portraits.set(member.portrait,member.portrait);
     }
-    all.push({id,date,cave,ms,dps,xp,rate,cap,roster});
+    all.push({id,date,cave,ms,sentryPct,dps,xp,rate,cap,roster});
   },true);
   if(version!==rankVersion)return;
   await loadLineupProfiles(all.map(h=>h.roster),fallbacks);
@@ -94,6 +96,7 @@ function rankHuntCard(h,rank,metric,weighted){
     if(key!==metric)fact(label+unit,huntNumber(huntScore(h,key,weighted)));
   }
   fact('Captured',comparisonDuration(h.ms));
+  fact('Sentry time',formatSentryPercent(h.sentryPct));
   fact('Avg max mana',huntNumber(h.cap));
   card.append(head,meta);
   renderHuntParty(card,{members:h.roster},rankProfiles,true);

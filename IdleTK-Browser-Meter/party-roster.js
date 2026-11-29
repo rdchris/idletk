@@ -1,8 +1,4 @@
 // Roster sightings and measured performance have different evidence requirements.
-function identifiedPartyWeapon(weapon){
-  return !!weapon && weapon !== 'Unknown weapon' && !weapon.startsWith('Effect · ');
-}
-
 function collectRecruitHunt(rows){
   if(!rows.length || rows.some(isPalaceRun))return null;
   const sightings=new Map(), samples=new Map(), segments=new Map();

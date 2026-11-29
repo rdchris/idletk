@@ -8,6 +8,12 @@ viewSelect.replaceChildren(...viewButtons.map(button=>new Option(button.textCont
 viewSelect.onchange=()=>selectView(viewSelect.value);
 
 function markView(view){
+  const screen=new URL(location.href);
+  if((screen.searchParams.get('view')||'live')!==view){
+    if(view==='live')screen.searchParams.delete('view');
+    else screen.searchParams.set('view',view);
+    history.replaceState(history.state,'',screen);
+  }
   viewSelect.value=view;
   for(const button of viewButtons){
     if(button.dataset.view===view)button.setAttribute('aria-current','page');
@@ -18,21 +24,15 @@ function selectView(view){
   if(!availableViews.has(view))return;
   const live=view==='live';
   $('liveView').hidden=!live;
-  const buffs=view==='buffs';
-  $('buffView').hidden=!buffs;
-  archiveFrame.hidden=live||buffs;
+  archiveFrame.hidden=live;
   document.body.classList.toggle('browsing',!live);
   const skip=document.querySelector('.skip');
   skip.href=live?'#main':'#archiveView';
   skip.textContent=live?'Skip to combat data':'Skip to research';
   markView(view);
-  if(buffs){
-    const picker=$('buffHunt'),chosen=picker.value;
-    picker.replaceChildren(new Option('Current hunt',''),...saved.map(h=>new Option(h.name,h.id)));picker.value=chosen;
-    skip.href='#buffView';skip.textContent='Skip to buff contribution';renderLiveBuffs(true);return}
   if(live){updated=true;draw(true);return}
   const url='archive.html#'+view;
-  if(archiveFrame.contentWindow.location.hash!=='#'+view)archiveFrame.src=url;
+  if(archiveFrame.contentWindow.location.hash.split('/')[0]!=='#'+view)archiveFrame.src=url;
 }
 for(const button of viewButtons)button.onclick=()=>selectView(button.dataset.view);
 window.addEventListener('message',event=>{
@@ -50,18 +50,14 @@ function updateHuntClock(){
 setInterval(updateHuntClock,1000);
 updateHuntClock();
 
-let buffRevision=-1,buffSecond=-1;
-function renderLiveBuffs(force=false){
-  if(document.hidden||$('buffView').hidden)return;
-  const second=Math.floor(elapsed()/1000);
-  if(!force&&buffSecond===second)return;
-  if(!force&&buffRevision===revision&&!ready)return;
-  // Keep a keyboard or pointer selection stable while the reader inspects a cast.
-  if(!force&&$('buffContent').contains(document.activeElement))return;
-  buffSecond=second;buffRevision=revision;
-  const snapshot=saved.find(h=>h.id===$('buffHunt').value);
-  if(snapshot&&!force)return;
-  renderBuffs($('buffContent'),snapshot?Object.entries(snapshot.analysis||{}):huntAnalysis,snapshot?snapshot.elapsed:elapsed());
+// The embedded simulator reads this only while its live cast details are visible.
+function simulatorLiveCasts(){
+  const ms=elapsed();
+  return {actors:huntAnalysis,ms,sentryMs:liveSentryMs(ms),hunt:huntId,revision};
 }
-$('buffHunt').onchange=()=>{delete $('buffContent').dataset.page;renderLiveBuffs(true)};
-setInterval(renderLiveBuffs,1000);
+
+const restoredView=new URL(location.href).searchParams.get('view');
+const previousSimulatorTools={buffs:'buffs','compare-builds':'builds',explorer:'explorer',characters:'characters'};
+if(Object.hasOwn(previousSimulatorTools,restoredView)){
+  selectView('simulator');archiveFrame.src='archive.html#simulator/'+previousSimulatorTools[restoredView];
+}else if(availableViews.has(restoredView))selectView(restoredView);

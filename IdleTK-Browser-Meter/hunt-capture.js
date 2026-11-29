@@ -1,5 +1,5 @@
 // Bootstrap once in the active GameScene. The observer retains its own accessors only.
-let roomEpoch=0,sceneProbeId='',pollBusy=false,caveMaps=new Map(),roomNames=new Map(),caveTitles=new Map();
+let roomEpoch=0,sceneProbeId='',pollBusy=false,caveMaps=new Map(),roomNames=new Map(),caveTitles=new Map(),sentryMaps=new Set();
 const sceneProbe={kind:'scene-ready',prefix:'update(e,t){if(!this._mapLoadFailed)try{',anchor:'let s=this.time.now',action:''};
 // Resolve the physical map first. A sentry return destination can remain on the
 // scene after travel, including on the Mythic Nexus exterior.
@@ -18,7 +18,7 @@ function gameRoomInfo(scene,rooms,caves,familyOf){
   const base=familyOf(system),active=scene._activeCaveSysKey?.(system,id)||system;
   const tier=familyOf(active);
   const title=caves[system]?.name||system.replaceAll('_',' ');
-  return {cave:base?.family||system,
+  return {cave:base?.family||system,sentry:!!map?.sentryRoom||caves[system]?.sentryRoomId===id,
     title:tier&&tier.family===base?.family?title.replace(/\s*\d+$/,'')+' '+tier.tier:title,
     name:scene._displayRoomName?.(id)||map?.zoneName};
 }
@@ -54,6 +54,7 @@ function receiveRoom(observed,info){
   if(info){
     const id=observed.room.split('|')[0];
     if(context===observed.room&&caveTitles.get(id)&&info.title&&caveTitles.get(id)!==info.title)rotateSegment(elapsed());
+    if(info.sentry)sentryMaps.add(id);
     caveMaps.set(id,info.cave);roomNames.set(id,info.name);caveTitles.set(id,info.title);
   }
   journalState(observed);if(activeCave!=='')syncLiveRoster(observed.roster);

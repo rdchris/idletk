@@ -45,7 +45,7 @@ function renderLineupRow(parent,run,current,profiles){
   lineupElement(pace,'strong','',lineupNumber(run.xpRate));lineupElement(pace,'span','',' XP/hr');
   renderHuntParty(row,run,profiles);
   const metrics=lineupElement(row,'div','lineupMetrics');
-  for(const text of [comparisonDuration(run.duration),lineupNumber(run.xp)+' kill XP',lineupNumber(run.dps)+' party DPS'])
+  for(const text of [comparisonDuration(run.duration),lineupNumber(run.xp)+' kill XP',lineupNumber(run.dps)+' party DPS','Sentry time '+formatSentryPercent(run.sentryPct)])
     lineupElement(metrics,'span','',text);
   if(!active&&Number.isFinite(current.xpRate)&&Number.isFinite(run.xpRate)){
     const delta=current.xpRate-run.xpRate;
@@ -76,6 +76,7 @@ function renderHuntLeaders(parent,current,history){
       const entry=lineupElement(summary,'span','rankEntry');
       lineupElement(entry,'strong','',run.cave||'Unknown cave');
       lineupTime(entry,run.ended);
+      lineupElement(entry,'span','','Sentry time '+formatSentryPercent(sentryPercent(run.sentryMs,run.duration)));
       if(run.id===current.id)lineupElement(entry,'span','rankMarker','This hunt');
       lineupElement(summary,'strong','rankRate',lineupNumber(run.xpRate));
       renderHuntParty(li,{members:run.roster},history.profiles,true);
@@ -119,16 +120,17 @@ function renderRecentComparison(panel,current,history){
       const move=delta>0?'▲':delta<0?'▼':'＝';
       const headline=lineupElement(card,'div','recapChange');
       lineupElement(headline,'span','recapArrow',move).setAttribute('aria-hidden','true');
-      lineupElement(headline,'strong','',percent===null?recapSigned(delta)+' '+metric.unit:recapSigned(percent)+'%');
+      lineupElement(headline,'strong','',metric.share||percent===null?recapSigned(delta)+' '+metric.unit:recapSigned(percent)+'%');
       const direction=delta>0?'Above average':delta<0?'Below average':'Matched average';
-      lineupElement(card,'div','recapDetail',direction+(percent===null?'':' · '+recapSigned(delta)+' '+metric.unit));
+      lineupElement(card,'div','recapDetail',direction+(metric.share||percent===null?'':' · '+recapSigned(delta)+' '+metric.unit));
     }else{
       lineupElement(card,'strong','recapMissing',rate===null?'Unrecorded this hunt':'No prior readings');
     }
     const values=lineupElement(card,'dl','recapValues');
-    lineupElement(values,'dt','','This hunt');lineupElement(values,'dd','',recapNumber(rate));
+    const value=metric.share?formatSentryPercent:recapNumber;
+    lineupElement(values,'dt','','This hunt');lineupElement(values,'dd','',value(rate));
     const label=measured<count?'Prior avg ('+measured+'/'+count+')':'Prior avg';
-    lineupElement(values,'dt','',label);lineupElement(values,'dd','',recapNumber(average));
+    lineupElement(values,'dt','',label);lineupElement(values,'dd','',value(average));
     if(metric.key==='xp'&&delta!==null){
       const rank=1+measured-ahead-tied;
       standing.textContent=(tied?'Tied for #':'Ranked #')+rank+' of '+(measured+1)+' hunts with recorded XP/hr';
@@ -141,7 +143,7 @@ function renderRecentComparison(panel,current,history){
   const wrap=lineupElement(details,'div','recapTableWrap'),table=lineupElement(wrap,'table');
   const caption=table.createCaption();caption.textContent='Differences show this hunt minus each previous hunt.';
   const head=table.createTHead().insertRow();
-  for(const label of ['Previous hunt','XP/hr change','Party DPS change','Kills/min change']){
+  for(const label of ['Previous hunt','XP/hr change','Party DPS change','Kills/min change','Sentry time change (pp)']){
     const th=lineupElement(head,'th','',label);th.scope='col';
   }
   const body=table.createTBody();
@@ -154,7 +156,7 @@ function renderRecentComparison(panel,current,history){
       if(delta===null)cell.setAttribute('aria-label','Measurement unavailable');
     }
   }
-  sortableTable(table,{key:'recap-individual-hunts',initial:{col:0,desc:true},descending:[0,1,2,3]});
+  sortableTable(table,{key:'recap-individual-hunts',initial:{col:0,desc:true},descending:[0,1,2,3,4]});
 }
 function renderCaveHistory(root,report,history){
   const {cave,hunts,profiles,priorBest}=history,current=caveHuntResult(report);
@@ -175,7 +177,7 @@ function renderCaveHistory(root,report,history){
     lineupElement(toolbar,'h3','','Previous parties');
     const sort=lineupElement(toolbar,'select');
     sort.setAttribute('aria-label','Sort previous parties');
-    for(const [key,label] of [['ended','Most recent'],['xpRate','Highest XP/hr'],['dps','Highest party DPS'],['xp','Most kill XP'],['duration','Longest hunt']])
+    for(const [key,label] of [['ended','Most recent'],['xpRate','Highest XP/hr'],['dps','Highest party DPS'],['xp','Most kill XP'],['duration','Longest hunt'],['sentryPct','Highest Sentry time %']])
       sort.add(new Option(label,key));
     const rows=lineupElement(previous,'div','previousLineupRows');
     function draw(){

@@ -1,0 +1,43 @@
+const assert = require('node:assert/strict');
+const {readFileSync} = require('node:fs');
+const path = require('node:path');
+const test = require('node:test');
+const vm = require('node:vm');
+
+const source = readFileSync(path.join(__dirname, '../IdleTK-Browser-Meter/meter.js'), 'utf8');
+const game = 'https://play.idletk.com';
+
+async function tryConnection(url, targets) {
+  const attempts = [], elements = {connect: {}, status: {dataset: {}}};
+  const event = {addListener() {}};
+  const context = vm.createContext({
+    URL, URLSearchParams, crypto, GAME_ORIGIN: game, location: {search: '?tab=17'},
+    document: {getElementById: id => elements[id]}, window: {addEventListener() {}},
+    caveMaps: new Map(), roomNames: new Map(), caveTitles: new Map(), sentryMaps: new Set(), stopTimer() {},
+    chrome: {
+      tabs: {get: async () => ({id: 17, url})},
+      debugger: {
+        onDetach: event, onEvent: event, getTargets: async () => targets,
+        async attach({tabId}) { attempts.push(tabId); throw Error('Attachment attempted'); }
+      }
+    }
+  });
+  vm.runInContext(source, context);
+  await elements.connect.onclick();
+  return attempts;
+}
+
+test('a restored meter can attach to its original game tab when Chrome omits tab.url', async () => {
+  assert.deepEqual(await tryConnection(undefined, [{type: 'page', tabId: 17, url: game}]), [17]);
+  assert.deepEqual(await tryConnection(game, []), [17]);
+});
+
+test('a restored meter rejects a different tab, origin or target type', async () => {
+  const wrongTargets = [
+    {type: 'page', tabId: 18, url: game},
+    {type: 'worker', tabId: 17, url: game},
+    {type: 'page', tabId: 17, url: 'https://example.org/'}
+  ];
+  assert.deepEqual(await tryConnection(undefined, wrongTargets), []);
+  assert.deepEqual(await tryConnection('https://example.org/', [{type: 'page', tabId: 17, url: game}]), []);
+});

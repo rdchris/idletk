@@ -1,17 +1,46 @@
 {
   "manifest_version": 3,
   "name": "IdleTK Browser Meter",
-  "version": "1.32.1",
+  "version": "1.34.0",
   "description": "Read credited combat hits from the selected IdleTK tab in a separate meter.",
   "permissions": [
     "activeTab",
-    "debugger"
+    "debugger",
+    "storage",
+    "alarms"
   ],
   "action": {
-    "default_title": "Open IdleTK damage meter"
+    "default_title": "Open IdleTK damage meter",
+    "default_icon": {
+      "16": "icons/charm-16.png",
+      "20": "icons/charm-20.png",
+      "24": "icons/charm-24.png",
+      "32": "icons/charm-32.png",
+      "40": "icons/charm-40.png",
+      "48": "icons/charm-48.png",
+      "64": "icons/charm-64.png",
+      "96": "icons/charm-96.png",
+      "128": "icons/charm-128.png",
+      "256": "icons/charm-256.png"
+    }
   },
   "background": {
     "service_worker": "launch.js"
   },
-  "options_page": "archive.html"
+  "options_page": "archive.html",
+  "optional_host_permissions": [
+    "https://api.github.com/*"
+  ],
+  "icons": {
+    "16": "icons/charm-window-16.png",
+    "20": "icons/charm-window-20.png",
+    "24": "icons/charm-window-24.png",
+    "32": "icons/charm-window-32.png",
+    "40": "icons/charm-window-40.png",
+    "48": "icons/charm-window-48.png",
+    "64": "icons/charm-window-64.png",
+    "96": "icons/charm-window-96.png",
+    "128": "icons/charm-window-128.png",
+    "256": "icons/charm-window-256.png"
+  }
 }

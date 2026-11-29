@@ -5,7 +5,14 @@ let connected=false,ready=false,pending=false,scriptId='',plan=null,state={},gen
 let found=null;
 function status(message){const el=$('status');if(el.textContent!==message)el.textContent=message;el.dataset.live=String(ready)}
 function controls(){$('connect').textContent=connected?'Disconnect':'Connect to IdleTK';$('connect').disabled=pending}
-function clearSession(){if(ready)journalStop();sceneProbeId='';caveMaps.clear();roomNames.clear();caveTitles.clear();stopTimer();ready=false;connected=false;pending=false;found=null;state={};generation++;controls()}
+function clearSession(){
+  if(ready){
+    live.lastLocation={room:context,cave:currentCaveTitle()};
+    stopTimer();journalStop();
+  }
+  sceneProbeId='';caveMaps.clear();roomNames.clear();caveTitles.clear();sentryMaps.clear();stopTimer();
+  ready=false;connected=false;pending=false;found=null;state={};generation++;controls();
+}
 async function disconnect(reason){const attached=connected;clearSession();if(attached)try{await cmd('Runtime.evaluate',{expression:'delete globalThis['+JSON.stringify(tag)+']'}).catch(()=>{});await chrome.debugger.detach(target)}catch{}status(reason)}
 const scripts=url=>{try{const u=new URL(url);return u.origin===GAME_ORIGIN&&u.pathname==='/app.min.js'}catch{return false}};
 chrome.debugger?.onDetach.addListener((t,reason)=>{if(t.tabId===tabId&&connected){clearSession();status('Disconnected · '+reason+'. Totals retained.')}});
@@ -79,7 +86,9 @@ async function connect(){
     if(!chrome.debugger)throw Error('Reload IdleTK Browser Meter in Chrome Extensions and approve its debugger permission.');
     status('Connecting to the IdleTK tab…');
     const tab=await chrome.tabs.get(tabId);
-    if(new URL(tab.url||'about:blank').origin!==GAME_ORIGIN)throw Error('Open the meter from the IdleTK game tab.');
+    // Chrome can restore the meter after an extension reload without restoring activeTab's URL access.
+    const url=tab.url || (await chrome.debugger.getTargets()).find(t=>t.type==='page'&&t.tabId===tabId)?.url;
+    if(new URL(url||'about:blank').origin!==GAME_ORIGIN)throw Error('Open the meter from the IdleTK game tab.');
     await chrome.debugger.attach(target,'1.3');connected=true;found=null;
     await cmd('Page.enable');await cmd('Runtime.enable');await cmd('Debugger.enable');
     for(let n=0;n<40&&!found&&generation===token;n++)await new Promise(resolve=>setTimeout(resolve,100));

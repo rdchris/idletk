@@ -18,7 +18,19 @@ test('build profiles select their own recruit credit function and Wind Master re
   assert.match(current.site(wind).args, /^n\._scene\.player\.name,s,/);
   assert.match(previous.site(wind).args, /^n\._isSpirit\?/);
   assert.equal(current.code("r7,ts(item),obj.ts,'ts',m8,s8"), "u7,qt(item),obj.ts,'ts',I8,m8");
-  assert.throws(() => meter.clientProfile('unknown'), /Unverified IdleTK client build/);
+});
+
+test('new build IDs and bundles without a version reuse the latest trace locations', () => {
+  const probe = vm.runInContext('probes[0]', meter);
+  const reference = meter.clientProfile('c316a79ef396');
+  assert.match(reference.site(probe).prefix, /function Lk\(/);
+  assert.equal(reference.code('O,I', 'amber-drops'), 'I,C');
+  for (const build of ['future-build', null]) {
+    const profile = meter.clientProfile(build);
+    assert.deepEqual(profile.site(probe), reference.site(probe));
+    assert.deepEqual(profile.extra, reference.extra);
+    assert.equal(profile.code('kk'), reference.code('kk'));
+  }
 });
 
 test('a recruit summon owns one forwarded hit even when a free troop deals identical damage', () => {

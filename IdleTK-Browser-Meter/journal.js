@@ -1,5 +1,6 @@
 const buffNames=['Ascent','Berserk','Stealth','Venom','Immunity'];
 let heldControl='',heldVita=null;
+let closedSentryMs=0;
 let segmentXp=0,huntXp=0,segmentKills=0,huntKills=0,segmentAmbers=0;
 let combatMs=0,lastCombat=null,loadoutSignature='',bagObservation=null;
 function combatAt(time){
@@ -44,7 +45,7 @@ const bench=new Map(), huntAnalysis=new Map();
 let segmentId=crypto.randomUUID(), huntId=makeHuntId(), context='',lineup='',partySize=0,began=0,revision=0,written=-1,busy=false;
 let started=Date.now(),activeCave=null,mana=null,poetName='';
 function makeHuntId(){return Date.now().toString(36)+'-'+crypto.randomUUID()}
-function newHuntIdentity(){state.retribution=null;huntKills=0;huntXp=0;huntId=makeHuntId();started=Date.now();activeCave=null;poetName=''}
+function newHuntIdentity(){closedSentryMs=0;state.retribution=null;huntKills=0;huntXp=0;huntId=makeHuntId();started=Date.now();activeCave=null;poetName=''}
 function observeBoundary(room,stamp,time){
   if(!room||room==='|')return time;
   const [map,parent]=room.split('|');
@@ -174,11 +175,19 @@ function journalHit(hit){
   }
   revision++;
 }
+function currentSegmentSentryMs(ms){
+  return sentryMaps.has(context.split('|')[0])?ms:roomSentryMs(context,ms);
+}
+function liveSentryMs(time){
+  const open=currentSegmentSentryMs(Math.max(0,time-began));
+  return closedSentryMs===null||open===null?null:closedSentryMs+open;
+}
 function segmentRecords(time){
+  const duration=Math.max(0,time-began),sentryMs=currentSegmentSentryMs(duration);
   return [...bench].map(([actor,b])=>({
     id:segmentId+'|'+actor,hunt:huntId,actor,weapon:b.weapon||'Unknown weapon',kit:b.kit,role:b.role,
     portrait:b.model&&b.model.item===b.weapon?b.model.image:undefined,
-    room:context==='|'?'':context,roomName:roomNames.get(context.split('|')[0])||'',lineup,size:partySize,duration:Math.max(0,time-began),supportDamage:b.supportDamage||0,damage:b.damage,rawDamage:b.rawDamage||0,hits:b.hits,
+    room:context==='|'?'':context,roomName:roomNames.get(context.split('|')[0])||'',lineup,size:partySize,duration,sentryMs,supportDamage:b.supportDamage||0,damage:b.damage,rawDamage:b.rawDamage||0,hits:b.hits,
     control:loadoutSignature,heldControl,maxVita:heldVita,kills:segmentKills,ambers:segmentAmbers,combatMs:combatAt(time),activeProc:b.activeProc,weaponCheck:b.weaponCheck,segment:segmentId,offsetMs:began,cave:currentCaveTitle()||null,xp:segmentXp,started,mana:manaSummary(time),other:Object.values(b.other||{}),stats:freezeStats(b.stats,time),date:Date.now(),source:'Capture',lfg:6
   }));
 }
@@ -187,6 +196,7 @@ function rotateSegment(time,finished=false,complete=false){
     if(pendingSegments.size>=16){journalError(Error('Archive storage is falling behind. Recording paused.'));if(ready)queueMicrotask(()=>{if(ready)disconnect('Archive backlog full. Check available storage.')});return}
     if(finished){records[0].finished=true;if(complete)records[0].huntComplete=true;}pendingSegments.set(segmentId,structuredClone(records));
   }
+  closedSentryMs=liveSentryMs(time);
   bench.clear();heldControl='';heldVita=null;segmentKills=0;segmentAmbers=0;combatMs=0;lastCombat=null;loadoutSignature='';bagObservation=null;segmentXp=0;mana=null;partySize=0;context='';lineup='';began=time;segmentId=crypto.randomUUID();revision++;if(finished||pendingSegments.size>=8)flushJournal();
 }
 async function flushJournal(){
@@ -214,7 +224,10 @@ async function displayHuntReview(id){
   lastShownReview=version;
   const box=$('lastReviewBody');box.replaceChildren();renderPerformance(box,report);$('lastReview').hidden=false;
   $('reportTitle').textContent=report.completed?'Hunt complete':'Capture ended';
-  const dialog=$('reportDialog');if(!dialog.open)dialog.showModal();
+  const dialog=$('reportDialog');
+  const show=()=>{if(version===lastShownReview&&!dialog.open)dialog.showModal()};
+  if($('saveDialog').open)$('saveDialog').addEventListener('close',show,{once:true});
+  else show();
 }
 
 $('lastReview').onclick=()=>$('reportDialog').showModal();
