@@ -14,7 +14,7 @@ function partySegment(rows){
       !Number.isFinite(r.damage)||r.damage<0||!identifiedPartyWeapon(r.weapon)))return null;
   const families=recruits.map((_,i)=>tierFamily(members[i+1].weapon));
   if(new Set(families).size!==families.length)return null;
-  return {members,room:first.room,cap:stableMana(first),lfg:first.lfg,ms:first.duration,size};
+  return {members,room:first.room,cap:stableMana(size===4?player:first),lfg:first.lfg,ms:first.duration,size};
 }
 function summarizePartyHunt(rows){
   if(!rows.some(r=>r.huntComplete)||rows.some(isPalaceRun))return null;
@@ -28,13 +28,14 @@ function summarizePartyHunt(rows){
   for(const rows of segments.values()){
     const segment=partySegment(rows);if(!segment)continue;
     const {members,room,cap,lfg,ms,size}=segment;
+    if(size===4&&!(cap>0))continue;
     const testSlots=size===4?[null]:members.slice(1);
     for(const tester of testSlots){
       const core=members.filter(m=>m!==tester);
-      const key=JSON.stringify([size,core.map(m=>[m.actor,m.weapon])]);
+      const key=JSON.stringify([size,size===4?cap:null,core.map(m=>[m.actor,m.weapon])]);
       let plan=hunt.plans.get(key);
       if(!plan){
-        plan={key,size,members:core.map(m=>({actor:m.actor,weapon:m.weapon,role:m.role})),ms:0,damage:0,amounts:core.map(()=>0),conditions:new Map()};
+        plan={key,size,cap:size===4?cap:null,members:core.map(m=>({actor:m.actor,weapon:m.weapon,role:m.role})),ms:0,damage:0,amounts:core.map(()=>0),conditions:new Map()};
         hunt.plans.set(key,plan);
       }
       const damage=core.reduce((n,r)=>n+r.damage,0);
@@ -89,12 +90,20 @@ function partyChanges(before,after){
   }
   return changes;
 }
-function rankPartyHunts(hunts){
-  const formats=new Map(partySizes.map(size=>[size,{size,candidates:new Map(),current:null,lastChange:null}])),decisions=new Map();
+function rankPartyHunts(hunts,fourMana){
+  const createFormat=(size,cap=null)=>({size,cap,candidates:new Map(),current:null,lastChange:null});
+  const formats=new Map(partySizes.map(size=>[size,createFormat(size)])),fourFormats=new Map(),decisions=new Map();
+  let latestFourMana=null;
   for(const hunt of hunts.sort((a,b)=>a.end-b.end||a.id.localeCompare(b.id))){
     const touched=new Set();
     for(const plan of hunt.plans.values()){
-      const f=formats.get(plan.size);addPartySample(f.candidates,hunt,plan);touched.add(f);
+      let f=formats.get(plan.size);
+      if(plan.size===4){
+        latestFourMana=plan.cap;
+        if(!fourFormats.has(plan.cap))fourFormats.set(plan.cap,createFormat(4,plan.cap));
+        f=fourFormats.get(plan.cap);
+      }
+      addPartySample(f.candidates,hunt,plan);touched.add(f);
     }
     for(const f of touched){
       const incumbent=f.current;
@@ -116,17 +125,20 @@ function rankPartyHunts(hunts){
       if(!incumbent&&winner)f.firstHunt=hunt.id;
       f.current=winner;
       if(incumbent&&winner!==incumbent){
-        const change={size:f.size,hunt:hunt.id,end:hunt.end,changes:partyChanges(incumbent,winner),proof,hunts:winner.hunts};
+        const change={size:f.size,cap:f.cap,hunt:hunt.id,end:hunt.end,changes:partyChanges(incumbent,winner),proof,hunts:winner.hunts};
         f.lastChange=change;
         if(!decisions.has(hunt.id))decisions.set(hunt.id,[]);
         decisions.get(hunt.id).push(change);
       }
     }
   }
-  return {formats,decisions};
+  const cap=fourMana===undefined?latestFourMana:fourMana;
+  formats.set(4,fourFormats.get(cap)||createFormat(4,cap));
+  return {formats,fourFormats,decisions};
 }
 async function loadPartyRecommendations(asOf=Infinity,reviewHuntId){
-  const hunts=[],rosters=[],models=new Map(),wayfare=new Map(),closedHunts=new Set();let id,rows=[];
+  const hunts=[],rosters=[],models=new Map(),wayfare=new Map(),closedHunts=new Set();
+  let id,rows=[],latestMana=null;
   function flush(){
     if(!rows.length)return;
     const hunt=summarizePartyHunt(rows);if(hunt&&hunt.end<=asOf)hunts.push(hunt);
@@ -143,6 +155,13 @@ async function loadPartyRecommendations(asOf=Infinity,reviewHuntId){
       rememberMemberModel(models,r,r.date||r.started||0);
       if(r.finished||r.huntComplete)closedHunts.add(r.hunt);
       addWayfareSample(wayfare,r);
+      if(r.actor?.toLowerCase()==='sonia'&&!isPalaceRun(r)){
+        const cap=stableMana(r),start=r.started||0,end=r.date||start,offset=r.offsetMs||0;
+        if(cap>0&&(!latestMana||start>latestMana.start||
+          (start===latestMana.start&&(offset>latestMana.offset||(offset===latestMana.offset&&end>latestMana.end))))){
+          latestMana={cap,start,end,offset};
+        }
+      }
     }
     // Drop large event tables before retaining data for the current hunt.
     const {id:rowId,hunt,actor,role,weapon,kit,lineup,size,segment,room,roomName,cave,lfg,mana,duration,date,started,finished,huntComplete,damage,palace}=r;
@@ -150,12 +169,13 @@ async function loadPartyRecommendations(asOf=Infinity,reviewHuntId){
     rows.push({id:rowId,hunt,actor,role,weapon,kit,lineup,size,segment,room,roomName,cave,lfg,mana,duration,date,started,finished,huntComplete,damage,supportDamage,palace});
   });
   flush();
-  const study=rankPartyHunts(hunts);
+  const study=rankPartyHunts(hunts,asOf===Infinity?(latestMana?.cap??null):undefined);
   if(reviewHuntId){
     const reviewed=hunts.find(hunt=>hunt.id===reviewHuntId);
     const plans=reviewed?[...reviewed.plans.values()]:[];
     study.reviewedSizes=partySizes.filter(size=>plans.some(plan=>plan.size===size));
-    study.initialSizes=study.reviewedSizes.filter(size=>study.formats.get(size).firstHunt===reviewHuntId);
+    study.initialSizes=study.reviewedSizes.filter(size=>plans.some(plan=>plan.size===size&&
+      (size===4?study.fourFormats.get(plan.cap):study.formats.get(size))?.firstHunt===reviewHuntId));
   }
   if(asOf===Infinity){
     study.models=models;study.wayfare=compareWayfare(wayfare,closedHunts);
@@ -172,7 +192,7 @@ function partyChangeEvidence(change){
 }
 function renderPartyChange(root,change){
   const title=document.createElement('h3'),list=document.createElement('ul'),evidence=document.createElement('p');
-  title.textContent=partyFormat(change.size)+' · recommended change';
+  title.textContent=partyFormat(change.size)+' · recommended change'+(change.cap?' at '+change.cap.toLocaleString()+' max mana':'');
   for(const text of change.changes){const li=document.createElement('li');li.textContent=text;list.append(li)}
   evidence.textContent=partyChangeEvidence(change);root.append(title,list,evidence);
 }

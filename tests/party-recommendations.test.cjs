@@ -3,13 +3,13 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
 const ctx=vm.createContext({});
-for(const script of ['database','hunt-summary','performance','hunt-insights','weapon-data','role-ratings','tier-model','hunt-simulator','party-roster','party-plans']){
+for(const script of ['database','hunt-summary','performance','hunt-insights','weapon-data','role-ratings','tier-model','hunt-simulator','wayfare','party-roster','party-plans']){
   vm.runInContext(fs.readFileSync('IdleTK-Browser-Meter/'+script+'.js','utf8'),ctx);
 }
-function rows(n,{size=4,weapon='sword',actor='Amy',damage=6000,room='Cave',duration=60000,tester='Tester',testDamage=10}={}){
+function rows(n,{size=4,weapon='sword',actor='Amy',damage=6000,room='Cave',duration=60000,cap=1e6,tester='Tester',testDamage=10}={}){
   const names=['Sonia',actor,'Bob',...Array.from({length:size-4},(_,i)=>'Recruit'+i),tester];
   const shared={hunt:'hunt'+n,segment:'segment'+n,source:'Capture',size,room,lineup:names.slice(1).sort().join(' / '),duration,
-    lfg:6,mana:{ms:duration,capMin:1e6,capMax:1e6},date:n*1e6,started:n*1e6-duration};
+    lfg:6,mana:{ms:duration,capMin:cap,capMax:cap},date:n*1e6,started:n*1e6-duration};
   return names.map((name,i)=>({...shared,actor:name,id:shared.segment+'|'+name,role:i?'mage':'Player',
     huntComplete:i===0,weapon:i===0?'sword':i===1?weapon:'weapon_'+i,
     kit:'Kit',damage:i===1?damage:name===tester?testDamage:6000,supportDamage:i===1?damage/2:0}));
@@ -191,4 +191,39 @@ test('new class, missing class and an unmeasured raid tester have honest fallbac
   const tester=(await recentStudy([raid])).get(9).roster.tester;
   assert.equal(tester.hunts,0);assert.equal(tester.skills.basis,'Modeled damage');
   assert.ok(ctx.orderedHuntKit('mage',tester.skills.kit));
+});
+
+test('the four-person lineup uses only hunts at Sonia’s newest stable max mana',async()=>{
+  const old=[1,2,3].flatMap(n=>rows(n,{actor:'Old core',tester:'Old teammate',cap:2e6,damage:200000}));
+  const newGroup=rows(4,{actor:'Current recruit',tester:'Current teammate',damage:6000});
+  // Qualifying mana comes from Sonia even when another actor is the first row.
+  newGroup.push(newGroup.shift());
+  newGroup[0].mana={ms:60000,capMin:2e6,capMax:2e6};
+  let records=[...old,...newGroup];
+  ctx.visitEvidenceIndex=async (_index,_range,visit)=>records.forEach(visit);
+  const format=(await ctx.loadPartyRecommendations()).formats.get(4);
+  assert.equal(format.cap,1e6);
+  assert.equal(format.roster.tested,null);
+  assert.deepEqual(Array.from(format.roster.core,r=>r.actor).sort(),['Bob','Current recruit','Current teammate']);
+  for(const actor of ['Old core','Old teammate']){
+    const row=format.roster.ranked.find(r=>r.actor===actor);
+    assert.equal(row.slot,'Bench');
+    assert.equal(row.total,null);
+  }
+  assert.equal(format.roster.ranked.find(r=>r.actor==='Bob').total,100);
+
+  // A new max mana can be observed before completing a hunt or fielding a new party.
+  records=[...records,{...rows(5,{cap:3e6})[0],size:1,lineup:'',huntComplete:false}];
+  const awaiting=(await ctx.loadPartyRecommendations()).formats.get(4);
+  assert.equal(awaiting.cap,3e6);
+  assert.equal(awaiting.roster.core.length,0);
+});
+
+test('short segments at different mana caps cannot combine into a timed four-person sample',()=>{
+  const first=rows(1,{duration:40000});
+  const second=rows(1,{duration:40000,cap:2e6}).map(r=>({...r,segment:'second'}));
+  const combined=[...first,...second];
+  assert.equal(ctx.summarizePartyHunt(combined),null);
+  const pool=ctx.recentRecruitPool([ctx.collectRecruitHunt(combined)]);
+  assert.equal(ctx.buildRecentParty(pool,{size:4,cap:1e6}).core.length,0);
 });

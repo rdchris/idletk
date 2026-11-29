@@ -50,7 +50,7 @@ function displayedParty(format){
 }
 
 function showPartyPlan(root,format){
-  const {leader,core,tester,capacity,tested,size,unrestricted}=displayedParty(format);
+  const {leader,core,tester,capacity,tested,size,cap,unrestricted}=displayedParty(format);
   const status=document.createElement('p'),headline=document.createElement('strong');
   headline.textContent=unrestricted?'Theoretical lineup':tested?'Tested core':'Provisional lineup';
   status.append(headline);
@@ -58,6 +58,9 @@ function showPartyPlan(root,format){
     status.append(' · '+tested.hunts+' hunts · '+Math.round(median(tested.rates)).toLocaleString()+' median core DPS');
   }else{
     status.append(' · '+core.length+' of '+capacity+' fixed recruits selected');
+  }
+  if(size===4&&cap!==undefined){
+    status.append(cap>0?' · Sonia’s latest stable max mana '+cap.toLocaleString():' · Awaiting a stable max mana capture from Sonia');
   }
   const members=document.createElement('ul');
   function addMember(label,member){
@@ -76,7 +79,8 @@ function showPartyPlan(root,format){
   for(const member of core)addMember('Core',member);
   if(core.length<capacity){
     const vacancies=document.createElement('li'),n=capacity-core.length;
-    vacancies.textContent=n+' open core slot'+(n===1?'':'s')+(unrestricted?' awaiting rated recruits with distinct weapons.':' awaiting distinct recruit weapons.');
+    vacancies.textContent=n+' open core slot'+(n===1?'':'s')+(unrestricted?' awaiting rated recruits with distinct weapons.':
+      size===4?' awaiting four-person evidence at Sonia’s selected max mana.':' awaiting distinct recruit weapons.');
     members.append(vacancies);
   }
   if(size>4)addMember('Test slot',tester);
@@ -121,7 +125,8 @@ function drawPartyRankings(){
       {key:'party-theory-'+size,initial:{col:0,desc:false},descending:[7]});
   }else{
     $('partyRankNote').textContent=ranked.length
-      ? ranked.length+' of 10 recent recruits · '+size+'-person picks. Same-size evidence comes first, then total DPS within each evidence group. Fewer than three hunts is provisional.'
+      ? size===4?'Four-person picks use captured DPS at Sonia’s latest stable max mana. Recruits without a matching sample stay on the bench.':
+        ranked.length+' of 10 recent recruits · '+size+'-person picks. Same-size evidence comes first, then total DPS within each evidence group. Fewer than three hunts is provisional.'
       : 'No recruit sightings yet. A recorded group outside Tiger Palace will populate both lineups.';
     if(!ranked.length)return;
     const rate=value=>value===null?'—':Math.round(value).toLocaleString();
