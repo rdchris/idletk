@@ -1,6 +1,7 @@
 function huntScore(h,metric,weighted){
   if(!Number.isFinite(h[metric]))return null;
   if(!weighted)return h[metric];
+  if(metric==='dps')return h.sentryDpsPerMana??null;
   return h.cap>0?h[metric]*1e6/h.cap:null;
 }
 const huntNumber=value=>Number.isFinite(value)?format(value):'—';
@@ -30,6 +31,7 @@ function renderHuntDuel(){
   compare('Sentry damage',A.sentryDamage,B.sentryDamage);
   compare('Sentry DPS',A.sentryDps,B.sentryDps);
   compare('Confirmed Sentry seconds',A.confirmedSentryMs/1000,B.confirmedSentryMs/1000);
+  compare('DPS per 1M Sonia max mana',A.sentryDpsPerMana,B.sentryDpsPerMana);
   rows.push(['Cave / rooms',A.cave||A.rooms||'—',B.cave||B.rooms||'—','—']);
   for(const [key,label] of [['xp','Full-hunt kill XP'],['rate','Full-hunt XP / hour'],['cap','Full-hunt average max mana']])compare(label,A[key],B[key]);
   metricTable(box,['Metric','Hunt A','Hunt B','B − A'],rows);
@@ -59,7 +61,7 @@ async function loadHuntRanks(){
   $('rankStatus').textContent='Reading completed hunts.';
   await visitHuntSummaries(h=>{
     if(h.excluded||!h.complete||!meetsHuntMinimum(h.ms))return;
-    const {id,date,cave,ms,sentryPct,dps,xp,rate,rankXp,rankRate,cap}=h;
+    const {id,date,cave,ms,sentryPct,dps,sentryDpsPerMana,xp,rate,rankXp,rankRate,cap}=h;
     const roster=rankedHuntRoster(h);
     // Many hunts share an identical sprite for the same equipped character.
     for(const member of roster)if(member.portrait){
@@ -67,7 +69,7 @@ async function loadHuntRanks(){
       if(existing)member.portrait=existing;
       else portraits.set(member.portrait,member.portrait);
     }
-    all.push({id,date,cave,ms,sentryPct,dps,xp,rate,rankXp,rankRate,cap,roster});
+    all.push({id,date,cave,ms,sentryPct,dps,sentryDpsPerMana,xp,rate,rankXp,rankRate,cap,roster});
   },true);
   if(version!==rankVersion)return;
   await loadLineupProfiles(all.map(h=>h.roster),fallbacks);

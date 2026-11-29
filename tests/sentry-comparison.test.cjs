@@ -68,16 +68,44 @@ test('A/B compares only Sentry damage and sorts contributions by damage',()=>{
   assert.equal(hunt(ctx,'C',[{segment:'ordinary',damage:900}]).sentryDamage,null);
 });
 
-test('hunt history defaults to confirmed Sentry damage across all matches',async()=>{
+
+test('normalized DPS uses time-weighted Sentry max mana once per segment and needs 95% coverage',()=>{
+  const {ctx}=archive();
+  const mana=(capMean,ms)=>({capMin:capMean,capMax:capMean,capMean,mean:1,ms});
+  const sameRoom={sentryRoom:true,room:'TK060255'};
+  const first={...sameRoom,segment:'first',damage:100,mana:mana(2e6,1000)};
+  const second={...sameRoom,segment:'second',damage:200,duration:3000,mana:mana(6e6,3000)};
+  const ordinary={segment:'ordinary',damage:999,duration:8000,mana:mana(16e6,8000)};
+  const h=hunt(ctx,'A',[ordinary,first,{...first,actor:'Recruit',damage:100},second]);
+  assert.equal(h.sentryDps,100);
+  assert.equal(h.sentryDpsPerMana,20);
+  assert.equal(ctx.huntScore(h,'dps',true),20);
+  assert.equal(hunt(ctx,'B',[first,{...second,mana:mana(6e6,2700)}]).sentryDpsPerMana,null);
+});
+
+test('hunt history defaults to Total DPS and can rank all matches by DPS per Sonia mana',async()=>{
   const {ctx,tables}=archive();
-  const a=hunt(ctx,'A',[{segment:'sentry',sentryRoom:true,damage:120,date:1000}]);
-  const b=hunt(ctx,'B',[{segment:'sentry',sentryRoom:true,damage:60,date:2000}]);
+  const mana=cap=>({capMin:cap,capMax:cap,mean:1,ms:1000});
+  const a=hunt(ctx,'A',[{segment:'sentry',sentryRoom:true,damage:120,mana:mana(4e6),date:1000}]);
+  const b=hunt(ctx,'B',[{segment:'sentry',sentryRoom:true,damage:60,mana:mana(1e6),date:2000}]);
   const c=hunt(ctx,'C',[{segment:'ordinary',damage:9999,date:3000}]);
-  ctx.FormData=class {constructor(){return [['room',''],['actor',''],['weapon',''],['order','sentryDamage']]}};
+  let order='sentryDps';
+  ctx.FormData=class {constructor(){return [['room',''],['actor',''],['weapon',''],['order',order]]}};
   ctx.visitHuntSummaries=async visit=>[c,b,a].forEach(visit);
   await ctx.listHunts(true);
+  assert.deepEqual(tables[0].headers.slice(2,4),['Total DPS','DPS per 1M Sonia max mana']);
   assert.deepEqual(tables[0].sort.initial,{col:2,desc:true});
-  assert.deepEqual(tables[0].rows.map(row=>row[2]),['120','60','—']);
+  assert.deepEqual(tables[0].rows.map(row=>row.slice(2,4)),[['120','30'],['60','60'],['—','—']]);
+
+  order='sentryDpsPerMana';
+  await ctx.listHunts(true);
+  assert.deepEqual(tables[1].sort.initial,{col:3,desc:true});
+  assert.deepEqual(tables[1].rows.map(row=>row.slice(2,4)),[['60','60'],['120','30'],['—','—']]);
+
+  order='heading';
+  vm.runInContext("ledgerOrders.set('huntList',{col:3,desc:false})",ctx);
+  await ctx.listHunts(true);
+  assert.deepEqual(tables[2].rows.map(row=>row[3]),['30','60','—']);
   const page=fs.readFileSync('IdleTK-Browser-Meter/archive.html','utf8');
-  assert.match(page,/<select name="order"><option value="sentryDamage">/);
+  assert.match(page,/<select name="order"><option value="sentryDps">/);
 });
