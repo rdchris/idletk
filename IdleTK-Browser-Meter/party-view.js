@@ -125,19 +125,24 @@ function drawPartyRankings(){
       {key:'party-theory-'+size,initial:{col:0,desc:false},descending:[7]});
   }else{
     $('partyRankNote').textContent=ranked.length
-      ? size===4?'Four-person picks prefer Sonia’s latest stable max mana, then the closest recorded mana. Other evidence can fill open slots as provisional or trial picks.':
+      ? size===4?'Four-person picks pool recorded hunts and estimate DPS at Sonia’s latest stable max mana. Damage from verified mana-driven sources is scaled. Damage with unknown scaling or unknown recorded mana is used as observed.':
         ranked.length+' of 10 recent recruits · '+size+'-person picks. Same-size evidence comes first, then total DPS within each evidence group. Fewer than three hunts is provisional.'
       : 'No recruit sightings yet. A recorded group outside Tiger Palace will populate both lineups.';
     if(!ranked.length)return;
     const rate=value=>value===null?'—':Math.round(value).toLocaleString();
-    metricTable(table,['Rank','Recruit','Weapon','Recommended skills (slots 1–3)','Selection','Why','Total DPS','Personal DPS','Support DPS','Evidence'],
+    const adjusted=size===4&&format.cap>0;
+    const dpsColumns=adjusted?['Adjusted DPS','Observed DPS','Personal DPS (adjusted)','Support DPS (adjusted)']:
+      ['Total DPS','Personal DPS','Support DPS'];
+    metricTable(table,['Rank','Recruit','Weapon','Recommended skills (slots 1–3)','Selection','Why',...dpsColumns,'Evidence'],
       ranked.map((r,i)=>{
-        const mana=r.evidenceCap>0?' · '+r.evidenceCap.toLocaleString()+' max mana':r.evidenceCap===null?' · Mana unknown':'';
-        const basis=r.hunts?r.basis+' · '+r.hunts+' hunt'+(r.hunts===1?'':'s')+mana:r.basis;
-        return [i+1,r.actor,readableItem(r.weapon),r.skills.kit,r.provisional?'Suggested':r.slot,r.reason,
-          rate(r.total),rate(r.personal),rate(r.support),basis];
+        const observedOnly=adjusted&&r.hunts&&r.scope>0;
+        const basis=r.hunts?r.basis+' · '+r.hunts+' hunt'+(r.hunts===1?'':'s')+
+          (observedOnly?' · Trial only':r.unknownManaMs?' · Includes unknown mana':''):r.basis;
+        const dps=adjusted?[observedOnly?'—':rate(r.total),rate(r.observed),observedOnly?'—':rate(r.personal),observedOnly?'—':rate(r.support)]:
+          [rate(r.total),rate(r.personal),rate(r.support)];
+        return [i+1,r.actor,readableItem(r.weapon),r.skills.kit,r.provisional?'Suggested':r.slot,r.reason,...dps,basis];
       }),
-      {key:'party-ranks-'+size,initial:{col:0,desc:false},descending:[6,7,8]});
+      {key:'party-ranks-'+size,initial:{col:0,desc:false},descending:adjusted?[6,7,8,9]:[6,7,8]});
   }
   for(const row of table.querySelectorAll('tbody tr')){
     const recruit=ranked[Number(row.cells[0].textContent)-1];

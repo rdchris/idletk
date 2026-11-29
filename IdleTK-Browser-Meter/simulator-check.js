@@ -1,7 +1,6 @@
 // Saved forecasts contain setup and assumptions only. Completed-hunt damage never trains its own check.
 const simForecastKey='simulator-forecasts-v1';
 const simReviewVersion=1;
-const simDirectMoves=new Set(['Hellfire','Inferno','Hailstorm','Volcanic Blast','Whirlwind','Push','Lethal Strike','Desperate Attack','Drain Room','Son-Kal','Tornado','Requiem','Ambush']);
 function simRosterKey(members){
   return JSON.stringify(members.map(m=>JSON.stringify([m.role,m.weapon,...m.kit])).sort());
 }

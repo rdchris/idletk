@@ -14,6 +14,7 @@ const huntWeaponModels = {
   dark_scimitar: [0, 1.5, 1], corrupted_staff: [.45, 0, 1], faerie_light: [.55, 0, 1],
   nimble_blade: [.35, 0, 1], molten_blade: [0, .155, Infinity], serpent_fan: [.35, .35, 1]
 };
+const simDirectMoves=new Set(['Hellfire','Inferno','Hailstorm','Volcanic Blast','Whirlwind','Push','Lethal Strike','Desperate Attack','Drain Room','Son-Kal','Tornado','Requiem','Ambush']);
 const huntSimDefaults = {mana:8e6,vita:6e6,targets:12,forcedTargets:12,nearby:4,cardinal:1,castRate:1,swings:2,
   swingDps:2e6,forceSec:24,seconds:300,skillScale:1,weaponScale:1};
 function simulatedKits(role) {

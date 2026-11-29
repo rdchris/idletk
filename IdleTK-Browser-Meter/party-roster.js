@@ -22,6 +22,29 @@ function recruitClass(role){
   return Object.hasOwn(buildSlots,name)?name:'';
 }
 
+// Scale only damage with a verified mana-dependent source. The remainder still contributes at its recorded value.
+const manaPartyHits=new Set(['Swing / on-hit','Swing modifier','Cleave','Leaf charge',
+  'Skill support · Retribution','Skill support · Wind Master','Weapon support · spectral leaf']);
+const manaPartyProcs=new Set(['flameblade','stone_axe','zibong_blade','zibong_staff','vortex_dagger','sea_witchs_blade',
+  'big_axe','frost_sabre','fates_blade','white_moon_axe','faerie_light','dark_staff','staff_of_elements','yongsang',
+  'sun_moon_sword','spectral_leaf','nimble_blade','chung_ryong_scale','cursed_staff','corrupted_staff','zinte_club']);
+
+function partyManaDamage(row){
+  let personal=0,support=0;
+  for(const [label,hit] of Object.entries(row.stats?.skills||{})){
+    if(!Number.isFinite(hit.damage)||hit.damage<=0)continue;
+    const weapon=tierWeaponBucket(label);
+    const scaled=manaPartyHits.has(label)||simDirectMoves.has(label)||(weapon&&!weapon.support&&manaPartyProcs.has(weapon.id));
+    if(!scaled)continue;
+    if(weapon?.support||label.startsWith('Skill support · '))support+=hit.damage;
+    else personal+=hit.damage;
+  }
+  const knownSupport=Number.isFinite(row.supportDamage)?Math.max(0,Math.min(row.damage,row.supportDamage)):null;
+  support=Math.min(knownSupport??row.damage,support);
+  personal=Math.min(row.damage-(knownSupport??support),personal);
+  return {damage:personal+support,support};
+}
+
 function collectRecruitHunt(rows){
   if(!rows.length || rows.some(isPalaceRun))return null;
   const sightings=new Map(), samples=new Map(), segments=new Map();
@@ -49,9 +72,13 @@ function collectRecruitHunt(rows){
     }
     return person;
   }
-  function measure(sample,row,moves){
+  function measure(sample,row,moves,mana){
     sample.ms+=row.duration;
     sample.damage+=row.damage;
+    if(mana){
+      sample.manaDamage=(sample.manaDamage||0)+mana.damage;
+      sample.manaSupport=(sample.manaSupport||0)+mana.support;
+    }
     if(!Number.isFinite(row.supportDamage))sample.support=null;
     else if(sample.support!==null)sample.support+=row.supportDamage;
     if(!moves)return;
@@ -59,6 +86,7 @@ function collectRecruitHunt(rows){
     const reading=sample.kits.get(kit)||{role:recruitClass(row.role),ms:0,damage:0};
     reading.ms+=row.duration;
     reading.damage+=row.damage;
+    if(mana)reading.manaDamage=(reading.manaDamage||0)+mana.damage;
     sample.kits.set(kit,reading);
   }
   for(const members of segments.values()){
@@ -80,7 +108,7 @@ function collectRecruitHunt(rows){
       measure(sample,row,moves);
       if(size===4){
         const group=sample.byMana.get(cap)||{size,weapon,ms:0,damage:0,support:0,kits:new Map()};
-        measure(group,row,moves);
+        measure(group,row,moves,cap>0?partyManaDamage(row):null);
         sample.byMana.set(cap,group);
       }
       samples.set(key,sample);
@@ -130,16 +158,17 @@ function recruitEvidence(person,weapon,size){
     buckets[scope].push(sample);
   }
   const scope=buckets.findIndex(b=>b.length);
-  if(scope<0)return {scope:3,hunts:0,total:null,personal:null,support:null,basis:'No timed sample'};
+  if(scope<0)return {scope:3,hunts:0,total:null,observed:null,personal:null,support:null,basis:'No timed sample'};
   const samples=buckets[scope],hunts=new Set(),sizes=new Set();
-  let damage=0,support=0,ms=0;
+  let damage=0,observed=0,support=0,ms=0,unknownManaMs=0;
   for(const s of samples){
-    damage+=s.damage;ms+=s.ms;hunts.add(s.hunt);sizes.add(s.size);
+    damage+=s.damage;observed+=s.observed??s.damage;ms+=s.ms;unknownManaMs+=s.unknownManaMs||0;
+    hunts.add(s.hunt);sizes.add(s.size);
     if(s.support===null)support=null;
     else if(support!==null)support+=s.support;
   }
   const basis=[...sizes].sort((a,b)=>a-b).join('/')+'-person';
-  return {scope,hunts:hunts.size,total:damage*1000/ms,personal:support===null?null:(damage-support)*1000/ms,
+  return {scope,hunts:hunts.size,total:damage*1000/ms,observed:observed*1000/ms,unknownManaMs,personal:support===null?null:(damage-support)*1000/ms,
     support:support===null?null:support*1000/ms,basis};
 }
 
@@ -177,36 +206,35 @@ function recommendedPartySkills(person,weapon,size){
   return {kit:best.kit,basis:(count<3?'Provisional':'Recorded')+' · '+best.size+'-person · '+count+' hunt'+(count===1?'':'s')};
 }
 
+function weightedFourSample(sample,cap){
+  if(sample.size!==4)return sample;
+  const weighted={...sample,observed:sample.damage,damage:0,support:sample.support===null?null:0,kits:new Map(),
+    unknownManaMs:sample.byMana.get(null)?.ms||0};
+  for(const [mana,group] of sample.byMana){
+    const change=cap>0&&mana>0?cap/mana-1:0;
+    weighted.damage+=group.damage+change*(group.manaDamage||0);
+    if(weighted.support!==null)weighted.support+=group.support+change*(group.manaSupport||0);
+    for(const [kit,reading] of group.kits){
+      const total=weighted.kits.get(kit)||{role:reading.role,ms:0,damage:0};
+      total.ms+=reading.ms;
+      total.damage+=reading.damage+change*(reading.manaDamage||0);
+      weighted.kits.set(kit,total);
+    }
+  }
+  return weighted;
+}
+
 function buildRecentParty(pool,format){
   const {size,current,cap}=format;
-  function fourEvidence(person,weapon){
-    const groups=new Map();
-    for(const sample of person.samples){
-      if(sample.weapon!==weapon)continue;
-      for(const [mana,group] of sample.byMana){
-        if(group.ms<60000)continue;
-        if(!groups.has(mana))groups.set(mana,[]);
-        groups.get(mana).push({...group,hunt:sample.hunt});
-      }
-    }
-    if(!groups.size)return {person:{...person,samples:person.samples.filter(sample=>sample.size!==4)},fourPriority:2,manaDistance:0};
-    const known=[...groups.keys()].filter(mana=>mana>0);
-    const distance=mana=>cap>0?Math.abs(mana-cap):0;
-    const evidenceCap=known.sort((a,b)=>distance(a)-distance(b)||a-b)[0]??null;
-    return {person:{...person,samples:groups.get(evidenceCap)},evidenceCap,
-      fourPriority:evidenceCap===null?1:0,manaDistance:distance(evidenceCap)};
-  }
   const recentNames=new Set(pool.recruits.map(r=>r.actor));
-  const tested=current?.hunts>=3 && current.members.slice(1).every(m=>recentNames.has(m.actor))?current:null;
-  const fixed=new Map(tested?.members.slice(1).map(m=>[m.actor,m])||[]);
+  const matched=current?.hunts>=3 && current.members.slice(1).every(m=>recentNames.has(m.actor))?current:null;
+  const fixed=new Map(size===4?[]:matched?.members.slice(1).map(m=>[m.actor,m])||[]);
   const ranked=pool.recruits.map(person=>{
     const weapon=fixed.get(person.actor)?.weapon||person.weapon;
-    const {person:evidence,evidenceCap,fourPriority=0,manaDistance=0}=size===4?fourEvidence(person,weapon):{person};
-    return {actor:person.actor,weapon,seen:person.seen,evidenceCap,fourPriority,manaDistance,
-      skills:recommendedPartySkills(evidence,weapon,size),...recruitEvidence(evidence,weapon,size)};
-  }).sort((a,b)=>a.fourPriority-b.fourPriority || a.manaDistance-b.manaDistance ||
-    (a.evidenceCap??0)-(b.evidenceCap??0) || a.scope-b.scope || b.total-a.total ||
-    b.hunts-a.hunts || b.seen-a.seen || a.actor.localeCompare(b.actor));
+    const evidence=size===4?{...person,samples:person.samples.map(sample=>weightedFourSample(sample,cap))}:person;
+    return {actor:person.actor,weapon,seen:person.seen,skills:recommendedPartySkills(evidence,weapon,size),
+      ...recruitEvidence(evidence,weapon,size)};
+  }).sort((a,b)=>a.scope-b.scope || b.total-a.total || b.hunts-a.hunts || b.seen-a.seen || a.actor.localeCompare(b.actor));
   const used=new Map(),core=[];
   const capacity=size===4?3:size-2;
   function pick(row,slot,reason){
@@ -215,7 +243,7 @@ function buildRecentParty(pool,format){
     if(slot==='Core')core.push(row);
   }
   for(const row of ranked){
-    if(fixed.has(row.actor))pick(row,'Core','Played in the selected core across '+tested.hunts+' qualifying hunts.');
+    if(fixed.has(row.actor))pick(row,'Core','Played in the selected core across '+matched.hunts+' qualifying hunts.');
   }
   let tester=null;
   for(const [index,row] of ranked.entries()){
@@ -225,24 +253,23 @@ function buildRecentParty(pool,format){
     const owner=used.get(tierFamily(row.weapon));
     if(owner){row.reason='Shares a weapon family with '+owner+'.';continue}
     if(core.length<capacity){
-      if(size===4&&(row.fourPriority>0||row.evidenceCap!==cap)){
-        row.provisional=row.evidenceCap>0?'Provisional · recorded at '+row.evidenceCap.toLocaleString()+' max mana':
-          row.fourPriority===1?'Provisional · four-person hunt with unknown max mana':
-          row.hunts?'Trial pick · '+row.basis+' evidence only':'Trial pick · recent sighting';
-        pick(row,'Core',row.provisional+'.');
-      }else{
-        pick(row,'Core',row.hunts?'Ranked #'+(index+1)+' with '+row.basis+' evidence and fills a fixed slot with a distinct weapon.':
-          'Trial pick by recency. A timed contribution is still needed.');
+      if(size===4&&row.scope>0){
+        row.provisional=row.hunts?'Trial pick · '+row.basis+' evidence only':'Trial pick · recent sighting';
       }
+      pick(row,'Core',row.provisional?row.provisional+'.':row.hunts?
+        'Ranked #'+(index+1)+' with '+row.basis+' evidence and fills a fixed slot with a distinct weapon.':
+        'Trial pick by recency. A timed contribution is still needed.');
     }else if(size>4 && !tester){
       pick(row,'Test slot',row.hunts?'Highest-ranked remaining recruit with an unused weapon family.':
         'Available to test with an unused weapon family. Contribution is unmeasured.');
       tester=row;
     }else{
-      row.reason=tested?'The tested core holds its places until a matched swap qualifies.':
+      row.reason=fixed.size?'The tested core holds its places until a matched swap qualifies.':
         core.at(-1).actor+' took the last fixed slot at a higher rank.';
       if(tester)row.reason+=' '+tester.actor+' has the rotation slot.';
     }
   }
+  const sameCore=matched?.members.slice(1).every(member=>core.some(r=>r.actor===member.actor&&r.weapon===member.weapon));
+  const tested=size!==4||sameCore?matched:null;
   return {size,cap,tested,leader:tested?.members[0]||pool.leader||{actor:'Sonia',weapon:''},core,tester,capacity,ranked};
 }

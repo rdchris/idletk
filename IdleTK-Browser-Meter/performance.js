@@ -146,7 +146,7 @@ async function huntPerformance(id){
   const suggestions=excluded?[]:await suggestHuntTests(roster,rows,duration,total);
   rows.sort((a,b)=>b.damage-a.damage);
   if(report.completed&&!report.excluded&&report.duration>0)report.simCheck=await reviewSimHunt(id);
-  return {...report,schema:10,excludedCount:excludedKeys.length,loadoutFindings:excluded?[]:await loadoutFindings(id,slices),suggestions,
+  return {...report,schema:11,excludedCount:excludedKeys.length,loadoutFindings:excluded?[]:await loadoutFindings(id,slices),suggestions,
     expected:duration&&covered===duration?projected*1000/duration:null,partyHunts:partyHunts.size,leader:roster[0]&&[roster[0].actor,roster[0].damage]};
 }
 async function suggestHuntTests(roster,groups,duration,total){
@@ -284,12 +284,22 @@ function renderPartyReview(box,review){
   const section=document.createElement('section'),title=document.createElement('h3');
   title.textContent='Party recommendation review';section.append(title);
   const changed=new Set([...review.initialSizes,...review.changes.map(change=>change.size)]);
-  if(review.initialSizes.length){
+  const sizes=review.four?review.sizes.filter(size=>size!==4):review.sizes;
+  const initial=review.four?review.initialSizes.filter(size=>size!==4):review.initialSizes;
+  if(review.four){
+    const {cap,members,changed:picksChanged}=review.four;
     const note=document.createElement('p');
-    note.textContent='Started provisional lineups for '+review.initialSizes.map(partyFormat).join(', ')+'.';section.append(note);
+    const basis=cap>0?' at '+cap.toLocaleString()+' max mana':'';
+    note.textContent='Four-person picks'+basis+(picksChanged?' updated.':' held.')+
+      (members.length?' '+members.map(m=>m.actor+' ('+readableItem(m.weapon)+')').join(', ')+'.':'');
+    section.append(note);
   }
-  const held=review.sizes.filter(size=>!changed.has(size)).map(partyFormat);
-  if(held.length||!review.sizes.length){
+  if(initial.length){
+    const note=document.createElement('p');
+    note.textContent='Started provisional lineups for '+initial.map(partyFormat).join(', ')+'.';section.append(note);
+  }
+  const held=sizes.filter(size=>!changed.has(size)).map(partyFormat);
+  if(held.length||(!review.four&&!sizes.length)){
     const note=document.createElement('p');
     note.textContent=held.length?'Lineups held for '+held.join(', ')+'.':
       'No lineup qualified for an update. A sample needs at least one captured minute with a complete lineup and identified weapons in a supported party format.';
@@ -356,7 +366,7 @@ function renderPerformance(box,report,comparisonRoot=box){
 async function reviewPartyForHunt(report){
   if(!report.rows.some(r=>partySizes.includes(r.size)))return {sizes:[],initialSizes:[],changes:[]};
   const study=await loadPartyRecommendations(report.ended,report.id);
-  return {sizes:study.reviewedSizes,initialSizes:study.initialSizes,changes:study.decisions.get(report.id)||[]};
+  return {sizes:study.reviewedSizes,initialSizes:study.initialSizes,changes:study.decisions.get(report.id)||[],four:study.fourReview};
 }
 async function saveHuntReview(id){
   const report=await huntPerformance(id);
@@ -374,7 +384,7 @@ async function readHuntReview(id,total,duration){
   if(await tierRecord('restore-pending'))await readTierCycle();
   let cached;
   await transact('reviews','readonly',store=>{const q=store.get(id);q.onsuccess=()=>{cached=q.result?.report}});
-  if((!cached?.completed||cached.excluded||cached.simCheck?.version===simReviewVersion)&&cached?.schema===10&&cached.total===total&&cached.duration===duration){
+  if((!cached?.completed||cached.excluded||cached.simCheck?.version===simReviewVersion)&&cached?.schema===11&&cached.total===total&&cached.duration===duration){
     const excluded=await excludedHuntKeys();
     if(cached.excludedCount===excluded.length&&cached.excluded===excluded.includes(id)){
       return withPreviousHunt({...cached,id,tierReview:await reviewForTierHunt(id,cached)});

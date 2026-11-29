@@ -139,12 +139,12 @@ function rankPartyHunts(hunts,fourMana){
 async function loadPartyRecommendations(asOf=Infinity,reviewHuntId){
   const hunts=[],rosters=[],models=new Map(),wayfare=new Map(),closedHunts=new Set();
   let id,rows=[],latestMana=null;
+  const includeRoster=asOf===Infinity||Boolean(reviewHuntId);
   function flush(){
     if(!rows.length)return;
     const hunt=summarizePartyHunt(rows);if(hunt&&hunt.end<=asOf)hunts.push(hunt);
-    // Historical reports only consume matched change decisions.
-    if(asOf===Infinity){
-      const roster=collectRecruitHunt(rows);if(roster)rosters.push(roster);
+    if(includeRoster){
+      const roster=collectRecruitHunt(rows);if(roster&&roster.end<=asOf)rosters.push(roster);
     }
     rows=[];
   }
@@ -155,27 +155,35 @@ async function loadPartyRecommendations(asOf=Infinity,reviewHuntId){
       rememberMemberModel(models,r,r.date||r.started||0);
       if(r.finished||r.huntComplete)closedHunts.add(r.hunt);
       addWayfareSample(wayfare,r);
-      if(r.actor?.toLowerCase()==='sonia'&&!isPalaceRun(r)){
-        const cap=stableMana(r),start=r.started||0,end=r.date||start,offset=r.offsetMs||0;
-        if(cap>0&&(!latestMana||start>latestMana.start||
-          (start===latestMana.start&&(offset>latestMana.offset||(offset===latestMana.offset&&end>latestMana.end))))){
-          latestMana={cap,start,end,offset};
-        }
+    }
+    if(includeRoster&&r.actor?.toLowerCase()==='sonia'&&!isPalaceRun(r)){
+      const cap=stableMana(r),start=r.started||0,end=r.date||start,offset=r.offsetMs||0;
+      if(cap>0&&end<=asOf&&(!latestMana||start>latestMana.start||
+        (start===latestMana.start&&(offset>latestMana.offset||(offset===latestMana.offset&&end>latestMana.end))))){
+        latestMana={cap,start,end,offset};
       }
     }
     // Drop large event tables before retaining data for the current hunt.
     const {id:rowId,hunt,actor,role,weapon,kit,lineup,size,segment,room,roomName,cave,lfg,mana,duration,date,started,finished,huntComplete,damage,palace}=r;
-    const supportDamage=asOf===Infinity?archivedSupportDamage(r):null;
-    rows.push({id:rowId,hunt,actor,role,weapon,kit,lineup,size,segment,room,roomName,cave,lfg,mana,duration,date,started,finished,huntComplete,damage,supportDamage,palace});
+    const supportDamage=includeRoster?archivedSupportDamage(r):null;
+    const stats=includeRoster&&size===4?{skills:r.stats?.skills}:undefined;
+    rows.push({id:rowId,hunt,actor,role,weapon,kit,lineup,size,segment,room,roomName,cave,lfg,mana,duration,date,started,finished,huntComplete,damage,supportDamage,palace,stats});
   });
   flush();
-  const study=rankPartyHunts(hunts,asOf===Infinity?(latestMana?.cap??null):undefined);
+  const study=rankPartyHunts(hunts,includeRoster?(latestMana?.cap??null):undefined);
   if(reviewHuntId){
     const reviewed=hunts.find(hunt=>hunt.id===reviewHuntId);
     const plans=reviewed?[...reviewed.plans.values()]:[];
     study.reviewedSizes=partySizes.filter(size=>plans.some(plan=>plan.size===size));
     study.initialSizes=study.reviewedSizes.filter(size=>plans.some(plan=>plan.size===size&&
       (size===4?study.fourFormats.get(plan.cap):study.formats.get(size))?.firstHunt===reviewHuntId));
+    if(rosters.find(r=>r.id===reviewHuntId)?.samples.some(sample=>sample.size===4)){
+      const format=study.formats.get(4);
+      const recommend=source=>buildRecentParty(recentRecruitPool(source),format).core.map(({actor,weapon})=>({actor,weapon}));
+      const now=recommend(rosters),before=recommend(rosters.filter(r=>r.id!==reviewHuntId));
+      const key=members=>members.map(m=>[m.actor,m.weapon]).sort().map(pair=>JSON.stringify(pair)).join('|');
+      study.fourReview={cap:format.cap,members:now,changed:key(now)!==key(before)};
+    }
   }
   if(asOf===Infinity){
     study.models=models;study.wayfare=compareWayfare(wayfare,closedHunts);
@@ -192,7 +200,7 @@ function partyChangeEvidence(change){
 }
 function renderPartyChange(root,change){
   const title=document.createElement('h3'),list=document.createElement('ul'),evidence=document.createElement('p');
-  title.textContent=partyFormat(change.size)+' · recommended change'+(change.cap?' at '+change.cap.toLocaleString()+' max mana':'');
+  title.textContent=partyFormat(change.size)+(change.cap?' · matched lineup change at '+change.cap.toLocaleString()+' max mana':' · recommended change');
   for(const text of change.changes){const li=document.createElement('li');li.textContent=text;list.append(li)}
   evidence.textContent=partyChangeEvidence(change);root.append(title,list,evidence);
 }

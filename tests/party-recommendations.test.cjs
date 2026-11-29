@@ -125,16 +125,25 @@ test('unknown historical splits stay unknown, current loadout is used, weapon co
   assert.equal(old.total,1);assert.equal(old.personal,null);assert.equal(old.support,null);
   assert.equal(old.weapon,'axe');assert.equal(old.slot,'Bench');assert.match(old.reason,/family with New/);
 });
-test('tested cores can retain a lower ranked recruit and cease to apply once a member leaves the pool',async()=>{
-  const baseline=[1,2,3].map(n=>rows(n));
-  const challenger=rows(4,{actor:'Challenger',weapon:'axe',damage:600000});
-  const confirmed=(await recentStudy([...baseline,challenger])).get(4).roster;
-  assert.equal(confirmed.tested.hunts,3);
-  assert.equal(confirmed.ranked[0].actor,'Challenger');
-  assert.equal(confirmed.ranked[0].slot,'Bench');assert.match(confirmed.ranked[0].reason,/matched swap/);
-  const recent=Array.from({length:10},(_,i)=>rows(5+i,{actor:'New'+i,weapon:'new'+i}));
-  const rotated=(await recentStudy([...baseline,challenger,...recent])).get(4).roster;
-  assert.equal(rotated.tested,null);assert.ok(rotated.core.every(r=>r.actor!=='Amy'));
+test('four-person ranks can overtake a matched core while raid cores retain their tested picks',async()=>{
+  for(const size of [4,9]){
+    const baseline=[1,2,3].map(n=>rows(n,{size}));
+    const challenger=rows(4,{size,actor:'Challenger',weapon:'axe',damage:600000});
+    const formats=await recentStudy([...baseline,challenger]);
+    const confirmed=formats.get(size).roster;
+    assert.equal(formats.get(size).current.hunts,3);
+    assert.equal(confirmed.ranked[0].actor,'Challenger');
+    if(size===4){
+      assert.equal(confirmed.tested,null);
+      assert.equal(confirmed.ranked[0].slot,'Core');
+    }else{
+      assert.equal(confirmed.tested.hunts,3);
+      assert.notEqual(confirmed.ranked[0].slot,'Core');
+    }
+    const recent=Array.from({length:10},(_,i)=>rows(5+i,{size,actor:'New'+i,weapon:'new'+i}));
+    const rotated=(await recentStudy([...baseline,challenger,...recent])).get(size).roster;
+    assert.equal(rotated.tested,null);assert.ok(rotated.core.every(r=>r.actor!=='Amy'));
+  }
 });
 test('legacy checkpoints require a later hunt, and explicit disconnects only supply sightings',async()=>{
   const older=rows(1).map(r=>({...r,huntComplete:false}));
@@ -193,43 +202,47 @@ test('new class, missing class and an unmeasured raid tester have honest fallbac
   assert.ok(ctx.orderedHuntKit('mage',tester.skills.kit));
 });
 
-test('the four-person lineup prefers Sonia’s latest max mana and labels the nearest fallback',async()=>{
-  const old=[1,2,3].flatMap(n=>rows(n,{actor:'Old core',tester:'Old teammate',cap:2e6,damage:200000}));
-  const newGroup=rows(4,{actor:'Current recruit',tester:'Current teammate',damage:6000});
-  // Qualifying mana comes from Sonia even when another actor is the first row.
-  newGroup.push(newGroup.shift());
-  newGroup[0].mana={ms:60000,capMin:2e6,capMax:2e6};
-  let records=[...old,...newGroup];
-  ctx.visitEvidenceIndex=async (_index,_range,visit)=>records.forEach(visit);
-  const format=(await ctx.loadPartyRecommendations()).formats.get(4);
-  assert.equal(format.cap,1e6);
-  assert.equal(format.roster.tested,null);
-  assert.deepEqual(Array.from(format.roster.core,r=>r.actor).sort(),['Bob','Current recruit','Current teammate']);
-  for(const actor of ['Old core','Old teammate']){
-    const row=format.roster.ranked.find(r=>r.actor===actor);
-    assert.equal(row.slot,'Bench');
-    assert.equal(row.evidenceCap,2e6);
-  }
-  assert.equal(format.roster.ranked.find(r=>r.actor==='Bob').total,100);
-
-  // A new max mana can be observed before completing a hunt or fielding a new party.
-  records=[...records,{...rows(5,{cap:3e6})[0],size:1,lineup:'',huntComplete:false}];
-  const awaiting=(await ctx.loadPartyRecommendations()).formats.get(4);
-  assert.equal(awaiting.cap,3e6);
-  assert.equal(awaiting.roster.tested,null);
-  assert.deepEqual(Array.from(awaiting.roster.core,r=>r.actor).sort(),['Bob','Old core','Old teammate']);
-  assert.ok(awaiting.roster.core.every(r=>r.evidenceCap===2e6&&r.provisional.includes('2,000,000 max mana')));
+test('adjusted four-person DPS pools all mana levels and preserves observed damage and support',async()=>{
+  const high=rows(1,{cap:2e6,damage:12000}).map(r=>r.actor==='Amy'?{...r,supportDamage:2000,stats:{skills:{
+    'Swing / on-hit':{damage:6000},'Weapon support · spectral leaf':{damage:2000},'proc:midnight_broadsword':{damage:4000}
+  }}}:r);
+  const low=rows(2,{damage:6000}).map(r=>r.actor==='Amy'?{...r,supportDamage:0,stats:{skills:{Inferno:{damage:6000}}}}:r);
+  const unknown=rows(3,{damage:6000}).map(r=>({...r,mana:null,supportDamage:0}));
+  const match=(await recentStudy([high,low,unknown])).get(4);
+  const amy=match.roster.ranked.find(r=>r.actor==='Amy');
+  assert.equal(match.cap,1e6);
+  assert.equal(amy.hunts,3);
+  assert.equal(amy.observed,24000/180);
+  assert.equal(amy.total,20000/180);
+  assert.equal(amy.support,1000/180);
+  assert.equal(amy.personal,19000/180);
+  assert.equal(amy.unknownManaMs,60000);
 });
 
-test('short segments at different mana caps cannot combine into a timed four-person sample',()=>{
+test('different mana levels can contribute to a timed sample without extending matched lineup tests',()=>{
   const first=rows(1,{duration:40000});
   const second=rows(1,{duration:40000,cap:2e6}).map(r=>({...r,segment:'second'}));
-  const combined=[...first,...second];
+  const combined=[...first,...second].map(r=>r.actor==='Amy'?{...r,supportDamage:0,stats:{skills:{Inferno:{damage:r.damage}}}}:r);
   assert.equal(ctx.summarizePartyHunt(combined),null);
   const pool=ctx.recentRecruitPool([ctx.collectRecruitHunt(combined)]);
-  const {core}=ctx.buildRecentParty(pool,{size:4,cap:1e6});
-  assert.equal(core.length,3);
-  assert.ok(core.every(r=>r.total===null&&r.hunts===0&&r.provisional.includes('recent sighting')));
+  const amy=ctx.buildRecentParty(pool,{size:4,cap:1e6}).ranked.find(r=>r.actor==='Amy');
+  assert.equal(amy.hunts,1);
+  assert.equal(amy.total,9000/80);
+  assert.equal(amy.observed,12000/80);
+});
+
+test('adding a low-mana hunt can change weighted four-person picks in the completed-hunt review',async()=>{
+  const old=rows(1,{cap:2e6,damage:12000}).map(r=>r.actor==='Amy'?{...r,supportDamage:0,stats:{skills:{Inferno:{damage:12000}}}}:r);
+  const newGroup=rows(2,{actor:'Better recruit',damage:9000});
+  const records=[...old,...newGroup];
+  ctx.visitEvidenceIndex=async (_index,_range,visit)=>records.forEach(visit);
+  const live=(await ctx.loadPartyRecommendations()).formats.get(4);
+  assert.equal(live.roster.core[0].actor,'Better recruit');
+  assert.equal(live.roster.ranked.find(r=>r.actor==='Amy').total,100);
+  const report=(await ctx.loadPartyRecommendations(2e6,'hunt2')).fourReview;
+  assert.equal(report.cap,1e6);
+  assert.equal(report.changed,true);
+  assert.ok(report.members.some(r=>r.actor==='Better recruit'));
 });
 
 test('four-person suggestions prefer unknown-mana four-person evidence over raid DPS',async()=>{
@@ -239,6 +252,6 @@ test('four-person suggestions prefer unknown-mana four-person evidence over raid
   const format=(await recentStudy([four,raid])).get(4);
   assert.equal(format.cap,3e6);
   assert.deepEqual(Array.from(format.roster.core,r=>r.actor).sort(),['Bob','Four recruit','Four teammate']);
-  assert.ok(format.roster.core.every(r=>r.provisional.includes('unknown max mana')));
+  assert.ok(format.roster.core.every(r=>r.unknownManaMs===60000&&r.observed===r.total));
   assert.equal(format.roster.ranked.find(r=>r.actor==='Raid recruit').slot,'Bench');
 });
