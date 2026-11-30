@@ -1,4 +1,5 @@
 const caveHistoryLimit=10;
+const completionHistoryLimit=4;
 
 function exactRoomCave(key,cave){
   const [map,parent]=String(key||'').toUpperCase().split('|');
@@ -28,41 +29,54 @@ function keepTopHunts(list,run,limit,compare){
 function fastestHunt(a,b){return b.xpRate-a.xpRate||a.ended-b.ended||a.id.localeCompare(b.id)}
 function newestHunt(a,b){return b.ended-a.ended||a.id.localeCompare(b.id)}
 
-async function withPreviousHunt(report){
-  if(!report.completed||report.excluded||!meetsHuntMinimum(report.duration))return report;
+async function withPreviousHunt(report,{completionScreen=false}={}){
+  if(!report.completed||!(report.duration>0))return report;
+  const qualified=meetsHuntMinimum(report.duration);
+  if(!completionScreen&&(report.excluded||!qualified))return report;
   const excluded=new Set(await excludedHuntKeys());
-  if(excluded.has(report.id))return report;
-  const cave=comparisonCave(report),current=caveHuntResult(report);
+  const isExcluded=report.excluded||excluded.has(report.id);
+  if(isExcluded&&!completionScreen)return report;
+  const cave=isExcluded?null:comparisonCave(report),current=caveHuntResult(report);
   const newBoard=()=>({leaders:[],caveLeaders:[],priorBest:null});
-  const history={cave,hunts:[],...newBoard(),withCharms:newBoard()};
-  const result={...report,caveHistory:history},recent=[];
+  const history={cave,completionScreen,hunts:[],...newBoard(),withCharms:newBoard()};
+  const result={...report,excluded:isExcluded,caveHistory:history},recent=[];
+  let priorBaseline=null;
   function rank(board,run,exactCave){
     if(!Number.isFinite(run.xpRate))return;
     keepTopHunts(board.leaders,run,10,fastestHunt);
     if(cave&&exactCave===cave)keepTopHunts(board.caveLeaders,run,10,fastestHunt);
     if(run.id!==report.id&&run.ended<report.ended&&(!board.priorBest||fastestHunt(run,board.priorBest)<0))board.priorBest=run;
   }
-  function consider(run,exactCave,totalRate){
-    if(run.id!==report.id&&cave&&cave===exactCave&&run.ended<=report.started)
-      keepTopHunts(recent,run,caveHistoryLimit,newestHunt);
+  function rankHunt(run,exactCave,totalRate){
     rank(history,run,exactCave);
     rank(history.withCharms,{...run,xpRate:totalRate},exactCave);
   }
   // Rank from one indexed scan. Keep only compact roster entries on the winning hunts.
-  let currentRoster=current.members;
   await visitHuntSummaries((h,segments)=>{
-    if(h.excluded||excluded.has(h.id))return;
-    if(h.id===report.id){currentRoster=rankedHuntRoster(h);return}
-    if(!h.complete||!meetsHuntMinimum(h.ms))return;
+    if(h.id===report.id){current.members=rankedHuntRoster(h);return}
+    if(!h.complete||h.excluded||excluded.has(h.id)||!(h.ms>0))return;
+    const qualifies=meetsHuntMinimum(h.ms);
+    if(!completionScreen&&!qualifies)return;
     const roomYields=Array.from(segments.values(),s=>({key:s.room,cave:s.cave,ms:s.duration,damage:s.hasDamage}));
     const exact=comparisonCave({completed:true,duration:h.ms,started:0,roomYields});
-    consider({id:h.id,ended:h.ended,cave:exact||h.cave,duration:h.ms,sentryMs:h.sentryMs,xpRate:h.rankRate,roster:rankedHuntRoster(h)},exact,h.rate);
-  },true);
-  consider({id:current.id,ended:current.ended,cave:cave||report.caves.join(' / '),duration:current.duration,sentryMs:current.sentryMs,xpRate:current.rankRate,roster:currentRoster},cave,current.xpRate);
+    const run={id:h.id,ended:h.ended,cave:exact||h.cave,duration:h.ms,sentryMs:h.sentryMs,xpRate:h.rankRate,roster:rankedHuntRoster(h)};
+    if(cave&&exact===cave&&h.ended<=report.started){
+      keepTopHunts(recent,run,completionScreen?completionHistoryLimit:caveHistoryLimit,newestHunt);
+      if(qualified&&qualifies&&(!priorBaseline||newestHunt(run,priorBaseline)<0))priorBaseline=run;
+    }
+    if(qualified&&qualifies)rankHunt(run,exact,h.rate);
+  },true,isExcluded||(!cave&&!qualified)?{ids:[report.id]}:{});
+  history.current=current;
+  if(qualified&&!isExcluded)rankHunt({id:current.id,ended:current.ended,cave:cave||report.caves.join(' / '),duration:current.duration,sentryMs:current.sentryMs,xpRate:current.rankRate,roster:current.members},cave,current.xpRate);
   const previous=await Promise.all(recent.map(h=>readHuntMeasures(h.id)));
-  for(const {report:prior} of previous){
-    if(!history.hunts.length)result.previousHunt=compareConsecutiveHunts(prior,report,cave);
-    history.hunts.push(caveHuntResult(prior));
+  for(const [i,{report:prior}] of previous.entries()){
+    const hunt=caveHuntResult(prior);
+    if(completionScreen)hunt.members=recent[i].roster;
+    history.hunts.push(hunt);
+  }
+  if(priorBaseline){
+    const baseline=previous.find(p=>p.report.id===priorBaseline.id)??await readHuntMeasures(priorBaseline.id);
+    result.previousHunt=compareConsecutiveHunts(baseline.report,report,cave);
   }
   history.profiles=new Map();
   await loadLineupProfiles([current.members,...history.hunts.map(h=>h.members),

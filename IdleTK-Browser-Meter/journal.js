@@ -261,7 +261,7 @@ setInterval(()=>{if(ready&&bench.size)revision++;flushJournal()},15000);
 
 let reviewVersion=0,lastShownReview=0;
 async function displayHuntReview(id){
-  const version=++reviewVersion,report=await saveHuntReview(id).then(withPreviousHunt);
+  const version=++reviewVersion,report=await withPreviousHunt(await saveHuntReview(id),{completionScreen:true});
   if(version<lastShownReview||!report.rows.length||!(report.duration>0)||
     (!report.completed&&!meetsHuntMinimum(report.duration)))return;
   lastShownReview=version;

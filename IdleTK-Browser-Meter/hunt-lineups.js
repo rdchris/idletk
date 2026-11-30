@@ -34,7 +34,7 @@ function renderHuntParty(parent,run,profiles,compact=false){
     lineupElement(caption,'span','memberRate',Number.isFinite(member.dps)?comparisonNumber.format(member.dps)+' DPS':'DPS unavailable');
   }
 }
-function renderLineupRow(parent,run,current,profiles){
+function renderLineupRow(parent,run,current,profiles,compact=false){
   const active=run.id===current.id;
   const row=lineupElement(parent,'article','huntLineupRow'+(active?' currentHunt':''));
   const heading=lineupElement(row,'div','lineupHeading');
@@ -43,7 +43,7 @@ function renderLineupRow(parent,run,current,profiles){
   lineupTime(identity,run.ended);
   const pace=lineupElement(heading,'div','lineupPace');
   lineupElement(pace,'strong','',lineupNumber(run.xpRate));lineupElement(pace,'span','',' XP/hr');
-  renderHuntParty(row,run,profiles);
+  renderHuntParty(row,run,profiles,compact);
   const metrics=lineupElement(row,'div','lineupMetrics');
   for(const text of [comparisonDuration(run.duration),lineupNumber(run.xp)+' kill XP',lineupNumber(run.dps)+' Sentry DPS','Sentry time '+formatSentryPercent(run.sentryPct)])
     lineupElement(metrics,'span','',text);
@@ -169,8 +169,25 @@ function renderRecentComparison(panel,current,history){
   sortableTable(table,{key:'recap-individual-hunts',initial:{col:0,desc:true},descending:[0,1,2,3,4]});
 }
 function renderCaveHistory(root,report,history){
-  const {cave,hunts,profiles}=history,current=caveHuntResult(report);
+  const {cave,hunts,profiles,current,completionScreen}=history;
   const panel=document.createElement('section');panel.className='huntComparison';root.prepend(panel);
+  if(completionScreen){
+    lineupElement(panel,'h2','',[cave||report.caves.join(' / '),'Hunt parties'].filter(Boolean).join(' · '));
+    const lineups=lineupElement(panel,'div','completionParties');
+    renderLineupRow(lineups,current,current,profiles,true);
+    if(hunts.length){
+      lineupElement(lineups,'h3','',hunts.length===1?'Previous hunt':'Last '+hunts.length+' hunts');
+      for(const run of hunts)renderLineupRow(lineups,run,current,profiles,true);
+      renderRecentComparison(panel,current,history);
+    }else if(!report.excluded){
+      lineupElement(lineups,'p','lineupNote',cave?'No earlier completed hunts in '+cave+'.':'The cave and tier could not be identified for comparison.');
+    }
+    if(!report.excluded&&meetsHuntMinimum(report.duration)){
+      const notice=lineupElement(panel,'p','huntRecord');notice.setAttribute('role','status');
+      renderHuntLeaders(panel,current,history,notice);
+    }
+    return;
+  }
   lineupElement(panel,'h2','',(cave?cave+' · ':'')+'Hunt comparison');
   renderRecentComparison(panel,current,history);
   const notice=lineupElement(panel,'p','huntRecord');notice.setAttribute('role','status');

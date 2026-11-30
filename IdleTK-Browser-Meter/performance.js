@@ -320,7 +320,10 @@ function renderPerformance(box,report,comparisonRoot=box){
     renderPartyReview(box,report.partyReview);
     renderTierReview(box,report.tierReview);
   }
-  if(!meetsHuntMinimum(report.duration))return;
+  if(!meetsHuntMinimum(report.duration)){
+    if(report.caveHistory)renderCaveHistory(comparisonRoot,report,report.caveHistory);
+    return;
+  }
   if(report.simCheck)renderSimCheck(box,report.simCheck);
   const heading=document.createElement('h3');heading.textContent='Performance review';box.append(heading);
   const p=document.createElement('p');p.textContent=performanceText(report);box.append(p);

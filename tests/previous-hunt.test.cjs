@@ -39,7 +39,7 @@ function archive(rows,excluded=[]){
     }})});
     while(pending.length)pending.shift()();
   };
-  return async id=>ctx.withPreviousHunt((await ctx.readHuntMeasures(id)).report);
+  return async (id,options)=>ctx.withPreviousHunt((await ctx.readHuntMeasures(id)).report,options);
 }
 
 function hunt(id,started,seconds,actors,options={}){
@@ -134,6 +134,43 @@ test('whole-hunt time and XP span rooms once and preserve swapped weapons and ze
   assert.equal(prior.dps,100);assert.deepEqual(Array.from(prior.members,m=>[m.name,m.weapons,m.dps]),
     [['Sonia','white moon axe / dark staff',100],['Core','staff',0]]);
   assert.equal((await archive([...a.map(r=>({...r,cave:'Dragon 5'})),...b,...second])('second')).caveHistory.hunts.length,0);
+});
+
+test('Hunt Complete shows the four latest completed parties in the exact cave, including short hunts',async()=>{
+  const rows=[];
+  function add(id,i,seconds=80,options={}){
+    rows.push(...hunt(id,i*1e6,seconds,[['Sonia',10],['Recruit '+id,0]],options));
+  }
+  add('baseline',1,900);
+  for(let i=2;i<=6;i++)add('short'+i,i,80,{portrait:'portrait '+i});
+  add('other tier',7,80,{cave:'Dragon 5'});
+  add('unfinished',8,80,{huntComplete:false});
+  add('excluded',9);
+  add('snapshot',10,80,{source:'Snapshot'});
+  add('overlap',10.95);
+  add('now',11,60,{portrait:'current portrait',lineup:'Recruit now / Unmeasured'});
+  add('later',12,900);
+  const read=archive(rows,['excluded']);
+  const {caveHistory:history,previousHunt}=await read('now',{completionScreen:true});
+  assert.equal(previousHunt,undefined);
+  assert.equal(history.current.id,'now');
+  assert.deepEqual(Array.from(history.current.members,m=>[m.name,m.portrait,m.dps]),
+    [['Sonia','current portrait',10],['Recruit now','current portrait',0],['Unmeasured',undefined,null]]);
+  assert.deepEqual(Array.from(history.hunts,h=>[h.id,h.members[1].name,h.members[1].portrait,h.members[1].dps,h.xpRate]),
+    [6,5,4,3].map(i=>['short'+i,'Recruit short'+i,'portrait '+i,0,360000]));
+  const long=await read('later',{completionScreen:true});
+  assert.equal(long.previousHunt.ended,1900000);
+  assert.deepEqual(Array.from(long.caveHistory.leaders,r=>r.id),[]);
+  assert.deepEqual(Array.from(long.caveHistory.withCharms.leaders,r=>r.id),['baseline','later']);
+});
+
+test('Hunt Complete keeps the current party for first, unknown and excluded caves',async()=>{
+  for(const [opts,excluded] of [[{},[]],[{cave:'Dragon',room:'TK999999|'},[]],[{},['only']],[{cave:'Tiger Palace'},[]]]){
+    const read=archive(hunt('only',1000,30,[['Sonia',0]],opts),excluded);
+    const {caveHistory:history}=await read('only',{completionScreen:true});
+    assert.deepEqual(Array.from(history.current.members,m=>m.name),['Sonia']);
+    assert.equal(history.hunts.length,0);
+  }
 });
 
 test('unknown XP and genuine zero XP remain distinct; overlapping hunts cannot be a baseline',async()=>{
