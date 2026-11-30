@@ -33,7 +33,7 @@ The Hunt leaderboard shows a group portrait of every recorded party member, thei
 and their total DPS over the full captured time. Member DPS stays in raw units on mana rankings.
 A measured zero appears as 0 DPS. Incomplete damage or equipment readings are labeled.
 Use List order to sort the hunt cards and select a hunt date to open the detailed report.
-The all-time board and the leaders in each hunt report open with charm bonuses excluded.
+The all-time board and the Party Leaderboards section in each hunt report open with charm bonuses excluded.
 Select Include charm bonus XP for recorded totals. Other XP bonuses stay in both views.
 Older hunts with unknown charm contributions qualify for the inclusive XP view and for DPS.
 The live meter estimates hunting time for the current EXP charm and all usable charms in the bag.
