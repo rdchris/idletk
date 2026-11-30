@@ -34,8 +34,9 @@ and their total DPS over the full captured time. Member DPS stays in raw units o
 A measured zero appears as 0 DPS. Incomplete damage or equipment readings are labeled.
 Use List order to sort the hunt cards and select a hunt date to open the detailed report.
 The latest completed hunt appears above the standings with its finish time and a link to its report. Its score and standing follow the selected ranking. Unranked hunts show the reason.
-The all-time board and the Party Leaderboards section in each hunt report open with charm bonuses excluded.
-Select Include charm bonus XP for recorded totals. Other XP bonuses stay in both views.
+The all-time board and the Party Leaderboards section in each hunt report include XP charm bonuses by default.
+Clear Include charm bonus XP to see charm-free scores. Other XP bonuses stay in both views.
+Leaderboard scores use shorthand such as 27.5T.
 Older hunts with unknown charm contributions qualify for the inclusive XP view and for DPS.
 “All EXP charms in the bag” shows the total usable charm count and estimated hunting time. It counts the active charm’s remaining charge once, along with every usable spare.
 The meter measures charge spent over the last three minutes, with the first estimate after ten seconds of observation and measured drain. Supply estimates of 24 hours or more use days and whole hours.

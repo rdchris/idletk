@@ -110,7 +110,7 @@ function rankHuntCard(h,rank,metric,weighted){
   identity.append(title,open);
   const unit=weighted?' / 1M mana':'';
   const primary=rankElement('div','rankPrimary');
-  primary.append(rankElement('span','',rankMetricNames[metric]+unit),rankElement('strong','',huntNumber(huntScore(h,metric,weighted))));
+  primary.append(rankElement('span','',rankMetricNames[metric]+unit),rankElement('strong','',leaderboardScore(huntScore(h,metric,weighted))));
   head.append(rankElement('span','rankPlace','#'+rank),identity,primary);
   const meta=rankElement('dl','rankFacts');
   function fact(label,value){
@@ -119,7 +119,7 @@ function rankHuntCard(h,rank,metric,weighted){
     meta.append(pair);
   }
   for(const [key,label] of Object.entries(rankMetricNames)){
-    if(key!==metric)fact(label+unit,huntNumber(huntScore(h,key,weighted)));
+    if(key!==metric)fact(label+unit,leaderboardScore(huntScore(h,key,weighted)));
   }
   fact('Captured',comparisonDuration(h.ms));
   fact('Confirmed Sentry time',comparisonDuration(h.confirmedSentryMs));
@@ -153,7 +153,7 @@ function renderLatestRank(ranks,metric,weighted,includeCharms){
   $('rankLatestOpen').textContent=(h.cave||'Unknown cave')+' · '+finished;
   $('rankLatestOpen').onclick=()=>openArchivedHunt(h.id).catch(fail);
   const score=huntScore(h,metric,weighted);
-  const value=score===null?'':huntNumber(score)+' '+rankMetricNames[metric]+(weighted?' / 1M mana':'')+' · ';
+  const value=score===null?'':leaderboardScore(score)+' '+rankMetricNames[metric]+(weighted?' / 1M mana':'')+' · ';
   $('rankLatestStatus').textContent=value+latestHuntStanding(h,ranks,metric);
 }
 

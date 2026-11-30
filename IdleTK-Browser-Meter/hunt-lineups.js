@@ -1,5 +1,7 @@
 const huntDateFormat=new Intl.DateTimeFormat(undefined,{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'});
 const lineupNumber=n=>Number.isFinite(n)?Math.round(n).toLocaleString():'—';
+const leaderboardNumber=new Intl.NumberFormat(undefined,{notation:'compact',maximumFractionDigits:1});
+const leaderboardScore=n=>Number.isFinite(n)?leaderboardNumber.format(n):'—';
 function lineupElement(parent,tag,className,text){
   const el=document.createElement(tag);
   if(className)el.className=className;
@@ -64,7 +66,7 @@ function renderHuntLeaders(parent,current,history,notice){
   const controls=lineupElement(board,'div','leaderControls');
   lineupElement(controls,'span','','Kill XP per hour');
   const label=lineupElement(controls,'label','');
-  const toggle=lineupElement(label,'input','');toggle.type='checkbox';
+  const toggle=lineupElement(label,'input','');toggle.type='checkbox';toggle.checked=true;
   label.append(' Include charm bonus XP');
   const select=lineupElement(controls,'select');select.setAttribute('aria-label','Leaderboard cave');
   select.add(new Option('All caves','all'));
@@ -77,7 +79,7 @@ function renderHuntLeaders(parent,current,history,notice){
     notice.hidden=!brokeHuntRecord({...current,rankRate},basis.priorBest);
     if(!notice.hidden){
       const basisName=toggle.checked?'including':'excluding';
-      notice.textContent='New all-time XP/hr record '+basisName+' charm bonuses! '+lineupNumber(rankRate)+' XP/hr, up from '+lineupNumber(basis.priorBest.xpRate)+'.';
+      notice.textContent='New all-time XP/hr record '+basisName+' charm bonuses! '+leaderboardScore(rankRate)+' XP/hr, up from '+leaderboardScore(basis.priorBest.xpRate)+'.';
     }
     list.replaceChildren();
     let rank=0;
@@ -93,7 +95,7 @@ function renderHuntLeaders(parent,current,history,notice){
       const share=Number.isFinite(run.sentryPct)?' ('+formatSentryPercent(run.sentryPct)+')':'';
       lineupElement(entry,'span','','Confirmed Sentry time '+comparisonDuration(run.confirmedSentryMs)+share);
       if(run.id===current.id)lineupElement(entry,'span','rankMarker','This hunt');
-      lineupElement(summary,'strong','rankRate',lineupNumber(run.xpRate));
+      lineupElement(summary,'strong','rankRate',leaderboardScore(run.xpRate));
       renderHuntParty(li,{members:run.roster},history.profiles);
     });
     if(!leaders.length)lineupElement(list,'li','rankEmpty',toggle.checked?'No qualifying hunts with recorded XP yet.':'No qualifying hunts with verified charm-free XP yet.');

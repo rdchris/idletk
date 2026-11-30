@@ -88,7 +88,7 @@ test('overall and mana-weighted leaderboard switches rerank XP totals and rates,
   assert.deepEqual(ranks('rate',true,true),[['legacy',400],['boosted',300],['unboosted',150]]);
   assert.deepEqual(ranks('dps',false,false),[['boosted',100],['legacy',90],['unboosted',80]]);
   const html=fs.readFileSync('IdleTK-Browser-Meter/archive.html','utf8');
-  assert.doesNotMatch(html.match(/<input[^>]+id="rankIncludeCharms"[^>]*>/)[0],/\bchecked\b/);
+  assert.match(html.match(/<input[^>]+id="rankIncludeCharms"[^>]*>/)[0],/\bchecked\b/);
 });
 
 test('hunt capture groups positive bag stacks by the game mana category',()=>{
