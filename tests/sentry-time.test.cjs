@@ -3,7 +3,7 @@ const {readFileSync}=require('node:fs');
 const {test}=require('node:test');
 const vm=require('node:vm');
 
-function meter(){
+function meter({persist=false}={}){
   const ctx=vm.createContext({
     crypto,structuredClone,setInterval(){},$:()=>({}),ready:false,state:{},live:{people:new Map()},now:0,plan:{sites:[]},
     elapsed:()=>ctx.now,syncLiveRoster(){},resetLiveHunt(){ctx.now=0},startTimer(){},stopTimer(){},captureCaveArt(){},
@@ -12,9 +12,36 @@ function meter(){
   for(const file of ['cave-catalog','cave-labels','database','hunt-summary','previous-hunt','performance','journal','hunt-capture']){
     vm.runInContext(readFileSync('IdleTK-Browser-Meter/'+file+'.js','utf8'),ctx);
   }
-  ctx.flushJournal=()=>{}; // Inspect the same pending rows the writer would checkpoint.
+  if(!persist)ctx.flushJournal=()=>{}; // Keep pending rows available for timing assertions.
   return ctx;
 }
+
+test('each cave exit includes the leaderboard refresh in its final checkpoint',async()=>{
+  const ctx=meter({persist:true}),checkpoints=[];
+  ctx.writeRuns=async(rows,_restoring,options)=>checkpoints.push({rows,options});
+  ctx.recordProfiles=async()=>{};
+  ctx.displayHuntReview=async()=>{};
+  function visit(room,cave,sentry){
+    ctx.receiveRoom({room,name:'Sonia',roster:[{name:'Sonia',role:'Player'}],bags:[]},
+      {cave,title:cave,name:room,sentry});
+  }
+  for(const ms of [599999,600000]){
+    visit('guard|','dragon',true);
+    ctx.now=ms;
+    visit('outside|','',false);
+    await new Promise(resolve=>setImmediate(resolve));
+  }
+  assert.equal(checkpoints.length,2);
+  const [first,second]=checkpoints;
+  assert.notEqual(first.rows[0].hunt,second.rows[0].hunt);
+  for(const [index,{rows,options}] of checkpoints.entries()){
+    assert.equal(rows[0].duration,[599999,600000][index]);
+    assert.equal(rows[0].huntComplete,true);
+    assert.equal(options.finished,true);
+    assert.equal(options.liveHunt,null);
+    assert.notEqual(options.announce,false);
+  }
+});
 
 test('idle Sentry visits, renewals, loadout changes, checkpoints and cave exits use one hunt clock',()=>{
   const ctx=meter(),roster=[{name:'Sonia',role:'Player'},{name:'Recruit',role:'Warrior'}];

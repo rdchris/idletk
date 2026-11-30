@@ -45,7 +45,7 @@ function sortHuntArchive(hunts, metric = 'sentryDps', descending = true) {
 }
 
 // Walk each cave/party size once. A capture must finish before the next one starts.
-// Missing measurements stay in their chronological slots in the five-run chart.
+// Missing measurements keep their chronological slots in the five-run comparison.
 function attachArchiveHistory(cave) {
   const bySize = new Map();
   for (const run of cave.hunts) {

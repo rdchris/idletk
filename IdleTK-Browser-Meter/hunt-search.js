@@ -79,18 +79,6 @@ function renderArchiveTrends(parent,run){
     const previous=history.map(h=>h[key]).filter(Number.isFinite);
     const mean=previous.length?previous.reduce((a,b)=>a+b,0)/previous.length:null;
     archiveVerdict(block,run[key],mean);
-    const plot=lineupElement(block,'div','archiveBars');
-    plot.hidden=!history.length;
-    const samples=[...history,run],high=Math.max(1,...samples.map(h=>h[key]??0));
-    plot.setAttribute('role','img');
-    plot.setAttribute('aria-label',title+', oldest first. '+samples.map(h=>h===run?'This hunt '+archiveNumber(h[key]):archiveNumber(h[key])).join(', '));
-    for(const hunt of samples){
-      const current=hunt===run, measured=Number.isFinite(hunt[key]);
-      const slot=lineupElement(plot,'span','archiveBarSlot'+(current?' current':''));
-      slot.title=(current?'This hunt':huntDateFormat.format(hunt.ended))+' · '+(measured?format(hunt[key]):'Unmeasured');
-      if(measured)lineupElement(slot,'i').style.height=(hunt[key]/high*100)+'%';
-      else lineupElement(slot,'small','','–');
-    }
     const label=mean!==null?'Prior '+previous.length+(previous.length!==history.length?' of '+history.length:'')+' avg '+archiveNumber(mean):
       history.length?'Prior readings unavailable':'No comparable prior runs';
     lineupElement(block,'small','archiveMetricNote',label);
@@ -220,11 +208,6 @@ function renderArchiveHunt(parent,run,recent){
   const heading=lineupElement(history,'div','archiveScoreHeading');
   lineupElement(heading,'strong','','This hunt vs. last five');
   if(run.size>0)lineupElement(heading,'span','',run.size+'-person · '+run.caveName);
-  if(run.previous?.length){
-    const legend=lineupElement(heading,'span','archiveLegend');
-    lineupElement(legend,'span','','Earlier');
-    lineupElement(legend,'span','','This hunt');
-  }
   renderArchiveTrends(history,run);
   if(run.sentryCap>0)lineupElement(history,'small','archiveMana','Sonia’s max mana · '+format(run.sentryCap));
   renderArchivePastRuns(history,run);

@@ -109,6 +109,7 @@ test('cave route renders standing lineups, sorts by both DPS metrics and reranks
   assert.match(stage.style['--cave-ground'],/terrain/);
   const trends=recent()[1].children[2].children[1].children;
   assert.deepEqual(trends.map(block=>block.children[2].textContent),['50% below','100% above']);
+  assert.deepEqual(trends.map(block=>block.children[3].textContent),['Prior 1 avg 120','Prior 1 avg 30']);
   assert.deepEqual(stages[1].children.map(member => member.children[0].children[0].portrait),
     ['data:image/png;base64,Sonia', 'data:image/png;base64,Ari']);
   for (const member of stages[1].children) {

@@ -74,16 +74,7 @@
 .archiveVerdict.below { color: #963d2d; }
 .archiveVerdict.above::before { content: "▴ "; }
 .archiveVerdict.below::before { content: "▾ "; }
-.archiveLegend { display: inline-flex; gap: 7px; }
-.archiveLegend span::before { content: ""; display: inline-block; width: 7px; height: 7px; background: #988260; margin-right: 3px; }
-.archiveLegend span:last-child::before { background: #365f60; }
-.archiveBars { display: flex; gap: 4px; align-items: end; height: 33px; border-bottom: 1px solid #b29e77; margin: 5px 0 2px; }
-.archiveBarSlot { display: flex; align-items: end; justify-content: center; flex: 1; height: 100%; }
-.archiveBarSlot i { display: block; flex: 1; min-height: 1px; background: #988260; border-radius: 2px 2px 0 0; }
-.archiveBarSlot.current i { background: #365f60; }
-.archiveBarSlot.current { border-left: 1px dotted #ad9770; padding-left: 4px; }
 .archiveMetricNote { display: block; line-height: 1.35; }
-.archiveBars[hidden] { display: none; }
 .archivePastRuns { margin: 6px 0 0; border: 0; box-shadow: none; background: transparent; }
 .archivePastRuns summary { padding: 0; background: transparent; color: #59432c; font: 12px/1.5 system-ui,sans-serif; }
 .archivePastRuns table { width: 100%; font-size: 11px; }

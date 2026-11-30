@@ -220,7 +220,7 @@ function archiveDamageMs(row){
   if(row.sentryDamageUnavailable)return 0;
   return row.archiveSentryOnly?(recordedSentryMs(row)||0):row.duration;
 }
-async function writeRuns(records,restoring=false,{announce=true}={}){
+async function writeRuns(records,restoring=false,{announce=true,liveHunt,finished=false}={}){
   const db=await archiveDB();
   return new Promise((resolve,reject)=>{
     const stores=['runs','excludedHunts','shareQueue',...compactArchiveStores];
@@ -230,7 +230,7 @@ async function writeRuns(records,restoring=false,{announce=true}={}){
     let marked=false;
     tx.oncomplete=()=>{
       const changedHunts=[...compact.changes.keys()];
-      if(announce)announceArchiveChange(changedHunts);
+      if(announce)announceArchiveChange(changedHunts,liveHunt,finished);
       resolve(changedHunts);
     };
     tx.onabort=()=>reject(tx.error||Error('Archive write cancelled'));
