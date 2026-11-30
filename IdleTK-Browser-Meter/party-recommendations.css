@@ -9,8 +9,10 @@
 .partyIntro { padding: 0 14px; }
 .partyIntro p { margin: .35rem 0; line-height: 1.4; }
 .partyIntro p:empty { display: none; }
-#partyTrio { padding: 2px 14px 8px; }
-#partyTrio p { margin: 8px 0; }
+#partyForecast, #partyTopCharacters { padding: 2px 14px 8px; }
+#partyForecast p, #partyTopCharacters p { margin: 8px 0; }
+.partyTopNote { margin: 8px 14px; }
+#partyTopCharacters td:nth-child(2) { text-align: left; }
 #partyUpdated { color: #664926; font-size: .9rem; }
 .partyOverview {
   display: grid;
@@ -159,5 +161,3 @@
   .partyRowActions button { min-height: 36px; }
   .partyEvidenceValues { font-size: .9rem; }
 }
-
-.partyComboList {padding-inline-start:2.5em}.partyComboList li {padding:6px 0}.partyComboList li::marker {font-weight:bold}.partyComboList small {display:block}

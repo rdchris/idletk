@@ -93,8 +93,8 @@ function summarizePartyHunt(rows){
     if(size===4&&!(cap>0))continue;
     const bag=recordedBagItems(segment.player);
     const lineupMembers=members.map(({actor,weapon,role})=>({actor,weapon,role}));
-    const lineupKey=JSON.stringify([size,size===4?cap:null,lineupMembers.map(m=>[m.actor,m.weapon]),bag]);
-    const lineup=hunt.lineups.get(lineupKey)||{size,cap,members:lineupMembers,bag,key:lineupKey,...newPartyTotals()};
+    const lineupKey=JSON.stringify([size,cap,segment.lfg,lineupMembers.map(m=>[m.actor,m.weapon]),bag]);
+    const lineup=hunt.lineups.get(lineupKey)||{size,cap,lfg:segment.lfg,members:lineupMembers,bag,...newPartyTotals()};
     addPartySegment(lineup,segment);
     hunt.lineups.set(lineupKey,lineup);
     const testSlots=size===4?[null]:members.slice(1);
@@ -247,7 +247,7 @@ function partyChallenges(format,objective,candidates=format.candidates.values())
 }
 
 function newPartyFormat(size,cap,objective){
-  return {size,cap,lineups:new Map(),candidates:new Map(),current:null,lastChange:null,objective};
+  return {size,cap,candidates:new Map(),current:null,lastChange:null,objective};
 }
 function replayPartyHunts(hunts,objective){
   const createFormat=(size,cap=null)=>newPartyFormat(size,cap,objective);
@@ -265,14 +265,6 @@ function replayPartyHunts(hunts,objective){
       addPartySample(format.candidates,hunt,plan,objective);
       if(!touched.has(format))touched.set(format,new Set());
       touched.get(format).add(format.candidates.get(plan.key));
-    }
-    for(const lineup of hunt.lineups?.values()||[]){
-      const value=partyOutcome(lineup,objective);
-      const format=lineup.size===4?fourFormats.get(lineup.cap):formats.get(lineup.size);
-      if(value===null||!format)continue;
-      const row=format.lineups.get(lineup.key)||{members:lineup.members,bag:lineup.bag,rates:[]};
-      row.rates.push(value);
-      format.lineups.set(lineup.key,row);
     }
     for(const [format,updated] of touched){
       const incumbent=format.current;
@@ -322,14 +314,48 @@ function rankPartyHunts(hunts,fourMana,objective='xp'){
   return {formats:selected,fourFormats,decisions,objective};
 }
 
+function partyCharacterRates(rows){
+  const characters=new Map();
+  for(const row of rows){
+    if(!isDragonSix(row.cave)&&!/^(?:hill[ _]+ogres|hamecho)[ _]*6$/i.test(String(row.cave||'').trim()))continue;
+    if(!row.actor||row.sentryDamageUnavailable||!Number.isFinite(row.damage)||row.damage<0)continue;
+    if(row.role!=='Player'&&row.actor.toLowerCase()!=='sonia'&&
+        !row.lineup?.split(' / ').includes(row.actor)&&!recruitClass(row.role))continue;
+    if(row.sentryRoom!==true&&!(row.sentryMs>0))continue;
+    const ms=recordedSentryMs(row);
+    if(!(ms>0))continue;
+    const total=characters.get(row.actor)||{ms:0,damage:0};
+    total.ms+=ms;
+    total.damage+=row.damage;
+    characters.set(row.actor,total);
+  }
+  return new Map([...characters].map(([actor,{ms,damage}])=>[actor,damage*1000/ms]));
+}
+
+function topPartyCharacters(hunts){
+  const characters=new Map();
+  for(const {rates} of hunts.slice().sort((a,b)=>b.end-a.end||a.id.localeCompare(b.id))){
+    for(const [actor,dps] of rates){
+      const total=characters.get(actor)||{actor,hunts:0,damageRate:0};
+      if(total.hunts>=10)continue;
+      total.hunts++;
+      total.damageRate+=dps;
+      characters.set(actor,total);
+    }
+  }
+  return [...characters.values()].map(({actor,hunts,damageRate})=>({actor,hunts,dps:damageRate/hunts}))
+    .sort((a,b)=>b.dps-a.dps||a.actor.localeCompare(b.actor)).slice(0,10);
+}
+
 function readPartyHunt(records){
   const rows=records.filter(row=>row.source==='Capture'&&row.hunt);
   if(!rows.length||rows.some(isPalaceRun))return null;
   const id=rows[0].hunt,end=rows.reduce((latest,row)=>Math.max(latest,row.date||row.started||0),0);
   const finished=rows.some(row=>row.finished===true),complete=rows.some(row=>row.huntComplete===true);
+  const rates=complete?partyCharacterRates(rows):null;
   const accepted=rows.filter(row=>isDragonSix(row.cave))
     .map(row=>({...row,supportDamage:archivedSupportDamage(row)}));
-  if(!accepted.length)return null;
+  if(!accepted.length)return rates?.size?{id,end,rates}:null;
   // A hunt may finish after moving to another tier of the same cave family.
   accepted[0]={...accepted[0],finished,huntComplete:complete};
   const hunt=summarizePartyHunt(accepted),roster=collectRecruitHunt(accepted);
@@ -344,7 +370,7 @@ function readPartyHunt(records){
     if(cap>0&&laterPartyReading({start,offset,date},latestMana))latestMana={cap,start,offset,date};
     if(row.stats?.wayfare)wayfareRows.push({...row,cave:'Dragon 6',stats:{wayfare:row.stats.wayfare}});
   }
-  return {id,end,finished,complete,hunt,roster,models,wayfareRows,latestMana};
+  return {id,end,finished,complete,hunt,roster,models,wayfareRows,latestMana,rates};
 }
 function laterPartyReading(a,b){
   return !b||a.start>b.start||(a.start===b.start&&(a.offset>b.offset||(a.offset===b.offset&&a.date>b.date)));
@@ -379,7 +405,7 @@ async function visitPartyHunts(visit){
 
 async function loadPartyRecommendations(asOf=Infinity,reviewHuntId,liveHunt,{objective='xp',unavailable=[]}={}){
   if(!Object.hasOwn(partyObjectives,objective))objective='xp';
-  const hunts=[],rosters=[],models=new Map(),wayfare=new Map(),closedHunts=new Set();
+  const hunts=[],rosters=[],characterHunts=[],models=new Map(),wayfare=new Map(),closedHunts=new Set();
   let latestMana=null,priorMana=null;
   const includeRoster=asOf===Infinity||Boolean(reviewHuntId);
   await visitPartyHunts(result=>{
@@ -391,6 +417,8 @@ async function loadPartyRecommendations(asOf=Infinity,reviewHuntId,liveHunt,{obj
       if(reviewHuntId&&result.id!==reviewHuntId&&result.latestMana&&laterPartyReading(result.latestMana,priorMana))priorMana=result.latestMana;
     }
     if(asOf!==Infinity)return;
+    if(result.rates?.size)characterHunts.push(result);
+    if(!result.models)return;
     for(const [actor,model] of result.models){
       if(model.role)rememberMemberModel(models,{actor,role:model.role},model.roleTime);
       if(model.bagReading)rememberMemberModel(models,{actor,bagReading:model.bagReading},model.bagAt);
@@ -419,6 +447,8 @@ async function loadPartyRecommendations(asOf=Infinity,reviewHuntId,liveHunt,{obj
   }
   if(asOf===Infinity){
     study.models=models;study.wayfare=compareWayfare(wayfare,closedHunts);
+    study.theoryHunts=hunts;
+    study.topCharacters=topPartyCharacters(characterHunts);
     const pool=recentRecruitPool(rosters,liveHunt);
     const excluded=new Set(unavailable);
     study.recentParty={leader:pool.leader,recruits:pool.recruits.map(({actor,weapon,role})=>({actor,weapon,role}))};

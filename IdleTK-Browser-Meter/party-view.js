@@ -4,7 +4,6 @@ const partyChoices=new Set();
 const partyPrefsKey='ledger-party-shortlist';
 const partyConfigKey='ledger-party-format';
 const partyGoalKey='ledger-party-objective';
-const partyBasisKey='ledger-party-recommendation-basis';
 const partyPrefs=readPartyPreferences();
 let lastPartyUpdate=0,partyLimit=30;
 
@@ -93,11 +92,6 @@ function activePartyFormat(){
   return partyStudy?.formats.get(Number($('partyRankSize').value)||4);
 }
 
-function displayedParty(format){
-  if($('partyBasis').value!=='theory')return format.roster;
-  return format.theory??=projectParty(partyStudy.recentParty,format.size,partyStudy.profiles,partyPrefs.unavailable);
-}
-
 function partyBadge(text,tone='muted'){
   const badge=partyNode('span',text,'partyBadge');
   badge.dataset.tone=tone;
@@ -113,9 +107,9 @@ function partyOutcomeValue(key,value){
 }
 
 function showPartyPlan(root,plan,format){
-  const {leader,core,tester,capacity,tested,unrestricted}=plan;
+  const {leader,core,tester,capacity,tested}=plan;
   const summary=partyNode('div','','partyPlanStatus');
-  summary.append(partyBadge(unrestricted?'Modeled lineup':tested?'Tested core':'Provisional lineup',tested?'good':'muted'));
+  summary.append(partyBadge(tested?'Tested core':'Provisional lineup',tested?'good':'muted'));
   summary.append(tested?tested.hunts+' qualifying hunts':core.length+' of '+capacity+' core recruits selected');
   const rates=tested?.objectiveRates?.filter(Number.isFinite);
   if(rates?.length)summary.append(' · '+partyFigure(median(rates))+' median '+
@@ -168,14 +162,6 @@ function showPartyPlan(root,plan,format){
     }
     if(values.children.length){metrics.append(values);root.append(metrics)}
   }
-  if(unrestricted?.length){
-    const details=partyDetails('Highest simulated damage with unrestricted gear','unrestricted');
-    const list=partyNode('ol');
-    for(const build of unrestricted)list.append(partyNode('li',build.role+' · '+readableItem(build.weapon)+' · '+build.kit.join(' / ')+' · '+partyFigure(build.total,' DPS')));
-    details.append(list,partyNode('p','Projected recruit subtotal '+partyFigure(unrestricted.reduce((sum,row)=>sum+row.total,0),' DPS')+
-      '. Uses one build per weapon family. Some support effects are unpriced.'));
-    root.append(details);
-  }
   if(format.lastChange&&tested){
     const history=partyDetails('Latest tested change · '+partyDate(format.lastChange.end),'tested-change');
     renderPartyChange(history,format.lastChange);
@@ -192,7 +178,6 @@ function changePartyPreference(field,actor){
   if(values.has(actor))values.delete(actor);else values.add(actor);
   partyPrefs[field]=[...values];savePartyPreferences();
   if(field==='unavailable'){
-    for(const format of partyStudy?.formats.values()||[])delete format.theory;
     refreshPartyPlans();
   }
   drawPartyRecommendations();
@@ -205,12 +190,11 @@ function trialDescription(trial){
 }
 
 function showPartyTrial(plan,size){
-  const root=$('partyTrial'),panel=$('partyTrialPanel'),trial=plan.unrestricted?null:plan.trial;
+  const root=$('partyTrial'),panel=$('partyTrialPanel'),trial=plan.trial;
   const key=size+'/'+$('partyGoal').value;
   const tracked=partyPrefs.tests?.[key];
-  panel.hidden=Boolean(plan.unrestricted);
+  panel.hidden=false;
   root.replaceChildren();
-  if(panel.hidden)return;
   const label=trialDescription(trial);
   if(tracked&&tracked!==label){
     root.append(partyNode('p','Tracked test · '+tracked),
@@ -373,60 +357,54 @@ function showPartyComparison(plan,format){
     root.append(partyNode('p',chosen[0].actor+' selected. Choose one more recruit.'));
     return;
   }
-  const theory=Boolean(plan.unrestricted);
   const wrap=partyNode('div','','tablewrap');
   metricTable(wrap,['Measurement',...chosen.map(row=>row.actor)],[
     ['Weapon',...chosen.map(row=>row.weapon?readableItem(row.weapon):'—')],
     ['Skills',...chosen.map(row=>row.skills?.kit||'—')],
-    [theory?'Modeled direct DPS':'Sentry DPS',...chosen.map(row=>partyFigure(theory?row.projected:row.total))],
-    ['Evidence',...chosen.map(row=>theory?'Modeled':partyEvidenceLabel(row))],
+    ['Sentry DPS',...chosen.map(row=>partyFigure(row.total))],
+    ['Evidence',...chosen.map(row=>partyEvidenceLabel(row))],
     ['Timed hunts',...chosen.map(row=>String(row.hunts??'—'))],
     ['Sampled time',...chosen.map(row=>partyMinutes(row.ms))],
     ['Tracked support DPS',...chosen.map(row=>partyFigure(row.support))],
     ['Recorded healing/min',...chosen.map(row=>partyFigure(row.healing))]
   ],{skip:[0,1,2]});
-  const evidenceRows=theory?chosen.map(row=>format.roster.ranked.find(candidate=>candidate.actor===row.actor)||row):chosen;
-  const action=partyButton('Compare matched hunts','open-matched-comparison',()=>openRecordedBuildComparison(evidenceRows,format.size).catch(fail));
+  const action=partyButton('Compare matched hunts','open-matched-comparison',()=>openRecordedBuildComparison(chosen,format.size).catch(fail));
   root.append(wrap,action);
 }
 
 function drawPartyRankings(plan,format){
   const ranked=plan.ranked,table=$('partyRankings'),needle=$('partyRecruitSearch').value.trim().toLocaleLowerCase();
-  const theory=Boolean(plan.unrestricted);
   const visible=ranked.map((row,index)=>({row,rank:index+1}))
     .filter(({row})=>!needle||[row.actor,row.weapon&&readableItem(row.weapon)].some(value=>value?.toLocaleLowerCase().includes(needle)))
     .sort((a,b)=>Number(partyPrefs.pinned.includes(b.row.actor))-Number(partyPrefs.pinned.includes(a.row.actor))||a.rank-b.rank);
   const page=visible.slice(0,partyLimit),more=$('partyMore');
   table.replaceChildren();more.hidden=page.length>=visible.length;
   $('partyRankNote').textContent=ranked.length?
-    page.length+' of '+ranked.length+' recruits · '+(theory?'Modeled damage with last-seen weapons':
-      format.size===4&&format.cap>0?'Sentry DPS adjusted to Sonia’s max mana where scaling is verified':'Same-size Sentry evidence ranks first'):
+    page.length+' of '+ranked.length+' recruits · '+(format.size===4&&format.cap>0?'Sentry DPS adjusted to Sonia’s max mana where scaling is verified':'Same-size Sentry evidence ranks first'):
     'No Dragon 6 recruits recorded. Connect the meter and capture a group hunt to build the shortlist.';
   showPartyComparison(plan,format);
   if(!visible.length){
     if(ranked.length)table.append(partyNode('p','No recruits match your search.'));
     return;
   }
-  const rate=row=>theory?row.projected:row.total;
   metricTable(table,['Rank','Recruit','Lineup','DPS','Evidence'],page.map(({row,rank})=>[
-    rank,row.actor,row.slot,partyFigure(rate(row)),theory?'Modeled':partyEvidenceLabel(row)
-  ]),{key:'party-shortlist-'+(theory?'theory':'recorded')+'-'+format.size,descending:[3],skip:[2,4]});
+    rank,row.actor,row.slot,partyFigure(row.total),partyEvidenceLabel(row)
+  ]),{key:'party-shortlist-recorded-'+format.size,descending:[3],skip:[2,4]});
   for(const [index,tr] of [...table.querySelectorAll('tbody tr')].entries()){
     const {row,rank}=page[index],recruit=tr.cells[1],dps=tr.cells[3];
     const unavailable=partyPrefs.unavailable.includes(row.actor);
     const lineup=unavailable?'Unavailable':row.provisional?'Trial pick':row.slot==='Core'?'Core':row.slot||'Bench';
-    const evidence=theory?'Modeled':partyEvidenceLabel(row);
+    const evidence=partyEvidenceLabel(row);
     const sub=partyNode('small',(row.weapon?readableItem(row.weapon):'Weapon unknown')+
       (row.lastSeenWeapon&&row.lastSeenWeapon!==row.weapon?' · Last seen with '+readableItem(row.lastSeenWeapon):''),'partyRecruitWeapon');
     recruit.replaceChildren(recommendedIdentity(row.actor),sub);
     if(partyPrefs.pinned.includes(row.actor))recruit.append(partyBadge('Pinned'));
     recruit.append(partyNode('small','#'+rank+' · '+lineup+' · '+evidence,'partyCompactStatus'),selectionButtons(row),recruitEvidenceDetail(row));
     tr.cells[2].replaceChildren(partyBadge(lineup,unavailable?'muted':lineup==='Core'?'good':'warning'));
-    tr.cells[4].replaceChildren(partyNode('strong',evidence),partyNode('small',theory?(row.grade?'Tier '+row.grade:'Unrated'):
-      [(row.hunts??0)+' hunts',Number.isFinite(row.ms)?partyMinutes(row.ms):'',row.basis||''].filter(Boolean).join(' · ')));
-    dps.dataset.sortValue=Number.isFinite(rate(row))?String(rate(row)):'';
+    tr.cells[4].replaceChildren(partyNode('strong',evidence),partyNode('small',[(row.hunts??0)+' hunts',Number.isFinite(row.ms)?partyMinutes(row.ms):'',row.basis||''].filter(Boolean).join(' · ')));
+    dps.dataset.sortValue=Number.isFinite(row.total)?String(row.total):'';
     dps.dataset.sortType='number';
-    if(Number.isFinite(rate(row)))dps.title=Math.round(rate(row)).toLocaleString()+' DPS';
+    if(Number.isFinite(row.total))dps.title=Math.round(row.total).toLocaleString()+' DPS';
   }
 }
 
@@ -455,53 +433,78 @@ function preservePartyInteraction(render){
   }
 }
 
+function showPartyForecast(format){
+  const root=$('partyForecast');
+  const forecast=predictParty(partyStudy.theoryHunts,format,partyStudy.recentParty,partyPrefs.unavailable);
+  const {hunts,result,setup,validation}=forecast;
+  const unit=format.objective==='xp'?'charm-free XP/hour':'party Sentry DPS';
+  root.replaceChildren();
+  if(result){
+    const headline=partyNode('p');
+    headline.append(partyNode('strong',partyFigure(result.value)+' predicted '+unit),
+      ' · '+hunts+' completed Dragon 6 hunts');
+    const list=partyNode('ul','','partyRoster');
+    for(const [index,member] of [setup.leader,...result.members].entries()){
+      const item=partyNode('li','','recommendedSlot');
+      const label=rankWeapon(member.weapon).label+(index===0?' · Lead':'');
+      item.append(recommendedIdentity(member.actor,index===0),partyNode('small',label));
+      list.append(item);
+    }
+    const bag=setup.bag?.map(item=>rankWeapon(item).label).join(', ');
+    const conditions=[setup.cap>0?partyFigure(setup.cap)+' max mana':'',
+      Number.isFinite(setup.lfg)?'LFG '+setup.lfg:'',setup.bag===undefined?'':'Sonia’s bag '+(bag||'empty')];
+    root.append(headline,list);
+    if(conditions.some(Boolean))root.append(partyNode('p',conditions.filter(Boolean).join(' · ')));
+  }else{
+    root.append(partyNode('p',hunts<3?'Theory needs three completed Dragon 6 hunts with a measured party and objective for this format.':
+      'Theory needs more available recruits with distinct, identified weapons and recorded results for this format.'));
+  }
+  if(validation){
+    const {train,test,error,baselineError,actual,pairs,agreement}=validation;
+    const errors=actual>0?partyCoverage(error/actual)+' average error vs. '+partyCoverage(baselineError/actual)+' from predicting the training average':
+      partyFigure(error)+' average error vs. '+partyFigure(baselineError)+' from predicting the training average';
+    root.append(partyNode('p','Held-out test · '+train+' training hunts · '+test+' later test hunt'+(test===1?'':'s')+' · '+errors));
+    if(pairs)root.append(partyNode('p','Lineup ranking agreement · '+partyCoverage(agreement)+' across '+pairs+' comparable pairs'));
+  }else{
+    root.append(partyNode('p','Held-out testing needs at least three earlier training hunts and one later test hunt.'));
+  }
+}
+
+function showTopPartyCharacters(rows){
+  const root=$('partyTopCharacters');
+  root.replaceChildren();
+  if(!rows.length){
+    root.append(partyNode('p','No completed Dragon 6 or Hill Ogres 6 hunts with measured Sentry DPS.'));
+    return;
+  }
+  metricTable(root,['Rank','Character','Avg. Sentry DPS','Hunts'],rows.map((row,index)=>[
+    index+1,row.actor,partyFigure(row.dps),row.hunts
+  ]),{skip:[0,1,2,3]});
+  for(const [index,tr] of [...root.querySelectorAll('tbody tr')].entries()){
+    tr.cells[1].replaceChildren(recommendedIdentity(rows[index].actor));
+    tr.cells[2].title=Math.round(rows[index].dps).toLocaleString()+' DPS';
+  }
+}
+
 function drawPartyRecommendations(){
   const format=activePartyFormat();
   if(!format)return;
-  const theory=$('partyBasis').value==='theory',note=$('partyTheoryNote');
-  note.hidden=!theory;$('partyGoalControl').hidden=theory;
-  if(theory){
-    const s=huntSimDefaults;
-    note.textContent='Uses last-seen weapons and the rank-six model at '+partyFigure(s.mana)+' mana, '+partyFigure(s.vita)+' vita and '+s.targets+' targets.';
-  }
-  const plan=displayedParty(format);
+  const plan=format.roster;
   preservePartyInteraction(()=>{
-    showRecommendedTrio(displayedParty(partyStudy.formats.get(4)),theory);
-    showRankedCombos($('partyCombos'),plan,format,theory,partyPrefs.unavailable);
+    showPartyForecast(format);
+    showTopPartyCharacters(partyStudy.topCharacters);
     showPartyPlan($('partyPlan'),plan,format);
     showPartyTrial(plan,format.size);
     drawPartyRankings(plan,format);
     if($('partySetup').open)drawPartySetup();
-    $('partyUpdated').textContent=lastPartyUpdate?'Updated '+new Date(lastPartyUpdate).toLocaleTimeString()+
-      (livePartyHunt?' · Live hunt can inform trial picks':' · Recorded evidence'):'';
+    $('partyUpdated').textContent=lastPartyUpdate?'Updated '+new Date(lastPartyUpdate).toLocaleTimeString():'';
   });
-}
-
-function showRecommendedTrio(plan,theory){
-  const root=$('partyTrio'),list=partyNode('ul','','partyRoster');
-  const basis=theory?'Modeled damage':plan.tested?'Tested lineup · '+partyObjectives[$('partyGoal').value]:'Provisional lineup from recorded recruits';
-  root.replaceChildren(partyNode('p','Dragon 6 · Sonia + three recruits · '+basis));
-  for(const member of plan.core){
-    const slot=partyNode('li','','recommendedSlot');
-    slot.append(recommendedIdentity(member.actor),partyNode('strong',readableItem(member.weapon)));
-    if(theory){
-      slot.append(partyNode('small',Number.isFinite(member.projected)?partyFigure(member.projected,' modeled DPS'):'Modeled weapon tier '+member.grade));
-    }else{
-      const reading=Number.isFinite(member.median)?partyFigure(member.median,' median DPS')+' · ':'';
-      slot.append(partyNode('small',reading+partyEvidenceLabel(member)));
-    }
-    list.append(slot);
-  }
-  root.append(list);
-  if(plan.core.length<3)root.append(partyNode('p',plan.core.length?
-    'More available recruits with distinct, identified weapons are needed to fill this group.':
-    'No eligible recruits with identified weapons have been recorded yet.'));
 }
 
 function drawPartySetup(){
   const format=activePartyFormat();
   if(!format||!$('partySetup').open)return;
-  $('partyBag').replaceChildren(recommendedBag(format.size,displayedParty(format).leader.weapon));
+  $('partyBag').replaceChildren(recommendedBag(format.size,format.roster.leader.weapon));
   renderWayfareRecommendations($('wayfareRecommendations'),partyStudy.wayfare);
 }
 
@@ -515,6 +518,7 @@ async function loadVisiblePartyPlans(){
     const options={objective:$('partyGoal').value||'xp',unavailable:[...partyPrefs.unavailable]};
     const study=await loadPartyRecommendations(Infinity,undefined,livePartyHunt,options);
     const rosters=[...study.formats.values()].map(({roster})=>[roster.leader,...roster.ranked].map(row=>({name:row.actor})));
+    if(study.topCharacters?.length)rosters.push(study.topCharacters.map(row=>({name:row.actor})));
     study.profiles=new Map();
     await loadLineupProfiles(rosters,study.profiles);
     if(!partyViewVisible())return;
@@ -547,10 +551,6 @@ async function refreshPartyPlans(){
   try{await partyRefresh}finally{partyRefresh=null}
 }
 
-$('partyBasis').value=localStorage.getItem(partyBasisKey)==='theory'?'theory':'evidence';
-$('partyBasis').onchange=()=>{
-  localStorage.setItem(partyBasisKey,$('partyBasis').value);drawPartyRecommendations();
-};
 const savedPartySize=localStorage.getItem(partyConfigKey);
 if(['4','9','10'].includes(savedPartySize))$('partyRankSize').value=savedPartySize;
 $('partyRankSize').onchange=()=>{
