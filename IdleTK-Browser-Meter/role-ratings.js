@@ -25,7 +25,7 @@ const roleNotes = {
   held: 'Includes wielded effects. Wind Master copies the leader weapon. Item grade and bonus mana can also affect the party.',
   bag: 'Restless Relic carries one active effect. The Ignite-only model assumes one eligible roll every 1.2 seconds. New captures report observed bag rolls and activations in the character analysis.',
   four: 'Assumes three recruits and rank-six Retribution. A forced direct strike can hit every living foe once. An already room-wide strike gains no second target multiplier.',
-  raid: 'Assumes a populated raid room and rank-six Retribution. More allies can use shared damage buffs and armor breaks. Overlapping Scourge can reduce their incremental value.'
+  raid: 'Assumes a populated raid room and rank-six Retribution. More allies can benefit from shared damage buffs and armor breaks. Effective enemy AC caps at +100.'
 };
 // A dash marks an unverified bag trigger or a held-only effect.
 const weaponJudgments = {
@@ -36,7 +36,7 @@ const weaponJudgments = {
   flameblade:['BBAA','At 7M mana Hellfire starts at 7M per target. Retribution can spread that single hit to a whole pack, while the natural hit and its six-second rest favor frequent bursts on one foe.'],
   zibong_staff:['ASSS','Annihilate already hits the room. At 7M mana and 20 targets it delivers 70M before defenses per activation, including natural activations between Retribution casts.'],
   destiny_spear:['ASAS','At 20 targets the initial strike totals 12 mana pools. Pinning survivors protects the party. Boss bleed replaces the pin and improves single-target value.'],
-  winter_scepter:['AAAS','The room-wide break lasts 30s. Many allies can exploit one application, but frequent Scourge or another scepter reduces the benefit of a second copy.'],
+  winter_scepter:['AAAS','Winter’s Spite adds +8 enemy AC for 30s across the room. It stacks with rank-six Scourge (+30) for +38 before the +100 enemy AC cap. A second scepter deals its own hit and refreshes the shared +8.'],
   crystal_staff:['AABS','The +15 armor curse lasts six seconds. Its value depends on how much party damage lands inside that window and how much armor break other sources already supply.'],
   bluestones_cutlass:['SSAS','Room-wide direct damage, persistent venom and a ten-second armor break offer three ways to help. Enemies that die immediately leave little time for the last two.'],
   sea_witchs_blade:['AAAA','A room-wide 48%-mana hit is close to Zibong’s 50%. The slow trades a little raw damage for fewer incoming swings from survivors.'],
