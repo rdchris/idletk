@@ -1,4 +1,15 @@
 .archiveHistoryBody { padding: 18px clamp(10px, 2.5vw, 26px); }
+.caveRankBoards { padding: 0 14px; }
+.caveRankBoards section { margin: 10px 0 16px; }
+.caveRankBoards section p, .caveRankMissing ul { margin: 10px 14px; }
+.caveRankBoards table { width: 100%; font-variant-numeric: tabular-nums; }
+.caveRankBoards :is(th,td) { text-align: right; }
+.caveRankBoards tr > :nth-child(-n+2) { text-align: left; }
+.caveRankBoards tbody tr:first-child { background: #e4cd98; }
+.caveRankLink { color: #573822; text-underline-offset: 3px; }
+.caveRankPace { font-weight: 700; }
+.caveRankMissing { margin: 0; border: 0; box-shadow: none; }
+.caveRankMissing summary { font: inherit; font-weight: 600; }
 .archiveHistoryBody h3 {
   margin: 0 0 10px;
   color: #39291f;

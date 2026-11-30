@@ -25,6 +25,10 @@ function addHuntRow(h,r){
     segment={listed:new Set(),measured:new Set()};
     h.segments.set(key,segment);
   }
+  if(Number.isSafeInteger(r.size)&&r.size>0){
+    if(segment.size===undefined)segment.size=r.size;
+    else if(segment.size!==r.size)segment.size=null;
+  }
   if(r.lineup&&segment.lineup!==r.lineup){
     segment.lineup=r.lineup;
     for(const name of r.lineup.split(' / ').filter(Boolean))segment.listed.add(name);

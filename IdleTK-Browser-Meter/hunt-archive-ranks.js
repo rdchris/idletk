@@ -1,9 +1,13 @@
 const huntArchiveRecentLimit = 5;
 
+function archiveCaveName(name) {
+  return name.trim().replace(/([A-Za-z])(\d+)$/, '$1 $2');
+}
+
 function huntArchiveEntry(hunt, segments) {
   const locations = new Map();
   function addLocation(name, room) {
-    const label = name.trim().replace(/([A-Za-z])(\d+)$/, '$1 $2');
+    const label = archiveCaveName(name);
     const key = label.toLowerCase();
     if (!locations.has(key) || (!locations.get(key).room && room)) {
       locations.set(key, {key, name: label, room});
