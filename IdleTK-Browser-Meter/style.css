@@ -41,10 +41,6 @@ input[type=checkbox]{min-height:0;accent-color:#825332}
 .meter :is(button,select,input,summary,[tabindex]){scroll-margin-top:60px}
 @media(max-width:500px){.meter header h1{flex:1 1 auto}.libraryBar{gap:2px;padding:3px;flex-wrap:wrap}.libraryBar a{padding:0 8px;font-size:13px;min-height:44px}}
 @media(max-height:400px){.libraryBar{position:static}}
-#reportDialog{width:min(920px,92vw);max-height:88vh;overflow:auto;padding:0 1.25rem 1.25rem}
-.reportHeader{position:sticky;top:0;background:Canvas;color:CanvasText;display:flex;align-items:center;justify-content:space-between;padding:.65rem 0;z-index:1}
-#reportDialog::backdrop{background:rgb(15 23 26 / .48)}
-#lastReviewBody li{margin:.65rem 0}
 .reportMetrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:1px;border:1px solid var(--line);background:var(--line);border-radius:6px;overflow:hidden}
 .reportMetrics>div{padding:.75rem;background:var(--ink);color:var(--paper)}
 .reportMetrics dt{font-size:.8rem}.reportMetrics dd{margin:.2rem 0 0;font-size:1.22rem;font-weight:700;font-variant-numeric:tabular-nums}

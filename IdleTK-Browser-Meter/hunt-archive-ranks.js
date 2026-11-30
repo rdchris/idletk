@@ -28,7 +28,7 @@ function huntArchiveEntry(hunt, segments) {
   const {id, date, ended, cave, excluded, complete, ms, sentryPct, sentryDps, sentryDpsPerMana} = hunt;
   return {id, date, ended, cave, excluded, complete, ms, sentryPct, sentryDps, sentryDpsPerMana,
     started: Number.isFinite(started) ? started : null, size: sizes.size === 1 ? [...sizes][0] : null,
-    sentryCap: hunt.sentryCap, sentryDamage: hunt.sentryDamage, confirmedSentryMs: hunt.confirmedSentryMs,
+    rate: hunt.rate, sentryCap: hunt.sentryCap, sentryDamage: hunt.sentryDamage, confirmedSentryMs: hunt.confirmedSentryMs,
     roster: rankedHuntRoster(hunt), locations: [...locations.values()]};
 }
 
@@ -81,8 +81,8 @@ function archiveTheoryResult(check, sentryMs) {
   return {actual, expected, names, bases: [...new Set(groups.map(g => g.basis))]};
 }
 
-function buildHuntArchive(entries) {
-  const groups = new Map(), completed = [];
+function buildHuntArchive(entries, focusId) {
+  const groups = new Map(), singleCave = new Map();
   for (const hunt of entries) {
     for (const location of hunt.locations) {
       let cave = groups.get(location.key);
@@ -101,7 +101,7 @@ function buildHuntArchive(entries) {
     cave.hunts = sortHuntArchive(cave.hunts);
     for (const hunt of cave.hunts) {
       if (hunt.locations.length !== 1) continue;
-      if (hunt.complete && huntArchiveDate(hunt) && exactRoomCave(cave.room, cave.name)) completed.push(hunt);
+      if (hunt.complete && exactRoomCave(cave.room, cave.name)) singleCave.set(hunt.id,hunt);
       // Mixed captures remain accessible under each cave, but their DPS spans locations.
       if (hunt.excluded || cave.key === 'unknown cave' || !Number.isFinite(hunt.sentryDps)) continue;
       cave.rankedCount++;
@@ -130,8 +130,24 @@ function buildHuntArchive(entries) {
     attachArchiveHistory(cave);
   }
 
-  const newest = sortHuntArchive(completed, 'date');
-  const recent = newest.filter(hunt => hunt.caveKey === newest[0].caveKey).slice(0, huntArchiveRecentLimit);
+  const finished = sortHuntArchive(entries.filter(h => h.complete && huntArchiveDate(h)), 'date');
+  const selected = finished.find(h => h.id===focusId) || finished[0];
+  const latest = singleCave.get(selected?.id) || selected;
+  const known = finished.map(h=>singleCave.get(h.id)).filter(Boolean);
+  const caveKey = focusId && selected?.id===focusId ? latest.caveKey : known[0]?.caveKey;
+  const sameCave = known.filter(h=>h.caveKey===caveKey);
+  const recent = (focusId && selected?.id===focusId ? sameCave.filter(h=>huntArchiveDate(h)<=huntArchiveDate(selected)) : sameCave)
+    .slice(0,huntArchiveRecentLimit);
+  const comparable = !!latest?.caveKey && !latest.excluded;
+  const prior = comparable ? sameCave.filter(h=>h.id!==latest.id && !h.excluded &&
+    (Number.isFinite(latest.started) ? huntArchiveDate(h)<=latest.started : huntArchiveDate(h)<huntArchiveDate(latest))).slice(0,9) : [];
   const caves = [...groups.values()].sort((a, b) => ledgerCollator.compare(a.name, b.name) || a.key.localeCompare(b.key));
-  return {recent, caves};
+  return {recent, caves, latest, prior, comparable};
+}
+
+function recentStanding(value, readings){
+  const measured=readings.filter(Number.isFinite);
+  const rank=Number.isFinite(value)&&measured.length?1+measured.filter(v=>v>value).length:null;
+  return {rank, count:measured.length, tied:rank!==null&&measured.includes(value),
+    average:measured.length?measured.reduce((a,b)=>a+b,0)/measured.length:null};
 }

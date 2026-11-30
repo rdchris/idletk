@@ -93,3 +93,22 @@ test('recruit theory compares covered damage on one party clock and omits short 
   assert.deepEqual(Array.from(result.names),['A','B']);
   assert.equal(ctx.archiveTheoryResult({groups:[]},120000),null);
 });
+
+test('the finished hunt compares with nine preceding same-tier finishes across party sizes, including missing readings',()=>{
+  const ctx=archiveModel();
+  const run=(id,n,cave='Dragon 6',extra={})=>({...entry(ctx,id,n*100,200,50,cave),
+    started:n*100-50,ended:n*100,size:n%2?4:9,...extra});
+  const hunts=Array.from({length:12},(_,i)=>run('h'+i,i+1));
+  hunts.push(run('other',10,'Dragon 5'),run('unfinished',10,'Dragon 6',{complete:false}),
+    run('overlap',11,'Dragon 6',{ended:1195}),run('newer',13,'Dragon 5'));
+  hunts[4].sentryDps=null;
+  const result=ctx.buildHuntArchive(hunts,'h11');
+  assert.equal(result.latest.id,'h11');
+  assert.deepEqual(Array.from(result.prior,h=>h.id),['h10','h9','h8','h7','h6','h5','h4','h3','h2']);
+  assert.equal(ctx.buildHuntArchive(hunts).latest.id,'newer');
+  assert.equal(ctx.buildHuntArchive([run('palace',1,'Tiger Palace',{excluded:true})]).comparable,false);
+  const standing=ctx.recentStanding(20,[0,null,20,30,undefined]);
+  assert.deepEqual([standing.rank,standing.count,standing.tied,standing.average],[2,3,true,50/3]);
+  assert.equal(ctx.recentStanding(null,[0]).rank,null);
+  assert.equal(ctx.recentStanding(42,[]).rank,null);
+});

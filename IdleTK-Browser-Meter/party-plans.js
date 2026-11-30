@@ -380,7 +380,7 @@ async function visitPartyHunts(visit){
 async function loadPartyRecommendations(asOf=Infinity,reviewHuntId,liveHunt,{objective='xp',unavailable=[]}={}){
   if(!Object.hasOwn(partyObjectives,objective))objective='xp';
   const hunts=[],rosters=[],models=new Map(),wayfare=new Map(),closedHunts=new Set();
-  let latestMana=null;
+  let latestMana=null,priorMana=null;
   const includeRoster=asOf===Infinity||Boolean(reviewHuntId);
   await visitPartyHunts(result=>{
     if(result.end>asOf)return;
@@ -388,6 +388,7 @@ async function loadPartyRecommendations(asOf=Infinity,reviewHuntId,liveHunt,{obj
     if(includeRoster&&result.roster){
       rosters.push(result.roster);
       if(result.latestMana&&laterPartyReading(result.latestMana,latestMana))latestMana=result.latestMana;
+      if(reviewHuntId&&result.id!==reviewHuntId&&result.latestMana&&laterPartyReading(result.latestMana,priorMana))priorMana=result.latestMana;
     }
     if(asOf!==Infinity)return;
     for(const [actor,model] of result.models){
@@ -405,13 +406,16 @@ async function loadPartyRecommendations(asOf=Infinity,reviewHuntId,liveHunt,{obj
     study.reviewedSizes=partySizes.filter(size=>plans.some(plan=>plan.size===size));
     study.initialSizes=study.reviewedSizes.filter(size=>plans.some(plan=>plan.size===size&&
       (size===4?study.fourFormats.get(plan.cap):study.formats.get(size))?.firstHunt===reviewHuntId));
-    if(rosters.find(roster=>roster.id===reviewHuntId)?.samples.some(sample=>sample.size===4)){
-      const format=study.formats.get(4);
-      const recommend=source=>buildRecentParty(recentRecruitPool(source),format).core.map(({actor,weapon})=>({actor,weapon}));
-      const now=recommend(rosters),before=recommend(rosters.filter(roster=>roster.id!==reviewHuntId));
-      const key=members=>JSON.stringify(members.map(member=>[member.actor,member.weapon]).sort());
-      study.fourReview={cap:format.cap,members:now,changed:key(now)!==key(before)};
+    const format=study.formats.get(4);
+    const recommend=(source,settings)=>buildRecentParty(recentRecruitPool(source),settings).core.map(({actor,weapon})=>({actor,weapon}));
+    const now=recommend(rosters,format);
+    let changed=false;
+    if(rosters.some(roster=>roster.id===reviewHuntId)){
+      const previous=rankPartyHunts(hunts.filter(h=>h.id!==reviewHuntId),priorMana?.cap??null,objective).formats.get(4);
+      const before=recommend(rosters.filter(h=>h.id!==reviewHuntId),previous);
+      changed=now.length!==before.length||now.some(m=>!before.some(p=>p.actor===m.actor&&p.weapon===m.weapon));
     }
+    study.fourReview={cap:format.cap,members:now,changed};
   }
   if(asOf===Infinity){
     study.models=models;study.wayfare=compareWayfare(wayfare,closedHunts);

@@ -19,6 +19,7 @@ function view() {
     return elements.get(id);
   };
   $('recent-hunts').hidden = true;
+  $('recentReports').open = true;
   const env = vm.createContext({
     $, document: {createElement: element}, format: String, fail: error => { throw error; },
     loadLineupProfiles: async () => {},
@@ -199,6 +200,19 @@ test('a saved matched expectation and simulator forecast compare against their o
   assert.match(party.children.at(-1).textContent,/3 prior hunts/);
   assert.equal(theory.children[1].textContent,'10% below');
   assert.match(theory.children.at(-1).textContent,/Ari.*saved forecast/);
+});
+
+test('the recap shows credited member DPS, ties and first readings within the selected window',()=>{
+  const {env,$}=view();
+  const latest={id:'latest',ended:100,cave:'Dragon 6',sentryDps:1000,roster:[
+    {name:'Ari',dps:200},{name:'Sonia',dps:0},{name:'New',dps:100},{name:'Missing',dps:null}]};
+  const prior=[{id:'one',ended:50,sentryDps:900,roster:[{name:'Ari',dps:200},{name:'Sonia',dps:10}]},
+    {id:'two',ended:30,sentryDps:1200,roster:[{name:'Ari',dps:400},{name:'Missing',dps:30}]}];
+  env.renderRecentRecap({latest,prior,comparable:true});
+  const rows=$('recentRecap').children.find(el=>el.tag==='table').children[1].children;
+  assert.deepEqual(rows.map(r=>r.children.map(c=>c.textContent)),[
+    ['Ari','200','300','Tied #2 of 3'],['Sonia','0','10','#2 of 2'],
+    ['New','100','—','First reading'],['Missing','—','30','—']]);
 });
 
 test('Recent hunts ranks the entire archive in six categories and filters the boards without changing the five cards', async () => {

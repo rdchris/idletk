@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Poet Combat Ledger",
-  "version": "1.59.2",
+  "version": "1.60.0",
   "description": "Read credited combat hits from the selected IdleTK tab in a separate meter.",
   "permissions": [
     "activeTab",

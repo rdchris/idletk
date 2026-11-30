@@ -1,4 +1,5 @@
 const archivePageSize=30;
+let recentHuntId='';
 const archiveEntries=new WeakMap(),archiveCaveOrders=new WeakMap();
 let huntArchive=null,huntArchiveArt=new Map(),huntArchiveProfiles=new Map();
 let selectedArchiveCave='',archiveHuntLimit=archivePageSize,archiveSort='sentryDps';
@@ -267,19 +268,88 @@ function renderHuntArchive(){
   if(!$('recent-hunts').hidden){
     const recent=huntArchive.recent,latest=recent[0],list=$('archiveRecentHunts');
     $('recentCaveTitle').textContent=latest?'Last '+recent.length+(recent.length===1?' hunt':' hunts')+' in '+latest.caveName:'Latest completed hunts';
-    $('recentStatus').hidden=!!latest;
-    $('recentStatus').textContent=latest?'':'No completed hunts with an identifiable cave yet.';
+    $('recentStatus').hidden=!!huntArchive.latest;
+    $('recentStatus').textContent=huntArchive.latest?'':'No completed hunts yet.';
+    $('recentReports').hidden=!latest;
+    renderRecentRecap(huntArchive);
     const option=$('recentScopeCave');
     option.disabled=!latest;
     option.textContent=latest?.caveName||'Last completed cave';
     if(!latest)$('recentScope').value='all';
     list.replaceChildren();
-    for(const run of recent)renderArchiveHunt(list,run,true);
+    if($('recentReports').open)renderRecentReports();
     renderRecentLeaders();
   }else if(!$('history').hidden){
     $('archiveEmpty').hidden=huntArchive.caves.length>0;
     renderArchiveCaves();
     renderArchiveCaveHunts();
+  }
+}
+function renderRecentReports(){
+  const list=$('archiveRecentHunts');
+  if(!$('recentReports').open||list.children.length||!huntArchive)return;
+  for(const run of huntArchive.recent)renderArchiveHunt(list,run,true);
+}
+$('recentReports').ontoggle=renderRecentReports;
+
+function rankInWindow(standing){
+  return standing.rank===null?'—':(standing.tied?'Tied #':'#')+standing.rank+' of '+(standing.count+1);
+}
+function renderRecentRecap({latest,prior,comparable}){
+  const box=$('recentRecap');box.replaceChildren();
+  $('recapTitle').textContent=latest?'Hunt result · '+(latest.caveName||latest.cave||'Unknown cave'):'Latest hunt';
+  if(!latest)return;
+  const head=lineupElement(box,'div','recapInfo');
+  lineupTime(head,huntArchiveDate(latest));
+  if(latest.size>0)lineupElement(head,'span','',latest.size+'-person party');
+  const open=lineupElement(head,'button','recentRankLink','View hunt report');
+  open.type='button';open.onclick=()=>openArchivedHunt(latest.id).catch(fail);
+  const note=!comparable?(latest.excluded?'Tiger Palace is excluded from rankings.':'This capture has no single identifiable cave tier.'):
+    prior.length?'Compared with the previous '+prior.length+' completed '+(prior.length===1?'hunt':'hunts')+' in this cave.':'No earlier completed hunts in this cave to compare.';
+  lineupElement(box,'p','recapNote',note);
+  const metrics=lineupElement(box,'div','recapMetrics');
+  for(const [key,label] of [['sentryDps','Party Sentry DPS'],['sentryDpsPerMana','DPS / 1M Sonia mana'],['rate','Kill XP/hour']]){
+    const metric=lineupElement(metrics,'div','recapMetric');
+    lineupElement(metric,'span','archiveMetricLabel',label);
+    const value=lineupElement(metric,'strong','archiveMetricValue',archiveNumber(latest[key]));
+    if(Number.isFinite(latest[key]))value.title=format(latest[key]);
+    const standing=recentStanding(latest[key],prior.map(h=>h[key]));
+    if(standing.rank!==null){
+      lineupElement(metric,'b','',rankInWindow(standing));
+      if(standing.average>0)archiveVerdict(metric,latest[key],standing.average);
+      lineupElement(metric,'small','archiveMetricNote','Prior average '+archiveNumber(standing.average));
+    }
+  }
+  lineupElement(box,'h4','','Member contributions');
+  const table=lineupElement(box,'table','recapMembers');
+  table.setAttribute('aria-label','Contributed Sentry DPS and personal standing across these hunts');
+  const header=lineupElement(lineupElement(table,'thead'),'tr');
+  for(const name of ['Member','Contributed DPS','Prior average','Personal rank'])lineupElement(header,'th','',name);
+  const body=lineupElement(table,'tbody');
+  for(const member of latest.roster){
+    const standing=recentStanding(member.dps,prior.map(h=>h.roster.find(m=>m.name===member.name)?.dps));
+    const row=lineupElement(body,'tr');
+    lineupElement(row,'th','',member.name).setAttribute('scope','row');
+    lineupElement(row,'td','',huntNumber(member.dps));
+    lineupElement(row,'td','',huntNumber(standing.average));
+    const first=comparable&&Number.isFinite(member.dps)&&!standing.count;
+    lineupElement(row,'td','',first?'First reading':rankInWindow(standing));
+  }
+  if(!latest.roster.length)lineupElement(box,'p','recapNote','Member readings unavailable.');
+  else lineupElement(box,'p','recapNote','DPS includes credited support. Each member ranks against their own measured appearances in the comparison window.');
+  if(!prior.length)return;
+  const details=lineupElement(box,'details','recapRuns');
+  lineupElement(details,'summary','','Compare all '+(prior.length+1)+' hunts');
+  const runs=lineupElement(details,'table'),labels=lineupElement(lineupElement(runs,'thead'),'tr');
+  for(const name of ['Hunt ended','Party size','Party Sentry DPS','Kill XP/hour'])lineupElement(labels,'th','',name);
+  const rows=lineupElement(runs,'tbody');
+  for(const run of [latest,...prior]){
+    const row=lineupElement(rows,'tr'),date=lineupElement(row,'td');
+    lineupTime(date,huntArchiveDate(run));
+    if(run===latest)lineupElement(date,'b','',' · This hunt');
+    lineupElement(row,'td','',run.size||'—');
+    lineupElement(row,'td','',huntNumber(run.sentryDps));
+    lineupElement(row,'td','',huntNumber(run.rate));
   }
 }
 function renderRecentLeaders(){
@@ -324,7 +394,7 @@ async function refreshHuntArchive(){
     }
   },true);
   if(request!==archiveRequest)return;
-  const next=buildHuntArchive(entries);
+  const next=buildHuntArchive(entries,recentVisible?recentHuntId:'');
   next.leaders=leaders;
   const cave=next.caves.find(c=>c.key===selectedArchiveCave);
   const roster=(recentVisible?next.recent:cave?.hunts||[]).map(run=>run.roster);

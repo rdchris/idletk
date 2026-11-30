@@ -157,8 +157,8 @@ Hunt reviews and all-time records (1.5.0)
 New hunts rebuild the live party list from the current game roster. Old runs stay in the archive.
 All connected hunts save automatically. After each timed hunt, the meter shows a party recommendation
 review and weapon and skill tier changes, including when the existing recommendations hold. Short
-hunts get the recommendation review. The full performance recap requires 15 minutes. Both appear
-in the meter and in Hunt archive → Hunt history. Historical baselines only use preceding, non-overlapping
+hunts get the recommendation review. Open View hunt report for the detailed analysis. The full
+performance report requires 15 minutes. Historical baselines only use preceding, non-overlapping
 captures at the same stable maximum mana with at least 95% mana coverage. Loadout baselines also
 match character, weapon and skill kit. Party baselines match room, party size and LFG rank.
 
@@ -199,8 +199,11 @@ Capture starts on connection. Each segment stores one running total, and the arc
 regardless of roster size or checkpoints. XP per hour uses connected capture time. Historical hunts
 without this measurement show a dash. XP fields travel with the existing NDJSON archive backup.
 
-Recent hunts shows up to five completed hunts in the most recently completed identifiable cave,
-newest first. All-time top 3 ranks Sentry DPS, kill XP and XP/hour both overall and per million
+Completing a hunt on the Live meter opens Recent hunts. The recap compares party Sentry DPS,
+DPS per million of Sonia's max mana and kill XP/hour with up to nine earlier completed hunts
+in the same cave tier. Each member's contributed Sentry DPS includes credited support and ranks
+against that member's measured appearances in those nine hunts. Expand the comparison for the
+individual runs, or open the five recent hunt reports. All-time top 3 ranks Sentry DPS, kill XP and XP/hour both overall and per million
 Sonia max mana. Choose all caves or the last completed cave and optionally include charm bonus XP.
 Hunt Archive opens with the cave library. Select a cave to see
 its hunts and sort by total Sentry DPS, DPS per million of Sonia’s max mana, or date. Rank is based
@@ -209,6 +212,10 @@ mixed caves and Tiger Palace runs remain in the archive without a cave rank. Eac
 party standing together. The meter caches cave art locally on the next visit to each cave.
 
 The navigation below the meter title switches views inside the meter window. Clicking the extension on a non-game tab opens Hunt history.
+
+Party recommendations opens with three recruits and their weapons for Sonia's four-person Dragon 6
+group. It uses the selected recommendation basis and labels provisional picks. Each eligible hunt
+triggers a lineup and weapon tier review. Tier lists shows the latest review time and grade decisions.
 
 Build explorer (1.9.0)
 Open Build explorer from the meter or the offline archive. Select a class, recruit, room and

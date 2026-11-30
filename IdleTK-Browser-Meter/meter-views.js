@@ -22,7 +22,7 @@ function markView(view,board){
     else button.removeAttribute('aria-current');
   }
 }
-function selectView(view){
+function selectView(view,huntId){
   if(!availableViews.has(view))return;
   const live=view==='live';
   $('liveView').hidden=!live;
@@ -34,8 +34,15 @@ function selectView(view){
   markView(view);
   if(live){updated=true;draw(true);return}
   const power=view==='leaderboard'&&new URL(location.href).searchParams.get('board')==='power';
-  const url='archive.html#'+view+(power?'/power':'');
-  if(archiveFrame.contentWindow.location.hash.split('/')[0]!=='#'+view)archiveFrame.src=url;
+  const hash='#'+view+(power?'/power':view==='recent-hunts'&&huntId?'/'+encodeURIComponent(huntId):'');
+  const current=archiveFrame.contentWindow.location.hash;
+  if(view==='recent-hunts'?current!==hash:current.split('/')[0]!=='#'+view)archiveFrame.src='archive.html'+hash;
+}
+function showCompletedHunt(id){
+  if(!$('liveView').hidden||viewSelect.value==='recent-hunts'){
+    selectView('recent-hunts',id);
+    window.scrollTo(0,0);
+  }
 }
 for(const button of viewButtons)button.onclick=()=>selectView(button.dataset.view);
 window.addEventListener('message',event=>{

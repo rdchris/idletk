@@ -20,7 +20,9 @@ test('each cave exit includes the leaderboard refresh in its final checkpoint',a
   const ctx=meter({persist:true}),checkpoints=[];
   ctx.writeRuns=async(rows,_restoring,options)=>checkpoints.push({rows,options});
   ctx.recordProfiles=async()=>{};
-  ctx.displayHuntReview=async()=>{};
+  const reviews=[],navigation=[];
+  ctx.saveHuntReview=async id=>{reviews.push(id)};
+  ctx.showCompletedHunt=id=>navigation.push(id);
   function visit(room,cave,sentry){
     ctx.receiveRoom({room,name:'Sonia',roster:[{name:'Sonia',role:'Player'}],bags:[]},
       {cave,title:cave,name:room,sentry});
@@ -32,6 +34,8 @@ test('each cave exit includes the leaderboard refresh in its final checkpoint',a
     await new Promise(resolve=>setImmediate(resolve));
   }
   assert.equal(checkpoints.length,2);
+  assert.deepEqual(navigation,checkpoints.map(c=>c.rows[0].hunt));
+  assert.deepEqual(reviews,navigation);
   const [first,second]=checkpoints;
   assert.notEqual(first.rows[0].hunt,second.rows[0].hunt);
   for(const [index,{rows,options}] of checkpoints.entries()){
@@ -41,6 +45,12 @@ test('each cave exit includes the leaderboard refresh in its final checkpoint',a
     assert.equal(options.liveHunt,null);
     assert.notEqual(options.announce,false);
   }
+  visit('guard|','dragon',true);
+  ctx.now=60000;ctx.journalStop(false);
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(checkpoints.length,3);
+  assert.equal(reviews.length,3);
+  assert.equal(navigation.length,2);
 });
 
 test('idle Sentry visits, renewals, loadout changes, checkpoints and cave exits use one hunt clock',()=>{

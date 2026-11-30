@@ -275,11 +275,7 @@ function renderTierReview(box,review){
 }
 function openRecommendation(root,view,label){
   const button=document.createElement('button');button.type='button';button.textContent=label;
-  button.onclick=()=>{
-    const dialog=$('reportDialog');
-    if(dialog){dialog.close();selectView(view)}
-    else location.hash=view;
-  };
+  button.onclick=()=>{location.hash=view};
   root.append(button);
 }
 function renderPartyReview(box,review){
@@ -375,7 +371,6 @@ function renderPerformance(box,report,comparisonRoot=box){
 }
 
 async function reviewPartyForHunt(report){
-  if(!report.rows.some(r=>partySizes.includes(r.size)))return {sizes:[],initialSizes:[],changes:[]};
   const study=await loadPartyRecommendations(report.ended,report.id);
   return {sizes:study.reviewedSizes,initialSizes:study.initialSizes,changes:study.decisions.get(report.id)||[],four:study.fourReview};
 }

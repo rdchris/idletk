@@ -90,7 +90,7 @@ function partySkillDetail(skills){
 }
 
 function activePartyFormat(){
-  return partyStudy?.formats.get(Number($('partyRankSize').value)||9);
+  return partyStudy?.formats.get(Number($('partyRankSize').value)||4);
 }
 
 function displayedParty(format){
@@ -466,6 +466,7 @@ function drawPartyRecommendations(){
   }
   const plan=displayedParty(format);
   preservePartyInteraction(()=>{
+    showRecommendedTrio(displayedParty(partyStudy.formats.get(4)),theory);
     showRankedCombos($('partyCombos'),plan,format,theory,partyPrefs.unavailable);
     showPartyPlan($('partyPlan'),plan,format);
     showPartyTrial(plan,format.size);
@@ -474,6 +475,27 @@ function drawPartyRecommendations(){
     $('partyUpdated').textContent=lastPartyUpdate?'Updated '+new Date(lastPartyUpdate).toLocaleTimeString()+
       (livePartyHunt?' · Live hunt can inform trial picks':' · Recorded evidence'):'';
   });
+}
+
+function showRecommendedTrio(plan,theory){
+  const root=$('partyTrio'),list=partyNode('ul','','partyRoster');
+  const basis=theory?'Modeled damage':plan.tested?'Tested lineup · '+partyObjectives[$('partyGoal').value]:'Provisional lineup from recorded recruits';
+  root.replaceChildren(partyNode('p','Dragon 6 · Sonia + three recruits · '+basis));
+  for(const member of plan.core){
+    const slot=partyNode('li','','recommendedSlot');
+    slot.append(recommendedIdentity(member.actor),partyNode('strong',readableItem(member.weapon)));
+    if(theory){
+      slot.append(partyNode('small',Number.isFinite(member.projected)?partyFigure(member.projected,' modeled DPS'):'Modeled weapon tier '+member.grade));
+    }else{
+      const reading=Number.isFinite(member.median)?partyFigure(member.median,' median DPS')+' · ':'';
+      slot.append(partyNode('small',reading+partyEvidenceLabel(member)));
+    }
+    list.append(slot);
+  }
+  root.append(list);
+  if(plan.core.length<3)root.append(partyNode('p',plan.core.length?
+    'More available recruits with distinct, identified weapons are needed to fill this group.':
+    'No eligible recruits with identified weapons have been recorded yet.'));
 }
 
 function drawPartySetup(){

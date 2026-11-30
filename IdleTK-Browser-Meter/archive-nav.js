@@ -32,7 +32,12 @@ function openArchivePage(){
     if(tool&&tool===selected)panel.scrollIntoView({block:'start'});
   }
   if(active==='history')openHuntArchive(tool);
-  if(active==='recent-hunts')refreshHuntArchive().catch(fail);
+  if(active==='recent-hunts'){
+    recentHuntId='';
+    try{recentHuntId=decodeURIComponent(tool||'')}catch{}
+    refreshHuntArchive().catch(fail);
+    window.scrollTo(0,0);
+  }
   syncSimulatorCasts();
   syncArchiveComparison().catch(fail);
   for(const link of $('archiveNav').querySelectorAll('a')){if(link.hash==='#'+active)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current')}

@@ -259,6 +259,16 @@ test('four-person suggestions prefer unknown-mana four-person evidence over raid
   assert.equal(format.roster.ranked.find(r=>r.actor==='Raid recruit').slot,'Bench');
 });
 
+test('a completion outside the four-person format re-evaluates the three recruit and weapon picks',async()=>{
+  const records=[...rows(1),...rows(2,{size:9})];
+  ctx.visitCompactEvidenceHunts=compactArchive(()=>records);
+  const review=(await ctx.loadPartyRecommendations(2e6,'hunt2')).fourReview;
+  const screen=(await ctx.loadPartyRecommendations()).formats.get(4).roster;
+  assert.equal(review.members.length,3);
+  assert.deepEqual(Array.from(review.members,m=>[m.actor,m.weapon]),Array.from(screen.core,m=>[m.actor,m.weapon]));
+  assert.equal(new Set(review.members.map(m=>ctx.tierFamily(m.weapon))).size,3);
+});
+
 test('both party sizes include a live checkpoint provisionally and retire it when capture ends',async()=>{
   for(const size of [4,9]){
     const complete=rows(1,{size});

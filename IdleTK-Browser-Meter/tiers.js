@@ -122,6 +122,7 @@ function syncTierControls() {
   $('tierHuntOrder').disabled = theory;
   if (theory && $('tierOrder').value === 'hunts') $('tierOrder').value = 'score';
   $('tierCycle').hidden = theory;
+  if(theory)$('tierLatestChanges').hidden=true;
   $('tierSearch').placeholder = weapon ? 'Weapon name' : 'Skill name';
 }
 
@@ -259,6 +260,20 @@ function tierFilters(){
   return {room:$('tierRoom').value,basis:weapon?'actor':$('tierBasis').value,
     testGroup:weapon&&['held','bag'].includes(role)?$('testGroup').value:'all'};
 }
+function showLatestTierReview(cycle){
+  const last=cycle?.last?.metric===tierReviewMetric?cycle.last:null;
+  const changes=last?.changes.filter(c=>c.kind==='Weapon')||[];
+  const date=last?.end?new Date(last.end).toLocaleString():'';
+  $('tierCycle').textContent=cycleText(cycle)+(date?' '+date+'.':'')+' Tiger Palace hunts are excluded.';
+  $('tierLatestChanges').hidden=!changes.length;
+  const rows=$('tierChangeRows');
+  rows.replaceChildren();
+  for(const change of changes){
+    const row=document.createElement('li');
+    row.textContent=change.name+' · '+change.previous+' → '+change.next+' · '+change.reason;
+    rows.append(row);
+  }
+}
 async function updateTiers(){
   if(!$('tiers').open)return;
   const request=++tierRequest;
@@ -274,6 +289,7 @@ async function updateTiers(){
   if(key!==tierEvidence?.key || tierData!==tierEvidence?.data){
     tierPreview=tierMode().recommended;
     $('tierCycle').textContent='';
+    $('tierLatestChanges').hidden=true;
     if(tierPreview){
       tierCatalogStudy??=makeTierStudy().finish();
       tierData=tierCatalogStudy;printTierList();
@@ -293,11 +309,11 @@ async function updateTiers(){
     if(request!==tierRequest||!$('tiers').open)return;
     tierData=study.finish();
     tierPreview=false;
-    $('tierCycle').textContent=cycleText(cycle)+' Tiger Palace hunts are excluded.';
+    showLatestTierReview(cycle);
     const labels=roomChoices(choices,tierData.rooms);
     options($('tierRoom'),labels,'All rooms');
     if(filters.room!==$('tierRoom').value){tierRequest++;return}
-    tierEvidence={key,data:tierData};printTierList();
+    tierEvidence={key,data:tierData,cycle};printTierList();
   }catch(error){
     if(request===tierRequest){
       if(tierPreview){
@@ -315,7 +331,7 @@ async function updateTiers(){
 function selectTierView(){
   tierLimit=tierPageSize;syncTierControls();
   if(!tierReading&&!tierMode().theory&&!tierEvidence?.stale&&tierEvidence?.key===JSON.stringify(tierFilters())){
-    tierPreview=false;tierData=tierEvidence.data;printTierList();
+    tierPreview=false;tierData=tierEvidence.data;showLatestTierReview(tierEvidence.cycle);printTierList();
   }else updateTiers();
 }
 $('tiers').ontoggle=updateTiers;

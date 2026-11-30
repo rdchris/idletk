@@ -9,6 +9,8 @@
 .partyIntro { padding: 0 14px; }
 .partyIntro p { margin: .35rem 0; line-height: 1.4; }
 .partyIntro p:empty { display: none; }
+#partyTrio { padding: 2px 14px 8px; }
+#partyTrio p { margin: 8px 0; }
 #partyUpdated { color: #664926; font-size: .9rem; }
 .partyOverview {
   display: grid;

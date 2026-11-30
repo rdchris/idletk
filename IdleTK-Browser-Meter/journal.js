@@ -247,7 +247,10 @@ async function flushJournal(){
       await writeRuns(structuredClone(records),false,{liveHunt:current[0]?.hunt??null,finished:records.some(r=>r.finished)});
       await recordProfiles(records.map(r=>({name:r.actor,role:r.role,bagReading:r.bagReading})));
     }
-    for(const id of new Set(records.filter(r=>r.finished).map(r=>r.hunt)))displayHuntReview(id).catch(journalError);
+    const finished=new Set(records.filter(r=>r.finished).map(r=>r.hunt));
+    for(const id of finished)saveHuntReview(id).catch(journalError);
+    const completed=records.findLast(r=>r.huntComplete);
+    if(completed)showCompletedHunt(completed.hunt);
     for(const id of ids)pendingSegments.delete(id);written=version;
     if(records.length)$('journalStatus').textContent='Archived on this device · '+new Date().toLocaleTimeString();
   }catch(e){journalError(e)}finally{busy=false;if(pendingSegments.size&&revision!==version)queueMicrotask(flushJournal)}
@@ -258,19 +261,3 @@ function journalStop(complete=false){
 }
 function journalReset(){journalStop(true);huntAnalysis.clear();newHuntIdentity();began=0}
 setInterval(()=>{if(ready&&bench.size)revision++;flushJournal()},15000);
-
-let reviewVersion=0,lastShownReview=0;
-async function displayHuntReview(id){
-  const version=++reviewVersion,report=await withPreviousHunt(await saveHuntReview(id),{completionScreen:true});
-  if(version<lastShownReview||!report.rows.length||!(report.duration>0)||
-    (!report.completed&&!meetsHuntMinimum(report.duration)))return;
-  lastShownReview=version;
-  const box=$('lastReviewBody');box.replaceChildren();renderPerformance(box,report);$('lastReview').hidden=false;
-  $('reportTitle').textContent=report.completed?'Hunt complete':'Capture ended';
-  const dialog=$('reportDialog');
-  const show=()=>{if(version===lastShownReview&&!dialog.open)dialog.showModal()};
-  if($('saveDialog').open)$('saveDialog').addEventListener('close',show,{once:true});
-  else show();
-}
-
-$('lastReview').onclick=()=>$('reportDialog').showModal();
