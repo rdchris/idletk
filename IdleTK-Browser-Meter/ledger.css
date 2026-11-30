@@ -140,6 +140,8 @@ body:has(#charts[aria-pressed=true]) :is(#skills,#party) button .swatch {display
 .tierItem {display:grid;gap:2px;overflow-wrap:anywhere}
 .tierItem small {color:#664b31;font-size:12px}
 .tierReading {font-size:13px;line-height:1.4;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.tierEstimate {display:block;margin-top:4px}
+.tierEstimateBreakdown {display:flex;flex-wrap:wrap;gap:0 .8em;color:#664b31}
 #tierRows > details > p {font-size:13px;max-width:85ch}
 #tierRows > details > p:last-child {padding-bottom:10px}
 #tierMore {margin:4px 14px 10px}

@@ -74,7 +74,7 @@ function tierRowReading(entry, theory) {
   return theory ? 'No role-specific prediction' : 'No qualifying hunt evidence';
 }
 
-function tierRowSummary(entry, theory) {
+function tierRowSummary(entry, theory, estimate) {
   const summary = document.createElement('summary');
   const grade = document.createElement('b');
   grade.className = 'tierGrade';
@@ -99,6 +99,20 @@ function tierRowSummary(entry, theory) {
   const reading = document.createElement('span');
   reading.className = 'tierReading';
   reading.textContent = tierRowReading(entry, theory);
+  if (estimate) {
+    const reference = document.createElement('span'), total = document.createElement('strong');
+    reference.className = 'tierEstimate';
+    total.textContent = recruitDpsReference.label + ' · ' + tierNumber.format(estimate.total) + ' DPS';
+    const breakdown = document.createElement('span');
+    breakdown.className = 'tierEstimateBreakdown';
+    for (const [label, value] of [['Natural proc', estimate.natural], ['Retribution', estimate.retribution], ['Support / passive', estimate.support]]) {
+      const part = document.createElement('span');
+      part.textContent = label + ' ' + tierNumber.format(value);
+      breakdown.append(part);
+    }
+    reference.append(total, breakdown);
+    reading.append(reference);
+  }
   summary.append(grade, figure, title, reading);
   return summary;
 }
@@ -130,6 +144,7 @@ function printTierList(){
   if(!tierData)return;
   const query=$('tierSearch').value.trim().toLowerCase(),kind=$('tierKind').value;
   const {weapon,role,theory,recommended}=tierMode(),tested=weapon&&!theory;
+  const recruitReference=weapon&&role==='four';
   const data=[...tierData.catalog.values()].filter(e=>e.kind===kind&&(!weapon||e.role===role)).map(e=>{
     if(theory)return {...e,tier:e.prior?.grade||undefined,score:e.prior?.projection?.score};
     if(!recommended)return e;
@@ -165,16 +180,25 @@ function printTierList(){
   }else if(recommended||theory)context=roleNotes[role];
   else if(weapon)context='Hunts measure the weapon’s direct damage and credited support per second in Sentry rooms.';
   else context='Matched skill swaps compare '+$('tierBasis').selectedOptions[0].textContent+' in the same setup.';
+  if(recruitReference)context+=' Scales 6 reference DPS is shown for a fixed four-person setup. Expand a weapon for its assumptions and evidence.';
   $('tierContext').textContent=context;
   const root=$('tierRows');
   const openEntries=new Set([...root.querySelectorAll('details[data-entry][open]')].map(d=>d.dataset.entry));
   const focused=document.activeElement?.closest('#tierRows > details')?.dataset.entry;
   root.replaceChildren();
   for(const e of visible.slice(0,tierLimit)){
-    const details=document.createElement('details'),summary=tierRowSummary(e,theory);
+    const estimate=recruitReference?recruitDpsFor(e.id):null;
+    const details=document.createElement('details'),summary=tierRowSummary(e,theory,estimate);
     details.append(summary);
     const comparisons=e.fieldSamples?.length||0;
     const para=t=>{const p=document.createElement('p');p.textContent=t;details.append(p)};
+    if(estimate){
+      const range=estimate.low!==estimate.high?' · Modeled range '+tierNumber.format(estimate.low)+'–'+tierNumber.format(estimate.high)+' DPS':'';
+      const hunts=estimate.hunts?' · '+estimate.hunts+' comparable hunt'+(estimate.hunts===1?'':'s'):'';
+      para(recruitDpsReference.label+' · '+estimate.basis+range+hunts+'.');
+      para(recruitDpsReference.setup+' '+recruitDpsReference.scope);
+      if(estimate.note)para(estimate.note);
+    }
     if(theory||recommended){
       const prior=e.prior;
       if(prior.grade)para(weaponRoles[role]+' · '+prior.grade+(role==='held'?' by swap model. ':' by mechanics. ')+prior.reason);

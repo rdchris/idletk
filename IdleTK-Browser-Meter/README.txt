@@ -184,6 +184,11 @@ another weapon. The comparison uses only segments in which both recruits fought 
 capture contributes one score relative to its strongest eligible peer, and the median determines
 the grade. Each row shows the basis for its grade. Predicted held swaps show estimated party DPS gained or lost against Sonia’s reference staff and charm. Expand a row for the assumptions, damage, recorded time and comparison counts. Search looks across the full catalog, including ungraded entries. Under Filters and sorting, choose Seen in my hunts to narrow the list to recorded loadouts, or Full catalog to browse every item. Matched swaps keep the recorded cave tier fixed when a physical Sentry map is shared.
 
+Choose Recruit · four-person party to see Scales 6 reference DPS split into natural procs,
+Retribution, and support or passive damage. Expand a weapon to see its modeled range, evidence,
+and assumptions. The reference uses Sonia’s November 30, 2026 setup with three recruits and
+14.6M max mana. These figures apply to that setup across all three rating views.
+
 The archive automatically includes older checkpoints once a later hunt proves capture moved on.
 Records from before support tracking show their named direct damage as partial evidence.
 Conflicting weapon identities, snapshots with unknown group composition and character-only DPS

@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
 const ctx=vm.createContext({readableItem:id=>id});
-for(const name of ['database','weapon-data','tier-catalog','held-model','role-ratings','tier-model'])
+for(const name of ['database','weapon-data','tier-catalog','held-model','role-ratings','tier-model','recruit-dps'])
   vm.runInContext(fs.readFileSync('IdleTK-Browser-Meter/'+name+'.js','utf8'),ctx);
 const evaluate=code=>vm.runInContext(code,ctx);
 test('held suggestions compare both pools and price the off-hand against the reference',()=>{
@@ -21,6 +21,21 @@ test('the weapon tier selector defaults to Recommended and also offers Tested an
   const selector=html.match(/<select id="tierSource">([\s\S]*?)<\/select>/)[1];
   assert.match(selector, /value="recommended" selected/);
   assert.deepEqual([...selector.matchAll(/<option value="([^"]+)"[^>]*>([^<]+)<\/option>/g)].map(m=>m.slice(1)),[['recommended','Recommended'],['confirmed','Tested'],['theory','Theory']]);
+  assert.match(html,/<script src="recruit-dps\.js"><\/script><script src="tiers\.js"><\/script>/);
+});
+test('the recruit reference covers catalog editions and preserves the DPS breakdown',()=>{
+  assert.ok(evaluate("tierCatalog.Weapon.every(([id])=>recruitDpsFor(id))"));
+  assert.ok(evaluate('Object.keys(recruitDpsByFamily).length === 49'));
+  assert.ok(evaluate(`Object.keys(recruitDpsByFamily).every(id=>{
+    const {natural,retribution,support,total,low,high}=recruitDpsFor(id);
+    return total===natural+retribution+support && low<=total+1 && high>=total-1;
+  })`));
+  assert.equal(evaluate("recruitDpsFor('wisdom_of_the_ages').support"),2025000);
+  assert.equal(evaluate("recruitDpsFor('wisdom_of_the_ages').retribution"),0);
+  assert.equal(evaluate("recruitDpsFor('sa_san_white_moon_axe_pp').retribution"),11159947);
+  assert.equal(evaluate("recruitDpsFor('legendary_season_spectral').total"),evaluate("recruitDpsFor('spectral_leaf').total"));
+  assert.equal(evaluate("recruitDpsFor('wooden_saber').total"),0);
+  assert.equal(evaluate("recruitDpsFor('undiscovered_weapon')"),undefined);
 });
 test('matched held swaps include changes in pools for otherwise matching builds',()=>{
   ctx.stableMana=r=>r.mana.capMax;
