@@ -2,7 +2,7 @@ const archivePages=['history','recent-hunts','parties','leaderboard','cave-ranki
 const embeddedArchive=window.parent!==window;
 document.body.classList.toggle('embeddedArchive',embeddedArchive);
 function openArchivePage(){
-  const [key,tool]=location.hash.slice(1).split('/');
+  const [key,tool,hunt]=location.hash.slice(1).split('/');
   if(key==='main')return;
   const legacy={ 'compare-builds':'builds', buffs:'buffs', explorer:'explorer', characters:'characters' };
   if(Object.hasOwn(legacy,key)){location.replace('#simulator/'+legacy[key]);return}
@@ -31,7 +31,12 @@ function openArchivePage(){
     }
     if(tool&&tool===selected)panel.scrollIntoView({block:'start'});
   }
-  if(active==='history')openHuntArchive(tool);
+  if(active==='history'){
+    if(tool==='hunt'&&hunt){
+      openHuntArchive();
+      try{openArchivedHunt(decodeURIComponent(hunt)).catch(fail)}catch(error){fail(error)}
+    }else openHuntArchive(tool);
+  }
   if(active==='recent-hunts'){
     recentHuntId='';
     try{recentHuntId=decodeURIComponent(tool||'')}catch{}

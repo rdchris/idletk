@@ -33,6 +33,12 @@ function selectView(view,huntId){
   skip.textContent=live?'Skip to combat data':'Skip to research';
   markView(view);
   if(live){updated=true;draw(true);return}
+  if(view==='history'&&huntId){
+    const hash='#history/hunt/'+encodeURIComponent(huntId),frame=archiveFrame.contentWindow;
+    if(frame.location.hash===hash)frame.openArchivedHunt(huntId).catch(frame.fail);
+    else archiveFrame.src='archive.html'+hash;
+    return;
+  }
   const power=view==='leaderboard'&&new URL(location.href).searchParams.get('board')==='power';
   const hash='#'+view+(power?'/power':view==='recent-hunts'&&huntId?'/'+encodeURIComponent(huntId):'');
   const current=archiveFrame.contentWindow.location.hash;

@@ -4,7 +4,7 @@ function archiveCaveName(name) {
   return name.trim().replace(/([A-Za-z])(\d+)$/, '$1 $2');
 }
 
-function huntArchiveEntry(hunt, segments) {
+function huntArchiveContext(hunt, segments) {
   const locations = new Map(), sizes = new Set();
   let started = Infinity;
   function addLocation(name, room) {
@@ -25,11 +25,16 @@ function huntArchiveEntry(hunt, segments) {
   }
   if (!locations.size) addLocation(hunt.cave || 'Unknown cave', '');
 
+  return {started: Number.isFinite(started) ? started : null, size: sizes.size === 1 ? [...sizes][0] : null,
+    locations: [...locations.values()]};
+}
+
+function huntArchiveEntry(hunt, segments) {
   const {id, date, ended, cave, excluded, complete, ms, sentryPct, sentryDps, sentryDpsPerMana} = hunt;
   return {id, date, ended, cave, excluded, complete, ms, sentryPct, sentryDps, sentryDpsPerMana,
-    started: Number.isFinite(started) ? started : null, size: sizes.size === 1 ? [...sizes][0] : null,
+    ...huntArchiveContext(hunt, segments),
     rate: hunt.rate, sentryCap: hunt.sentryCap, sentryDamage: hunt.sentryDamage, confirmedSentryMs: hunt.confirmedSentryMs,
-    roster: rankedHuntRoster(hunt), locations: [...locations.values()]};
+    roster: rankedHuntRoster(hunt)};
 }
 
 function huntArchiveDate(hunt) {

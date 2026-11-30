@@ -348,6 +348,7 @@ function draw(force=false){
   change.hidden=!ref;
   if(ref)setText(change,prior===null||share===null?'Comparison unavailable':signedHuntNumber(share-prior)+' pp vs. snapshot');
   setText($('dpsLabel'),side==='Outgoing'?'Party Sentry DPS':side==='Incoming'?'Incoming DPS':'Self cost / sec');
+  showMeterCaveHistory(hunt,side);
   setText($('partyTitle'),side==='Outgoing'?'Party damage':side==='Incoming'?'Damage taken':'Self cost');
   setText($('partySummary'),$('partyTitle').textContent);
   $('damageViews').hidden=side!=='Outgoing';
