@@ -101,6 +101,24 @@ function renderArchiveHunt(parent,run,recent){
   const stage=lineupElement(card,'div','archivePartyStage');
   archiveCaveArt(stage,run.caveName);
   renderArchiveParty(stage,run);
+  const panel=lineupElement(card,'div','archiveContributions');
+  lineupElement(panel,'strong','','Total contributed DPS');
+  const table=lineupElement(panel,'table');
+  table.setAttribute('aria-label','Sentry DPS and each member’s all-time rank in this cave');
+  const header=lineupElement(lineupElement(table,'thead'),'tr');
+  for(const label of ['Member','DPS','All-time rank'])lineupElement(header,'th','',label);
+  const footer=lineupElement(lineupElement(table,'tfoot'),'tr');
+  lineupElement(footer,'th','','Party total');
+  lineupElement(footer,'td','',Number.isFinite(run.sentryDps)?format(run.sentryDps):'—');
+  lineupElement(footer,'td','',run.caveRank?'#'+run.caveRank:'—');
+  const body=lineupElement(table,'tbody');
+  for(const member of [...run.roster].sort((a,b)=>(b.dps??-1)-(a.dps??-1)||a.name.localeCompare(b.name))){
+    const row=lineupElement(body,'tr');
+    lineupElement(row,'td','',member.name);
+    lineupElement(row,'td','',Number.isFinite(member.dps)?format(member.dps):'—');
+    const rank=lineupElement(row,'td','',member.personalCaveRank?'#'+member.personalCaveRank:'—');
+    rank.title='All-time rank for '+member.name+' in this cave';
+  }
 }
 function renderArchiveCaves(){
   const gallery=$('archiveCaves');gallery.replaceChildren();

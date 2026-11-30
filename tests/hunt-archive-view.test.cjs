@@ -59,6 +59,9 @@ test('cave route renders standing lineups, sorts by both DPS metrics and reranks
   assert.equal(meta(recent()[1])[2].textContent, 'Cave rank #2 of 2');
   const dragonMember = recent()[1].children[1].children[1].children[0].children[1];
   assert.deepEqual(dragonMember.children.map(label => label.textContent), ['Party #1', 'Own #2/2']);
+  const scores = recent()[1].children[2].children[1].children[2].children;
+  assert.deepEqual(scores.map(row => row.children.map(cell => cell.textContent)),
+    [['Sonia','36','#2'], ['Ari','24','#2']]);
   const stages = recent()[0].children[1].children;
   assert.equal(stages[0].children[0].src, 'data:image/png;base64,terrain');
   assert.deepEqual(stages[1].children.map(member => member.children[0].children[0].portrait),
