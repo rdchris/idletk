@@ -51,6 +51,14 @@ const xpBarReader='player=>('+readXpBar.toString()+')(player,pt)';
 const roomProbe={kind:'room-ready',prefix:'s("remaining scene setup"),',anchor:'a(this._mapId)',when:'this.player',args:'JSON.stringify(('+readHuntState.toString()+').call(this,'+weaponReader+','+xpBarReader+')),JSON.stringify(('+gameRoomInfo.toString()+')(this,ke,Oe,en))'};
 function receiveRoom(observed,info){
   if(!observed||observed.room==='|')return;
+  const player=observed.roster[0];
+  if(player?.name?.toLowerCase()==='sonia'){
+    // Several editions can have the same proc. Only identify an edition when unique.
+    player.bagReading=observed.bagsKnown?JSON.stringify(observed.bags.map(key=>{
+      const family=tierFamily(key),matches=observed.bagInventory.filter(item=>tierFamily(item)===family);
+      return matches.length===1?matches[0]:key;
+    })):null;
+  }
   if(info){
     const id=observed.room.split('|')[0];
     if(context===observed.room&&caveTitles.get(id)&&info.title&&caveTitles.get(id)!==info.title)rotateSegment(elapsed());
@@ -74,7 +82,11 @@ function readHuntState(weaponInfo,xpBarFor,charmBalanceFor){
   const scene=this;
   if(!scene)return null;
   const p=scene.player,actors=[p,...(scene._troopAllies||[]).filter(a=>a._isRecruit)];
-  const bags=[...new Set((p._procSlots||[]).slice(1).map(slot=>slot.cfg?.key).filter(Boolean))].sort();
+  const slots=Array.isArray(p._procSlots)?p._procSlots.slice(1):null;
+  const bags=[...new Set((slots||[]).map(slot=>slot?.cfg?.key).filter(Boolean))].sort();
+  const bagsKnown=slots!==null&&slots.every(slot=>!slot||typeof slot.cfg?.key==='string'&&slot.cfg.key.length>0);
+  const bagInventory=bags.length&&Array.isArray(p.inventory)?
+    [...new Set(p.inventory.map(item=>item?.identifier).filter(id=>typeof id==='string'))]:[];
   const roster=actors.map(a=>{
       const check=weaponInfo?.(scene,a);
       return {name:a.name,role:a===p?'Player':a.classId,kit:a===p?undefined:(a._kit||[]).filter(k=>!a._kitDisabled?.has(k.id)).map(k=>k.label).join(' / '),
@@ -110,7 +122,7 @@ function readHuntState(weaponInfo,xpBarFor,charmBalanceFor){
           needed.has('kill|'+m.type?.identifier)||!!m.type?.isBoss&&needed.has('boss|'+m.type?.identifier)])};
     }
   }
-  return {roster,bags,control,heldControl,targetFrame,rawWill:p._preCapStats?.will,maxVita:p.maxHp,expCharms:charmBalanceFor?.(p),xpBar:xpBarFor?.(p),name:p.name,current:p.mana,max:p.maxMana,stamp:scene._sentryRoomTick?scene._sentryDeadlineWall||0:0,
+  return {roster,bags,bagsKnown,bagInventory,control,heldControl,targetFrame,rawWill:p._preCapStats?.will,maxVita:p.maxHp,expCharms:charmBalanceFor?.(p),xpBar:xpBarFor?.(p),name:p.name,current:p.mana,max:p.maxMana,stamp:scene._sentryRoomTick?scene._sentryDeadlineWall||0:0,
     room:String(scene._mapId||'')+'|'+String(scene._sentryRoomTick?(scene._sentryReturnMapId||'Sentry'):'')};
 }
 async function pollHunt(){

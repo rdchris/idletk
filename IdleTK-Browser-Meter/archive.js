@@ -15,15 +15,38 @@ function directory(){
   const query=$('search').value.toLowerCase(),names=list([...profiles.keys()]).filter(n=>n.toLowerCase().includes(query));
   const root=$('directory');root.replaceChildren();for(const name of names.slice(0,displayMax)){
     const p=profiles.get(name),b=document.createElement('button');b.textContent=name;b.title='Select '+name+' as character A';
-    b.prepend(memberAvatar({name},p,48));
+    b.prepend(memberAvatar({name,bagItems:recordedBagItems(p),bagSource:'Last observed bag'},p,48));
     if(p.role){const small=document.createElement('small');small.textContent=p.role;b.append(small)}
     b.onclick=()=>openRecordedBuildComparison([{actor:name}]).catch(fail);root.append(b)
   }
   $('more').hidden=names.length<=displayMax;if(!names.length)root.textContent=query?'No matching character.':'Capture a hunt or add your first character below.';
 }
 function sizeOf(r){return r.size|| (r.lineup?r.lineup.split(' / ').length+1:0)}
+// Older profiles predate bag readings. Look back through captures until Sonia has one.
+let legacyProfileBag;
+async function legacySoniaProfileBag(){
+  const result={};
+  await transact('runs','readonly',store=>{
+    const range=IDBKeyRange.bound(['Capture',0],['Capture',Number.MAX_SAFE_INTEGER]);
+    const request=store.index('captureDate').openCursor(range,'prev');
+    request.onsuccess=()=>{
+      const cursor=request.result;
+      if(!cursor)return;
+      const row=cursor.value,items=recordedBagItems(row);
+      if(items){result.bagReading=JSON.stringify(items);return}
+      cursor.continue();
+    };
+  });
+  return result;
+}
 async function refresh(){
   const token=++refreshVersion;const next=new Map(defaultCharacters.map(name=>[name,{name}]));await scanArchive('profiles',null,p=>next.set(p.name,p));if(token!==refreshVersion)return;
+  const sonia=[...next.values()].find(p=>p.name.toLowerCase()==='sonia');
+  if(sonia&&!sonia.bagReading){
+    legacyProfileBag??=legacySoniaProfileBag().catch(error=>{legacyProfileBag=null;throw error});
+    Object.assign(sonia,await legacyProfileBag);
+    if(token!==refreshVersion)return;
+  }
   profiles.clear();for(const [name,p] of next)profiles.set(name,p);
   comparisonRoster=null;
   directory();note(profiles.size+' characters on this device');

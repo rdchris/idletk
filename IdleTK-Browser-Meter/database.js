@@ -46,7 +46,7 @@ function recordProfiles(records){
   return transact('profiles','readwrite',s=>{
     const merged=new Map();
     for(const p of records){if(!p.name)continue;const row=merged.get(p.name)||{name:p.name};
-      for(const k of ['role','portrait','kit','weapon'])if(p[k])row[k]=p[k];merged.set(p.name,row)}
+      for(const k of ['role','portrait','kit','weapon','bagReading'])if(p[k])row[k]=p[k];merged.set(p.name,row)}
     for(const row of merged.values()){const q=s.get(row.name);q.onsuccess=()=>{
       const old=q.result, changed=Object.keys(row).filter(k=>k!=='name'&&row[k]!==old?.[k]);
       if(old&&!changed.length)return;
@@ -128,7 +128,7 @@ function compactEvidenceRow(source){
   if(stats?.buffCasts)for(const cast of Object.values(stats.buffCasts)){
     if(Number.isFinite(cast.healing))healing=(healing??0)+cast.healing;
   }
-  return {id,hunt,source:kind,actor,role,portrait,weapon,kit,room,roomName,lineup,size,segment,offsetMs,cave,
+  return {id,hunt,source:kind,actor,role,portrait,weapon,bagReading:row.bagReading,kit,room,roomName,lineup,size,segment,offsetMs,cave,
     duration,archiveSentryOnly,sentryRoom,sentryMs,sentryDamageUnavailable,started,date,mana,lfg,lfgObserved,standardDamage,damage,rawDamage,supportDamage,
     hits,control,heldControl,maxVita,kills,xp,charmXp,ambers,combatMs,other,finished,huntComplete,palace,
     stats:stats?{skills:stats.skills,buffs:stats.buffs,procs:stats.procs,wayfare:stats.wayfare,healing}:undefined};
@@ -266,6 +266,32 @@ function scanArchive(store,actor,visit){
   });
 }
 function readableItem(value){return String(value||'Unknown weapon').replaceAll('_',' ')}
+
+// An empty array is an observed empty active slot. Missing evidence stays unknown.
+function recordedBagItems(row){
+  if((row.actor||row.name)?.toLowerCase()!=='sonia')return;
+  let items;
+  try{
+    if(row.bagReading!==undefined)items=JSON.parse(row.bagReading);
+    else if(row.control)items=JSON.parse(row.control)?.[0];
+  }catch{/* Older or imported rows may have no readable loadout. */}
+  if(Array.isArray(items)&&items.every(item=>typeof item==='string'&&item.length>0))return items;
+  if(row.bagReading===undefined&&row.stats?.bags){
+    const observed=Object.keys(row.stats.bags);
+    if(observed.length)return observed;
+  }
+}
+function addBagObservation(member,row){
+  const items=recordedBagItems(row);
+  if(!items)return;
+  const observed=member.bagItems??=[];
+  for(const item of items.length?items:[''])if(!observed.includes(item))observed.push(item);
+}
+function rememberBagReading(member,row,time){
+  if(time<(member.bagAt??-Infinity))return;
+  const items=recordedBagItems(row);
+  if(items){member.bagReading=JSON.stringify(items);member.bagAt=time}
+}
 function identifiedPartyWeapon(weapon){
   return typeof weapon==='string'&&weapon.length>0&&weapon!=='Unknown weapon'&&!weapon.startsWith('Effect · ');
 }

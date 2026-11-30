@@ -14,6 +14,8 @@ function collectHuntRecords(rows){
     const t=records.get(key);t.ms+=archiveDamageMs(r);t.damage+=r.damage;t.proc+=(r.stats?.procs?.natural?.damage||0)+(r.stats?.procs?.forced?.damage||0);
     if(r.role)t.role=r.role;
     if(r.portrait)t.portrait=r.portrait;
+    addBagObservation(t,r);
+    rememberBagReading(t,r,r.date||r.started||0);
     if(r.mana?.ms){t.area+=r.mana.mean*r.mana.ms;t.coverage+=r.mana.ms}
   }
   const duration=[...segments.values()].reduce((ms,segment)=>ms+segment.ms,0);
@@ -49,7 +51,10 @@ async function loadBests(){
   if(version!==bestVersion)return;
   options($('recordRoom'),roomChoices(rooms),'All rooms');
   const models=new Map(),ranked=[...best.values()];
-  for(const r of ranked)rememberMemberModel(models,{actor:r.name,role:r.role,portrait:r.portrait},r.date||0);
+  for(const r of ranked){
+    rememberMemberModel(models,{actor:r.name,role:r.role,portrait:r.portrait},r.date||0);
+    if(r.bagReading)rememberBagReading(models.get(r.name),r,r.bagAt);
+  }
   options($('recordActor'),list(models.keys()).map(name=>[name,name]),'All characters');
   drawEvidencePicker('recordActor','actor',models);
   const actor=$('recordActor').value,actorRecords=ranked.filter(r=>!actor||r.name===actor);
@@ -62,7 +67,9 @@ async function loadBests(){
   if(!rows.length){box.textContent='No eligible records for these filters. Raw DPS also includes older runs with unknown mana.';return}
   metricTable(box,['Hunt','Character','Weapon / kit','Room','Party size','Seconds','DPS','Weapon proc DPS','Sonia mana','DPS per 1M mana','Hunt Sentry time'],rows.map(r=>[new Date(r.date).toLocaleString(),r.name,[readableItem(r.weapon),r.kit].filter(Boolean).join(' · '),roomLabel(r.room,r.cave,r.roomName),r.size||'—',format(r.ms/1000),format(r.dps),format(r.proc*1000/r.ms),r.mana==null?'—':format(r.mana),r.ratio==null?'—':format(r.ratio),formatSentryPercent(r.sentryPct)]),{key:'recordTable',descending:[0,4,5,6,7,8,9,10],refresh:()=>loadBests().catch(fail)});
   [...box.querySelectorAll('tbody tr')].forEach((tr,i)=>{const link=document.createElement('button');link.textContent=tr.cells[0].textContent;
-    link.onclick=()=>openRecordedHunt(rows[i].hunt).catch(fail);tr.cells[0].replaceChildren(link)});
+    link.onclick=()=>openRecordedHunt(rows[i].hunt).catch(fail);tr.cells[0].replaceChildren(link);
+    if(rows[i].name.toLowerCase()==='sonia')tr.cells[1].append(soniaBagBadge(rows[i].bagItems));
+  });
 }
 function refreshBests(){bestLimit=50;loadBests().catch(fail)}
 $('records').ontoggle=()=>{if($('records').open)refreshBests()};

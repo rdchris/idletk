@@ -68,6 +68,7 @@ async function showHunt(id,{actor}={}){
       }
       if(!actors.has(r.actor))actors.set(r.actor,{name:r.actor,role:r.role||'',damage:0,supportDamage:0,weapons:new Set(),activeProcs:new Set(),kits:new Set(),stats:{skills:Object.create(null),buffs:Object.create(null),procs:Object.create(null)},other:new Map()});
       const a=actors.get(r.actor);
+      addBagObservation(a,r);
       if(r.portrait&&(r.offsetMs||0)>=(a.portraitOffset??-1)){a.portrait=r.portrait;a.portraitOffset=r.offsetMs||0}
       if(typeof r.activeProc==='string')a.activeProcs.add(r.activeProc);a.damage+=r.damage;a.supportDamage=addSupportDamage(a.supportDamage,archivedSupportDamage(r));a.weapons.add(readableItem(r.weapon));if(r.kit)a.kits.add(r.kit);
       if(r.weaponCheck){a.weaponChecks??=new Map();a.weaponChecks.set(r.weaponCheck.item,r.weaponCheck)}
@@ -120,11 +121,9 @@ async function showHunt(id,{actor}={}){
   function inspect(p){
     shares.select(p);skillButtons.clear();detail.replaceChildren();
     markSelection(memberButtons,p);
-    const hero=document.createElement('div'),im=document.createElement('img'),identity=document.createElement('div');
-    const profile=profiles.get(p.name),role=String(p.role||profile?.role||'').toLowerCase();
-    hero.className='selectedHero';im.alt='';
-    showPortrait(im,profile?.portrait||(['warrior','rogue','mage','poet'].includes(role)?role:'ally')+'.png',true);
-    im.title=profile?.portrait?'Latest archived portrait':'Class icon';
+    const hero=document.createElement('div'),identity=document.createElement('div');
+    hero.className='selectedHero';
+    const im=memberAvatar(p,profiles.get(p.name),192);
     const name=document.createElement('strong'),kit=document.createElement('span');
     name.textContent=p.name;kit.textContent=[...p.kits].join(' | ');identity.append(name,kit);
     hero.append(im,identity);detail.append(hero);

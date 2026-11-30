@@ -18,6 +18,47 @@ function showPortrait(image,source,featured=false,frame=featured?192:128,align='
   if(image.complete)fit();
 }
 
+function soniaBagBadge(items,source='Recorded bag'){
+  const badge=document.createElement('span');
+  badge.className='soniaBag';
+  const pouch=document.createElement('img');
+  pouch.className='bagPouch';pouch.src='icons/relic-pouch.png';pouch.alt='';
+  badge.append(pouch);
+  if(source==='Last observed bag'&&items){
+    const hint=document.createElement('small');hint.className='bagSource';hint.textContent='Last seen';badge.append(hint);
+  }
+  const texts=[];
+  for(const item of items?.length?items:[items?'':null]){
+    const weapon=item?rankWeapon(item):null;
+    const row=document.createElement('span');row.className='bagItem';
+    if(weapon?.icon){
+      const sprite=document.createElement('img');
+      sprite.className='bagWeapon';sprite.src='weapon-icons/'+weapon.icon+'.png';sprite.alt='';
+      sprite.loading='lazy';sprite.onerror=()=>sprite.remove();row.append(sprite);
+    }
+    const label=weapon?.label||(item===null?'Unrecorded':'No active relic');
+    row.append(document.createTextNode(label));badge.append(row);texts.push(label);
+  }
+  badge.title=source+' · '+texts.join(' / ');
+  badge.setAttribute('role','img');badge.setAttribute('aria-label',badge.title);
+  return badge;
+}
+
+// Keep live table buttons and the featured portrait mounted across redraws and swaps.
+const portraitBags=new WeakMap();
+function updatePortraitBag(image,name,items){
+  const prior=portraitBags.get(image);
+  if(name?.toLowerCase()!=='sonia'){
+    if(prior){prior.badge.remove();portraitBags.delete(image)}
+    return;
+  }
+  const key=JSON.stringify(items);
+  if(prior&&prior.key===key)return;
+  const badge=soniaBagBadge(items);
+  if(prior)prior.badge.replaceWith(badge);else image.after(badge);
+  portraitBags.set(image,{key,badge});
+}
+
 function memberAvatar(member,profile,frame,align){
   const img=document.createElement('img');
   img.alt='';img.loading='lazy';
@@ -29,5 +70,14 @@ function memberAvatar(member,profile,frame,align){
   img.title=saved?'Model captured during this hunt':latest?'Latest archived model':'Class portrait';
   img.onerror=()=>{img.onerror=null;img.title='Class portrait';showPortrait(img,fallback,false,frame,align)};
   showPortrait(img,saved?member.portrait:latest?profile.portrait:fallback,false,frame,align);
-  return img;
+  if(member.name?.toLowerCase()!=='sonia')return img;
+  const group=document.createElement('span');group.className='soniaPortrait';
+  group.append(img,soniaBagBadge(member.bagItems,member.bagSource));
+  return group;
+}
+
+function latestBagItems(name,profile,model){
+  if(name?.toLowerCase()!=='sonia')return;
+  const latest=model?.bagReading&&(!profile?.bagReading||model.bagAt>(profile.fieldTimes?.bagReading||0))?model:profile;
+  return recordedBagItems({name,bagReading:latest?.bagReading});
 }

@@ -91,6 +91,7 @@ function journalState(s){
   const changed=s.roster.some(p=>{
     const b=bench.get(p.name);
     return b&&((p.item&&b.weapon&&!b.weapon.startsWith('Effect · ')&&p.item!==b.weapon)||(p.weaponCheck===null&&b.weaponCheck)||
+      (b.bagReading!==undefined&&b.bagReading!==p.bagReading)||
       (p.kit!==undefined&&b.kit&&b.kit!==p.kit)||(p.activeProc!==undefined&&b.activeProc!==undefined&&b.activeProc!==p.activeProc));
   });
   const signature=s.control||'';
@@ -101,7 +102,7 @@ function journalState(s){
   context=s.room;lineup=names;partySize=s.roster.length;
   observeMana(s.name,s.current,s.max,time);
   for(const p of s.roster){if(!p.name)continue;const b=benchActor(p.name);if(!b)continue;
-    b.present=true;if(p.activeProc!==undefined)b.activeProc=p.activeProc;if(p.weaponCheck!==undefined)b.weaponCheck=p.weaponCheck;
+    b.present=true;b.bagReading=p.bagReading;if(p.activeProc!==undefined)b.activeProc=p.activeProc;if(p.weaponCheck!==undefined)b.weaponCheck=p.weaponCheck;
     b.role=b.role||p.role;b.weapon=b.weapon||p.item||(p.effect?'Effect · '+p.effect:'');b.kit=b.kit||p.kit||''}
   if(s.wayfareTracked&&s.name?.toLowerCase()==='sonia'){
     const actor=benchActor(s.name);
@@ -220,7 +221,7 @@ function segmentRecords(time){
   return [...bench].map(([actor,b])=>sentryArchiveRun({
     archiveSentryOnly:true,standardDamage:b.damage,
     id:segmentId+'|'+actor,hunt:huntId,actor,weapon:b.weapon||'Unknown weapon',kit:b.kit,role:b.role,
-    portrait:live.people.get(actor)?.portrait||undefined,
+    portrait:live.people.get(actor)?.portrait||undefined,bagReading:b.bagReading,
     room:context==='|'?'':context,roomName:roomNames.get(context.split('|')[0])||'',lineup,size:partySize,duration,sentryRoom,sentryMs,supportDamage:b.supportDamage||0,damage:b.damage,rawDamage:b.rawDamage||0,hits:b.hits,
     control:loadoutSignature,heldControl,maxVita:heldVita,kills:segmentKills,ambers:segmentAmbers,combatMs:combatAt(time),activeProc:b.activeProc,weaponCheck:b.weaponCheck,segment:segmentId,offsetMs:began,cave:currentCaveTitle()||null,xp:segmentXp,charmXp:segmentCharmXp,started,mana:manaSummary(time),other:sentryRoom?Object.values(b.other||{}):undefined,stats:sentryRoom?freezeStats(b.stats,time):undefined,date:Date.now(),source:'Capture',lfg:6
   }));
@@ -242,7 +243,7 @@ async function flushJournal(){
     const records=[...ids.flatMap(id=>pendingSegments.get(id)),...current];
     if(records.length){
       const changedHunts=await writeRuns(structuredClone(records),false,{announce:false});
-      await recordProfiles(records.map(r=>({name:r.actor,role:r.role})));
+      await recordProfiles(records.map(r=>({name:r.actor,role:r.role,bagReading:r.bagReading})));
       announceArchiveChange(changedHunts,current[0]?.hunt??null,records.some(r=>r.finished));
     }
     for(const id of new Set(records.filter(r=>r.finished).map(r=>r.hunt)))displayHuntReview(id).catch(journalError);

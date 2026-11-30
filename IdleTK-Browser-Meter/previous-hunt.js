@@ -88,7 +88,7 @@ function caveHuntResult(report){
   const rooms=report.roomYields||[],damageMs=report.damageMs??duration;
   const kills=rooms.length&&rooms.every(r=>Number.isFinite(r.kills))?rooms.reduce((sum,r)=>sum+r.kills,0):null;
   return {id,ended,duration,damageMs,sentryMs,sentryPct:sentryPercent(sentryMs,duration),xp,total,kills,rankRate:Number.isFinite(report.rankXp)&&duration>0?report.rankXp*3600000/duration:null,xpRate:Number.isFinite(xp)?xp*3600000/duration:null,dps:damageMs>0?total*1000/damageMs:null,
-    members:roster.map(m=>({name:m.actor,role:m.role,portrait:m.portrait,items:m.weapons,
+    members:roster.map(m=>({name:m.actor,role:m.role,portrait:m.portrait,bagItems:m.bagItems,items:m.weapons,
       weapons:m.weapons.map(readableItem).join(' / ')||'Unknown weapon',dps:damageMs>0?m.damage*1000/damageMs:null}))};
 }
 

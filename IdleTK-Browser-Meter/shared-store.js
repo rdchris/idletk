@@ -1,6 +1,6 @@
 // The queue holds only record IDs and revision tokens. Capture data stays in its original store.
 const shareStores = ['runs', 'profiles'];
-const shareProfileFields = ['role', 'portrait', 'kit', 'weapon'];
+const shareProfileFields = ['role', 'portrait', 'kit', 'weapon', 'bagReading'];
 
 function shareTransaction(db, names, mode, work) {
   return new Promise((resolve, reject) => {

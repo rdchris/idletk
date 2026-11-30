@@ -396,3 +396,26 @@ body.meter {max-width:1600px}
 .charmForecast>div {display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px}
 .charmForecast strong {color:#ffe4a7;font-variant-numeric:tabular-nums}
 .charmForecast small {color:#d3c6ac}
+.soniaPortrait {display:inline-flex;align-items:end;justify-content:center;vertical-align:middle;gap:2px}
+.soniaBag, .selectedHero .soniaBag {
+  display:inline-grid;grid-template-columns:20px minmax(0,1fr);align-items:center;gap:2px 4px;
+  width:max-content;max-width:104px;box-sizing:border-box;padding:3px 5px;margin:2px;
+  border:1px solid #aa8250;border-radius:4px;background:#3f3023;color:#ffeac5;
+  font:600 11px/1.2 system-ui,sans-serif;text-align:left;white-space:normal;vertical-align:middle;
+}
+.soniaBag .bagItem {display:flex;grid-column:2;align-items:center;gap:2px;margin:0;color:inherit;font:inherit;overflow-wrap:anywhere}
+.soniaBag img.bagPouch,.soniaBag img.bagWeapon {
+  display:block;box-sizing:content-box;flex:none;margin:0;padding:0;border:0;border-radius:0;background:transparent;
+  object-fit:contain;image-rendering:pixelated;
+}
+.soniaBag img.bagPouch {width:20px;height:20px}
+.soniaBag img.bagWeapon {width:18px;height:18px}
+.soniaBag .bagSource {grid-column:2;color:#eed0a0;font-size:10px}
+.archivePartyMember:has(.soniaPortrait) {flex-basis:172px}
+.archiveStandingModel .soniaPortrait {max-width:100%;flex-wrap:wrap}
+.huntParty .huntMember:has(.soniaPortrait) {flex-basis:236px}
+.rankedParty .huntMember:has(.soniaPortrait) {flex-basis:186px}
+.recommendedIdentity:has(.soniaPortrait) {flex-wrap:wrap}
+.evidenceTile .soniaPortrait {flex-direction:column;align-items:center;max-width:100%}
+.evidenceTile .soniaBag {max-width:100%}
+.selectedHero .soniaPortrait {display:inline-flex}

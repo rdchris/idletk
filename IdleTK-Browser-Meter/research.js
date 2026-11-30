@@ -22,7 +22,14 @@ const storeKey='idletk-ledger-hunts-v1';
 let saved=[];
 function readSnapshots(){
   const items=JSON.parse(localStorage.getItem(storeKey)||'[]');
-  return items.map(({recent,...summary})=>({...summary,palace:isPalaceRun(summary)||isPalaceRun({roomName:summary.name})}));
+  return items.map(({recent,...summary})=>{
+    for(const [name,person] of Object.entries(summary.people||{})){
+      if(name.toLowerCase()!=='sonia'||person.bagReading!==undefined)continue;
+      const items=recordedBagItems({name,stats:summary.analysis?.[name]});
+      if(items)summary.people[name]={...person,name,bagReading:JSON.stringify(items)};
+    }
+    return {...summary,palace:isPalaceRun(summary)||isPalaceRun({roomName:summary.name})};
+  });
 }
 try{saved=readSnapshots()}catch{status('Saved hunt history could not be read.')}
 function refreshSnapshots(items){
@@ -220,6 +227,7 @@ function rankTable(body,entries,{prefix,total,ms,meta,selectedName,base,ref,acti
     const button=tr.cells[0].firstChild;
     if(party){
       const im=button.firstChild;
+      updatePortraitBag(im,name,recordedBagItems(person));
       if(im.getAttribute('src')!==portrait){
         showPortrait(im,portrait);im.title=portrait.startsWith('data:')?'Character’s in-game sprite':'Illustrated class icon';
       }
@@ -263,6 +271,7 @@ function drawBreakdown(hunt,side,ref,charts,view,party,baseParty,actorDamage,ski
     const role=String(meta.role||'').toLowerCase(),im=$('selectedPortrait');
     const src=(meta.pose==='front-idle'&&meta.portrait)||(['warrior','rogue','mage','poet'].includes(role)?role:'ally')+'.png';
     showPortrait(im,src,true);
+    updatePortraitBag(im,selected,recordedBagItems(meta));
     setText($('selectedName'),selected);setText($('selectedRole'),meta.role||'');
     const procLine=$('selectedProc'),observed=!!meta.weaponCheck||typeof meta.activeProc==='string';
     procLine.hidden=!observed;
@@ -407,7 +416,7 @@ function syncLiveRoster(roster){
     const prev=live.people.get(p.name)||{};
     const missingModel=!prev.portrait||(p.item&&prev.portraitItem!==p.item);
     if(!prev.roster||p.item&&p.item!==prev.equipped||missingModel&&performance.now()>=artRetryAfter)needsArt=true;
-    live.people.set(p.name,{...prev,role:prev.role||p.role,kit:p.kit??prev.kit,weapon:p.effect??prev.weapon,equipped:p.weaponCheck===null?'':p.item||prev.equipped,
+    live.people.set(p.name,{...prev,name:p.name,bagReading:p.bagReading,role:prev.role||p.role,kit:p.kit??prev.kit,weapon:p.effect??prev.weapon,equipped:p.weaponCheck===null?'':p.item||prev.equipped,
       weaponCheck:p.weaponCheck===undefined?prev.weaponCheck:p.weaponCheck,activeProc:p.activeProc??prev.activeProc,roster:true});
   }
   updated=true;if(needsArt)refreshPortraits();

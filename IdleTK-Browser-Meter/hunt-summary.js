@@ -5,6 +5,7 @@ function meetsHuntMinimum(duration){
 function rememberMemberModel(models,row,time){
   let model=models.get(row.actor);
   if(!model){model={};models.set(row.actor,model)}
+  rememberBagReading(model,row,time);
   if(row.role&&time>=(model.roleTime??-Infinity)){model.role=row.role;model.roleTime=time}
   if(row.portrait&&time>=(model.portraitTime??-Infinity)){model.portrait=row.portrait;model.portraitTime=time}
 }
@@ -65,6 +66,7 @@ function addHuntRow(h,r){
   if(['Troops','Spirits','Shared venom'].includes(r.actor)||
     (['Ally','Unassigned'].includes(r.role)&&!segment.listed.has(r.actor)))return;
   rememberMemberModel(h.models,r,r.offsetMs??((r.date||0)-(r.started||0)));
+  addBagObservation(h.models.get(r.actor),r);
   if(Number.isFinite(r.damage))segment.measured.add(r.actor);
   if(!h.members.has(r.actor))h.members.set(r.actor,new Set());
   h.members.get(r.actor).add(readableItem(r.weapon));
@@ -129,6 +131,6 @@ function rankedHuntRoster(h){
     const dps=h.sentryOnly?(h.sentry.actors.has(name)&&h.damageMs>0?h.sentry.actors.get(name)*1000/h.damageMs:null):
       Number.isFinite(damage)&&h.damageMs>0&&!h.incompleteMembers.has(name)?damage*1000/h.damageMs:null;
     const model=h.models.get(name);
-    return {name,items:[...items],dps,role:model?.role,portrait:model?.portrait};
+    return {name,items:[...items],dps,role:model?.role,portrait:model?.portrait,bagItems:model?.bagItems};
   }).sort((a,b)=>(b.dps??-1)-(a.dps??-1)||a.name.localeCompare(b.name));
 }

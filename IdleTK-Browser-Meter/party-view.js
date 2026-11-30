@@ -78,7 +78,8 @@ function recommendedIdentity(actor,main=false){
   const name=partyNode('span','','recommendedIdentity');
   const saved=partyStudy.profiles?.get(actor),observed=partyStudy.models?.get(actor);
   const profile={portrait:saved?.portrait||observed?.portrait,role:saved?.role||observed?.role};
-  name.append(memberAvatar({name:actor,role:main?'Player':undefined},profile,40),partyNode('strong',actor));
+  name.append(memberAvatar({name:actor,role:main?'Player':undefined,
+    bagItems:latestBagItems(actor,saved,observed),bagSource:'Last observed bag'},profile,40),partyNode('strong',actor));
   return name;
 }
 

@@ -8,12 +8,18 @@ function drawEvidencePicker(id,kind,models){
     const model=models?.get(value),profile=profiles.get(value);
     const item=kind==='weapon'&&value?rankWeapon(value):null;
     const label=item?.icon?item.label:name;
-    const key=[label,model?.portrait||profile?.portrait,model?.role||profile?.role];
+    const bagItems=kind==='actor'&&value.toLowerCase()==='sonia'?latestBagItems(value,profile,model):undefined;
+    const key=[label,model?.portrait||profile?.portrait,model?.role||profile?.role,JSON.stringify(bagItems)];
     let button=old.get(value);
     if(!button||key.some((part,i)=>button.pickerKey[i]!==part)){
       button=document.createElement('button');button.type='button';button.value=value;button.pickerKey=key;
       button.className='evidenceTile';button.title=label;button.setAttribute('aria-label',label);
-      if(kind==='actor'&&value)button.append(memberAvatar({name:value,...model},profile,48));
+      if(kind==='actor'&&value){
+        const avatar=memberAvatar({name:value,...model,bagItems,bagSource:'Last observed bag'},profile,48);
+        button.append(avatar);
+        const badge=avatar.querySelector('.soniaBag');
+        if(badge)button.setAttribute('aria-description',badge.title);
+      }
       if(kind==='weapon'&&value){
         const art=document.createElement('span');art.className='weaponArt';art.setAttribute('aria-hidden','true');
         art.textContent='?';

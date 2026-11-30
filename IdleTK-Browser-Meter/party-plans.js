@@ -378,6 +378,7 @@ async function loadPartyRecommendations(asOf=Infinity,reviewHuntId,liveHunt,{obj
     if(asOf!==Infinity)return;
     for(const [actor,model] of result.models){
       if(model.role)rememberMemberModel(models,{actor,role:model.role},model.roleTime);
+      if(model.bagReading)rememberMemberModel(models,{actor,bagReading:model.bagReading},model.bagAt);
       if(model.portrait)rememberMemberModel(models,{actor,portrait:model.portrait},model.portraitTime);
     }
     for(const row of result.wayfareRows)addWayfareSample(wayfare,row);

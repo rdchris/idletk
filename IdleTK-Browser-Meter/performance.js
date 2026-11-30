@@ -78,6 +78,7 @@ function huntMeasurements(id){
     const character=!['Unassigned','Ally'].includes(r.role)&&!['Troops','Spirits','Shared venom'].includes(r.actor);
     if(character){
       const a=actors.get(r.actor)||{actor:r.actor,damage:0,ms:0,support:0,supportDamage:0,role:'',weapons:new Set()};
+      addBagObservation(a,r);
       a.supportDamage=addSupportDamage(a.supportDamage,archivedSupportDamage(r));a.damage+=r.damage;a.ms+=damageMs;a.role=r.role||a.role;a.weapons.add(r.weapon);
       for(const [label,skill] of Object.entries(r.stats?.skills||{}))if(label.startsWith('Weapon support · '))a.support+=skill.damage;
       actors.set(r.actor,a);
@@ -354,8 +355,8 @@ function renderPerformance(box,report,comparisonRoot=box){
       report.total?(100*a.damage/report.total).toFixed(1)+'%':'—',a.supportDamage===null?'—':f(a.support)
     ]));
     [...contributions.querySelectorAll('tbody tr')].forEach((row,i)=>{
-      const {actor:name,role,portrait}=report.roster[i];
-      row.cells[0].prepend(memberAvatar({name,role,portrait},report.caveHistory?.profiles.get(name),48));
+      const member=report.roster[i];
+      row.cells[0].prepend(memberAvatar({...member,name:member.actor},report.caveHistory?.profiles.get(member.actor),48));
     });
     const creditNote=document.createElement('p');creditNote.textContent='Support damage includes weapon support. A dash means the capture lacks enough detail for that figure.';box.append(creditNote);
     if(report.suggestions?.length){
