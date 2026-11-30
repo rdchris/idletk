@@ -8,7 +8,7 @@ function archiveModel() {
   const ctx = vm.createContext({
     rankedHuntRoster(hunt) { return hunt.roster ?? []; }
   });
-  for (const file of ['table-sort', 'cave-catalog', 'cave-labels', 'hunt-archive-ranks']) {
+  for (const file of ['table-sort', 'cave-catalog', 'cave-labels', 'previous-hunt','hunt-archive-ranks']) {
     const script = path.join(__dirname, '..', 'IdleTK-Browser-Meter', file + '.js');
     vm.runInContext(fs.readFileSync(script, 'utf8'), ctx, {filename: script});
   }
@@ -67,4 +67,28 @@ test('rebuilding after a stronger hunt changes the preceding cave ranks', () => 
   const {recent} = ctx.buildHuntArchive([first, second]);
   assert.deepEqual(Array.from(recent, hunt => [hunt.id, hunt.caveRank, hunt.caveRankedCount]),
     [['second', 1, 2], ['first', 2, 2]]);
+});
+
+test('five-run windows use earlier completed, single-cave, same-size hunts even when a metric is missing', () => {
+  const ctx=archiveModel();
+  const make=(id,start,options={})=>({...entry(ctx,id,start,100,20,'Dragon 6'),
+    started:start,ended:start+10,size:4,complete:true,...options});
+  const history=Array.from({length:7},(_,i)=>make('prior'+i,100*i));
+  history[5].sentryDpsPerMana=null;
+  const result=ctx.buildHuntArchive([...history,make('other-size',701,{size:9}),make('unfinished',702,{complete:false}),
+    make('excluded',703,{excluded:true}),make('overlap',704,{ended:801}),make('now',800)]);
+  const run=result.caves[0].hunts.find(r=>r.id==='now');
+  assert.deepEqual(Array.from(run.previous,h=>h.id),['prior2','prior3','prior4','prior5','prior6']);
+  assert.equal(run.previous[3].sentryDpsPerMana,null);
+});
+
+test('recruit theory compares covered damage on one party clock and omits short samples', () => {
+  const ctx=archiveModel(),groups=[
+    {actor:'A',ms:120000,actual:20,expected:10,basis:'Saved forecast'},
+    {actor:'B',ms:60000,actual:10,expected:20,basis:'Default scenario'},
+    {actor:'C',ms:1200,actual:999,expected:1,basis:'Default scenario'}];
+  const result=ctx.archiveTheoryResult({groups},120000);
+  assert.equal(result.actual,25);assert.equal(result.expected,20);
+  assert.deepEqual(Array.from(result.names),['A','B']);
+  assert.equal(ctx.archiveTheoryResult({groups:[]},120000),null);
 });

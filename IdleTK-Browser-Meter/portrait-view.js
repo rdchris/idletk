@@ -60,7 +60,7 @@ function updatePortraitBag(image,name,items){
   portraitBags.set(image,{key,badge});
 }
 
-function memberAvatar(member,profile,frame,align){
+function memberAvatar(member,profile,frame,align,showBag=true){
   const img=document.createElement('img');
   img.alt='';img.loading='lazy';
   const classes=['warrior','rogue','mage','poet'];
@@ -71,7 +71,7 @@ function memberAvatar(member,profile,frame,align){
   img.title=saved?'Model captured during this hunt':latest?'Latest archived model':'Class portrait';
   img.onerror=()=>{img.onerror=null;img.title='Class portrait';showPortrait(img,fallback,false,frame,align)};
   showPortrait(img,saved?member.portrait:latest?profile.portrait:fallback,false,frame,align);
-  if(member.name?.toLowerCase()!=='sonia')return img;
+  if(!showBag||member.name?.toLowerCase()!=='sonia')return img;
   const group=document.createElement('span');group.className='soniaPortrait';
   group.append(img,soniaBagBadge(member.bagItems,member.bagSource));
   return group;

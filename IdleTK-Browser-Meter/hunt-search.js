@@ -10,7 +10,7 @@ function caveArchiveUrl(key){
 function archiveCaveArt(parent,caveName){
   const art=lineupElement(parent,'span','archiveCaveArt');
   art.setAttribute('aria-hidden','true');
-  const source=huntArchiveArt.get(caveName);
+  const source=huntArchiveArt.get(caveName)?.cover;
   if(!source)return art;
   const image=lineupElement(art,'img');
   image.alt='';image.loading='lazy';image.src=source;
@@ -28,13 +28,24 @@ function archiveCaveLink(parent,caveKey,caveName){
   return link;
 }
 function renderArchiveParty(parent,run){
-  const group=lineupElement(parent,'div','archiveParty');
+  const {room,monster}=archiveRoomScene(huntArchiveArt.get(run.caveName),run.id);
+  if(room){
+    parent.style.setProperty('--cave-ground','url("'+room.ground+'")');
+    if(room.map)parent.title=roomLabel(room.map,run.caveName);
+  }
+  const cast=lineupElement(parent,'div','archiveSceneCast');
+  if(monster){
+    const foe=lineupElement(cast,'div','archiveMonster');
+    const image=lineupElement(foe,'img');
+    image.src=monster;image.alt='Monster from '+run.caveName;image.loading='lazy';
+  }
+  const group=lineupElement(cast,'div','archiveParty');
   group.setAttribute('aria-label','Hunt party');
   if(!run.roster.length){lineupElement(group,'span','','Party lineup unavailable');return}
   const members=[...run.roster].sort((a,b)=>Number(b.role==='Player'||b.name==='Sonia')-Number(a.role==='Player'||a.name==='Sonia')||a.name.localeCompare(b.name));
   for(const member of members){
     const figure=lineupElement(group,'figure','archivePartyMember');
-    lineupElement(figure,'div','archiveStandingModel').append(memberAvatar(member,huntArchiveProfiles.get(member.name),128,'bottom'));
+    lineupElement(figure,'div','archiveStandingModel').append(memberAvatar(member,huntArchiveProfiles.get(member.name),128,'bottom',false));
     const caption=lineupElement(figure,'figcaption','',member.name);
     if(Number.isFinite(member.dps)){
       const rank=1+members.filter(other=>other.dps>member.dps).length;
@@ -47,13 +58,111 @@ function renderArchiveParty(parent,run){
     }else lineupElement(caption,'div','','Unranked');
   }
 }
-function archiveHuntMetrics(parent,run){
-  const metrics=lineupElement(parent,'dl','archiveHuntMetrics');
-  for(const [label,value] of [['Sentry DPS',run.sentryDps],['Sentry DPS per 1M max mana',run.sentryDpsPerMana]]){
-    const metric=lineupElement(metrics,'div');
-    lineupElement(metric,'dt','',label);
-    lineupElement(metric,'dd','',Number.isFinite(value)?format(value):'—');
+const archiveCompactFormat=new Intl.NumberFormat(undefined,{notation:'compact',maximumFractionDigits:2});
+const archiveNumber=value=>Number.isFinite(value)?archiveCompactFormat.format(value):'—';
+function archiveVerdict(parent,actual,baseline){
+  if(!Number.isFinite(actual)||!Number.isFinite(baseline))return;
+  const difference=actual-baseline;
+  const direction=difference>0?'above':difference<0?'below':'level';
+  const distance=baseline>0?Math.abs(100*difference/baseline):null;
+  const amount=distance===null?archiveNumber(Math.abs(difference))+' DPS':
+    distance>0&&distance<0.1?'<0.1%':distance.toLocaleString(undefined,{maximumFractionDigits:1})+'%';
+  lineupElement(parent,'b','archiveVerdict '+direction,difference?amount+' '+direction:'On target');
+}
+function renderArchiveTrends(parent,run){
+  const history=run.previous||[], columns=lineupElement(parent,'div','archiveTrends');
+  for(const [key,title] of [['sentryDps','Party Sentry DPS'],['sentryDpsPerMana','DPS / 1M Sonia mana']]){
+    const block=lineupElement(columns,'div','archiveTrend');
+    lineupElement(block,'strong','archiveMetricLabel',title);
+    const value=lineupElement(block,'div','archiveMetricValue',archiveNumber(run[key]));
+    if(Number.isFinite(run[key]))value.title=format(run[key]);
+    const previous=history.map(h=>h[key]).filter(Number.isFinite);
+    const mean=previous.length?previous.reduce((a,b)=>a+b,0)/previous.length:null;
+    archiveVerdict(block,run[key],mean);
+    const plot=lineupElement(block,'div','archiveBars');
+    plot.hidden=!history.length;
+    const samples=[...history,run],high=Math.max(1,...samples.map(h=>h[key]??0));
+    plot.setAttribute('role','img');
+    plot.setAttribute('aria-label',title+', oldest first. '+samples.map(h=>h===run?'This hunt '+archiveNumber(h[key]):archiveNumber(h[key])).join(', '));
+    for(const hunt of samples){
+      const current=hunt===run, measured=Number.isFinite(hunt[key]);
+      const slot=lineupElement(plot,'span','archiveBarSlot'+(current?' current':''));
+      slot.title=(current?'This hunt':huntDateFormat.format(hunt.ended))+' · '+(measured?format(hunt[key]):'Unmeasured');
+      if(measured)lineupElement(slot,'i').style.height=(hunt[key]/high*100)+'%';
+      else lineupElement(slot,'small','','–');
+    }
+    const label=mean!==null?'Prior '+previous.length+(previous.length!==history.length?' of '+history.length:'')+' avg '+archiveNumber(mean):
+      history.length?'Prior readings unavailable':'No comparable prior runs';
+    lineupElement(block,'small','archiveMetricNote',label);
   }
+}
+function renderArchivePastRuns(parent,run){
+  if(!run.previous?.length)return;
+  const details=lineupElement(parent,'details','archivePastRuns');
+  lineupElement(details,'summary','','Previous runs · oldest first');
+  const table=lineupElement(details,'table');
+  const head=lineupElement(lineupElement(table,'thead'),'tr');
+  for(const label of ['Run ended','Party DPS','DPS / 1M'])lineupElement(head,'th','',label);
+  const body=lineupElement(table,'tbody');
+  for(const prior of run.previous){
+    const row=lineupElement(body,'tr');
+    lineupTime(lineupElement(row,'td'),prior.ended);
+    for(const key of ['sentryDps','sentryDpsPerMana'])
+      lineupElement(row,'td','',Number.isFinite(prior[key])?format(prior[key]):'—');
+  }
+}
+function renderArchiveBenchmark(parent,title,actual,expected,detail){
+  const box=lineupElement(parent,'div','archiveBenchmark');
+  lineupElement(box,'strong','archiveMetricLabel',title);
+  if(Number.isFinite(actual)&&Number.isFinite(expected)){
+    archiveVerdict(box,actual,expected);
+    const high=Math.max(1,actual,expected);
+    for(const [label,value] of [['Actual',actual],['Expected',expected]]){
+      const row=lineupElement(box,'div','archiveGauge');
+      lineupElement(row,'small','',label);
+      const track=lineupElement(row,'span');
+      lineupElement(track,'i').style.width=value/high*100+'%';
+      lineupElement(row,'b','',archiveNumber(value)).title=format(value)+' DPS';
+    }
+  }
+  lineupElement(box,'small','archiveMetricNote',detail);
+}
+let archiveReports=new Map();
+async function archiveRunReport(run){
+  if(!run.complete||run.excluded||run.locations.length!==1||!(run.confirmedSentryMs>0))return {};
+  if(!archiveReports.has(run.id)){
+    const promise=(async()=>{
+      const saved=(await tierRecord(run.id))?.report;
+      const current=saved?.schema===12&&!saved.excluded&&saved.completed&&saved.ended===run.ended&&
+        saved.total===run.sentryDamage&&saved.damageMs===run.confirmedSentryMs&&saved.duration===run.ms;
+      const check=current&&saved.simCheck?.version===simReviewVersion?saved.simCheck:await reviewSimHunt(run.id);
+      return {expected:current?saved.expected:null,count:current?saved.partyHunts:0,theory:archiveTheoryResult(check,run.confirmedSentryMs)};
+    })();
+    archiveReports.set(run.id,promise);
+  }
+  return archiveReports.get(run.id);
+}
+function renderArchiveBenchmarks(parent,run){
+  parent.setAttribute('aria-busy','true');
+  lineupElement(parent,'small','archiveMetricNote','Reading hunt comparisons…');
+  archiveRunReport(run).then(({expected,count,theory})=>{
+    parent.replaceChildren();
+    let basis='No matched encounter history';
+    if(Number.isFinite(expected))basis='Same room, party size, LFG rank and max mana · '+count+' prior '+(count===1?'hunt':'hunts');
+    else{
+      const rates=(run.previous||[]).map(h=>h.sentryDpsPerMana).filter(Number.isFinite);
+      if(run.sentryCap>0&&rates.length){
+        expected=rates.reduce((a,b)=>a+b,0)/rates.length*run.sentryCap/1e6;
+        basis='At this mana · average efficiency of '+rates.length+' prior '+(rates.length===1?'hunt':'hunts');
+      }
+    }
+    renderArchiveBenchmark(parent,'Party expectation',run.sentryDps,expected,basis);
+    renderArchiveBenchmark(parent,'Recruit theory',theory?.actual,theory?.expected,theory?
+      theory.names.join(', ')+' · modeled direct DPS · '+theory.bases.join(' / ').toLowerCase():
+      'No matched recruit model for this capture');
+  }).catch(()=>{
+    parent.replaceChildren();lineupElement(parent,'small','archiveMetricNote','Hunt comparison could not be read.');
+  }).finally(()=>parent.setAttribute('aria-busy','false'));
 }
 async function pickArchivedHunt(side,id){
   let hunt;
@@ -79,14 +188,21 @@ const openRecordedHunt=openArchivedHunt;
 function renderArchiveHunt(parent,run,recent){
   const card=lineupElement(parent,'article','archiveHuntCard');
   const meta=lineupElement(card,'div','archiveHuntMeta');
-  if(recent)archiveCaveLink(meta,run.caveKey,run.caveName);
-  const date=lineupElement(meta,'div','archiveHuntDate');
+  const identity=lineupElement(meta,'div','archiveIdentity');
+  if(recent)archiveCaveLink(identity,run.caveKey,run.caveName);
+  else lineupElement(identity,'strong','archiveCaveLink',run.caveName);
+  const date=lineupElement(identity,'div','archiveHuntDate');
   if(run.ended||run.date)lineupTime(date,run.ended||run.date);
   else date.textContent='Undated capture';
   const rank=run.caveRank?('Cave rank #'+run.caveRank+' of '+run.caveRankedCount):'Unranked';
-  const rankLabel=lineupElement(meta,'span','archiveHuntRank',rank);
+  const rankLabel=lineupElement(identity,'span','archiveHuntRank',rank);
   if(run.caveRank)rankLabel.title='Rank by total Sentry DPS in '+run.caveName;
-  archiveHuntMetrics(meta,run);
+  const sonia=run.roster.find(m=>m.name.toLowerCase()==='sonia');
+  if(sonia){
+    const bag=lineupElement(meta,'div','archiveBag');
+    lineupElement(bag,'span','','Sonia’s bag');
+    bag.append(soniaBagBadge(sonia.bagItems));
+  }
   const actions=lineupElement(meta,'div','archiveHuntActions');
   const open=lineupElement(actions,'button','','View hunt');open.type='button';
   open.setAttribute('aria-label','View hunt in '+run.caveName+' · '+date.textContent);
@@ -99,23 +215,38 @@ function renderArchiveHunt(parent,run,recent){
     }
   }
   const stage=lineupElement(card,'div','archivePartyStage');
-  archiveCaveArt(stage,run.caveName);
   renderArchiveParty(stage,run);
+  const history=lineupElement(card,'div','archiveHistoryScores');
+  const heading=lineupElement(history,'div','archiveScoreHeading');
+  lineupElement(heading,'strong','','This hunt vs. last five');
+  if(run.size>0)lineupElement(heading,'span','',run.size+'-person · '+run.caveName);
+  if(run.previous?.length){
+    const legend=lineupElement(heading,'span','archiveLegend');
+    lineupElement(legend,'span','','Earlier');
+    lineupElement(legend,'span','','This hunt');
+  }
+  renderArchiveTrends(history,run);
+  if(run.sentryCap>0)lineupElement(history,'small','archiveMana','Sonia’s max mana · '+format(run.sentryCap));
+  renderArchivePastRuns(history,run);
+  const benchmarks=lineupElement(card,'div','archiveBenchmarks');
+  renderArchiveBenchmarks(benchmarks,run);
   const panel=lineupElement(card,'div','archiveContributions');
-  lineupElement(panel,'strong','','Total contributed DPS');
+  lineupElement(panel,'strong','','Sentry contributions');
   const table=lineupElement(panel,'table');
   table.setAttribute('aria-label','Sentry DPS and each member’s all-time rank in this cave');
   const header=lineupElement(lineupElement(table,'thead'),'tr');
-  for(const label of ['Member','DPS','All-time rank'])lineupElement(header,'th','',label);
+  for(const label of ['Member','DPS','Per 1M mana','Cave rank'])lineupElement(header,'th','',label);
   const footer=lineupElement(lineupElement(table,'tfoot'),'tr');
   lineupElement(footer,'th','','Party total');
   lineupElement(footer,'td','',Number.isFinite(run.sentryDps)?format(run.sentryDps):'—');
+  lineupElement(footer,'td','',archiveNumber(run.sentryDpsPerMana));
   lineupElement(footer,'td','',run.caveRank?'#'+run.caveRank:'—');
   const body=lineupElement(table,'tbody');
   for(const member of [...run.roster].sort((a,b)=>(b.dps??-1)-(a.dps??-1)||a.name.localeCompare(b.name))){
     const row=lineupElement(body,'tr');
     lineupElement(row,'td','',member.name);
     lineupElement(row,'td','',Number.isFinite(member.dps)?format(member.dps):'—');
+    lineupElement(row,'td','',archiveNumber(Number.isFinite(member.dps)&&run.sentryCap>0?member.dps*1e6/run.sentryCap:null));
     const rank=lineupElement(row,'td','',member.personalCaveRank?'#'+member.personalCaveRank:'—');
     rank.title='All-time rank for '+member.name+' in this cave';
   }
@@ -173,7 +304,7 @@ async function refreshHuntArchive(){
     loadLineupProfiles(roster,portraits)
   ]);
   if(request!==archiveRequest)return;
-  huntArchive=next;huntArchiveArt=art;huntArchiveProfiles=portraits;
+  huntArchive=next;huntArchiveArt=art;huntArchiveProfiles=portraits;archiveReports=new Map();
   renderHuntArchive();
 }
 function openHuntArchive(route){

@@ -79,7 +79,7 @@ function summarizeHunt({id,members,models,segments,rooms,roomKeys,actors,support
     const m=r.mana,cap=m?.capMean??(m?.capMin===m?.capMax?m?.capMax:null);
     if(Number.isFinite(cap)&&cap>0&&m.ms>0){
       const measured=Math.min(r.duration,m.ms);capArea+=cap*measured;capCoverage+=measured;
-      const sentryMeasured=Math.min(r.sentryMs||0,measured);
+      const sentryMeasured=Math.min(r.confirmedSentryMs||0,measured);
       sentryCapArea+=cap*sentryMeasured;sentryCapCoverage+=sentryMeasured;
     }
     if(r.mana){low=Math.min(low,r.mana.capMin);high=Math.max(high,r.mana.capMax);area+=r.mana.mean*r.mana.ms;coverage+=r.mana.ms}}
@@ -99,7 +99,7 @@ function summarizeHunt({id,members,models,segments,rooms,roomKeys,actors,support
   const sentryDpsPerMana=sentryDps!==null&&sentryCap!==null?sentryDps*1e6/sentryCap:null;
   const damageMs=sentryOnly?confirmedSentryMs:ms;
   const standardDps=standardComplete&&ms>0?standardDamage*1000/ms:null;
-  return {standardDps,sentry,sentryOnly,damageMs,sentryDamage,sentryDps,sentryDpsPerMana,confirmedSentryMs,sentryMs,sentryPct:sentryPercent(sentryMs,ms),excluded,ended,models,damage,dps:damageMs?damage*1000/damageMs:null,complete,actors,supportByActor,cave:[...caves].join(', '),cap,id,date,roomKeys:[...roomKeys].join(' '),rooms:[...rooms].join(', '),members,incompleteMembers,xp,ms,rankXp,rankRate:rankXp!==null&&ms?rankXp*3600000/ms:null,rate:xp!==null&&ms?xp*3600000/ms:null,low,high,avg:coverage?area/coverage:null};
+  return {standardDps,sentry,sentryOnly,damageMs,sentryDamage,sentryDps,sentryDpsPerMana,sentryCap,confirmedSentryMs,sentryMs,sentryPct:sentryPercent(sentryMs,ms),excluded,ended,models,damage,dps:damageMs?damage*1000/damageMs:null,complete,actors,supportByActor,cave:[...caves].join(', '),cap,id,date,roomKeys:[...roomKeys].join(' '),rooms:[...rooms].join(', '),members,incompleteMembers,xp,ms,rankXp,rankRate:rankXp!==null&&ms?rankXp*3600000/ms:null,rate:xp!==null&&ms?xp*3600000/ms:null,low,high,avg:coverage?area/coverage:null};
 }
 const cachedHuntSummaries=new Map();
 async function visitHuntSummaries(visit,capturedOnly=false,options={}){

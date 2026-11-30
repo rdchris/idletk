@@ -5,7 +5,8 @@ function archiveCaveName(name) {
 }
 
 function huntArchiveEntry(hunt, segments) {
-  const locations = new Map();
+  const locations = new Map(), sizes = new Set();
+  let started = Infinity;
   function addLocation(name, room) {
     const label = archiveCaveName(name);
     const key = label.toLowerCase();
@@ -18,11 +19,16 @@ function huntArchiveEntry(hunt, segments) {
   for (const segment of segments.values()) {
     if (!(segment.duration > 0) && !segment.hasDamage) continue;
     addLocation(caveLabel(segment.room, segment.cave), segment.room);
+    sizes.add(segment.size);
+    const start = segment.started || (segment.date && segment.date - segment.duration);
+    if (Number.isFinite(start)) started = Math.min(started, start);
   }
   if (!locations.size) addLocation(hunt.cave || 'Unknown cave', '');
 
   const {id, date, ended, cave, excluded, complete, ms, sentryPct, sentryDps, sentryDpsPerMana} = hunt;
   return {id, date, ended, cave, excluded, complete, ms, sentryPct, sentryDps, sentryDpsPerMana,
+    started: Number.isFinite(started) ? started : null, size: sizes.size === 1 ? [...sizes][0] : null,
+    sentryCap: hunt.sentryCap, sentryDamage: hunt.sentryDamage, confirmedSentryMs: hunt.confirmedSentryMs,
     roster: rankedHuntRoster(hunt), locations: [...locations.values()]};
 }
 
@@ -36,6 +42,43 @@ function sortHuntArchive(hunts, metric = 'sentryDps', descending = true) {
     compareValues(value(a), value(b), descending) ||
     compareValues(huntArchiveDate(a), huntArchiveDate(b), true) ||
     a.id.localeCompare(b.id));
+}
+
+// Walk each cave/party size once. A capture must finish before the next one starts.
+// Missing measurements stay in their chronological slots in the five-run chart.
+function attachArchiveHistory(cave) {
+  const bySize = new Map();
+  for (const run of cave.hunts) {
+    if (run.excluded || run.locations.length !== 1 || !(run.size > 0) ||
+        !Number.isFinite(run.started) || !exactRoomCave(run.locations[0].room,run.caveName)) continue;
+    if (!bySize.has(run.size)) bySize.set(run.size, []);
+    bySize.get(run.size).push(run);
+  }
+  for (const runs of bySize.values()) {
+    const finished = runs.filter(run => run.complete && run.ended > run.started)
+      .sort((a,b) => a.ended-b.ended || a.id.localeCompare(b.id));
+    let end = 0;
+    for (const run of runs.sort((a,b) => a.started-b.started)) {
+      while (end < finished.length && finished[end].ended <= run.started) end++;
+      run.previous = finished.slice(Math.max(0,end-huntArchiveRecentLimit),end);
+    }
+  }
+}
+
+function archiveTheoryResult(check, sentryMs) {
+  if (!(sentryMs > 0)) return null;
+  const groups = (check?.groups || []).filter(g => g.ms >= 60000 &&
+    Number.isFinite(g.actual) && Number.isFinite(g.expected));
+  if (!groups.length) return null;
+  // Convert modeled and recorded components to damage over their own exposures,
+  // then divide both subtotals by the same party Sentry clock.
+  let actual = 0, expected = 0;
+  for (const g of groups) {
+    actual += g.actual * g.ms / sentryMs;
+    expected += g.expected * g.ms / sentryMs;
+  }
+  const names = [...new Set(groups.map(g => g.actor))];
+  return {actual, expected, names, bases: [...new Set(groups.map(g => g.basis))]};
 }
 
 function buildHuntArchive(entries) {
@@ -84,6 +127,7 @@ function buildHuntArchive(entries) {
       });
     }
     for (const hunt of cave.hunts) hunt.caveRankedCount = cave.rankedCount;
+    attachArchiveHistory(cave);
   }
 
   const recent = sortHuntArchive(entries, 'date').slice(0, huntArchiveRecentLimit).map(hunt =>

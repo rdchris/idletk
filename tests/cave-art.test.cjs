@@ -22,11 +22,13 @@ test('cave art uses loaded ground tiles and a cave monster frame', () => {
     monsters: [{alive: true, sprite: {visible: true, frame: monsterFrame}}]
   });
   assert.equal(frame.map, 'TK060255');
-  assert.equal(frame.image, image);
-  assert.deepEqual(drawn, [['ground', 1, 2, 24, 24, 0, 0, 16, 16], ['monster', 8, 9, 31, 32, 65, 16, 62, 64]]);
+  assert.equal(frame.ground, image);
+  assert.equal(frame.monster, image);
+  assert.deepEqual(drawn, [['ground', 1, 2, 24, 24, 0, 0, 16, 16], ['monster', 8, 9, 31, 32, 0, 0, 31, 32]]);
+  assert.deepEqual([canvas.width,canvas.height],[31,32]);
 });
 
-test('cave art rejects a sample from a stale room observation and caches once per cave', async () => {
+test('cave art rejects stale rooms and keeps a bounded collection of distinct rooms per dungeon', async () => {
   let now = 100, sampleRoom = 'TK060250', reads = 0;
   const store = {};
   const context = vm.createContext({
@@ -39,7 +41,7 @@ test('cave art rejects a sample from a stale room observation and caches once pe
     }}},
     performance: {now: () => now}, ready: true, generation: 1, roomEpoch: 1, context: 'TK060255|',
     caveLabel: (room, title) => title,
-    withGameScene: async () => { reads++; return {map: sampleRoom, image} }
+    withGameScene: async () => { reads++; return {map: sampleRoom, ground:image, monster:image} }
   });
   vm.runInContext(source, context);
   const cave = {cave: 'dragon', title: 'Dragon 6'};
@@ -52,5 +54,15 @@ test('cave art rejects a sample from a stale room observation and caches once pe
   await context.captureCaveArt('TK060255|', cave);
   await context.captureCaveArt('TK060255|', cave);
   assert.equal(reads, 2);
-  assert.equal((await context.loadCaveArt(['Dragon 6', 'Unknown cave'])).get('Dragon 6'), image);
+  for(let i=0;i<5;i++){
+    sampleRoom='Room'+i;context.context=sampleRoom+'|';
+    await context.captureCaveArt(context.context,cave);
+  }
+  const art=(await context.loadCaveArt(['Dragon 6', 'Unknown cave'])).get('Dragon 6');
+  assert.equal(art.monster,image);
+  assert.equal(art.rooms.length,4);
+  assert.equal(reads,5);
+  const roomFor=id=>context.archiveRoomScene(art,id).room.map;
+  assert.equal(roomFor('hunt1'),roomFor('hunt1'));
+  assert.ok(new Set(['a','b','c','d'].map(roomFor)).size>1);
 });
