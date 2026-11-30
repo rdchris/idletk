@@ -20,7 +20,7 @@ function view() {
   const env = vm.createContext({
     $, document: {createElement: element}, format: String, fail: error => { throw error; },
     loadLineupProfiles: async () => {},
-    memberAvatar: (member, profile, frame, align, bag) => ({portrait: member.portrait, frame, align,bag}),
+    memberAvatar: (member, profile, align, bag) => ({portrait: member.portrait, align,bag}),
     soniaBagBadge:()=>element('bag'), tierRecord:async()=>null, simReviewVersion:1,reviewSimHunt:async()=>({groups:[]}),
     setTimeout: callback => setImmediate(callback), clearTimeout: clearImmediate,
     BroadcastChannel: class { constructor(name) { channels.set(name, this); } }
@@ -73,7 +73,7 @@ test('cave route renders standing lineups, sorts by both DPS metrics and reranks
     ['data:image/png;base64,Sonia', 'data:image/png;base64,Ari']);
   for (const member of stages[1].children) {
     const avatar = member.children[0].children[0];
-    assert.deepEqual([avatar.frame, avatar.align,avatar.bag], [128, 'bottom',false]);
+    assert.deepEqual([avatar.align,avatar.bag], ['bottom',false]);
   }
 
   await env.openHuntArchive($('archiveCaves').children[1].href.split('/')[1]);

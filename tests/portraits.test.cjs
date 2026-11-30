@@ -34,21 +34,23 @@ test('archive lineup doubles a 61px model and reserves only its visible width', 
   const show = vm.runInNewContext(read('portrait-view.js') + ';showPortrait');
   const img = {naturalWidth: 41, naturalHeight: 61, complete: true, dataset: {},
     classList: {add() {}}, getAttribute() {return this.src}, style: {}};
-  show(img, 'standing.png', false, 128, 'bottom');
+  show(img, 'standing.png', 'bottom');
   assert.deepEqual([img.width, img.height], [82, 122]);
   assert.equal(img.style.padding, '6px 0px 0px 0px');
+  show(img, 'standing.png');
+  assert.deepEqual([img.width, img.height], [82, 122]);
+  assert.equal(img.style.padding, '3px 23px 3px 23px');
 });
 
-test('party and featured portraits use the largest whole multiple that fits', () => {
+test('character portraits use the largest whole multiple that fits the shared 128px frame', () => {
   const show = vm.runInNewContext(read('portrait-view.js') + ';showPortrait');
-  for (const [w, h, featured, scale, frame] of [
-    [41, 61, false, 2, 128], [41, 61, true, 3, 192],
-    [64, 64, false, 2, 128], [16, 16, false, 8, 128],
-    [16, 16, true, 12, 192], [150, 60, false, 1, 128]
+  const frame = 128;
+  for (const [w, h, scale] of [
+    [41, 61, 2], [64, 64, 2], [16, 16, 8], [150, 60, 1]
   ]) {
     const img = {naturalWidth: w, naturalHeight: h, complete: false, dataset: {},
       classList: {add() {}}, getAttribute() {return this.src}, style: {}};
-    show(img, 'sprite.png', featured);
+    show(img, 'sprite.png');
     assert.equal(img.width, frame);
     img.onload();
     assert.deepEqual([img.width, img.height], [w * scale, h * scale]);
@@ -60,7 +62,7 @@ test('party and featured portraits use the largest whole multiple that fits', ()
 });
 
 test('responsive styles leave portrait dimensions under the pixel renderer’s control', () => {
-  for (const file of ['style.css', 'ledger.css']) {
+  for (const file of ['style.css', 'ledger.css', 'hunt-archive.css', 'hunt-simulator.css', 'party-recommendations.css']) {
     for (const rule of read(file).matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
       if (/(?:\.portrait\b|\.pixelPortrait\b|\.selectedHero\s+img|\.duel\s+img)/.test(rule[1])) {
         assert.doesNotMatch(rule[2], /(?:^|;)\s*(?:width|height|inline-size|block-size)\s*:/, rule[1]);

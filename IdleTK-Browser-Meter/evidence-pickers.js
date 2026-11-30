@@ -15,7 +15,7 @@ function drawEvidencePicker(id,kind,models){
       button=document.createElement('button');button.type='button';button.value=value;button.pickerKey=key;
       button.className='evidenceTile';button.title=label;button.setAttribute('aria-label',label);
       if(kind==='actor'&&value){
-        const avatar=memberAvatar({name:value,...model,bagItems,bagSource:'Last observed bag'},profile,48);
+        const avatar=memberAvatar({name:value,...model,bagItems,bagSource:'Last observed bag'},profile);
         button.append(avatar);
         const badge=avatar.querySelector('.soniaBag');
         if(badge)button.setAttribute('aria-description',badge.title);

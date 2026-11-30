@@ -359,7 +359,7 @@ function renderPerformance(box,report,comparisonRoot=box){
     ]));
     [...contributions.querySelectorAll('tbody tr')].forEach((row,i)=>{
       const member=report.roster[i];
-      row.cells[0].prepend(memberAvatar({...member,name:member.actor},report.caveHistory?.profiles.get(member.actor),48));
+      row.cells[0].prepend(memberAvatar({...member,name:member.actor},report.caveHistory?.profiles.get(member.actor)));
     });
     const creditNote=document.createElement('p');creditNote.textContent='Support damage includes weapon support. A dash means the capture lacks enough detail for that figure.';box.append(creditNote);
     if(report.suggestions?.length){

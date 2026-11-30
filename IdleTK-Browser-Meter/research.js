@@ -270,7 +270,7 @@ function drawBreakdown(hunt,side,ref,charts,view,party,baseParty,actorDamage,ski
   if(selected){
     const role=String(meta.role||'').toLowerCase(),im=$('selectedPortrait');
     const src=(meta.pose==='front-idle'&&meta.portrait)||(['warrior','rogue','mage','poet'].includes(role)?role:'ally')+'.png';
-    showPortrait(im,src,true);
+    showPortrait(im,src);
     updatePortraitBag(im,selected,recordedBagItems(meta));
     setText($('selectedName'),selected);setText($('selectedRole'),meta.role||'');
     const procLine=$('selectedProc'),observed=!!meta.weaponCheck||typeof meta.activeProc==='string';

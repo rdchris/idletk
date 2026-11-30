@@ -60,6 +60,7 @@
 .partyVacancies { grid-column: 1/-1; padding: 3px 0; }
 .recommendedIdentity {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
   max-width: 100%;

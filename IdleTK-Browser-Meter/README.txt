@@ -84,8 +84,7 @@ Use different names for loadout trials. CSV lists every recorded actor/skill/tar
 The meter keeps per-target totals throughout the capture.
 
 On connection the meter reads the loaded front-facing standing frames from character atlases and assembles portraits on a
-detached canvas at native resolution. Party and comparison portraits use a 128-pixel frame, and
-selected portraits use 192 pixels. Both use whole-number enlargement at every window width.
+detached canvas at native resolution. All character portraits use the same 128-pixel frame and whole-number enlargement at every window width.
 Party portraits toggles the images beside character names. Turning them on during a live hunt refreshes the artwork. An illustrated class icon stands
 in when sprite art is unavailable. The recorded kit and weapon proc reflect the latest observed loadout.
 For clean comparisons, start a new hunt after changing gear. Shared venom uses its own row.

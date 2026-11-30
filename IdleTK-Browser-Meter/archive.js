@@ -15,7 +15,7 @@ function directory(){
   const query=$('search').value.toLowerCase(),names=list([...profiles.keys()]).filter(n=>n.toLowerCase().includes(query));
   const root=$('directory');root.replaceChildren();for(const name of names.slice(0,displayMax)){
     const p=profiles.get(name),b=document.createElement('button');b.textContent=name;b.title='Select '+name+' as character A';
-    b.prepend(memberAvatar({name,bagItems:recordedBagItems(p),bagSource:'Last observed bag'},p,48));
+    b.prepend(memberAvatar({name,bagItems:recordedBagItems(p),bagSource:'Last observed bag'},p));
     if(p.role){const small=document.createElement('small');small.textContent=p.role;b.append(small)}
     b.onclick=()=>openRecordedBuildComparison([{actor:name}]).catch(fail);root.append(b)
   }

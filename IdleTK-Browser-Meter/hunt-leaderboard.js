@@ -51,7 +51,7 @@ function renderHuntDuel(){
     partyRows.map(r=>r.values),{key:'huntDuelSentry',initial:{col:2,desc:true},descending:[2,3,4,5,6,7]});
   [...members.querySelectorAll('tbody tr')].forEach((row,i)=>{
     const {name,model}=partyRows[i];
-    row.cells[0].prepend(memberAvatar({name,...model},profiles.get(name),48));
+    row.cells[0].prepend(memberAvatar({name,...model},profiles.get(name)));
   });
 }
 const rankMetricNames={dps:'Sentry DPS',xp:'Kill XP',rate:'XP/hour'};
@@ -103,7 +103,7 @@ function rankHuntCard(h,rank,metric,weighted){
   fact('Sentry time',formatSentryPercent(h.sentryPct));
   fact('Avg max mana',huntNumber(h.cap));
   card.append(head,meta);
-  renderHuntParty(card,{members:h.roster},rankProfiles,true);
+  renderHuntParty(card,{members:h.roster},rankProfiles);
   return card;
 }
 

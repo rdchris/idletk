@@ -123,7 +123,7 @@ async function showHunt(id,{actor}={}){
     markSelection(memberButtons,p);
     const hero=document.createElement('div'),identity=document.createElement('div');
     hero.className='selectedHero';
-    const im=memberAvatar(p,profiles.get(p.name),192);
+    const im=memberAvatar(p,profiles.get(p.name));
     const name=document.createElement('strong'),kit=document.createElement('span');
     name.textContent=p.name;kit.textContent=[...p.kits].join(' | ');identity.append(name,kit);
     hero.append(im,identity);detail.append(hero);
@@ -150,7 +150,7 @@ async function showHunt(id,{actor}={}){
   [...box.querySelectorAll('tbody tr')].forEach((row,i)=>{
     const member=party[i];
     const button=shareButton(row.cells[0],member.name,'actor',()=>inspect(member));
-    button.prepend(memberAvatar(member,profiles.get(member.name),48));
+    button.prepend(memberAvatar(member,profiles.get(member.name)));
     memberButtons.set(member,button);
   });
   if(party.length)inspect(actors.get(actor)||party[0]); box.insertBefore(renderMemberSituations(situations),shares.panel.parentNode===box?shares.panel:detail);

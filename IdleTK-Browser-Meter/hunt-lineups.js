@@ -10,13 +10,13 @@ function lineupTime(parent,ended){
   const time=lineupElement(parent,'time','',huntDateFormat.format(ended));
   time.dateTime=new Date(ended).toISOString();
 }
-function renderHuntParty(parent,run,profiles,compact=false){
-  const party=lineupElement(parent,'div',compact?'huntParty rankedParty':'huntParty');
+function renderHuntParty(parent,run,profiles){
+  const party=lineupElement(parent,'div','huntParty');
   if(!run.members.length){lineupElement(party,'span','','Party lineup unavailable');return}
   const members=[...run.members].sort((a,b)=>Number(b.role==='Player')-Number(a.role==='Player')||a.name.localeCompare(b.name));
   for(const member of members){
     const tile=lineupElement(party,'figure','huntMember'),art=lineupElement(tile,'div','huntModel');
-    art.append(memberAvatar(member,profiles.get(member.name),compact?80:128));
+    art.append(memberAvatar(member,profiles.get(member.name)));
     const caption=lineupElement(tile,'figcaption');
     lineupElement(caption,'strong','',member.name);
     const items=member.items.filter(identifiedPartyWeapon);
@@ -34,7 +34,7 @@ function renderHuntParty(parent,run,profiles,compact=false){
     lineupElement(caption,'span','memberRate',Number.isFinite(member.dps)?comparisonNumber.format(member.dps)+' DPS':'DPS unavailable');
   }
 }
-function renderLineupRow(parent,run,current,profiles,compact=false){
+function renderLineupRow(parent,run,current,profiles){
   const active=run.id===current.id;
   const row=lineupElement(parent,'article','huntLineupRow'+(active?' currentHunt':''));
   const heading=lineupElement(row,'div','lineupHeading');
@@ -43,7 +43,7 @@ function renderLineupRow(parent,run,current,profiles,compact=false){
   lineupTime(identity,run.ended);
   const pace=lineupElement(heading,'div','lineupPace');
   lineupElement(pace,'strong','',lineupNumber(run.xpRate));lineupElement(pace,'span','',' XP/hr');
-  renderHuntParty(row,run,profiles,compact);
+  renderHuntParty(row,run,profiles);
   const metrics=lineupElement(row,'div','lineupMetrics');
   for(const text of [comparisonDuration(run.duration),lineupNumber(run.xp)+' kill XP',lineupNumber(run.dps)+' Sentry DPS','Sentry time '+formatSentryPercent(run.sentryPct)])
     lineupElement(metrics,'span','',text);
@@ -89,7 +89,7 @@ function renderHuntLeaders(parent,current,history,notice){
       lineupElement(entry,'span','','Sentry time '+formatSentryPercent(sentryPercent(run.sentryMs,run.duration)));
       if(run.id===current.id)lineupElement(entry,'span','rankMarker','This hunt');
       lineupElement(summary,'strong','rankRate',lineupNumber(run.xpRate));
-      renderHuntParty(li,{members:run.roster},history.profiles,true);
+      renderHuntParty(li,{members:run.roster},history.profiles);
     });
     if(!leaders.length)lineupElement(list,'li','rankEmpty',toggle.checked?'No qualifying hunts with recorded XP yet.':'No qualifying hunts with verified charm-free XP yet.');
   }
@@ -174,10 +174,10 @@ function renderCaveHistory(root,report,history){
   if(completionScreen){
     lineupElement(panel,'h2','',[cave||report.caves.join(' / '),'Hunt parties'].filter(Boolean).join(' · '));
     const lineups=lineupElement(panel,'div','completionParties');
-    renderLineupRow(lineups,current,current,profiles,true);
+    renderLineupRow(lineups,current,current,profiles);
     if(hunts.length){
       lineupElement(lineups,'h3','',hunts.length===1?'Previous hunt':'Last '+hunts.length+' hunts');
-      for(const run of hunts)renderLineupRow(lineups,run,current,profiles,true);
+      for(const run of hunts)renderLineupRow(lineups,run,current,profiles);
       renderRecentComparison(panel,current,history);
     }else if(!report.excluded){
       lineupElement(lineups,'p','lineupNote',cave?'No earlier completed hunts in '+cave+'.':'The cave and tier could not be identified for comparison.');
