@@ -16,26 +16,32 @@ test('held suggestions compare both pools and price the off-hand against the ref
   assert.ok(evaluate("tierCatalog.Weapon.every(([id])=>Number.isFinite(heldProjection(id).delta))"));
   assert.equal(evaluate("heldVerdict('crystal_staff').grade"),null);
 });
-test('the weapon tier selector offers only Tested and Theory',()=>{
+test('the weapon tier selector defaults to Recommended and also offers Tested and Theory',()=>{
   const html=fs.readFileSync('IdleTK-Browser-Meter/archive.html','utf8');
   const selector=html.match(/<select id="tierSource">([\s\S]*?)<\/select>/)[1];
-  assert.deepEqual([...selector.matchAll(/<option value="([^"]+)">([^<]+)<\/option>/g)].map(m=>m.slice(1)),[['confirmed','Tested'],['theory','Theory']]);
+  assert.match(selector, /value="recommended" selected/);
+  assert.deepEqual([...selector.matchAll(/<option value="([^"]+)"[^>]*>([^<]+)<\/option>/g)].map(m=>m.slice(1)),[['recommended','Recommended'],['confirmed','Tested'],['theory','Theory']]);
 });
 test('matched held swaps include changes in pools for otherwise matching builds',()=>{
   ctx.stableMana=r=>r.mana.capMax;
-  const model=evaluate('makeTierStudy')({});
+  const model=evaluate('makeTierStudy')({}),otherTier=evaluate('makeTierStudy')({});
   for(const [weapon,cap,damage] of [['zibong_blade',8e6,900],['dark_staff',9e6,1200]]){
     for(let i=0;i<3;i++){
       const hunt=weapon+i,shared={hunt,room:'sentry',segment:hunt,source:'Capture',finished:true,lfg:6,size:2,
         duration:60000,date:1,lineup:'Ally',kit:'',mana:{capMax:cap},heldControl:'fixed equipment'};
-      model.add({...shared,id:hunt+'|Sonia',role:'Player',actor:'Sonia',weapon,damage,supportDamage:100,stats:{skills:{['proc:'+weapon]:{damage:damage-100},['Weapon support · '+weapon]:{damage:100}}}});
-      model.add({...shared,id:hunt+'|Ally',role:'mage',actor:'Ally',weapon:'winter_scepter',damage:100});
+      const wearer={...shared,id:hunt+'|Sonia',role:'Player',actor:'Sonia',weapon,damage,supportDamage:100,stats:{skills:{['proc:'+weapon]:{damage:damage-100},['Weapon support · '+weapon]:{damage:100}}}};
+      const ally={...shared,id:hunt+'|Ally',role:'mage',actor:'Ally',weapon:'winter_scepter',damage:100};
+      for(const member of [wearer,ally]){
+        model.add({...member,cave:weapon==='dark_staff'?'DRAGON_6':'Dragon6'});
+        otherTier.add({...member,cave:weapon==='dark_staff'?'Dragon 5':'Dragon 6'});
+      }
     }
   }
   const result=model.finish().catalog.get('["held","zibong_blade"]');
   assert.equal(result.scores.length,1);
   assert.equal(result.scores[0].v.cap,8e6);assert.equal(result.scores[0].peer.cap,9e6);
   assert.equal(result.tier,'B');
+  assert.equal(otherTier.finish().catalog.get('["held","zibong_blade"]').tier,undefined);
 });
 test('mechanics alone never confirm a weapon and legacy weapon credit can be recovered',()=>{
   const entry=evaluate("makeTierStudy().finish().catalog.get(tierKey('raid','winter_scepter'))");

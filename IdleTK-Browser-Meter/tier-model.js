@@ -119,8 +119,9 @@ function makeTierStudy({room='',basis='actor',testGroup='all',heldSettings=heldD
       const skillRows=r.stats?.skills||{};
       const observed=Object.keys(skillRows).filter(n=>!n.startsWith('Skill support · ')&&!n.startsWith('Weapon support · ')&&!n.startsWith('Weapon · ')&&!n.startsWith('proc:')&&!['Unattributed recruit damage','Swing modifier','Swing / on-hit','Other sources','Unattributed','Venom tick · shared source'].includes(n));
       for(const k of observed)entry('Skill',k,k);
+      if(!finished||!(archiveDamageMs(r)>0))continue;
       if(r.room)rooms.add(r.room);
-      if(!finished||!(archiveDamageMs(r)>0)||(room&&room!==r.room))continue;
+      if(room&&room!==r.room)continue;
       if(conflict){excluded++;continue}
       if(base==='white_moon_axe')axeHunts.add(r.hunt);
       const cap=stableMana(r),segment=r.segment||r.id.slice(0,-(r.actor.length+1));
@@ -160,9 +161,11 @@ function makeTierStudy({room='',basis='actor',testGroup='all',heldSettings=heldD
             peerDamage+=m.rawDamage??m.damage;
           }
         }
-        const context=JSON.stringify([role||kind,r.actor,r.room,r.lineup||'',r.size,raid,role==='held'&&r.heldControl?r.heldControl:cap,rest,peerSetup]);
+        // A physical Sentry map may serve several cave tiers.
+        const cave=(r.cave||'').trim().toLowerCase().replace(/[_\s]+/g,' ').replace(/([a-z])(\d+)$/, '$1 $2');
+        const context=JSON.stringify([role||kind,r.actor,r.room,cave,r.lineup||'',r.size,raid,role==='held'&&r.heldControl?r.heldControl:cap,rest,peerSetup]);
         const token=JSON.stringify([context,id]);let v=perHunt.get(token);
-        if(!v){v={context,id,kind,role,ms:0,damage:0,direct:0,support:0,partyDamage:0,actor:r.actor,room:r.room,cap};perHunt.set(token,v)}
+        if(!v){v={context,id,kind,role,ms:0,damage:0,direct:0,support:0,partyDamage:0,actor:r.actor,room:r.room,cave:r.cave,cap};perHunt.set(token,v)}
         if(credit){v.direct+=credit.direct;v.support+=credit.support;v.partyDamage+=totals.get(segment)}
         v.ms+=r.duration;v.damage+=credit?credit.direct+credit.support:metric==='allies'?peerDamage:metric==='party'?totals.get(segment):metric==='direct'?(skillRows[id]?.damage||0):r.damage;
       }

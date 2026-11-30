@@ -110,11 +110,41 @@ body:has(#charts[aria-pressed=true]) :is(#skills,#party) button .swatch {display
 #simCastResults select,#simCastHunt {max-width:100%}
 .archive :is(#buildResults,#simResult,#tierRows,#skillsCompare,#comparison,#sampleStats) {max-width:100%;overflow-x:auto}
 .archive :is(#buildResults,#simResult) {padding:8px 14px}
-.tierLane {background:#292118}
-.tierTiles button {border:1px solid #836746;background:#403426}
-.tierTiles button:hover,.tierTiles button:focus-visible {background:#62503c}
-#tierBoard {margin:12px;border:1px solid #986e40;border-radius:1px}
-#tierBoard .tierTiles {color:#efdfba}
+#tiers .tierControls {padding:14px;gap:10px 16px}
+.tierControls label:last-child {flex:1 1 12rem;max-width:22rem}
+#tiers > .tierTools {margin:0 14px 8px;border:0;box-shadow:none;background:transparent}
+#tiers > .tierTools > summary {width:fit-content;padding:4px 0;color:#5a3a21;background:transparent;border:0;font-family:inherit;font-size:13px;font-weight:600;line-height:1.4}
+#tiers > .tierTools[open] > .archiveFilters {padding-left:0}
+.tierIntro {margin:12px 14px 0;padding-top:10px;border-top:1px solid #b48a53}
+.tierIntro p {margin:0 0 4px;line-height:1.4}
+#tierNote {font-weight:700}
+#tierContext,#tierCycle {font-size:13px;color:#5b3d25}
+.archive #tierRows {overflow:visible;padding:8px 14px}
+#tierRows > details {min-width:0;margin:0;border:0;border-bottom:1px solid #c5a375;border-radius:0;background:#f7e4c1;box-shadow:none}
+#tierRows > details:first-child {border-top:1px solid #c5a375}
+#tierRows > details > summary {display:grid;grid-template-columns:2rem 2.4rem minmax(9rem,1fr) minmax(0,1.65fr) .7rem;gap:10px;align-items:center;padding:9px 12px;background:#fbebce;color:#302012;border:0;list-style:none;font:inherit}
+#tierRows > details:nth-child(even) > summary {background:#f4ddba}
+#tierRows > details > summary:hover,#tierRows > details[open] > summary {background:#eed0a0}
+#tierRows > details > summary:focus-visible {position:relative;outline-offset:-3px}
+#tierRows > details > summary::after {content:'';width:.42rem;height:.42rem;border:solid #654a2b;border-width:0 2px 2px 0;transform:rotate(-45deg)}
+#tierRows > details[open] > summary::after {transform:rotate(45deg)}
+.tierGrade {display:grid;place-items:center;width:2rem;height:2rem;border-radius:4px;background:#e2d8c8;color:#372a20;font:700 16px var(--display)}
+.tierGrade[data-grade=S] {background:#edab90}.tierGrade[data-grade=A] {background:#efc68a}.tierGrade[data-grade=B] {background:#e5d791}.tierGrade[data-grade=C] {background:#cbd6a6}.tierGrade[data-grade=D] {background:#b7d4c8}
+.tierFigure {display:grid;place-items:center}
+.tierFigure img {width:32px;height:32px;object-fit:contain;image-rendering:pixelated}
+.tierItem {display:grid;gap:2px;overflow-wrap:anywhere}
+.tierItem small {color:#664b31;font-size:12px}
+.tierReading {font-size:13px;line-height:1.4;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+#tierRows > details > p {font-size:13px;max-width:85ch}
+#tierRows > details > p:last-child {padding-bottom:10px}
+#tierMore {margin:4px 14px 10px}
+.tierEmpty {padding:14px;background:#fbebce;border-left:3px solid #a8793c;line-height:1.5}
+.tierEmpty button {margin:4px}
+@media(max-width:630px){
+  #tierRows > details > summary {grid-template-columns:1.8rem 2rem minmax(0,1fr) .7rem;gap:4px 8px}
+  .tierReading {grid-column:3;grid-row:2}
+  #tierRows > details > summary::after {grid-column:4;grid-row:1 / span 2}
+}
 .archive :is(#huntDetails,#recordTable,#huntList) {scroll-margin-top:15px}
 .embeddedArchive header {box-shadow:none}
 button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible {outline:3px solid #2375a5;outline-offset:2px}
@@ -126,7 +156,6 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible,su
   .metrics div {padding:7px 8px}
   .tablewrap td,.tablewrap th,#party td,#skills td {padding:5px 4px}
   .shareCell {min-width:44px}
-  .tierLane {grid-template-columns:3.8rem minmax(0,1fr)}
   #buffContent table {font-size:12px}
 }
 @media(max-width:410px){
@@ -194,11 +223,6 @@ th[aria-sort=descending] .sortColumn::after {content:"▼";color:#713c13}
 #partyPanel:not(.outgoing) :is(.splitDps,.partyCreditNote){display:none}
 .partyCreditNote {margin:4px 8px 8px;font-size:13px}
 
-#tierBoard .tierLane {grid-template-columns:clamp(3.8rem,8vw,5rem) minmax(0,1fr)}
-#tierBoard .tierTiles {flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;scroll-snap-type:x proximity}
-#tierBoard .tierTiles button {flex:0 0 76px;scroll-snap-align:start}
-#tierBoard .tierTiles img {width:52px;height:46px;object-fit:contain}
-
 body.meter {max-width:1600px}
 .combatPanels .tablewrap {min-width:0}
 #partyPanel table {font-size:14px}
@@ -250,6 +274,10 @@ body.meter {max-width:1600px}
 .recapBreakdown th:first-child {text-align:left}
 .recapBreakdown td {font-weight:700}
 .huntComparison>h2 {margin:0;padding:11px 15px}
+.completionParties {padding:12px 13px 0}
+.completionParties>h3 {padding:3px 0 7px}
+.completionParties .huntParty {justify-content:flex-start}
+.huntComparison>.huntLeaders {margin:10px 13px}
 .huntColumns {display:grid;grid-template-columns:minmax(0,1fr) minmax(265px,29%);align-items:start;gap:16px;padding:13px}
 .huntLineups,.rankEntry {min-width:0}
 .huntLineupRow {margin:0 0 10px;border:1px solid #ae834f;background:#f7dfaf;overflow:hidden}

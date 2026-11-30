@@ -1,6 +1,6 @@
 // Cross-window lock and a hunt-specific receipt keep retries and duplicate end events idempotent.
 const cycleKey='tier-cycle-v1';
-const tierReviewMetric='automatic-weapon-tiers-v1';
+const tierReviewMetric='automatic-weapon-tiers-v2';
 async function tierRecord(id){
   let result;
   await transact('reviews','readonly',s=>{const q=s.get(id);q.onsuccess=()=>{result=q.result}});
@@ -22,7 +22,7 @@ function compareTierRatings(before,after,huntId){
     if(match){
       const {v,peer}=match;
       const former=Number.isFinite(prior?.score)?(prior.score*100).toFixed(1)+'% previously':'previously based on '+(prior?.tier?'matched tests':'insufficient comparisons');
-      reason='Median relative '+metric+' reached '+(entry.score*100).toFixed(1)+'% of the best matched option ('+former+'), in the '+next+' band. In '+caveLabel(v.room)+' on '+v.actor+', '+entry.label+' averaged '+f(v.dps)+' '+metric+' over '+v.n+' hunts versus '+f(peer.dps)+' for '+readableItem(peer.id)+' over '+peer.n+'.';
+      reason='Median relative '+metric+' reached '+(entry.score*100).toFixed(1)+'% of the best matched option ('+former+'), in the '+next+' band. In '+caveLabel(v.room,v.cave)+' on '+v.actor+', '+entry.label+' averaged '+f(v.dps)+' '+metric+' over '+v.n+' hunts versus '+f(peer.dps)+' for '+readableItem(peer.id)+' over '+peer.n+'.';
     }else if(entry.observedGrade){
       reason='In '+entry.fieldSamples.length+' group or raid hunts, median weapon contribution was '+(entry.score*100).toFixed(1)+'% of the leading recruit weapon over shared combat time. That falls in the '+next+' band. Wearers and kits can differ.';
       const sample=entry.fieldSamples.find(s=>s.hunt===huntId);

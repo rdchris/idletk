@@ -1,5 +1,8 @@
-let tierRoomNames=new Map();
-let tierGeneration=0,tierLimit=40,tierData=null,tierLoading=false,tierAgain=false;
+const tierPageSize=15;
+const tierNumber=new Intl.NumberFormat(undefined,{notation:'compact',maximumFractionDigits:2});
+const tierIcons=new Set(tierCatalog.Weapon.map(([id])=>id));
+let tierLimit=tierPageSize,tierData=null,tierEvidence=null,tierRequest=0,tierReading=false;
+let tierCatalogStudy=null,tierPreview=false;
 const poolPrefix='idletk-held-pools:';
 function storedPools(id){
   try{const p=JSON.parse(localStorage.getItem(poolPrefix+id));return p?.mana>0&&p?.vita>0?p:undefined}catch{return undefined}
@@ -41,49 +44,135 @@ function showTierHunts(details,samples){
     const wrap=document.createElement('div');wrap.className='tablewrap';wrap.append(table);panel.append(wrap);
   };
 }
+function tierRowReading(entry, theory) {
+  if (!theory && entry.scores.length) {
+    const count = entry.scores.length;
+    return (100 * entry.score).toFixed(1) + '% of the best matched option · ' + count + ' matched setup' + (count === 1 ? '' : 's');
+  }
+  if (!theory && entry.observedGrade) {
+    return (100 * entry.score).toFixed(1) + '% of the leading recruit weapon · ' + entry.fieldSamples.length + ' same-hunt comparisons';
+  }
+  const prior = entry.prior, projection = prior?.projection;
+  if (theory || entry.decision?.source === 'Predicted') {
+    if (projection?.reference) return 'Reference loadout · 100% of baseline party DPS';
+    if (projection && !projection.incomplete) {
+      const signed = (projection.delta > 0 ? '+' : '') + tierNumber.format(projection.delta);
+      return signed + ' party DPS · ' + (100 * projection.score).toFixed(1) + '% of reference';
+    }
+    if (entry.decision?.qualitative) return weaponJudgments[prior.effect][1];
+    if (projection?.incomplete) return tierNumber.format(Math.max(0, projection.baselineProc - projection.poolDelta)) + ' effect DPS needed to break even';
+    if (prior?.reason) return prior.reason;
+  }
+  if (entry.recorded) {
+    const {direct, support, ms} = entry.recorded;
+    return tierNumber.format(1000 * (direct + support) / ms) + ' recorded weapon DPS · awaiting comparable hunts';
+  }
+  if (entry.directOnly) return 'Direct damage recorded · support credit unavailable';
+  if (entry.kind === 'Skill' && entry.ms) return tierNumber.format(1000 * entry.direct / entry.ms) + ' direct skill DPS · awaiting matched swaps';
+  if (entry.hunts) return 'Seen in captures · awaiting qualifying comparisons';
+  if (!theory && entry.role && tierData.snapshotHunts.has(entry.id)) return 'Named in a snapshot · weapon use unverified';
+  return theory ? 'No role-specific prediction' : 'No qualifying hunt evidence';
+}
+
+function tierRowSummary(entry, theory) {
+  const summary = document.createElement('summary');
+  const grade = document.createElement('b');
+  grade.className = 'tierGrade';
+  grade.dataset.grade = entry.tier || '';
+  grade.textContent = entry.tier || '—';
+  grade.setAttribute('aria-label', entry.tier ? 'Tier ' + entry.tier : 'Ungraded');
+  const title = document.createElement('span'), name = document.createElement('strong'), source = document.createElement('small');
+  title.className = 'tierItem';
+  name.textContent = entry.label;
+  const basis = theory ? (entry.tier ? 'Theory' : 'Unrated') :
+    entry.decision?.source || (entry.observedGrade ? 'Observed' : entry.tier ? 'Matched' : 'Ungraded');
+  source.textContent = basis + (!theory && entry.hunts ? ' · ' + entry.hunts + (entry.hunts === 1 ? ' hunt' : ' hunts') : '');
+  title.append(name, source);
+  const figure = document.createElement('span');
+  figure.className = 'tierFigure';
+  if (entry.kind === 'Weapon' && tierIcons.has(entry.id)) {
+    const icon = new Image();
+    icon.alt = ''; icon.loading = 'lazy'; icon.src = 'weapon-icons/' + entry.id + '.png';
+    icon.onerror = () => icon.remove();
+    figure.append(icon);
+  }
+  const reading = document.createElement('span');
+  reading.className = 'tierReading';
+  reading.textContent = tierRowReading(entry, theory);
+  summary.append(grade, figure, title, reading);
+  return summary;
+}
+
+function tierMode() {
+  const weapon = $('tierKind').value === 'Weapon';
+  const source = $('tierSource').value;
+  return {weapon, role: $('tierRole').value, theory: weapon && source === 'theory', recommended: weapon && source === 'recommended'};
+}
+
+function syncTierControls() {
+  const {weapon, role, theory} = tierMode();
+  $('sourceControl').hidden = !weapon;
+  $('roleControl').hidden = !weapon;
+  $('basisControl').hidden = weapon;
+  $('tierRoomControl').hidden = theory;
+  $('testGroupControl').hidden = !weapon || theory || !['held', 'bag'].includes(role);
+  $('heldSettings').hidden = !theory || role !== 'held';
+  $('tierSeen').disabled = theory;
+  if (theory && $('tierScope').value === 'seen') $('tierScope').value = 'rated';
+  $('tierHuntOrder').disabled = theory;
+  if (theory && $('tierOrder').value === 'hunts') $('tierOrder').value = 'score';
+  $('tierCycle').hidden = theory;
+  $('tierSearch').placeholder = weapon ? 'Weapon name' : 'Skill name';
+}
+
 function printTierList(){
   if(!tierData)return;
   const query=$('tierSearch').value.trim().toLowerCase(),kind=$('tierKind').value;
-  const theory=kind==='Weapon'&&$('tierSource').value==='theory';
-  const recommended=kind==='Weapon'&&$('tierSource').value==='recommended';
-  const tested=kind==='Weapon'&&!theory;
-  const emptyGrade=tested&&!recommended?'Unconfirmed':'Unrated';
-  const data=[...tierData.catalog.values()].filter(e=>e.kind===kind&&(kind!=='Weapon'||e.role===$('tierRole').value)).map(e=>{
+  const {weapon,role,theory,recommended}=tierMode(),tested=weapon&&!theory;
+  const data=[...tierData.catalog.values()].filter(e=>e.kind===kind&&(!weapon||e.role===role)).map(e=>{
     if(theory)return {...e,tier:e.prior?.grade||undefined,score:e.prior?.projection?.score};
     if(!recommended)return e;
     const decision=weaponRecommendation(e);
     return {...e,tier:decision.grade,score:decision.score,decision};
   });
-  const info=$('tierNote');
   const fmt=n=>Math.round(n).toLocaleString();
-  const role=$('tierRole').value;
-  const metric='weapon contribution DPS';
-  const count=data.filter(e=>e.tier).length;
-  $('testGroupControl').hidden=!tested||role==='four'||role==='raid';
-  $('heldSettings').hidden=!theory||role!=='held';
-  $('tierCycle').hidden=theory;
-  if(recommended){
-    const predicted=data.filter(e=>e.decision.source==='Predicted').length;
-    info.textContent=weaponRoles[role]+' · '+(count-predicted)+' measured · '+predicted+' predicted · '+(data.length-count)+' unrated';
-  }else if(tested){
-    const observed=data.filter(e=>e.observedGrade).length;
-    info.textContent=weaponRoles[role]+' · '+(count-observed)+' matched · '+observed+' observed · '+(data.length-count)+' unconfirmed. Grades use weapon damage plus credited support per second.';
-  }
-  else if(theory)info.textContent=weaponRoles[role]+' · '+count+' theory grades. '+roleNotes[role];
-  else info.textContent=count+' skills with measured grades.';
   const grades=['S','A','B','C','D',undefined];
   const order=$('tierOrder').value;
-  const visible=data.filter(e=>!query||(e.label+' '+e.id).toLowerCase().includes(query)).sort((a,b)=>
+  const scope=$('tierScope').value;
+  const visible=data.filter(e=>{
+    if(scope==='seen' && !e.hunts)return false;
+    if(query)return (e.label+' '+e.id).toLowerCase().includes(query) || (weapon && tierFamily(query)===e.id);
+    return scope==='all' || e.tier || (!theory && (e.hunts || (weapon && tierData.snapshotHunts.has(e.id))));
+  }).sort((a,b)=>
     (order==='name'?a.label.localeCompare(b.label):order==='hunts'?b.hunts-a.hunts:0)||grades.indexOf(a.tier)-grades.indexOf(b.tier)||
     (b.score??-1)-(a.score??-1)||b.hunts-a.hunts||a.label.localeCompare(b.label));
-  drawWeaponBoard(kind==='Weapon'?visible:[],emptyGrade);
-  const root=$('tierRows');root.replaceChildren();
+  const graded=visible.filter(e=>e.tier);
+  const counts=[];
+  if(recommended)counts.push(graded.filter(e=>e.decision.source==='Predicted').length+' predicted');
+  if(theory)counts.push(graded.length+' predicted');
+  else if(tierPreview)counts.push('loading hunt evidence…');
+  else {
+    counts.push(graded.filter(e=>e.scores.length).length+' matched');
+    if(weapon)counts.push(graded.filter(e=>e.observedGrade).length+' observed');
+  }
+  if(visible.length>graded.length)counts.push((visible.length-graded.length)+' ungraded');
+  $('tierNote').textContent=(weapon?weaponRoles[role]:'Skill comparisons')+' · '+counts.join(' · ');
+  let context;
+  if((recommended||theory)&&role==='held'){
+    const scenario=theory&&$('heldGroup').value==='four'?'four-person party':'raid';
+    context='Predicted swaps use Sonia’s Sa San Dark Staff+++ and Immortality Charm++ as the '+scenario+' reference. An S starts at 95% of its party DPS.';
+  }else if(recommended||theory)context=roleNotes[role];
+  else if(weapon)context='Hunts measure the weapon’s direct damage and credited support per second in Sentry rooms.';
+  else context='Matched skill swaps compare '+$('tierBasis').selectedOptions[0].textContent+' in the same setup.';
+  $('tierContext').textContent=context;
+  const root=$('tierRows');
+  const openEntries=new Set([...root.querySelectorAll('details[data-entry][open]')].map(d=>d.dataset.entry));
+  const focused=document.activeElement?.closest('#tierRows > details')?.dataset.entry;
+  root.replaceChildren();
   for(const e of visible.slice(0,tierLimit)){
-    const details=document.createElement('details'),summary=document.createElement('summary');
+    const details=document.createElement('details'),summary=tierRowSummary(e,theory);
+    details.append(summary);
     const comparisons=e.fieldSamples?.length||0;
-    const status=e.observedGrade?'Observed in '+comparisons+' hunts':e.tier?'Matched '+metric:
-      comparisons?comparisons+' same-hunt comparison'+(comparisons===1?'':'s'):'Needs more evidence';
-    summary.textContent=(e.tier||emptyGrade)+' · '+e.label+' · '+(recommended?e.decision.source:theory?'Theory':tested?status:e.hunts+' hunts');details.append(summary);
     const para=t=>{const p=document.createElement('p');p.textContent=t;details.append(p)};
     if(theory||recommended){
       const prior=e.prior;
@@ -123,13 +212,13 @@ function printTierList(){
       if(comparisons)showTierHunts(details,e.fieldSamples);
     }
     const matchup=e.scores[0]||e.early;
-    if(matchup)para('Against '+readableItem(matchup.peer.id)+' in '+(tierRoomNames.get(matchup.v.room)||roomLabel(matchup.v.room))+' · '+swapSummary(pairedHunts(matchup.v.samples,matchup.peer.samples)));
+    if(matchup)para('Against '+readableItem(matchup.peer.id)+' in '+roomLabel(matchup.v.room,matchup.v.cave)+' · '+swapSummary(pairedHunts(matchup.v.samples,matchup.peer.samples)));
     if(e.scores.length){
       para('Median performance was '+(e.score*100).toFixed(1)+'% of the strongest eligible option across '+e.scores.length+' matched setup(s).');
-      for(const {v,peer} of e.scores.slice(0,3))para(v.actor+' · '+(tierRoomNames.get(v.room)||roomLabel(v.room))+' · '+fmt(v.cap)+' max mana. '+e.label+' averaged '+fmt(v.dps)+' DPS over '+v.n+' hunts. '+readableItem(peer.id)+' averaged '+fmt(peer.dps)+' over '+peer.n+' hunts.');
+      for(const {v,peer} of e.scores.slice(0,3))para(v.actor+' · '+roomLabel(v.room,v.cave)+' · '+fmt(v.cap)+' max mana. '+e.label+' averaged '+fmt(v.dps)+' DPS over '+v.n+' hunts. '+readableItem(peer.id)+' averaged '+fmt(peer.dps)+' over '+peer.n+' hunts.');
     }else if(e.hunts&&(!tested||!e.observedGrade)){
       para('The largest matched setup has '+e.bestRepeat+' eligible hunt'+(e.bestRepeat===1?'':'s')+' for this option. A matched grade needs three per option.');
-      if(e.early){const {v,peer}=e.early;para('Preliminary comparison in '+(tierRoomNames.get(v.room)||roomLabel(v.room))+' on '+v.actor+': '+fmt(v.dps)+' DPS over '+v.n+' hunt(s), versus '+fmt(peer.dps)+' on '+readableItem(peer.id)+' over '+peer.n+' hunt(s).')}
+      if(e.early){const {v,peer}=e.early;para('Preliminary comparison in '+roomLabel(v.room,v.cave)+' on '+v.actor+': '+fmt(v.dps)+' DPS over '+v.n+' hunt(s), versus '+fmt(peer.dps)+' on '+readableItem(peer.id)+' over '+peer.n+' hunt(s).')}
       else if(!tested)para('No eligible comparison yet. Each option needs a minute of attributable damage per hunt in the same setup.');
     }else if(!e.hunts)para('No qualifying observations in this selection.');
     if(e.kind==='Skill'&&e.ms)para('Directly credited damage: '+fmt(e.direct)+' ('+(e.damage?100*e.direct/e.damage:0).toFixed(1)+'% of the wearer’s damage). Observed casts: '+fmt(e.casts)+'. Buffs and shared effects can contribute through other skills.');
@@ -142,65 +231,106 @@ function printTierList(){
     }
     const mech=e.kind==='Weapon'?weaponData[tierEffect(e.id)]:null;
     if(mech)para('Client effect · '+mech.label+'. '+mech.summary+(mech.chance!=null?' Catalog base activation '+(100*mech.chance).toFixed(0)+'%, rest '+(mech.icdMs||0)/1000+'s.':''));
-    details.dataset.entry=e.id;root.append(details)
+    details.dataset.entry=e.id;
+    details.open=openEntries.has(e.id);
+    root.append(details);
+    if(focused===e.id)summary.focus({preventScroll:true});
   }
-  $('tierMore').hidden=tierLimit>=visible.length;
+  if(!visible.length){
+    const empty=document.createElement('p');
+    empty.className='tierEmpty';
+    empty.textContent=tierPreview?'Loading hunt evidence…':query?'No '+kind.toLowerCase()+' matches “'+$('tierSearch').value.trim()+'”'+(scope==='seen'?' in your selected hunts.':'.'):
+      weapon?'No weapon evidence for this selection. A matched grade needs three comparable hunts per weapon.':
+      'No skill evidence for this selection. Record Sentry hunts with a skill swap on the same wearer to compare builds.';
+    if(!query&&tested&&!recommended){
+      const button=document.createElement('button');button.type='button';button.textContent='View recommendations';
+      button.onclick=()=>{$('tierSource').value='recommended';$('tierScope').value='rated';selectTierView()};
+      empty.append(' ',button);
+    }
+    root.append(empty);
+  }
+  const remaining=visible.length-tierLimit;
+  $('tierMore').hidden=remaining<=0;
+  $('tierMore').textContent='Show '+Math.min(tierPageSize,Math.max(0,remaining))+' more ('+visible.length+' total)';
+}
+
+function tierFilters(){
+  const {weapon,role}=tierMode();
+  return {room:$('tierRoom').value,basis:weapon?'actor':$('tierBasis').value,
+    testGroup:weapon&&['held','bag'].includes(role)?$('testGroup').value:'all'};
 }
 async function updateTiers(){
   if(!$('tiers').open)return;
-  if(tierLoading){tierAgain=true;return}
-  tierLoading=true;const version=++tierGeneration;
-  try{
-    const cycle=await readTierCycle();$('tierCycle').textContent=cycleText(cycle)+' Tiger Palace hunts are excluded.';
-    const theory=$('tierSource').value==='theory';
-    const model=theory?{heldSettings:heldOptions(),heldActual:Object.fromEntries(Object.keys(heldItemPools).map(id=>[id,storedPools(id)]))}:{};
-    const study=makeTierStudy({...model,room:$('tierRoom').value,basis:$('tierBasis').value,testGroup:!theory&&['held','bag'].includes($('tierRole').value)?$('testGroup').value:'all',now:cycle?.asOf??Date.now(),asOf:cycle?.asOf??Infinity});
-    const choices=new Map();
-    await visitEvidenceIndex('hunt',null,r=>{addRoomChoice(choices,r);study.add(r)});
-    if(version!==tierGeneration)return;tierData=study.finish();
-    const labels=roomChoices(choices,tierData.rooms);
-    tierRoomNames=new Map(labels);
-    options($('tierRoom'),labels,'All rooms');printTierList();
-  }catch(e){fail(e)}finally{tierLoading=false;if(tierAgain){tierAgain=false;updateTiers()}}
-}
-$('tiers').ontoggle=updateTiers;
-for(const id of ['tierBasis','tierRoom','testGroup'])$(id).onchange=()=>{tierLimit=40;updateTiers()};
-$('tierRole').onchange=()=>{tierLimit=40;updateTiers()};
-$('tierSearch').oninput=()=>{tierLimit=40;printTierList()};
-$('tierKind').onchange=()=>{const skills=$('tierKind').value==='Skill';$('tierSource').disabled=skills;$('tierSource').value=skills?'confirmed':'recommended';$('roleControl').hidden=skills;$('basisControl').hidden=!skills;$('tierDirect').disabled=!skills;$('tierAllies').disabled=skills;if(skills&&$('tierBasis').value==='allies')$('tierBasis').value='actor';if(!skills&&$('tierBasis').value==='direct')$('tierBasis').value='actor';tierLimit=40;updateTiers()};
-$('tierMore').onclick=()=>{tierLimit+=40;printTierList()};
-const tierUpdates=new BroadcastChannel('idletk-hunt-reviews');tierUpdates.onmessage=updateTiers;
-window.addEventListener('focus',updateTiers);
-if(location.hash==='#tiers')$('tiers').open=true;
-function drawWeaponBoard(entries,emptyGrade){
-  const board=$('tierBoard');board.replaceChildren();board.hidden=!entries.length;
-  if(!entries.length)return;
-  const icons=new Set([...tierCatalog.Weapon.map(([id])=>id),...Object.keys(weaponData)]);
-  for(const grade of ['S','A','B','C','D',emptyGrade]){
-    const lane=document.createElement('div');lane.className='tierLane';lane.dataset.grade=grade;
-    const heading=document.createElement('strong');heading.textContent=grade;lane.append(heading);
-    const tiles=document.createElement('div');tiles.className='tierTiles';lane.append(tiles);
-    const members=entries.filter(e=>(e.tier||emptyGrade)===grade);
-    for(const e of members){
-      const tile=document.createElement('button');tile.type='button';tile.title=e.label+' · '+grade+(e.observedGrade&&$('tierSource').value==='confirmed'?' · Observed':'');tile.setAttribute('aria-label',tile.title);
-      const base=icons.has(e.id)?e.id:e.id.replace(/^(?:(?:il|ee|sam|sa)_san_)+/,'').replace(/_p+$/,'');
-      if(icons.has(base)){const icon=new Image();icon.src='weapon-icons/'+base+'.png';icon.alt='';icon.loading='lazy';icon.onerror=()=>icon.remove();tile.append(icon)}
-      const name=document.createElement('span');name.textContent=e.label;tile.append(name);
-      if(e.decision&&e.tier){const source=document.createElement('small');source.className='tierSourceLabel';source.textContent=e.decision.source;tile.append(source);tile.setAttribute('aria-label',tile.title+' · '+e.decision.source)}
-      tile.onclick=()=>{
-        const index=entries.indexOf(e);if(index>=tierLimit){tierLimit=index+1;printTierList()}
-        const details=[...$('tierRows').children].find(d=>d.dataset.entry===e.id);
-        if(details){details.open=true;details.querySelector('summary').focus();details.scrollIntoView({block:'center'})}
-      };tiles.append(tile);
+  const request=++tierRequest;
+  syncTierControls();
+  if(tierMode().theory){
+    tierPreview=false;
+    const heldActual=Object.fromEntries(Object.keys(heldItemPools).map(id=>[id,storedPools(id)]));
+    tierData=makeTierStudy({heldSettings:heldOptions(),heldActual}).finish();
+    printTierList();return;
+  }
+  const filters=tierFilters();
+  const key=JSON.stringify(filters);
+  if(key!==tierEvidence?.key || tierData!==tierEvidence?.data){
+    tierPreview=tierMode().recommended;
+    $('tierCycle').textContent='';
+    if(tierPreview){
+      tierCatalogStudy??=makeTierStudy().finish();
+      tierData=tierCatalogStudy;printTierList();
+    }else{
+      tierData=null;$('tierRows').replaceChildren();$('tierMore').hidden=true;
+      $('tierNote').textContent='Loading hunt evidence…';$('tierContext').textContent='';
     }
-    if(!members.length)tiles.textContent='No weapons in this tier';
-    board.append(lane);
+  }
+  if(tierReading)return;
+  tierReading=true;
+  try{
+    const cycle=await readTierCycle();
+    if(request!==tierRequest)return;
+    const study=makeTierStudy({...filters,now:cycle?.asOf??Date.now(),asOf:cycle?.asOf??Infinity});
+    const choices=new Map();
+    await visitEvidenceIndex('hunt',null,row=>{addRoomChoice(choices,row);study.add(row)});
+    if(request!==tierRequest||!$('tiers').open)return;
+    tierData=study.finish();
+    tierPreview=false;
+    $('tierCycle').textContent=cycleText(cycle)+' Tiger Palace hunts are excluded.';
+    const labels=roomChoices(choices,tierData.rooms);
+    options($('tierRoom'),labels,'All rooms');
+    if(filters.room!==$('tierRoom').value){tierRequest++;return}
+    tierEvidence={key,data:tierData};printTierList();
+  }catch(error){
+    if(request===tierRequest){
+      if(tierPreview){
+        tierPreview=false;
+        $('tierCycle').textContent='Hunt evidence unavailable. Use Refresh to try again.';
+      }
+      $('tierNote').textContent='Hunt evidence could not be loaded. Use Refresh to try again.';
+      fail(error);
+    }
+  }finally{
+    tierReading=false;
+    if(request!==tierRequest&&!tierMode().theory)updateTiers();
   }
 }
-
-$('tierOrder').onchange=()=>{tierLimit=40;printTierList()};
-
-$('tierSource').onchange=()=>{tierLimit=40;updateTiers()};
+function selectTierView(){
+  tierLimit=tierPageSize;syncTierControls();
+  if(!tierReading&&!tierMode().theory&&!tierEvidence?.stale&&tierEvidence?.key===JSON.stringify(tierFilters())){
+    tierPreview=false;tierData=tierEvidence.data;printTierList();
+  }else updateTiers();
+}
+$('tiers').ontoggle=updateTiers;
+for(const id of ['tierBasis','tierRoom','testGroup','tierRole','tierSource','tierKind'])$(id).onchange=selectTierView;
+for(const id of ['tierOrder','tierScope'])$(id).onchange=()=>{tierLimit=tierPageSize;printTierList()};
+$('tierSearch').oninput=()=>{tierLimit=tierPageSize;printTierList()};
+$('tierMore').onclick=()=>{tierLimit+=tierPageSize;printTierList()};
+const tierUpdates=new BroadcastChannel('idletk-hunt-reviews');
+function refreshTierEvidence(){
+  if(tierEvidence)tierEvidence.stale=true;
+  updateTiers();
+}
+tierUpdates.onmessage=refreshTierEvidence;
+window.addEventListener('focus',refreshTierEvidence);
+if(location.hash==='#tiers')$('tiers').open=true;
 for(const id of ['heldGroup','heldOtherDps','heldTargets','heldFangHits','heldManaShare','heldVitaShare']){
   $(id).onchange=()=>{
     if(id==='heldGroup')$('heldOtherDps').value=$('heldGroup').value==='raid'?150:45;
