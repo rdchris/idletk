@@ -78,7 +78,7 @@ async function withGameScene(reader){
   if(data.exceptionDetails)throw Error('Scene read unavailable');
   return data.result?.value;
 }
-function readHuntState(weaponInfo,xpBarFor,charmBalanceFor){
+function readHuntState(weaponInfo,xpBarFor,charmBalanceFor,mealSupplyFor){
   const scene=this;
   if(!scene)return null;
   const p=scene.player,actors=[p,...(scene._troopAllies||[]).filter(a=>a._isRecruit)];
@@ -132,7 +132,7 @@ function readHuntState(weaponInfo,xpBarFor,charmBalanceFor){
       sonhiPipes+=count;
     }
   }
-  return {sonhiPipes,roster,bags,bagsKnown,bagInventory,control,heldControl,targetFrame,rawWill:p._preCapStats?.will,maxVita:p.maxHp,expCharms:charmBalanceFor?.(p),xpBar:xpBarFor?.(p),name:p.name,current:p.mana,max:p.maxMana,stamp:scene._sentryRoomTick?scene._sentryDeadlineWall||0:0,
+  return {sonhiPipes,mealSupply:mealSupplyFor?.(p),roster,bags,bagsKnown,bagInventory,control,heldControl,targetFrame,rawWill:p._preCapStats?.will,maxVita:p.maxHp,expCharms:charmBalanceFor?.(p),xpBar:xpBarFor?.(p),name:p.name,current:p.mana,max:p.maxMana,stamp:scene._sentryRoomTick?scene._sentryDeadlineWall||0:0,
     room:String(scene._mapId||'')+'|'+String(scene._sentryRoomTick?(scene._sentryReturnMapId||'Sentry'):'')};
 }
 async function pollHunt(){
@@ -141,7 +141,7 @@ async function pollHunt(){
   try{
     const priorRoom=context,priorEpoch=roomEpoch;
     const tracker='globalThis['+JSON.stringify(tag)+']';
-    const expression='(()=>{const t='+tracker+',s=t?.scene?.();if(!s?.player||!s.sys.isActive()||s._mapLoadFailed)return null;return [('+readHuntState.toString()+').call(s,t.weaponInfo,t.xpBarFor,('+readExpCharms.toString()+')),t.roomInfo(s)]})()';
+    const expression='(()=>{const t='+tracker+',s=t?.scene?.();if(!s?.player||!s.sys.isActive()||s._mapLoadFailed)return null;return [('+readHuntState.toString()+').call(s,t.weaponInfo,t.xpBarFor,('+readExpCharms.toString()+'),t.mealSupplyFor),t.roomInfo(s)]})()';
     const result=await cmd('Runtime.evaluate',{expression,returnByValue:true});
     const observation=result.result?.value;
     if(token!==generation||!observation)return;

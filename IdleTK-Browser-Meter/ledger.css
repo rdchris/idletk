@@ -422,6 +422,8 @@ body.meter {max-width:1600px}
 .charmForecast>div {display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px}
 .charmForecast strong {font-size:1.15em;color:#ffe4a7;font-variant-numeric:tabular-nums}
 .charmForecast small {color:#d3c6ac}
+.charmForecast .lowSupply, .charmForecast .lowSupply strong, .charmForecast .lowSupply small {color:#ff9595}
+.charmForecast .lowSupply>span::after {content:" · Low";font-weight:bold}
 .soniaPortrait {display:inline-flex;align-items:end;justify-content:center;vertical-align:middle;gap:2px}
 .soniaBag, .selectedHero .soniaBag {
   display:inline-grid;grid-template-columns:20px minmax(0,1fr);align-items:center;gap:2px 4px;

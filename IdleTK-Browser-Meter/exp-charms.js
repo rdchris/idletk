@@ -55,7 +55,7 @@ function charmForecast(meter,time){
     if(ms<10000)status='Measuring pace';
     else if(!spent)status='No drain observed';
     else{
-      const eta=charge=>charge>0?Math.ceil(charge*ms/spent):null;
+      const eta=charge=>charge*ms/spent;
       return {current:sample.id?eta(sample.remaining):'None active',all:sample.total?eta(sample.total):'None in bag',sample};
     }
   }
@@ -82,7 +82,39 @@ function pipeForecast(meter,time){
   return {count:meter.count,eta};
 }
 
-function renderExpCharms(meter,time,pipeMeter){
+// Use the same player-specific serving duration and clock that the client uses to set meal expiry.
+function mealReaderBinding(source){
+  const duration=source.match(/\.meal=\{id:[\w$]+,until:[\w$]+\+([\w$]+)\([\w$]+,[\w$]+\)\}/);
+  const clock=source.match(/\.meal=[\w$]+\([\w$]+\.meal,([\w$]+)\(\)\)/);
+  if(!duration||!clock)return '';
+  return 'tracker.mealSupplyFor=player=>{try{return ('+readMealSupply.toString()+')(player,'+duration[1]+','+clock[1]+'())}catch{return null}};';
+}
+
+function readMealSupply(player,durationFor,now){
+  if(!Array.isArray(player.inventory)||!Number.isFinite(now))return null;
+  const standing=player.standingMeal||'',active=player.meal;
+  if(active&&!Number.isFinite(active.until))return null;
+  const activeMs=active?Math.max(0,active.until-now):0;
+  const servingMs=standing?durationFor(standing,player):0;
+  if(standing&&!(Number.isFinite(servingMs)&&servingMs>0))return null;
+
+  let count=0,stockMs=0;
+  for(const item of player.inventory){
+    if(!item)continue;
+    const id=player.itemDefinitionForInstance?.(item)?.identifier??item.identifier;
+    if(!id)return null;
+    if(standing&&id!==standing)continue;
+    const ms=standing?servingMs:durationFor(id,player);
+    if(ms===0)continue; // The client returns zero for items outside its meal catalog.
+    const quantity=item.amount??1;
+    if(!Number.isFinite(ms)||ms<0||!Number.isSafeInteger(quantity)||quantity<0)return null;
+    count+=quantity;
+    stockMs+=quantity*ms;
+  }
+  return {standing,activeMs,count,stockMs};
+}
+
+function renderExpCharms(meter,time,pipeMeter,meal){
   const panel=$('charmForecast');
   panel.hidden=!!$('hunt').value||!ready||!activeCave;
   if(panel.hidden)return;
@@ -90,16 +122,28 @@ function renderExpCharms(meter,time,pipeMeter){
   function label(value){
     if(typeof value!=='number')return value;
     if(value<60000)return '<1 min';
-    const minutes=Math.ceil(value/60000),hours=Math.floor(minutes/60);
+    const minutes=Math.floor(value/60000),hours=Math.floor(minutes/60);
     return hours?hours+'h '+minutes%60+'m':minutes+'m';
   }
-  const name=sample?.id==='exp_charm'?'Minor EXP Charm':sample?.id?.replace(/_(p+)$/,(_,p)=>'+'.repeat(p.length)).replaceAll('_',' ').replace(/\b[a-z]/g,c=>c.toUpperCase());
-  setText($('currentCharmEta'),label(current));
-  setText($('allCharmsEta'),label(all));
+  function show(id,text,ms){
+    const field=$(id);
+    setText(field,text);
+    field.parentElement.classList.toggle('lowSupply',Number.isFinite(ms)&&ms<10*60*60*1000);
+  }
+  const itemName=id=>id.replaceAll('_',' ').replace(/\b[a-z]/g,c=>c.toUpperCase());
+  const name=sample?.id==='exp_charm'?'Minor EXP Charm':sample?.id&&itemName(sample.id.replace(/_(p+)$/,(_,p)=>'+'.repeat(p.length)));
+  show('currentCharmEta',label(current),sample?.remaining===0?0:current);
+  show('allCharmsEta',label(all),sample?.total===0?0:all);
   setText($('charmName'),name||'');
   setText($('charmSpares'),sample?sample.spares+' spare'+(sample.spares===1?'':'s')+' in bag':'');
   const pipes=pipeForecast(pipeMeter,time);
-  setText($('pipeCount'),pipes.count==null?'—':fmt.format(pipes.count));
+  show('pipeCount',pipes.count==null?'—':fmt.format(pipes.count),pipes.count===0?0:pipes.eta);
   setText($('pipeEta'),typeof pipes.eta==='number'?'Est. '+label(pipes.eta)+' left':pipes.eta);
-  panel.title=sample?'Estimated hunting time at the recent measured charge drain. Current charge '+fmt.format(sample.remaining)+' · Total usable charge '+fmt.format(sample.total):'Waiting for a current bag reading.';
+  const fresh=meal&&time>=meal.time&&time-meal.time<=90000;
+  const mealMs=fresh?Math.max(0,meal.activeMs-(time-meal.time))+meal.stockMs:null;
+  show('mealEta',!fresh?'Awaiting reading':mealMs===0?'Out of meals':label(mealMs),mealMs);
+  setText($('mealStock'),fresh?(meal.standing?itemName(meal.standing):'Manual')+' · '+fmt.format(meal.count)+' in bag':'');
+  const charmTip=sample?'Estimated hunting time at the recent measured charge drain. Current charge '+fmt.format(sample.remaining)+' · Total usable charge '+fmt.format(sample.total):'Waiting for a current bag reading.';
+  $('currentCharmEta').parentElement.title=charmTip;
+  $('allCharmsEta').parentElement.title=charmTip;
 }

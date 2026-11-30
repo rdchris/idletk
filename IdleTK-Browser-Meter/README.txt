@@ -38,6 +38,7 @@ Select Include charm bonus XP for recorded totals. Other XP bonuses stay in both
 Older hunts with unknown charm contributions qualify for the inclusive XP view and for DPS.
 The live meter estimates hunting time for the current EXP charm and all usable charms in the bag.
 It measures actual charge spent over the last three minutes, with the first estimate after ten seconds of observation and measured drain.
+The same bar shows estimated Sonhi Pipe time and meal time. Meal time includes the active portion and bag servings of your standing meal at your farming rank. With no standing meal selected, it shows the time available from eating your bag meals manually. Each supply turns red and shows “Low” below 10 hours, including when empty.
 Both leaderboards show character models alongside each score. Party recommendations show an avatar beside every selected and ranked character.
 
 Last-interval DPS uses complete timeline buckets in the selected damage direction. A new hunt

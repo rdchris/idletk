@@ -105,3 +105,77 @@ test('pipe ETA uses observed hunt time and resets on restock or a missing readin
   assert.equal(ctx.pipeForecast(meter,300000).count,null);
   assert.equal(read(310000,0).eta,'Out of pipes');
 });
+
+test('meal supply combines active time with standing meal stacks or manually available meals',()=>{
+  const minute=60000,now=500*minute;
+  const player={
+    standingMeal:'fried_egg',meal:{id:'noodles',until:now+7*minute},farmingBonus:1.2,
+    inventory:[null,{itemId:1,amount:2},{identifier:'fried_egg'},{identifier:'warm_cake',amount:4},{identifier:'sonhi_pipe',amount:200}],
+    itemDefinitionForInstance(item){return item.itemId===1?{identifier:'fried_egg'}:item}
+  };
+  const durations={fried_egg:30*minute,warm_cake:60*minute,noodles:30*minute};
+  const durationFor=(id,p)=>(durations[id]??0)*p.farmingBonus;
+  const read=changes=>ctx.readMealSupply({...player,...changes},durationFor,now);
+  const standing=read({});
+  assert.equal(standing.activeMs,7*minute);
+  assert.equal(standing.count,3);
+  assert.equal(standing.stockMs,3*36*minute);
+  const manual=read({standingMeal:null});
+  assert.equal(manual.count,7);
+  assert.equal(manual.stockMs,(3*36+4*72)*minute);
+  const expired=read({meal:{id:'noodles',until:now-1},inventory:[]});
+  assert.equal(expired.activeMs+expired.stockMs,0);
+  assert.equal(read({meal:null,standingMeal:'warm_cake'}).stockMs,4*72*minute);
+  assert.equal(read({inventory:[]}).activeMs,7*minute);
+  assert.equal(read({inventory:null}),null);
+  assert.equal(read({inventory:[{identifier:'fried_egg',amount:-1}]}),null);
+});
+
+test('the meal reader uses the game clock and keeps an unavailable meal reading local to its tile',()=>{
+  const source='p.meal={id:d,until:t+duration(d,p)};p.meal=restore(saved.meal,clock())';
+  const binding=ctx.mealReaderBinding(source);
+  const game=vm.createContext({tracker:{},duration:()=>9876,clock:()=>5000});
+  vm.runInContext(binding,game);
+  const player={standingMeal:'fried_egg',meal:{id:'fried_egg',until:5100},inventory:[{identifier:'fried_egg'}]};
+  const supply=game.tracker.mealSupplyFor(player);
+  assert.equal(supply.activeMs,100);assert.equal(supply.stockMs,9876);
+  game.duration=()=>{throw Error('Meal data unavailable')};
+  assert.equal(game.tracker.mealSupplyFor(player),null);
+  assert.equal(ctx.mealReaderBinding('unknown game build'),'');
+});
+
+test('each supply goes red strictly below ten hours, clears independently and skips unknown ETAs',()=>{
+  const limit=10*3600000,time=12000,elements=new Map();
+  const $=id=>{
+    if(!elements.has(id)){
+      const parent={classList:{toggle(name,on){assert.equal(name,'lowSupply');parent.low=on}}};
+      elements.set(id,{value:'',parentElement:parent});
+    }
+    return elements.get(id);
+  };
+  const page=vm.createContext({$,ready:true,activeCave:'dragon',fmt:new Intl.NumberFormat('en-US'),
+    setText(el,value){el.textContent=value}});
+  vm.runInContext(fs.readFileSync('IdleTK-Browser-Meter/exp-charms.js','utf8'),page);
+  const charms={previous:{id:'exp_charm',time,remaining:limit-1,total:limit,spares:1},
+    intervals:[{end:time,ms:time,spent:time}]};
+  const pipes={count:3600,used:1,started:0,time:10000};
+  const meal={standing:'fried_egg',count:2,activeMs:limit/2,stockMs:limit/2,time};
+  const render=(t,c,p,m)=>page.renderExpCharms(c,t,p,m);
+  const warnings=()=>['currentCharmEta','allCharmsEta','pipeCount','mealEta'].map(id=>$(id).parentElement.low);
+  render(time,charms,pipes,meal);
+  assert.deepEqual(warnings(),[true,false,false,false]);
+  assert.equal($('currentCharmEta').textContent,'9h 59m');
+  assert.equal($('mealEta').textContent,'10h 0m');
+  assert.equal($('mealStock').textContent,'Fried Egg · 2 in bag');
+  render(time+1,undefined,{...pipes,count:3599},meal);
+  assert.deepEqual(warnings(),[false,false,true,true]);
+  assert.equal($('mealEta').textContent,'9h 59m');
+  render(time,{...charms,previous:{...charms.previous,remaining:0,total:0,id:''}},{...pipes,count:0},{...meal,activeMs:0,stockMs:0,count:0});
+  assert.deepEqual(warnings(),[true,true,true,true]);
+  assert.equal($('mealEta').textContent,'Out of meals');
+  render(time,{...charms,previous:{...charms.previous,paused:true}},{...pipes,used:0},null);
+  assert.deepEqual(warnings(),[false,false,false,false]);
+  render(time+90001,charms,pipes,meal);
+  assert.deepEqual(warnings(),[false,false,false,false]);
+  assert.equal($('mealEta').textContent,'Awaiting reading');
+});

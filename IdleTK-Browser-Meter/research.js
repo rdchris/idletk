@@ -336,7 +336,7 @@ function draw(force=false){
   const estimate=xp=>xpPerMinute>0&&Number.isFinite(xp)?duration(Math.ceil(xp*60/xpPerMinute)*1000):'—';
   setText($('xpRemaining'),hunt.xpBar?.remaining===0?'Full':estimate(hunt.xpBar?.remaining));
   setText($('xpFullTime'),estimate(hunt.xpBar?.size));
-  renderExpCharms(live.charmMeter,hunt.elapsed,live.pipeMeter);
+  renderExpCharms(live.charmMeter,hunt.elapsed,live.pipeMeter,live.mealSupply);
   const partyDps=hunt.sentryParty?.ms>0?rate(hunt.sentryParty.damage,hunt.sentryParty.ms):null;
   setNumber($('dps'),side==='Outgoing'?partyDps:hunt.elapsed?rate(total,hunt.elapsed):null);
   setText($('elapsed'),duration(hunt.elapsed));
