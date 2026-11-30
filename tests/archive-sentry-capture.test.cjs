@@ -18,7 +18,7 @@ function loadArchive() {
   return env;
 }
 
-test('archive retains whole-cave timing and XP but records and rates only Sentry Room damage', () => {
+test('archive retains whole-cave timing and XP and standard DPS while rating only Sentry Room damage', () => {
   const env = loadArchive();
   const result = vm.runInContext(`
     const report = huntMeasurements('hunt');
@@ -38,7 +38,7 @@ test('archive retains whole-cave timing and XP but records and rates only Sentry
     const inside=segmentRecords(10000)[0];
     report.add(inside);
     const hunt=newHuntSummary('hunt');
-    addHuntRow(hunt,outside); addHuntRow(hunt,inside);
+    addHuntRow(hunt,compactEvidenceRow(outside)); addHuntRow(hunt,compactEvidenceRow(inside));
     ({outside,inside,liveDamage,liveSkillDamage,report:report.finish().report,summary:summarizeHunt(hunt)})
   `, env);
   assert.equal(result.outside.duration, 8000);
@@ -57,6 +57,8 @@ test('archive retains whole-cave timing and XP but records and rates only Sentry
   assert.equal(result.report.total, 1000);
   assert.equal(result.report.damageMs, 2000);
   assert.equal(result.report.sentryMs, 2000);
+  assert.equal(result.outside.standardDamage, 9000);
+  assert.equal(result.summary.standardDps, 1000);
   assert.equal(result.summary.dps, 500);
   assert.equal(result.summary.sentryDps, 500);
   assert.equal(result.summary.cave, 'Rat 3');

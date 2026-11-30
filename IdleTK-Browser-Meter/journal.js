@@ -218,7 +218,7 @@ function segmentRecords(time){
   const duration=Math.max(0,time-began),sentryRoom=currentSentryRoom(),sentryMs=roomSentryMs(sentryRoom,duration);
   if(!context)return [];
   return [...bench].map(([actor,b])=>sentryArchiveRun({
-    archiveSentryOnly:true,
+    archiveSentryOnly:true,standardDamage:b.damage,
     id:segmentId+'|'+actor,hunt:huntId,actor,weapon:b.weapon||'Unknown weapon',kit:b.kit,role:b.role,
     portrait:live.people.get(actor)?.portrait||undefined,
     room:context==='|'?'':context,roomName:roomNames.get(context.split('|')[0])||'',lineup,size:partySize,duration,sentryRoom,sentryMs,supportDamage:b.supportDamage||0,damage:b.damage,rawDamage:b.rawDamage||0,hits:b.hits,

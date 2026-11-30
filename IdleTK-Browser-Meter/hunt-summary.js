@@ -10,11 +10,14 @@ function rememberMemberModel(models,row,time){
 }
 function newHuntSummary(id){
   return {id,members:new Map(),models:new Map(),segments:new Map(),rooms:new Set(),roomKeys:new Set(),actors:new Map(),supportByActor:new Map(),caves:new Set(),complete:false,damage:0,ended:0,
-    sentryOnly:false,sentry:{damage:0,actors:new Map(),supportByActor:new Map(),weapons:new Map()}};
+    standardDamage:0,standardComplete:true,sentryOnly:false,sentry:{damage:0,actors:new Map(),supportByActor:new Map(),weapons:new Map()}};
 }
 function addHuntRow(h,r){
   h.excluded||=isPalaceRun(r);
   h.sentryOnly||=r.archiveSentryOnly===true;
+  const standard=r.standardDamage??(r.sentryRoom===true&&!r.sentryDamageUnavailable?r.damage:null);
+  if(Number.isFinite(standard))h.standardDamage+=standard;
+  else if(r.duration>0)h.standardComplete=false;
   h.ended=Math.max(h.ended,r.date||0);
   const key=r.segment||(r.source==='Capture'?r.id.slice(0,-(r.actor.length+1)):r.hunt);
   let segment=h.segments.get(key);
@@ -62,7 +65,7 @@ function addHuntRow(h,r){
   if(!h.members.has(r.actor))h.members.set(r.actor,new Set());
   h.members.get(r.actor).add(readableItem(r.weapon));
 }
-function summarizeHunt({id,members,models,segments,rooms,roomKeys,actors,supportByActor,caves,complete,damage,excluded,ended,sentry,sentryOnly}){
+function summarizeHunt({id,members,models,segments,rooms,roomKeys,actors,supportByActor,caves,complete,damage,excluded,ended,sentry,sentryOnly,standardDamage,standardComplete}){
   let ms=0,low=Infinity,high=-Infinity,area=0,coverage=0,date=0;
   let capArea=0,capCoverage=0,sentryCapArea=0,sentryCapCoverage=0,confirmedSentryMs=0;
   for(const r of segments.values()){ms+=r.duration||0;date=Math.max(date,r.started||r.date||0);
@@ -89,7 +92,8 @@ function summarizeHunt({id,members,models,segments,rooms,roomKeys,actors,support
   const sentryCap=confirmedSentryMs>0&&sentryCapCoverage>=confirmedSentryMs*.95?sentryCapArea/sentryCapCoverage:null;
   const sentryDpsPerMana=sentryDps!==null&&sentryCap!==null?sentryDps*1e6/sentryCap:null;
   const damageMs=sentryOnly?confirmedSentryMs:ms;
-  return {sentry,sentryOnly,damageMs,sentryDamage,sentryDps,sentryDpsPerMana,confirmedSentryMs,sentryMs,sentryPct:sentryPercent(sentryMs,ms),excluded,ended,models,damage,dps:damageMs?damage*1000/damageMs:null,complete,actors,supportByActor,cave:[...caves].join(', '),cap,id,date,roomKeys:[...roomKeys].join(' '),rooms:[...rooms].join(', '),members,incompleteMembers,xp,ms,rankXp,rankRate:rankXp!==null&&ms?rankXp*3600000/ms:null,rate:xp!==null&&ms?xp*3600000/ms:null,low,high,avg:coverage?area/coverage:null};
+  const standardDps=standardComplete&&ms>0?standardDamage*1000/ms:null;
+  return {standardDps,sentry,sentryOnly,damageMs,sentryDamage,sentryDps,sentryDpsPerMana,confirmedSentryMs,sentryMs,sentryPct:sentryPercent(sentryMs,ms),excluded,ended,models,damage,dps:damageMs?damage*1000/damageMs:null,complete,actors,supportByActor,cave:[...caves].join(', '),cap,id,date,roomKeys:[...roomKeys].join(' '),rooms:[...rooms].join(', '),members,incompleteMembers,xp,ms,rankXp,rankRate:rankXp!==null&&ms?rankXp*3600000/ms:null,rate:xp!==null&&ms?xp*3600000/ms:null,low,high,avg:coverage?area/coverage:null};
 }
 const cachedHuntSummaries=new Map();
 async function visitHuntSummaries(visit,capturedOnly=false,options={}){
