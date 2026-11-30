@@ -6,7 +6,6 @@ const weaponRoles = {
   raid: 'Recruit · raid'
 };
 // Eligibility and effect aliases from the client item catalog.
-const legendaryWeapons=new Set(["flameblade", "fates_blade", "dark_staff", "stone_axe", "frost_sabre", "ilbon_knife", "white_sword", "wisdom_of_the_ages", "white_moon_axe", "zibong_blade", "destiny_spear", "faerie_light", "big_axe", "staff_of_elements", "sevenleaf_sword", "do", "legendary_season_leaf", "legendary_season_do", "yongsang", "sun_moon_sword", "spectral_leaf", "ghalebs_sword", "zangzes_club", "zinte_club", "life_lance", "nimble_blade", "chung_ryong_scale", "midnight_sword", "legendary_season_flameblade", "legendary_season_yong", "legendary_season_light", "midnight_broadsword", "legendary_season_zinte", "cimmerian_steel", "light_sword", "molten_blade", "midnight_cutlass", "baronial_kagum_xu", "might_spear", "dark_scimitar", "gim_yi_spirit_blade", "legendary_season_lance", "legendary_season_cimmerian", "kajangs_blade", "giasomo_stick", "baekhos_fang", "crystal_staff", "zibong_staff", "legendary_season_spectral", "founders_blade", "vortex_dagger", "serpent_fan", "swift_sword", "winter_scepter", "bluestones_cutlass", "sea_witchs_blade", "legendary_season_stoneaxe", "legendary_season_crystal"]);
 const weaponAliases={
   "legendary_season_leaf": "sevenleaf_sword",
   "legendary_season_do": "do",
@@ -23,7 +22,7 @@ const weaponAliases={
 };
 const roleNotes = {
   held: 'Includes wielded effects. Wind Master copies the leader weapon. Item grade and bonus mana can also affect the party.',
-  bag: 'Restless Relic carries one active effect. The Ignite-only model assumes one eligible roll every 1.2 seconds. New captures report observed bag rolls and activations in the character analysis.',
+  bag: 'Restless Relic activates one bag weapon’s procs. The reference includes Sonia’s natural and overcharge rolls. Equipped stats and held-only passives stay with the gear you wear.',
   four: 'Assumes three recruits and rank-six Retribution. A forced direct strike can hit every living foe once. An already room-wide strike gains no second target multiplier.',
   raid: 'Assumes a populated raid room and rank-six Retribution. More allies can benefit from shared damage buffs and armor breaks. Effective enemy AC caps at +100.'
 };
@@ -61,7 +60,7 @@ const weaponJudgments = {
   nimble_blade:['CCCC','A 14% base chance and six-second rest help frequency, but the 35%-mana payload gives a weak forced eruption compared with Flameblade.'],
   midnight_sword:['A-BA','Its held wake multiplier rises from 1.3 to 1.6. Requiem and regular sleepers supply opportunities, while bosses resist sleep. The bag trigger is unresolved.'],
   zangzes_club:['BBBB','A clustered aftershock and up to 48% swing momentum reward sustained contact. Room changes and movement can cut that payoff.'],
-  zinte_club:['A-AB','Eight landed swings fuel the chain. Inspire and dense packs help, while sparse rooms limit the fading hops. Bag charge behavior is unverified.'],
+  zinte_club:['AAAB','Eight landed swings fuel the chain in either the held or bag slot. Inspire and dense packs help, while sparse rooms limit the fading hops.'],
   cimmerian_steel:['CCCC','The natural payload adds only 20% max vita plus 1,250 on one target. High vita and forced activations improve its case.'],
   light_sword:['AAAA','Room-wide percentage damage and execute scale with enemy health. Boss resistance and the remaining-health threshold reduce value on some pulls.'],
   molten_blade:['BBBB','Hits every enemy for 15.5% vita. Its pull can improve adjacent follow-ups, with less benefit on immovable bosses.'],
@@ -110,15 +109,11 @@ const archiveFindings={
     zinte_club:'Sa san Zin-te Club averaged 2.42M credited proc DPS over 109 wearer-minutes. Its reliance on landed swings and fading chain hits make it less consistent here than Destiny or Zibong.'
   }
 };
-const bagComparisons={
-  destiny_spear:'Sonia’s earlier 20-foe Ignite-only projection was 644M damage/min. It keeps her shield in the bag setup. Fewer living foes reduce its value almost proportionately.',
-  spectral_leaf:'The earlier Ignite-only projection rose from 477M damage/min with four people to 734M with nine. That puts it below the 20-foe Destiny projection with four people and above it with nine, if charges land.',
-  zibong_blade:'The earlier Ignite-only projection was 296M damage/min assuming all five wisps land. It needs fewer targets than a room-wide effect to deliver its payload.'
-};
 function roleVerdict(entry,role,settings=heldDefaults,actual) {
   const effect=tierEffect(entry.id)||entry.id,judgment=weaponJudgments[effect];
   const grade=judgment?.[0][roleOrder.indexOf(role)];
   if(role==='held')return heldVerdict(entry.id,settings,actual);
+  if(role==='bag'&&!weaponData[effect]?.chance)return {grade:null,reason:'No weapon proc in a Restless Relic slot.',effect};
   return {grade:grade==='-'?null:grade,reason:judgment?.[1],effect};
 }
 

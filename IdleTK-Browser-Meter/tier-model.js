@@ -90,7 +90,6 @@ function makeTierStudy({room='',basis='actor',testGroup='all',heldSettings=heldD
     if(family!==id)label=undefined;
     id=family;
     for(const role of roleOrder){
-      if(role==='bag'&&!legendaryWeapons.has(tierEffect(id)||id))continue;
       entry('Weapon',id,label,role);
     }
   }

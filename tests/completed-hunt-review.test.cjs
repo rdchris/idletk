@@ -32,7 +32,7 @@ function text(node){
   return [node.textContent,...node.children.map(text)].join(' ');
 }
 
-test('a short completed hunt publishes and shows both recommendation reviews',async()=>{
+test('a short completed hunt closing a batch publishes both recommendation reviews',async()=>{
   const {context,calls}=loadReview();
   context.huntPerformance=async id=>({id,completed:true,ended:42,duration:120000,rows:[{size:4}]});
   const report=await context.saveHuntReview('hunt');
@@ -43,6 +43,17 @@ test('a short completed hunt publishes and shows both recommendation reviews',as
   assert.match(text(box),/Weapon tiers held/);
   assert.match(text(box),/Skill tiers held/);
   assert.doesNotMatch(text(box),/Performance review/);
+});
+
+test('a completed hunt inside a batch still publishes the lineup review',async()=>{
+  const {context,calls}=loadReview();
+  context.huntPerformance=async id=>({id,completed:true,ended:42,duration:120000,rows:[{size:4}]});
+  context.trackTierCompletion=async()=>({last:{metric:'tiers',batch:['previous'],changes:[]}});
+  context.reviewForTierHunt=async()=>null;
+  const report=await context.saveHuntReview('hunt');
+  assert.equal(report.tierReview,null);
+  assert.ok(report.partyReview);
+  assert.deepEqual(calls,['party hunt through 42','refreshed hunt']);
 });
 
 test('an unfinished capture does not publish a recommendation review',async()=>{

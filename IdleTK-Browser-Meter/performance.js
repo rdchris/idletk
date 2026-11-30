@@ -378,7 +378,7 @@ async function saveHuntReview(id){
   const report=await huntPerformance(id);
   if(report.completed&&report.duration>0&&!report.excluded){
     const cycle=await trackTierCompletion(id,report);
-    report.tierReview=cycle?.last?.metric===tierReviewMetric&&cycle.last.batch[0]===id?cycle.last:await reviewForTierHunt(id,report);
+    report.tierReview=cycle?.last?.metric===tierReviewMetric&&cycle.last.batch.at(-1)===id?cycle.last:await reviewForTierHunt(id,report);
     report.partyReview=await reviewPartyForHunt(report);
   }
   if(report.rows.length)await transact('reviews','readwrite',store=>store.put({id,report}));

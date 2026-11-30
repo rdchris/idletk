@@ -184,10 +184,11 @@ another weapon. The comparison uses only segments in which both recruits fought 
 capture contributes one score relative to its strongest eligible peer, and the median determines
 the grade. Each row shows the basis for its grade. Predicted held swaps show estimated party DPS gained or lost against Sonia’s reference staff and charm. Expand a row for the assumptions, damage, recorded time and comparison counts. Search looks across the full catalog, including ungraded entries. Under Filters and sorting, choose Seen in my hunts to narrow the list to recorded loadouts, or Full catalog to browse every item. Matched swaps keep the recorded cave tier fixed when a physical Sentry map is shared.
 
-Choose Recruit · four-person party to see Scales 6 reference DPS split into natural procs,
-Retribution, and support or passive damage. Expand a weapon to see its modeled range, evidence,
-and assumptions. The reference uses Sonia’s November 30, 2026 setup with three recruits and
-14.6M max mana. These figures apply to that setup across all three rating views.
+The held, bag, and four-person recruit views show Scales 6 reference DPS. Held and bag
+breakdowns use Sonia’s overcharges. The recruit breakdown uses Poet Retribution. Held details
+also show the estimated gear pool change and net party DPS against Sa San Dark Staff+++.
+Expand a weapon to compare the three roles and see its assumptions and evidence. The reference uses Sonia’s November 30, 2026
+setup with three recruits and 14.6M max mana. Full catalog includes weapons without a bag proc.
 
 The archive automatically includes older checkpoints once a later hunt proves capture moved on.
 Records from before support tracking show their named direct damage as partial evidence.
@@ -226,7 +227,8 @@ The navigation below the meter title switches views inside the meter window. Cli
 
 Party recommendations opens with three recruits and their weapons for Sonia's four-person Dragon 6
 group. It uses the selected recommendation basis and labels provisional picks. Each eligible hunt
-triggers a lineup and weapon tier review. Tier lists shows the latest review time and grade decisions.
+counts toward the next weapon tier review and triggers a lineup review. Tier lists shows progress,
+the latest review time, and grade decisions.
 
 Build explorer (1.9.0)
 Open Build explorer from the meter or the offline archive. Select a class, recruit, room and
@@ -241,7 +243,11 @@ Hunt Complete shows this party first, followed by up to four earlier completed h
 The archive’s detailed comparison uses hunts with at least 15 minutes of captured time. It compares up to ten earlier qualifying parties. The comparison shows signed changes in kill XP/hour, Sentry DPS and kills/minute against the prior time-weighted averages. The XP/hour rank includes this hunt and earlier hunts with known XP. Expand Compare individual hunts to see this hunt minus each earlier result.
 Party Leaderboards refresh when a hunt is saved. A completed hunt outside Tiger Palace qualifies once it has 10 minutes of confirmed Sentry Room time across all visits. The hunt report shows the ten fastest qualifying hunts by kill XP/hour across all caves or in the selected cave. A small notice marks a hunt that strictly beat the previous all-cave record when it finished. An initial score establishes the baseline, and ties share a rank.
 The detailed comparison uses the most recent qualifying hunt. It names incoming and outgoing recruits, shows their combined DPS change, and tracks the previous hunt's two lowest-contributing recruits. The largest changes use credited damage over each full capture, including support. Differences in mana, combat uptime or room mix can also affect the result. Tiger Palace hunts are excluded.
-After every completed, timed hunt outside Tiger Palace, the meter reviews weapon recommendations and skill tiers automatically. The hunt report shows each weapon’s old and new grade, role and supporting comparison. A prediction that testing confirms at the same grade is marked Confirmed. Checkpoints and room changes do not trigger a review.
+Every ten completed, timed hunts outside Tiger Palace, the meter re-evaluates weapon recommendations
+and skill tiers using all eligible evidence through the batch. The tenth hunt’s report shows grade
+changes by role and their supporting comparisons. Testing that confirms a prediction at the same
+grade is marked Confirmed. Existing archives keep their published cutoff on upgrade. Checkpoints
+and room changes do not count toward the next review.
 
 Party recommendations (1.45)
 Choose a four-person party, a nine-person raid or a clan raid of Sonia plus nine recruits. Each raid keeps a rotating recruit slot. Start with the current lineup and the suggested trial, then search all observed Dragon 6 recruits. Pin recruits you want to revisit and mark who is unavailable. Use Compare to review the incumbent and a challenger or open their source hunts. Expand Sonia's setup for Restless Relic and Wayfare recommendations.

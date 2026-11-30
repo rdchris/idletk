@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
 const ctx=vm.createContext({readableItem:id=>id});
-for(const name of ['database','weapon-data','tier-catalog','held-model','role-ratings','tier-model','recruit-dps'])
+for(const name of ['database','weapon-data','tier-catalog','held-model','role-ratings','tier-model','poet-dps','recruit-dps'])
   vm.runInContext(fs.readFileSync('IdleTK-Browser-Meter/'+name+'.js','utf8'),ctx);
 const evaluate=code=>vm.runInContext(code,ctx);
 test('held suggestions compare both pools and price the off-hand against the reference',()=>{
@@ -21,7 +21,23 @@ test('the weapon tier selector defaults to Recommended and also offers Tested an
   const selector=html.match(/<select id="tierSource">([\s\S]*?)<\/select>/)[1];
   assert.match(selector, /value="recommended" selected/);
   assert.deepEqual([...selector.matchAll(/<option value="([^"]+)"[^>]*>([^<]+)<\/option>/g)].map(m=>m.slice(1)),[['recommended','Recommended'],['confirmed','Tested'],['theory','Theory']]);
-  assert.match(html,/<script src="recruit-dps\.js"><\/script><script src="tiers\.js"><\/script>/);
+  assert.match(html,/<script src="poet-dps\.js"><\/script><script src="recruit-dps\.js"><\/script><script src="tiers\.js"><\/script>/);
+});
+test('the same catalog covers held swaps, Restless Relic and recruit weapon effects',()=>{
+  assert.ok(evaluate(`tierCatalog.Weapon.every(([id])=>{
+    const held=poetDpsFor(id,'held'),bag=poetDpsFor(id,'bag');
+    return held.total===held.natural+held.overcharge+held.support &&
+      (bag.unavailable||bag.total===bag.natural+bag.overcharge+bag.support);
+  })`));
+  assert.equal(evaluate("poetDpsFor('sa_san_dark_staff_ppp','held').delta"),0);
+  assert.equal(evaluate("Math.round(poetDpsFor('destiny_spear','bag').total)"),13775541);
+  assert.ok(evaluate("poetDpsFor('white_moon_axe','held').delta > 0"));
+  assert.ok(evaluate("poetDpsFor('white_sword','bag').unavailable"));
+  assert.equal(evaluate("poetDpsFor('legendary_season_lance','held').delta"),null);
+  assert.ok(evaluate("poetDpsFor('cursed_staff','bag').overcharge > 0"));
+  assert.ok(evaluate("poetDpsFor('wisdom_of_the_ages','bag').natural > 0 && poetDpsFor('wisdom_of_the_ages','bag').support > 0"));
+  assert.equal(evaluate("poetDpsFor('wisdom_of_the_ages','bag').overcharge"),0);
+  assert.ok(evaluate("poetDpsFor('legendary_season_spectral','held').natural > 0 && recruitDpsFor('legendary_season_spectral').natural === 0"));
 });
 test('the recruit reference covers catalog editions and preserves the DPS breakdown',()=>{
   assert.ok(evaluate("tierCatalog.Weapon.every(([id])=>recruitDpsFor(id))"));

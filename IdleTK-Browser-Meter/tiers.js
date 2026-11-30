@@ -99,13 +99,19 @@ function tierRowSummary(entry, theory, estimate) {
   const reading = document.createElement('span');
   reading.className = 'tierReading';
   reading.textContent = tierRowReading(entry, theory);
-  if (estimate) {
+  if (estimate?.unavailable) {
+    const reference = document.createElement('span');
+    reference.className = 'tierEstimate';
+    reference.textContent = estimate.basis;
+    reading.append(reference);
+  } else if (estimate) {
     const reference = document.createElement('span'), total = document.createElement('strong');
     reference.className = 'tierEstimate';
-    total.textContent = recruitDpsReference.label + ' · ' + tierNumber.format(estimate.total) + ' DPS';
+    total.textContent = 'Scales 6 reference · ' + tierNumber.format(estimate.total) + (estimate.incomplete ? ' DPS priced' : ' DPS');
     const breakdown = document.createElement('span');
     breakdown.className = 'tierEstimateBreakdown';
-    for (const [label, value] of [['Natural proc', estimate.natural], ['Retribution', estimate.retribution], ['Support / passive', estimate.support]]) {
+    const trigger=entry.role==='four'?['Retribution',estimate.retribution]:['Poet overcharge',estimate.overcharge];
+    for (const [label, value] of [['Natural proc', estimate.natural], trigger, ['Support / passive', estimate.support]]) {
       const part = document.createElement('span');
       part.textContent = label + ' ' + tierNumber.format(value);
       breakdown.append(part);
@@ -127,6 +133,16 @@ function tierMode() {
   const weapon = $('tierKind').value === 'Weapon';
   const source = $('tierSource').value;
   return {weapon, role: $('tierRole').value, theory: weapon && source === 'theory', recommended: weapon && source === 'recommended'};
+}
+
+function weaponRoleDps(id,role,estimate){
+  const held=role==='held'?estimate:poetDpsFor(id,'held');
+  const bag=role==='bag'?estimate:poetDpsFor(id,'bag');
+  const recruit=role==='four'?estimate:recruitDpsFor(id);
+  if(!held||!bag||!recruit)return '';
+  const effect=m=>tierNumber.format(m.total)+' DPS'+(m.incomplete?' priced':'');
+  return 'Scales 6 by role · Sonia held '+effect(held)+' · Sonia bag '+
+    (bag.unavailable?'unavailable':effect(bag))+' · Recruit '+effect(recruit)+'.';
 }
 
 function syncTierControls() {
@@ -151,6 +167,8 @@ function printTierList(){
   const query=$('tierSearch').value.trim().toLowerCase(),kind=$('tierKind').value;
   const {weapon,role,theory,recommended}=tierMode(),tested=weapon&&!theory;
   const recruitReference=weapon&&role==='four';
+  const poetReference=weapon&&(role==='held'||role==='bag');
+  const reference=recruitReference?recruitDpsReference:poetReference?poetDpsReference:null;
   const data=[...tierData.catalog.values()].filter(e=>e.kind===kind&&(!weapon||e.role===role)).map(e=>{
     if(theory)return {...e,tier:e.prior?.grade||undefined,score:e.prior?.projection?.score};
     if(!recommended)return e;
@@ -186,24 +204,33 @@ function printTierList(){
   }else if(recommended||theory)context=roleNotes[role];
   else if(weapon)context='Hunts measure the weapon’s direct damage and credited support per second in Sentry rooms.';
   else context='Matched skill swaps compare '+$('tierBasis').selectedOptions[0].textContent+' in the same setup.';
-  if(recruitReference)context+=' Scales 6 reference DPS is shown for a fixed four-person setup. Expand a weapon for its assumptions and evidence.';
+  if(reference)context+=' Scales 6 reference DPS uses a fixed four-person setup. Expand a weapon for its assumptions and evidence.';
   $('tierContext').textContent=context;
   const root=$('tierRows');
   const openEntries=new Set([...root.querySelectorAll('details[data-entry][open]')].map(d=>d.dataset.entry));
   const focused=document.activeElement?.closest('#tierRows > details')?.dataset.entry;
   root.replaceChildren();
   for(const e of visible.slice(0,tierLimit)){
-    const estimate=recruitReference?recruitDpsFor(e.id):null;
+    const estimate=recruitReference?recruitDpsFor(e.id):poetReference?poetDpsFor(e.id,role):null;
     const details=document.createElement('details'),summary=tierRowSummary(e,theory,estimate);
     details.append(summary);
     const comparisons=e.fieldSamples?.length||0;
     const para=t=>{const p=document.createElement('p');p.textContent=t;details.append(p)};
     if(estimate){
+      const comparison=weaponRoleDps(e.id,role,estimate);
+      if(comparison)para(comparison);
+    }
+    if(estimate&&!estimate.unavailable){
       const recording=estimate.recording;
       const range=estimate.low!==estimate.high?' · '+(recording?.rangeLabel||'Modeled range')+' '+tierNumber.format(estimate.low)+'–'+tierNumber.format(estimate.high)+' DPS':'';
       const hunts=estimate.hunts?' · '+estimate.hunts+' comparable hunt'+(estimate.hunts===1?'':'s'):'';
-      para(recruitDpsReference.label+' · '+estimate.basis+range+hunts+'.');
-      para(recruitDpsReference.setup+' '+recruitDpsReference.scope);
+      para(reference.label+' · '+estimate.basis+range+hunts+'.');
+      para(reference.setup+' '+reference.scope);
+      if(role==='held'){
+        const signed=n=>(n>0?'+':'')+tierNumber.format(n);
+        para(tierNumber.format(estimate.mana)+' max mana and '+tierNumber.format(estimate.vita)+' max vita after the swap. Gear pool change '+signed(estimate.poolDelta)+' party DPS.'+
+          (estimate.delta===null?' Net swap DPS needs the remaining effect estimate.':' Net swap '+signed(estimate.delta)+' party DPS against Sa San Dark Staff+++.'));
+      }
       if(estimate.note)para(estimate.note);
       if(recording){
         const {date,mana,ms,retributionDamage,supportDamage,hits,casts}=recording;
@@ -214,20 +241,19 @@ function printTierList(){
     if(theory||recommended){
       const prior=e.prior;
       if(prior.grade)para(weaponRoles[role]+' · '+prior.grade+(role==='held'?' by swap model. ':' by mechanics. ')+prior.reason);
-      else if(prior.reason)para(prior.reason+(role==='bag'?' No established bag activation for this effect.':''));
+      else if(prior.reason)para(prior.reason);
       else para('This item has no verified effect profile for this role. Comparable equipped swaps can still establish a grade.');
       if(role==='held'){
         if(theory&&prior.projection)editHeldPools(details,e);
         if(weaponJudgments[prior.effect])para((e.decision?.qualitative?'Predicted from the held effect. ':'')+weaponJudgments[prior.effect][1]);
       }
-      if(role==='bag'&&bagComparisons[prior.effect])para(bagComparisons[prior.effect]);
       const finding=archiveFindings[role]?.[prior.effect];
       if(finding)para('Nov 26 archive · '+finding+' These loadouts differed in wearer, kit or room.');
       if(role==='raid'&&raidSnapshot[prior.effect]){
         const [actor,dps]=raidSnapshot[prior.effect];
         para('Nov 24 · Scales 6 Sentry, 1:35 remaining. '+actor+' recorded '+fmt(dps)+' total DPS with this weapon family. The snapshot includes skills, gear and buffs and carries no independent weight in the grade.');
       }
-      if(role==='bag')para('Check the Poet’s activation breakdown for observed bag rolls and activations per minute. This estimate excludes held stats, Wind Master weapon copying and recruit Retribution.');
+      if(role==='bag')para('Check the Poet’s activation breakdown for observed bag rolls, including eligible Wind Master swings.');
     }
     if(!theory){
     if(tested){
@@ -341,7 +367,8 @@ async function updateTiers(){
     if(request!==tierRequest)return;
     const study=makeTierStudy({...filters,now:cycle?.asOf??Date.now(),asOf:cycle?.asOf??Infinity});
     const choices=new Map();
-    await visitEvidenceIndex('hunt',null,row=>{addRoomChoice(choices,row);study.add(row)});
+    const waiting=new Set(cycle?.pending.map(h=>h.id));
+    await visitEvidenceIndex('hunt',null,row=>{addRoomChoice(choices,row);if(!waiting.has(row.hunt))study.add(row)});
     if(request!==tierRequest||!$('tiers').open)return;
     tierData=study.finish();
     tierPreview=false;

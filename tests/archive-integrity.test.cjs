@@ -109,7 +109,7 @@ test('a missing equipment reading cannot establish a second loadout', async () =
   assert.match(swap.advice, /2 identified weapons/);
 });
 
-test('restoring actor rows reconstructs completed hunts and reviews the latest completed hunt', async () => {
+test('restoring actor rows publishes the latest complete batch and retains partial progress', async () => {
   const marker = {id: 'restore-pending', version: 'first'};
   const reviews = new Map([[marker.id, marker]]);
   const runs = Array.from({length: 12}, (_, i) => ({
@@ -136,8 +136,10 @@ test('restoring actor rows reconstructs completed hunts and reviews the latest c
   context.tierRecord = async id => structuredClone(reviews.get(id));
   const cycle = await context.readTierCycle();
   assert.equal(cycle.count, 12);
-  assert.equal(cycle.last.number, 12);
-  assert.equal(cycle.pending.length, 0);
+  assert.equal(cycle.last.number, 10);
+  assert.equal(cycle.last.batch.length, 10);
+  assert.equal(cycle.asOf, runs[9].date);
+  assert.equal(cycle.pending.length, 2);
   assert.equal(reviews.has('restore-pending'), false);
   assert.equal(reviews.has('tier-receipt:disconnected'), false);
   assert.equal((await context.readTierCycle()).count, 12);
