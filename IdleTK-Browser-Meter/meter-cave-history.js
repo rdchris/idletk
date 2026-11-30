@@ -54,13 +54,14 @@ function showMeterCaveHistory(hunt, side) {
   panel.hidden = !name;
   if (!name) { meterCaveRequest = null; return; }
   const cave = archiveCaveName(name), key = cave.toLowerCase();
+  setText($('meterCaveTitle'), cave + ' · Hunt history');
+  if (!panel.open) return;
   const currentId = $('hunt').value ? null : huntId;
   if (meterCaveRequest?.key === key && meterCaveRequest.currentId === currentId) {
     if (meterCaveRequest.history && meterCaveRequest.style !== numberStyle.value) renderMeterCaveRows(meterCaveRequest);
     return;
   }
   const request = meterCaveRequest = {key, cave, currentId};
-  $('meterCaveTitle').textContent = cave + ' · Hunt history';
   $('meterCaveRows').replaceChildren();
   $('meterCaveColumns').hidden = true;
   const note = $('meterCaveNote');
@@ -69,7 +70,7 @@ function showMeterCaveHistory(hunt, side) {
   readMeterCaveHistory(key, currentId).then(history => {
     if (meterCaveRequest !== request) return;
     request.history = history;
-    renderMeterCaveRows(request);
+    if (panel.open) renderMeterCaveRows(request);
   }).catch(() => {
     if (meterCaveRequest !== request) return;
     note.textContent = 'Hunt history could not be loaded. ';

@@ -448,6 +448,12 @@ function drawTrend(hunt,actor,side){
   c.onmousemove=e=>{const r=c.getBoundingClientRect(),i=Math.max(0,Math.min(n-1,Math.floor((e.clientX-r.left)/r.width*n)));c.title=duration(i*width*1000)+' · '+fmt.format(series[i])+' DPS'};
 }
 $('advanced').ontoggle=()=>draw(true);
+const caveHistoryPanel=$('meterCaveHistory');
+caveHistoryPanel.open=localStorage.getItem('ledger-cave-history-open')==='true';
+caveHistoryPanel.ontoggle=()=>{
+  localStorage.setItem('ledger-cave-history-open',String(caveHistoryPanel.open));
+  if(caveHistoryPanel.open)draw(true);
+};
 numberStyle.onchange=()=>{localStorage.setItem('ledger-numbers',numberStyle.value);draw(true)};
 chartSwitch.onclick=()=>{
   const enabled=chartSwitch.getAttribute('aria-pressed')!=='true';
