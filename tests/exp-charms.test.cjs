@@ -19,32 +19,33 @@ const player={level:99,activeExpCharm:{identifier:fine,remainingExp:5e11},invent
 test('a partial active token, mixed bag stacks, locked spares and Minor charms are counted once',()=>{
   const balance=ctx.readExpCharms(player);
   assert.equal(balance.remaining,5e11);
-  assert.equal(balance.spares,30);
+  assert.equal(balance.count,31);
   assert.equal(balance.total,5e11+4*125e9*27+6*50e9*27+18*20e9*27+125e9+1.5*20e9*27);
-  const same=ctx.readExpCharms({...player,inventory:[...player.inventory,{identifier:fine,amount:2,locked:true}]});
+  const same=ctx.readExpCharms({...player,inventory:[...player.inventory,{itemId:7,amount:2,locked:true}],
+    itemDefinitionForInstance:item=>item.itemId===7?{identifier:fine}:null});
   assert.equal(same.matchingSpares,2);
   assert.equal(same.total-balance.total,2*1.5*125e9*27);
   const minor=ctx.readExpCharms({...player,level:98,expCharmRemaining:125});
-  assert.equal(minor.id,'exp_charm');assert.equal(minor.total,125);assert.equal(minor.spares,0);
+  assert.equal(minor.id,'exp_charm');assert.equal(minor.total,125);assert.equal(minor.count,1);
   assert.equal(ctx.readExpCharms({level:99}),null);
 });
 
-test('actual charge loss establishes both ETAs independently of restocks, pauses and full bars',()=>{
+test('actual charge loss establishes the bag ETA independently of restocks, pauses and full bars',()=>{
   const meter={},initial={...ctx.readExpCharms(player),total:6000,remaining:2000};
   const read=(t,changes={},full=false)=>{
     ctx.observeCharmBalance(meter,{...initial,...changes},t,full);
     return ctx.charmForecast(meter,t);
   };
-  assert.equal(read(0).current,'Measuring pace');
+  assert.equal(read(0).all,'Measuring pace');
   let next=read(10000,{remaining:1500,total:11500});
-  assert.equal(next.current,30000);assert.equal(next.all,230000);
+  assert.equal(next.all,230000);
   next=read(20000,{id:'grand_exp_charm',remaining:9500,total:9500});
-  assert.equal(next.current,190000); // Automatic handoff is not consumption.
+  assert.equal(next.all,190000); // Automatic handoff is not consumption.
   assert.equal(read(21000,{paused:true}).all,'Paused');
-  assert.equal(read(22000,{},true).current,'XP bar full');
-  assert.equal(read(23000).current,'Measuring pace');
+  assert.equal(read(22000,{},true).all,'XP bar full');
+  assert.equal(read(23000).all,'Measuring pace');
   assert.equal(read(43000).all,'No drain observed');
-  assert.equal(ctx.charmForecast(meter,150000).current,'Awaiting reading');
+  assert.equal(ctx.charmForecast(meter,150000).all,'Awaiting reading');
   assert.equal(read(160000,{remaining:0,total:0,id:''}).all,'None in bag');
 });
 
@@ -90,6 +91,20 @@ test('overall and mana-weighted leaderboard switches rerank XP totals and rates,
   assert.doesNotMatch(html.match(/<input[^>]+id="rankIncludeCharms"[^>]*>/)[0],/\bchecked\b/);
 });
 
+test('hunt capture sums Sonhi Pipes from bag stacks and distinguishes empty from unknown',()=>{
+  const game=vm.createContext({setInterval(){}});
+  vm.runInContext(fs.readFileSync('IdleTK-Browser-Meter/hunt-capture.js','utf8'),game);
+  const pipes=inventory=>game.readHuntState.call({player:{inventory,
+    itemDefinitionForInstance:item=>item.itemId===10048?{identifier:'sonhi_pipes'}:null}}).sonhiPipes;
+  assert.equal(pipes([null,{identifier:'sonhi_pipes',amount:999},{itemId:10048,amount:12},
+    {identifier:'herb_pipe',amount:60},{identifier:'sonhi_pipes'}]),1012);
+  assert.equal(pipes([{identifier:'herb_pipe',amount:12}]),0);
+  assert.equal(pipes([]),0);
+  assert.equal(pipes(null),null);
+  assert.equal(pipes([{itemId:123}]),null);
+  assert.equal(pipes([{identifier:'sonhi_pipes',amount:-1}]),null);
+});
+
 test('pipe ETA uses observed hunt time and resets on restock or a missing reading',()=>{
   const meter={};
   function read(time,count){
@@ -110,7 +125,7 @@ test('meal supply combines active time with standing meal stacks or manually ava
   const minute=60000,now=500*minute;
   const player={
     standingMeal:'fried_egg',meal:{id:'noodles',until:now+7*minute},farmingBonus:1.2,
-    inventory:[null,{itemId:1,amount:2},{identifier:'fried_egg'},{identifier:'warm_cake',amount:4},{identifier:'sonhi_pipe',amount:200}],
+    inventory:[null,{itemId:1,amount:2},{identifier:'fried_egg'},{identifier:'warm_cake',amount:4},{identifier:'sonhi_pipes',amount:200}],
     itemDefinitionForInstance(item){return item.itemId===1?{identifier:'fried_egg'}:item}
   };
   const durations={fried_egg:30*minute,warm_cake:60*minute,noodles:30*minute};
@@ -145,6 +160,9 @@ test('the meal reader uses the game clock and keeps an unavailable meal reading 
 });
 
 test('each supply goes red strictly below ten hours, clears independently and skips unknown ETAs',()=>{
+  const html=fs.readFileSync('IdleTK-Browser-Meter/meter.html','utf8');
+  assert.match(html,/>All EXP charms in the bag</);
+  assert.doesNotMatch(html,/Current EXP charm|currentCharmEta/);
   const limit=10*3600000,time=12000,elements=new Map();
   const $=id=>{
     if(!elements.has(id)){
@@ -156,26 +174,34 @@ test('each supply goes red strictly below ten hours, clears independently and sk
   const page=vm.createContext({$,ready:true,activeCave:'dragon',fmt:new Intl.NumberFormat('en-US'),
     setText(el,value){el.textContent=value}});
   vm.runInContext(fs.readFileSync('IdleTK-Browser-Meter/exp-charms.js','utf8'),page);
-  const charms={previous:{id:'exp_charm',time,remaining:limit-1,total:limit,spares:1},
+  const charms={previous:{id:'exp_charm',time,remaining:1,total:limit,count:2},
     intervals:[{end:time,ms:time,spent:time}]};
   const pipes={count:3600,used:1,started:0,time:10000};
   const meal={standing:'fried_egg',count:2,activeMs:limit/2,stockMs:limit/2,time};
   const render=(t,c,p,m)=>page.renderExpCharms(c,t,p,m);
-  const warnings=()=>['currentCharmEta','allCharmsEta','pipeCount','mealEta'].map(id=>$(id).parentElement.low);
+  const warnings=()=>['allCharmsEta','pipeCount','mealEta'].map(id=>$(id).parentElement.low);
   render(time,charms,pipes,meal);
-  assert.deepEqual(warnings(),[true,false,false,false]);
-  assert.equal($('currentCharmEta').textContent,'9h 59m');
+  assert.deepEqual(warnings(),[false,false,false]);
+  assert.equal($('charmCount').textContent,'2 charms');
+  assert.equal($('allCharmsEta').textContent,'10h 0m');
   assert.equal($('mealEta').textContent,'10h 0m');
   assert.equal($('mealStock').textContent,'Fried Egg · 2 in bag');
-  render(time+1,undefined,{...pipes,count:3599},meal);
-  assert.deepEqual(warnings(),[false,false,true,true]);
+  render(time+1,{...charms,previous:{...charms.previous,total:limit-1}},{...pipes,count:3599},meal);
+  assert.deepEqual(warnings(),[true,true,true]);
   assert.equal($('mealEta').textContent,'9h 59m');
-  render(time,{...charms,previous:{...charms.previous,remaining:0,total:0,id:''}},{...pipes,count:0},{...meal,activeMs:0,stockMs:0,count:0});
-  assert.deepEqual(warnings(),[true,true,true,true]);
+  render(time,{...charms,previous:{...charms.previous,remaining:0,total:0,count:0,id:''}},{...pipes,count:0},{...meal,activeMs:0,stockMs:0,count:0});
+  assert.deepEqual(warnings(),[true,true,true]);
   assert.equal($('mealEta').textContent,'Out of meals');
   render(time,{...charms,previous:{...charms.previous,paused:true}},{...pipes,used:0},null);
-  assert.deepEqual(warnings(),[false,false,false,false]);
+  assert.deepEqual(warnings(),[false,false,false]);
   render(time+90001,charms,pipes,meal);
-  assert.deepEqual(warnings(),[false,false,false,false]);
+  assert.deepEqual(warnings(),[false,false,false]);
   assert.equal($('mealEta').textContent,'Awaiting reading');
+  const minute=60000,hour=60*minute;
+  render(time,{...charms,previous:{...charms.previous,total:499*hour+12*minute}},
+    {...pipes,count:8640},{...meal,activeMs:0,stockMs:24*hour-minute});
+  assert.equal($('allCharmsEta').textContent,'20d 19h');
+  assert.equal($('pipeEta').textContent,'Est. 1d left');
+  assert.equal($('mealEta').textContent,'23h 59m');
+  assert.equal(elements.has('currentCharmEta'),false);
 });

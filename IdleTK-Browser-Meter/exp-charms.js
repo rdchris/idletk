@@ -8,19 +8,21 @@ function readExpCharms(player){
   const id=remaining>0?(crafted?active.identifier:'exp_charm'):'';
   if(remaining>0&&!id)return null;
   const pool={small:1e10,medium:2e10,large:5e10,grand:125e9};
-  let spareCharge=0,spares=0,matchingSpares=0;
+  let total=remaining,count=remaining>0?1:0,matchingSpares=0;
   if(crafted)for(const item of player.inventory){
     // A waking charm can have its own display token alongside a stack of identical spares.
     if(!item||item.charmActive)continue;
-    const match=/^(fine_)?(small|medium|large|grand)_exp_charm(?:_(p{1,3}))?$/.exec(item.identifier);
+    const identifier=item.identifier||player.itemDefinitionForInstance?.(item)?.identifier;
+    if(!identifier)return null;
+    const match=/^(fine_)?(small|medium|large|grand)_exp_charm(?:_(p{1,3}))?$/.exec(identifier);
     if(!match)continue;
     const quantity=item.amount??1;
     if(!Number.isSafeInteger(quantity)||quantity<=0)return null;
-    spares+=quantity;
-    if(item.identifier===id)matchingSpares+=quantity;
-    spareCharge+=quantity*pool[match[2]]*(match[1]?1.5:1)*3**(match[3]?.length||0);
+    count+=quantity;
+    if(identifier===id)matchingSpares+=quantity;
+    total+=quantity*pool[match[2]]*(match[1]?1.5:1)*3**(match[3]?.length||0);
   }
-  return {id,remaining,spares,matchingSpares,total:remaining+spareCharge,paused:!!player.expCharmPaused,crafted};
+  return {id,remaining,count,matchingSpares,total,paused:!!player.expCharmPaused,crafted};
 }
 
 // Measure actual charge spent. Changes to spare inventory never enter the rate.
@@ -42,7 +44,8 @@ function observeCharmBalance(meter,balance,time,full){
 
 function charmForecast(meter,time){
   const sample=meter?.previous;
-  if(!sample||time-sample.time>90000)return {current:'Awaiting reading',all:'Awaiting reading'};
+  if(!sample||time-sample.time>90000)return {all:'Awaiting reading'};
+  if(!sample.total)return {all:'None in bag',sample};
   let status;
   if(sample.paused)status='Paused';
   else if(sample.full)status='XP bar full';
@@ -54,12 +57,9 @@ function charmForecast(meter,time){
     }
     if(ms<10000)status='Measuring pace';
     else if(!spent)status='No drain observed';
-    else{
-      const eta=charge=>charge*ms/spent;
-      return {current:sample.id?eta(sample.remaining):'None active',all:sample.total?eta(sample.total):'None in bag',sample};
-    }
+    else return {all:sample.total*ms/spent,sample};
   }
-  return {current:sample.id?status:'None active',all:sample.total?status:'None in bag',sample};
+  return {all:status,sample};
 }
 
 // Measure net withdrawals over uninterrupted hunting time since the last restock.
@@ -118,11 +118,12 @@ function renderExpCharms(meter,time,pipeMeter,meal){
   const panel=$('charmForecast');
   panel.hidden=!!$('hunt').value||!ready||!activeCave;
   if(panel.hidden)return;
-  const {current,all,sample}=charmForecast(meter,time);
+  const {all,sample}=charmForecast(meter,time);
   function label(value){
     if(typeof value!=='number')return value;
     if(value<60000)return '<1 min';
     const minutes=Math.floor(value/60000),hours=Math.floor(minutes/60);
+    if(hours>=24)return Math.floor(hours/24)+'d'+(hours%24?' '+hours%24+'h':'');
     return hours?hours+'h '+minutes%60+'m':minutes+'m';
   }
   function show(id,text,ms){
@@ -131,11 +132,8 @@ function renderExpCharms(meter,time,pipeMeter,meal){
     field.parentElement.classList.toggle('lowSupply',Number.isFinite(ms)&&ms<10*60*60*1000);
   }
   const itemName=id=>id.replaceAll('_',' ').replace(/\b[a-z]/g,c=>c.toUpperCase());
-  const name=sample?.id==='exp_charm'?'Minor EXP Charm':sample?.id&&itemName(sample.id.replace(/_(p+)$/,(_,p)=>'+'.repeat(p.length)));
-  show('currentCharmEta',label(current),sample?.remaining===0?0:current);
   show('allCharmsEta',label(all),sample?.total===0?0:all);
-  setText($('charmName'),name||'');
-  setText($('charmSpares'),sample?sample.spares+' spare'+(sample.spares===1?'':'s')+' in bag':'');
+  setText($('charmCount'),sample?fmt.format(sample.count)+(sample.count===1?' charm':' charms'):'');
   const pipes=pipeForecast(pipeMeter,time);
   show('pipeCount',pipes.count==null?'—':fmt.format(pipes.count),pipes.count===0?0:pipes.eta);
   setText($('pipeEta'),typeof pipes.eta==='number'?'Est. '+label(pipes.eta)+' left':pipes.eta);
@@ -143,7 +141,5 @@ function renderExpCharms(meter,time,pipeMeter,meal){
   const mealMs=fresh?Math.max(0,meal.activeMs-(time-meal.time))+meal.stockMs:null;
   show('mealEta',!fresh?'Awaiting reading':mealMs===0?'Out of meals':label(mealMs),mealMs);
   setText($('mealStock'),fresh?(meal.standing?itemName(meal.standing):'Manual')+' · '+fmt.format(meal.count)+' in bag':'');
-  const charmTip=sample?'Estimated hunting time at the recent measured charge drain. Current charge '+fmt.format(sample.remaining)+' · Total usable charge '+fmt.format(sample.total):'Waiting for a current bag reading.';
-  $('currentCharmEta').parentElement.title=charmTip;
-  $('allCharmsEta').parentElement.title=charmTip;
+  $('allCharmsEta').parentElement.title=sample?'Estimated hunting time at the recent charge drain. Total usable charge in the bag is '+fmt.format(sample.total)+'.':'Waiting for a current bag reading.';
 }

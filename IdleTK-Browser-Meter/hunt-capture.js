@@ -126,7 +126,10 @@ function readHuntState(weaponInfo,xpBarFor,charmBalanceFor,mealSupplyFor){
   if(Array.isArray(p.inventory)){
     sonhiPipes=0;
     for(const item of p.inventory){
-      if(item?.identifier!=='sonhi_pipe')continue;
+      if(!item)continue;
+      const id=item.identifier||p.itemDefinitionForInstance?.(item)?.identifier;
+      if(!id){sonhiPipes=null;break}
+      if(id!=='sonhi_pipes')continue;
       const count=item.amount??1;
       if(!Number.isSafeInteger(count)||count<0){sonhiPipes=null;break}
       sonhiPipes+=count;
