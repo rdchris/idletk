@@ -62,7 +62,27 @@ function charmForecast(meter,time){
   return {current:sample.id?status:'None active',all:sample.total?status:'None in bag',sample};
 }
 
-function renderExpCharms(meter,time){
+// Measure net withdrawals over uninterrupted hunting time since the last restock.
+function observePipeCount(meter,count,time){
+  const prior=meter.count;
+  if(count==null||prior==null||count>prior||time<meter.time||time-meter.time>90000){
+    meter.started=time;
+    meter.used=0;
+  }else if(count<prior){
+    meter.used+=prior-count;
+  }
+  meter.count=count;
+  meter.time=time;
+}
+
+function pipeForecast(meter,time){
+  if(meter?.count==null||time-meter.time>90000)return {count:null,eta:'Awaiting reading'};
+  if(!meter.count)return {count:0,eta:'Out of pipes'};
+  const eta=meter.used>0&&meter.time>meter.started?meter.count*(meter.time-meter.started)/meter.used:'Measuring use rate';
+  return {count:meter.count,eta};
+}
+
+function renderExpCharms(meter,time,pipeMeter){
   const panel=$('charmForecast');
   panel.hidden=!!$('hunt').value||!ready||!activeCave;
   if(panel.hidden)return;
@@ -78,5 +98,8 @@ function renderExpCharms(meter,time){
   setText($('allCharmsEta'),label(all));
   setText($('charmName'),name||'');
   setText($('charmSpares'),sample?sample.spares+' spare'+(sample.spares===1?'':'s')+' in bag':'');
+  const pipes=pipeForecast(pipeMeter,time);
+  setText($('pipeCount'),pipes.count==null?'—':fmt.format(pipes.count));
+  setText($('pipeEta'),typeof pipes.eta==='number'?'Est. '+label(pipes.eta)+' left':pipes.eta);
   panel.title=sample?'Estimated hunting time at the recent measured charge drain. Current charge '+fmt.format(sample.remaining)+' · Total usable charge '+fmt.format(sample.total):'Waiting for a current bag reading.';
 }

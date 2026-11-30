@@ -392,9 +392,9 @@ body.meter {max-width:1600px}
 .simTools a[aria-current] {background:#472f20;color:#ffe1ad}
 #simulator .simTools+details {margin-top:8px}
 
-.charmForecast:not([hidden]) {display:flex;flex-wrap:wrap;gap:8px 24px;padding:8px 12px;margin:0 0 9px;background:#211a13;border:1px solid #806440;color:#dfc99d}
+.charmForecast:not([hidden]) {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px 24px;padding:14px 16px;margin:0 0 9px;background:#211a13;border:1px solid #806440;color:#dfc99d}
 .charmForecast>div {display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px}
-.charmForecast strong {color:#ffe4a7;font-variant-numeric:tabular-nums}
+.charmForecast strong {font-size:1.15em;color:#ffe4a7;font-variant-numeric:tabular-nums}
 .charmForecast small {color:#d3c6ac}
 .soniaPortrait {display:inline-flex;align-items:end;justify-content:center;vertical-align:middle;gap:2px}
 .soniaBag, .selectedHero .soniaBag {

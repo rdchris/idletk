@@ -122,7 +122,17 @@ function readHuntState(weaponInfo,xpBarFor,charmBalanceFor){
           needed.has('kill|'+m.type?.identifier)||!!m.type?.isBoss&&needed.has('boss|'+m.type?.identifier)])};
     }
   }
-  return {roster,bags,bagsKnown,bagInventory,control,heldControl,targetFrame,rawWill:p._preCapStats?.will,maxVita:p.maxHp,expCharms:charmBalanceFor?.(p),xpBar:xpBarFor?.(p),name:p.name,current:p.mana,max:p.maxMana,stamp:scene._sentryRoomTick?scene._sentryDeadlineWall||0:0,
+  let sonhiPipes=null;
+  if(Array.isArray(p.inventory)){
+    sonhiPipes=0;
+    for(const item of p.inventory){
+      if(item?.identifier!=='sonhi_pipe')continue;
+      const count=item.amount??1;
+      if(!Number.isSafeInteger(count)||count<0){sonhiPipes=null;break}
+      sonhiPipes+=count;
+    }
+  }
+  return {sonhiPipes,roster,bags,bagsKnown,bagInventory,control,heldControl,targetFrame,rawWill:p._preCapStats?.will,maxVita:p.maxHp,expCharms:charmBalanceFor?.(p),xpBar:xpBarFor?.(p),name:p.name,current:p.mana,max:p.maxMana,stamp:scene._sentryRoomTick?scene._sentryDeadlineWall||0:0,
     room:String(scene._mapId||'')+'|'+String(scene._sentryRoomTick?(scene._sentryReturnMapId||'Sentry'):'')};
 }
 async function pollHunt(){

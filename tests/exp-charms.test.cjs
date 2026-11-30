@@ -89,3 +89,19 @@ test('overall and mana-weighted leaderboard switches rerank XP totals and rates,
   const html=fs.readFileSync('IdleTK-Browser-Meter/archive.html','utf8');
   assert.doesNotMatch(html.match(/<input[^>]+id="rankIncludeCharms"[^>]*>/)[0],/\bchecked\b/);
 });
+
+test('pipe ETA uses observed hunt time and resets on restock or a missing reading',()=>{
+  const meter={};
+  function read(time,count){
+    ctx.observePipeCount(meter,count,time);
+    return ctx.pipeForecast(meter,time);
+  }
+  assert.equal(read(0,12).eta,'Measuring use rate');
+  assert.equal(read(60000,10).eta,300000);
+  assert.equal(read(70000,18).eta,'Measuring use rate');
+  assert.equal(read(80000,null).count,null);
+  assert.equal(read(90000,5).eta,'Measuring use rate');
+  assert.equal(read(200000,3).eta,'Measuring use rate');
+  assert.equal(ctx.pipeForecast(meter,300000).count,null);
+  assert.equal(read(310000,0).eta,'Out of pipes');
+});
