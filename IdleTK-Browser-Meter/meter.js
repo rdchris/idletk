@@ -95,9 +95,9 @@ async function connect(){
     for(let n=0;n<40&&!found&&generation===token;n++)await new Promise(resolve=>setTimeout(resolve,100));
     if(token!==generation)return;
     if(!found)throw Error('No IdleTK client bundle found in this tab.');
-    const profile=clientProfile(new URL(found.url).searchParams.get('v'));
     scriptId=found.scriptId;
     const {scriptSource}=await cmd('Debugger.getScriptSource',{scriptId});
+    const profile=clientProfile(new URL(found.url).searchParams.get('v'),scriptSource);
     plan=layout(scriptSource,true,[...supportSites,...insightSites(scriptSource),...weaponObservationSites,killXpProbe,sceneProbe,roomProbe],profile);
     const boardBinding=PowerBoard.readerBinding(scriptSource);
     const mealBinding=mealReaderBinding(scriptSource);

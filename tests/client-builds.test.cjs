@@ -20,17 +20,39 @@ test('build profiles select their own recruit credit function and Wind Master re
   assert.equal(current.code("r7,ts(item),obj.ts,'ts',m8,s8"), "u7,qt(item),obj.ts,'ts',I8,m8");
 });
 
-test('new build IDs and bundles without a version reuse the latest trace locations', () => {
+test('unversioned and retagged bundles use the matching party profile', () => {
   const probe = vm.runInContext('probes[0]', meter);
-  const reference = meter.clientProfile('c316a79ef396');
-  assert.match(reference.site(probe).prefix, /function Lk\(/);
-  assert.equal(reference.code('O,I', 'amber-drops'), 'I,C');
-  for (const build of ['future-build', null]) {
-    const profile = meter.clientProfile(build);
-    assert.deepEqual(profile.site(probe), reference.site(probe));
-    assert.deepEqual(profile.extra, reference.extra);
-    assert.equal(profile.code('kk'), reference.code('kk'));
+  for (const [id,helper] of [['722672a1fed8','kk'],['00dd2ff6f25e','Ek'],['c316a79ef396','Lk'],['90eec88e5d79','P2']]) {
+    const source = 'function '+helper+'(n,e,t=n?._scene?.time?.now??0){let s=Number(e)||0';
+    const profile = meter.clientProfile(id);
+    assert.equal(profile.site(probe).prefix+profile.site(probe).anchor, source);
+    for (const build of ['future-build', null]) assert.equal(meter.clientProfile(build, source), profile);
   }
+  assert.equal(meter.clientProfile(null).code('kk'), 'P2');
+  assert.equal(meter.clientProfile('c316a79ef396').code('O,I', 'amber-drops'), 'I,C');
+  assert.equal(meter.clientProfile('90eec88e5d79').code('O,I', 'amber-drops'), 'C,I');
+});
+
+test('the 90eec88e5d79 client resolves party credit and direct weapon hits', () => {
+  const source = [
+    'function P2(n,e,t=n?._scene?.time?.now??0){let s=Number(e)||0;',
+    'recordDamage(e,t){this.totalDamage+=e',
+    '_applyKitHit(e,t,s,a){let o=Math.max(1,pt.applyDefenseModifiers(this._kitHit(t,a,e),e,a));return e.currentHp-=o,e.aggroFromHit?.(),this._creditDamage(o,a)',
+    'taken(n,e="other"){if(!qw)return',
+    '_fireKitMove(e,t,s){default:return!0}}_swingAt',
+    '$t(n,e,_o(n,e,1))', '$t(n,e,_o(n,a,1))'
+  ].join('\n');
+  const profile = meter.clientProfile('90eec88e5d79');
+  const plan = meter.layout(source, false, [], profile);
+  const party = plan.sites.find(p => p.kind === 'party');
+  assert.equal(party.index, source.indexOf('let s='));
+  assert.equal(plan.allyHelper, 'P2');
+  const directHit = lineNumber => plan.directProcCall([
+    {scriptId:'game',functionName:'$t'}, {scriptId:'game',lineNumber,columnNumber:0}
+  ], 'game');
+  assert.equal(directHit(5), true);
+  assert.equal(directHit(6), false);
+  assert.throws(() => meter.layout(source+'\n'+source.split('\n')[0], false, [], profile), /Unsupported client source at party/);
 });
 
 test('a recruit summon owns one forwarded hit even when a free troop deals identical damage', () => {

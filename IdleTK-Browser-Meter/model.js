@@ -99,13 +99,14 @@ function layout(source,advanced=false,extra=[],profile) {
     return '';
   }
   // For a pre-defended weapon hit require a direct helper call on the same actor and monster.
-  const directCallPattern=new RegExp('^'+spellHelper+'\\(([$\\w]+),([$\\w]+),(?:'+['ro','yh','E1','RDe'].map(name=>code(name)).join('|')+')\\(\\1,\\2,');
+  const scalingHelpers=['ro','yh','E1','RDe'].map(name=>code(name));
   function directProcCall(frames,id){
     const position=frames.findIndex(f=>f.scriptId===id&&f.functionName.split('.').pop()===spellHelper);
     const caller=position>=0?frames[position+1]:null;
     if(!caller||caller.scriptId!==id)return false;
     const index=lines[caller.lineNumber]+caller.columnNumber;
-    return directCallPattern.test(source.slice(index,index+160));
+    const call=/^([\w$]+)\(([\w$]+),([\w$]+),([\w$]+)\(\2,\3,/.exec(source.slice(index,index+160));
+    return call?.[1]===spellHelper&&scalingHelpers.includes(call[4]);
   }
   // A scheduled hit has lost its activation frame. Identify the callback's own
   // damage call and verify the credit came through the recruit weapon proxy.

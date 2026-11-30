@@ -24,7 +24,7 @@ const siteNames={
   'poet-awe':{b:'g',g:'b'}, 'physical-estimate':{b:'g',g:'b',T:'E'},
   'amber-drops':{O:'C'}, 'hunt-xp':{b:'g'}, 'axe-sweep':{p:'m'}
 };
-const latestNames={
+const c316Names={
   ...clientNames,
   kk:'Lk', Dw:'Vw', YDe:'JLe', wn:'xn', cV:'LV', Pm:'Gm', Ude:'D0e',
   Fr:'zr', Bm:'Um', n7:'g7', ts:'zt', en:'nn', pt:'yt', ro:'_o',
@@ -39,10 +39,25 @@ const latestNames={
   R1:'P1', qL:'y8', XR:'hI', s8:'A8', Zz:'SV', LNe:'GDe', jde:'N0e',
   gl:'xl', i7t:'WAt', Oe:'Ne', dt:'ut', os:'is'
 };
-const latestSiteNames={
+const c316SiteNames={
   ...siteNames,
   'physical-estimate':{...siteNames['physical-estimate'], I:'C'},
   'amber-drops':{O:'I', I:'C'}
+};
+// Build 90eec88e5d79 uses the same site-local names as 00dd2ff6f25e.
+const latestNames={
+  ...c316Names,
+  kk:'P2', Dw:'qw', y_:'E_', ou:'fu', YDe:'y8e', wn:'vn', cV:'GV', Pm:'$m', Ude:'Q0e',
+  Fr:'Vr', Bm:'jm', n7:'S7', ts:'Wt', en:'an', Ft:'$t', E1:'L1', RDe:'sue',
+  Ede:'N0e', Lvt:'D7t', Pvt:'L7t', ZS:'b7', VL:'A8', EDe:'t8e',
+  Bz:'wV', BNe:'dLe', KNe:'uLe', Ade:'C0e', Sde:'I0e', QNe:'ALe', qNe:'SLe',
+  Nvt:'O7t', Ovt:'C7t', pf:'wf', Ho:'Wo', C_:'F_', Bo:'$o', B1:'Y1', h7:'I7',
+  T1:'D1', A1:'N1', X7:'bA', D1:'G1', J$e:'Tje', p7:'L7', m8:'z8', g2:'Dk',
+  r7:'M7', j0:'Q0', H1:'U1', j4:'_R', l7:'Pk', k2:'Bk', h4:'P4', T2:'Gk',
+  l0e:'bue', MV:'lX', EV:'rX', bV:'QV', y0e:'Rue', H_:'Y_', xa:'Ta', Y0:'J0',
+  H7t:'BTt', z1:'ty', bSt:'gAt', FDe:'u8e', KDe:'d8e', IL:'i8', T_:'L_', R1:'H1',
+  qL:'E8', ld:'pd', F0:'V0', XR:'wI', s8:'N8', Zz:'OV', LNe:'cLe', jde:'q0e',
+  i7t:'rTt', Oe:'Oe', dt:'pt', os:'ns', ke:'xe'
 };
 function currentCode(code,site,names=clientNames,localNames=siteNames){
   const locals=localNames[site];
@@ -67,10 +82,22 @@ function currentSite(probe,translate=currentCode){
   }
   return result;
 }
-function clientProfile(build){
-  if(build==='722672a1fed8')return {code:code=>code,site:probe=>probe,extra:[]};
-  if(build==='00dd2ff6f25e')return {code:currentCode,site:currentSite,extra:[summonSite]};
-  // c316a79ef396 is the newest mapped build. Try it on subsequent updates too.
-  const code=(source,site)=>currentCode(source,site,latestNames,latestSiteNames);
+function mappedProfile(names,locals){
+  const code=(source,site)=>currentCode(source,site,names,locals);
   return {code,site:probe=>currentSite(probe,code),extra:[summonSite]};
+}
+const clientProfiles=new Map([
+  ['90eec88e5d79',mappedProfile(latestNames,siteNames)],
+  ['c316a79ef396',mappedProfile(c316Names,c316SiteNames)],
+  ['00dd2ff6f25e',mappedProfile(clientNames,siteNames)],
+  ['722672a1fed8',{code:code=>code,site:probe=>probe,extra:[]}]
+]);
+function clientProfile(build,source){
+  if(clientProfiles.has(build))return clientProfiles.get(build);
+  // An unversioned or retagged bundle may still use an earlier set of bindings.
+  if(source)for(const profile of clientProfiles.values()){
+    const party=profile.site(probes[0]);
+    if(source.includes(party.prefix+party.anchor))return profile;
+  }
+  return clientProfiles.get('90eec88e5d79');
 }
