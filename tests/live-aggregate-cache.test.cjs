@@ -22,7 +22,7 @@ function meter() {
     Option: class { constructor(_, value) { this.value = value; } },
     setInterval() {}, mountDamageViews() {}, sortableTable() {},
     context: '', currentCaveTitle: () => 'Dragon 6', huntKills: 0, huntXp: 0,
-    liveSentryMs: time => time,
+    liveSentryMs: time => time, sentryPartyTotals: time => ({damage:0,ms:time}),
     drawShareRing: () => { paints++; return () => undefined; }
   });
   for (const file of ['database.js', 'research.js']) {

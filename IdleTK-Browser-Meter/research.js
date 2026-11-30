@@ -68,7 +68,7 @@ function snapshot(includeAnalysis=true){
   live.damageData??={rows:[...live.rows.values()],trend:Object.fromEntries(live.trend)};
   return {...(live.lastLocation??{cave:currentCaveTitle(),room:context}),kills:huntKills,xp:huntXp,xpBar:live.xpBar,
     analysis:includeAnalysis?journalSummary():undefined,...live.damageData,people:Object.fromEntries(live.people),
-    binSeconds:live.binSeconds,elapsed:time,sentryTiming:'physical-map',sentryMs:liveSentryMs(time)};
+    binSeconds:live.binSeconds,elapsed:time,sentryParty:sentryPartyTotals(time),sentryTiming:'physical-map',sentryMs:liveSentryMs(time)};
 }
 function group(rows,field){
   const map=new Map();
@@ -161,7 +161,7 @@ function recentPace(hunt,side){
 }
 
 function showPace(hunt,side){
-  const pace=recentPace(hunt,side);
+  const pace=side==='Outgoing'?null:recentPace(hunt,side);
   $('pace').hidden=!pace;
   if(!pace)return;
   setText($('paceLabel'),'Last '+pace.seconds+'s DPS');
@@ -327,7 +327,8 @@ function draw(force=false){
   setText($('xpRemaining'),hunt.xpBar?.remaining===0?'Full':estimate(hunt.xpBar?.remaining));
   setText($('xpFullTime'),estimate(hunt.xpBar?.size));
   renderExpCharms(live.charmMeter,hunt.elapsed);
-  setNumber($('dps'),hunt.elapsed?rate(total,hunt.elapsed):null);
+  const partyDps=hunt.sentryParty?.ms>0?rate(hunt.sentryParty.damage,hunt.sentryParty.ms):null;
+  setNumber($('dps'),side==='Outgoing'?partyDps:hunt.elapsed?rate(total,hunt.elapsed):null);
   setText($('elapsed'),duration(hunt.elapsed));
   const share=sentryPercent(snapshotSentryMs(hunt),hunt.elapsed);
   setText($('sentryShare'),formatSentryPercent(share));
@@ -336,7 +337,7 @@ function draw(force=false){
   const change=$('sentryChange');
   change.hidden=!ref;
   if(ref)setText(change,prior===null||share===null?'Comparison unavailable':signedHuntNumber(share-prior)+' pp vs. snapshot');
-  setText($('dpsLabel'),side==='Outgoing'?'Party DPS':side==='Incoming'?'Incoming DPS':'Self cost / sec');
+  setText($('dpsLabel'),side==='Outgoing'?'Party Sentry DPS':side==='Incoming'?'Incoming DPS':'Self cost / sec');
   setText($('partyTitle'),side==='Outgoing'?'Party damage':side==='Incoming'?'Damage taken':'Self cost');
   setText($('partySummary'),$('partyTitle').textContent);
   $('damageViews').hidden=side!=='Outgoing';

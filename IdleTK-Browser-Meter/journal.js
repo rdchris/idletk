@@ -1,6 +1,6 @@
 const buffNames=['Ascent','Berserk','Stealth','Venom','Immunity'];
 let heldControl='',heldVita=null;
-let closedSentryMs=0;
+let closedSentryMs=0, confirmedSentryMs=0, closedSentryDamage=0;
 let segmentCharmXp=0,segmentXp=0,huntXp=0,segmentKills=0,huntKills=0,segmentAmbers=0;
 let combatMs=0,lastCombat=null,loadoutSignature='',bagObservation=null;
 function combatAt(time){
@@ -45,7 +45,7 @@ const bench=new Map(), huntAnalysis=new Map();
 let segmentId=crypto.randomUUID(), huntId=makeHuntId(), context='',lineup='',partySize=0,began=0,revision=0,written=-1,busy=false;
 let started=Date.now(),activeCave=null,mana=null,poetName='';
 function makeHuntId(){return Date.now().toString(36)+'-'+crypto.randomUUID()}
-function newHuntIdentity(){closedSentryMs=0;state.retribution=null;huntKills=0;huntXp=0;huntId=makeHuntId();started=Date.now();activeCave=null;poetName=''}
+function newHuntIdentity(){closedSentryMs=0;confirmedSentryMs=0;closedSentryDamage=0;state.retribution=null;huntKills=0;huntXp=0;huntId=makeHuntId();started=Date.now();activeCave=null;poetName=''}
 function observeBoundary(room,stamp,time){
   if(!room||room==='|')return time;
   const [map,parent]=room.split('|');
@@ -202,6 +202,14 @@ function journalHit(hit){
 function currentSentryRoom(){
   return sentryMaps.get(context.split('|')[0])??catalogSentryRoom(context);
 }
+function sentryPartyTotals(time){
+  let damage=closedSentryDamage,ms=confirmedSentryMs;
+  if(currentSentryRoom()===true){
+    ms+=Math.max(0,time-began);
+    for(const actor of bench.values())damage+=actor.damage;
+  }
+  return {damage,ms};
+}
 function liveSentryMs(time){
   const open=roomSentryMs(currentSentryRoom(),Math.max(0,time-began));
   return closedSentryMs===null||open===null?null:closedSentryMs+open;
@@ -222,6 +230,7 @@ function rotateSegment(time,finished=false,complete=false){
     if(pendingSegments.size>=16){journalError(Error('Archive storage is falling behind. Recording paused.'));if(ready)queueMicrotask(()=>{if(ready)disconnect('Archive backlog full. Check available storage.')});return}
     if(finished){records[0].finished=true;if(complete)records[0].huntComplete=true;}pendingSegments.set(segmentId,structuredClone(records));
   }
+  ({damage:closedSentryDamage,ms:confirmedSentryMs}=sentryPartyTotals(time));
   closedSentryMs=liveSentryMs(time);
   bench.clear();heldControl='';heldVita=null;segmentKills=0;segmentAmbers=0;combatMs=0;lastCombat=null;loadoutSignature='';bagObservation=null;segmentXp=0;segmentCharmXp=0;mana=null;partySize=0;context='';lineup='';began=time;segmentId=crypto.randomUUID();revision++;if(finished||pendingSegments.size>=8)flushJournal();
 }

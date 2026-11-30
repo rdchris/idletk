@@ -99,3 +99,23 @@ test('Dragon 6 room classification uses the occupied map with stale or absent ti
   }
   assert.doesNotMatch(ctx.roomLabel('TK060258|Sentry','Dragon 6'),/Sentry/);
 });
+
+test('party DPS pools only confirmed Sentry visits and counts idle Sentry time',()=>{
+  const ctx=meter(),roster=[{name:'Sonia',role:'Player'}];
+  const visit=(time,room,sentry)=>{
+    ctx.now=time;
+    ctx.receiveRoom({room,name:'Sonia',roster,control:'A',stamp:time,bags:[]},
+      {cave:'dragon',title:'Dragon',name:room,sentry});
+  };
+  visit(0,'hall|',false);
+  ctx.benchActor('Sonia').damage=9000;
+  visit(10000,'guard|',true);
+  ctx.benchActor('Sonia').damage=240;
+  ctx.benchActor('Recruit').damage=160;
+  assert.deepEqual({...ctx.sentryPartyTotals(14000)},{damage:400,ms:4000});
+  visit(18000,'hall|',false);
+  ctx.benchActor('Sonia').damage=99999;
+  assert.deepEqual({...ctx.sentryPartyTotals(25000)},{damage:400,ms:8000});
+  visit(30000,'guard|',true);
+  assert.deepEqual({...ctx.sentryPartyTotals(32000)},{damage:400,ms:10000});
+});
