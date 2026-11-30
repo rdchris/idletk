@@ -25,22 +25,27 @@
 .recapMetric .archiveMetricValue { display: block; }
 .recapMetric .archiveVerdict { margin-left: 8px; }
 #recentRecap h4 { margin: 16px 0 6px; font: 700 17px Georgia,serif; }
-.recapMembers :is(td,th),.recapRuns :is(td,th) { white-space: normal; overflow-wrap: anywhere; }
+.recapMembers :is(td,th) { white-space: normal; overflow-wrap: anywhere; }
 .recapMembers tbody th { color: inherit; font-size: inherit; }
 #recentRecap > .archivePartyStage { margin-top: 8px; }
-.recapRuns tr > :nth-child(2) { text-align: left; }
-.recapPartyNames small,.recentRankParty { display: block; margin-top: 3px; font-size: 12px; color: #5c452f; overflow-wrap: anywhere; }
 #recentReports .archiveHuntRows { padding: 8px; }
-#recentLeadersTitle { margin: 24px 0 10px; }
-.recentRankGroup h4 { margin: 16px 0 6px; font: 700 17px Georgia,serif; }
-.recentRankGrid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(215px,100%),1fr)); gap: 10px; }
-.recentRankCard { padding: 10px 12px; background: #f6e9ca; border: 1px solid #bba078; border-radius: 4px; }
-.recentRankCard h5 { margin: 0; font-size: 14px; }
-.recentRankCard ol { margin: 6px 0 0; padding-left: 22px; font-variant-numeric: tabular-nums; }
-.recentRankCard li { padding: 6px 0; border-top: 1px solid #d3c09a; }
+.recapRuns .tablewrap { background: #f6e9ca; }
+.recapRuns table { min-width: 33rem; }
+.recapRuns thead th { white-space: normal; background: #eedcb6; }
+.recapRuns tr > :nth-child(2) { text-align: left; }
+.recapRuns .tablewrap tbody th { width: 145px; padding-left: 12px; background: transparent; white-space: normal; }
+.recapRuns .tablewrap tbody tr.recentWinner { background: #f1d99f; box-shadow: inset 4px 0 #9c671e; }
+.recapRuns .tablewrap tbody tr.recentLatest { background: #d3e6db; box-shadow: inset 4px 0 #366e60; }
+.recentLatestLabel,.recentWinnerLabel { display: table; margin-top: 3px; padding: 2px 5px; border-radius: 3px; font-size: 11px; }
+.recentLatestLabel { color: #183f35; background: #b5d4c5; }
+.recentWinnerLabel { color: #553608; background: #eccc7e; }
+.recapRuns .archiveRankMethod,#recentRankStatus { margin: 8px 12px; }
+#recentRankStatus { color: #5c452f; font-size: 13px; }
 .recentRankLink { display: block; padding: 2px 0; min-height: 0; border: 0; color: #593a25; background: transparent; text-align: left; text-decoration: underline; }
 .recentRankLink:hover { background: #eedcb6; }
-.recentRankLink time { display: block; font-size: 12px; }
+.recentRankLink strong { display: block; font: 700 16px Georgia, serif; }
+.recentRankLink time { display: block; font-size: 12px; line-height: 1.35; }
+.recentRankLink time span { display: block; }
 .archiveHuntCard {
   display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
   grid-template-areas: "head head" "scene trends" "scores checks";
@@ -83,6 +88,9 @@
   font-size: 12px; line-height: 1.2; font-weight: 700; overflow-wrap: anywhere; max-width: 100%;
 }
 .archivePartyMember figcaption div { color: #e5d5b8; font-size: 10px; font-weight: 400; }
+.archivePartyStage.recentPartyStage { min-width: 200px; padding: 5px 6px; border-radius: 3px; }
+.recentPartyStage .archiveParty { justify-content: flex-start; gap: 5px 7px; white-space: normal; }
+.recentPartyStage .archivePartyMember figcaption { margin: 0; padding: 2px 4px; font-size: 11px; }
 @container (min-width: 490px) {
   .archiveSceneCast { grid-template-columns: minmax(0,1fr) minmax(0,4fr); }
 }
@@ -145,6 +153,14 @@
 
 @media (max-width: 740px) {
   .archiveHuntCard { grid-template-columns: minmax(0,1fr); grid-template-areas: "head" "trends" "scene" "checks" "scores"; }
+}
+@media (max-width: 580px) {
+  .recapRuns table { min-width: 23rem; font-size: 11px; }
+  .recapRuns .tablewrap :is(td,th) { padding: 5px 4px; }
+  .recapRuns .tablewrap tbody th { width: 100px; min-width: 86px; padding-left: 8px; }
+  .recapRuns .recentRankLink strong { font-size: 14px; }
+  .recapRuns .recentRankLink time { font-size: 11px; }
+  .archivePartyStage.recentPartyStage { min-width: 112px; padding-inline: 4px; }
 }
 @media (max-width: 450px) {
   .archiveHistoryBody { padding: 12px 5px; }

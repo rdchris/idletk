@@ -210,9 +210,10 @@ Completing a hunt on the Live meter opens Recent hunts. The recap compares party
 DPS per million of Sonia's max mana and kill XP/hour with up to nine earlier completed hunts
 in the same cave tier. Each member's contributed Sentry DPS includes credited support and ranks
 against that member's measured appearances in those nine hunts. The recap shows the hunt party's portraits and names.
-The comparison lists each hunt's members, and the five recent hunt reports have full details.
-All-time top 3 lists each winning party and ranks Sentry DPS, kill XP and XP/hour both overall and per million
-Sonia max mana. Choose all caves or the last completed cave and optionally include charm bonus XP.
+The comparison shows standing character sprites for the latest hunt, up to nine earlier hunts and the all-time top three.
+The latest hunt is highlighted in green and all-time ranks in gold. A hunt that appears in both groups keeps a single row.
+Rank by Sentry DPS, kill XP or XP/hour overall or per million Sonia max mana. Choose all caves or the latest hunt's cave
+and optionally include charm bonus XP. The five recent hunt reports have full details.
 Hunt Archive opens with the cave library. Select a cave to see
 its hunts and sort by total Sentry DPS, DPS per million of Sonia’s max mana, or date. Rank is based
 on total Sentry DPS and updates when the meter finishes saving a hunt. Captures with unknown or

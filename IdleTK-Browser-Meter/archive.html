@@ -97,18 +97,21 @@
 <h2 id="recentTitle">Recent hunts</h2>
 <div class="archiveHistoryBody">
 <div class="recentHeading"><h3 id="recapTitle">Latest hunt</h3>
-<button type="button" id="recentJump">All-time top 3 ↓</button></div>
+<button type="button" id="recentJump" hidden>Compare hunts ↓</button></div>
 <p id="recentStatus" role="status">Reading completed hunts…</p>
 <div id="recentRecap"></div>
-<details id="recapRuns" class="recapRuns" open hidden><summary id="recapRunsTitle">Compare recent hunts</summary>
-<table><thead><tr><th>Hunt ended</th><th>Party members</th><th>Party Sentry DPS</th><th>Kill XP/hour</th></tr></thead><tbody id="recapRunRows"></tbody></table></details>
+<details id="recapRuns" class="recapRuns" open hidden><summary id="recapRunsTitle">Compare hunts</summary>
+<div class="archiveFilters">
+<label>Top 3 by <select id="recentMetric"><option value="dps">Sentry DPS</option><option value="xp">Kill XP</option><option value="rate">XP/hour</option></select></label>
+<label>Score basis <select id="recentBasis"><option value="raw">Overall</option><option value="mana">Per 1M Sonia max mana</option></select></label>
+<label>Ranking caves <select id="recentScope"><option value="all">All caves</option><option id="recentScopeCave" value="cave" disabled>Latest hunt’s cave</option></select></label>
+<label><input id="recentIncludeCharms" type="checkbox" autocomplete="off"> Include charm bonus XP</label></div>
+<p id="recentRankStatus" role="status" hidden>No qualifying hunts for this ranking.</p>
+<div class="tablewrap" role="region" aria-labelledby="recapRunsTitle" tabindex="0">
+<table><thead><tr><th scope="col">Hunt</th><th scope="col">Party members</th><th scope="col">Sentry DPS</th><th scope="col">Kill XP</th><th scope="col">XP/hour</th></tr></thead><tbody id="recapRunRows"></tbody></table></div>
+<p class="archiveRankMethod">All-time ranks require at least 10 minutes of confirmed Sentry time. Mana ranks require 95% max mana coverage. Tiger Palace is excluded.</p></details>
 <details id="recentReports"><summary id="recentCaveTitle">Recent hunt reports</summary>
 <div id="archiveRecentHunts" class="archiveHuntRows"></div></details>
-<h3 id="recentLeadersTitle" tabindex="-1">All-time top 3</h3>
-<div class="archiveFilters"><label>Caves <select id="recentScope"><option value="all">All caves</option><option id="recentScopeCave" value="cave" disabled>Last completed cave</option></select></label>
-<label><input id="recentIncludeCharms" type="checkbox" autocomplete="off"> Include charm bonus XP</label></div>
-<p>Rankings use completed hunts with at least 10 minutes of confirmed Sentry time. Mana rankings require 95% max mana coverage. Tiger Palace is excluded.</p>
-<div id="recentLeaders" class="recentLeaders"></div>
 </div>
 </section><details id="simulator"><summary>Compare recruits</summary><nav class="simTools" aria-label="Compare recruits"><a href="#simulator/builds">Compare recorded builds</a><a href="#simulator/explorer">Recruit loadouts</a><a href="#simulator/characters">Characters</a><a href="#simulator/buffs">Buff casts</a></nav>
 <details id="characters"><summary>Characters</summary><label>Find a character <input id="search" type="search" placeholder="Character name"></label><div id="directory" class="directory"></div><button id="more" hidden>Show more</button>

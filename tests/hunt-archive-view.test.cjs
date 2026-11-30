@@ -20,10 +20,11 @@ function view() {
   };
   $('recent-hunts').hidden = true;
   $('recentReports').open = true;
+  $('recentMetric').value = 'dps';
   const env = vm.createContext({
     $, document: {createElement: element}, format: String, fail: error => { throw error; },
     loadLineupProfiles: async () => {},
-    memberAvatar: (member, profile, align, bag) => ({portrait: member.portrait, align,bag}),
+    memberAvatar: (member, profile, align, bag, frame) => ({portrait: member.portrait||profile?.portrait, align,bag,frame}),
     soniaBagBadge:()=>element('bag'), tierRecord:async()=>null, simReviewVersion:1,reviewSimHunt:async()=>({groups:[]}),
     setTimeout: callback => setImmediate(callback), clearTimeout: clearImmediate,
     BroadcastChannel: class { constructor(name) { channels.set(name, this); } }
@@ -212,19 +213,15 @@ test('the recap shows credited member DPS, ties and first readings within the se
   const stage=$('recentRecap').children.find(el=>el.className==='archivePartyStage');
   const figures=stage.children[0].children[0].children;
   assert.deepEqual(figures.map(figure=>figure.children[1].textContent),['Sonia','Ari','Missing','New']);
-  assert.equal($('recapRuns').hidden,false);
-  assert.deepEqual($('recapRunRows').children.map(row=>row.children[1].textContent),
-    ['Sonia, Ari, Missing, New','Sonia, Ari','Ari, Missing']);
   const rows=$('recentRecap').children.find(el=>el.tag==='table').children[1].children;
   assert.deepEqual(rows.map(r=>r.children.map(c=>c.textContent)),[
     ['Ari','200','300','Tied #2 of 3'],['Sonia','0','10','#2 of 2'],
     ['New','100','—','First reading'],['Missing','—','30','—']]);
   env.renderRecentRecap({latest:null,prior:[],comparable:false});
-  assert.equal($('recapRuns').hidden,true);
-  assert.equal($('recapRunRows').children.length,0);
+  assert.equal($('recentRecap').children.length,0);
 });
 
-test('Recent hunts ranks the entire archive in six categories and filters the boards without changing the five cards', async () => {
+test('Recent hunts highlights the selected all-time ranks alongside the latest hunt and up to nine prior runs', async () => {
   const {env,$,capture}=view();
   $('history').hidden=true;$('recent-hunts').hidden=false;
   const hunts=[];
@@ -232,44 +229,72 @@ test('Recent hunts ranks the entire archive in six categories and filters the bo
     for(const [hunt,metrics] of hunts)visit({...env.summarizeHunt(hunt),...metrics},hunt.segments);
   };
   function add(id,date,cave,dps,xp,rate,cap,extra={}){
-    const hunt=capture(id,date,dps*600,cap,cave,600000);
+    const hunt=capture(id,date*900000,dps*600,cap,cave,600000);
     if(id==='old')hunt.members.set('Mina',new Set());
     hunts.push([hunt,{xp,rate,rankXp:xp,rankRate:rate,...extra}]);
   }
+  env.loadLineupProfiles=async (rosters,profiles)=>{
+    if(rosters.some(members=>members.some(m=>m.name==='Mina')))
+      profiles.set('Mina',{portrait:'data:image/png;base64,Mina'});
+  };
   await env.refreshHuntArchive();
   assert.equal($('recentStatus').hidden,false);
   assert.equal($('recentScopeCave').disabled,true);
+  assert.equal($('recapRuns').hidden,true);
   add('old',1,'Dragon 6',150,50,40,2e6);
   add('other',2,'Dragon 5',90,300,100,1e6);
-  add('charmed',3,'Dragon 6',80,400,400,4e6,{rankXp:10,rankRate:10});
-  add('legacy',4,'Dragon 6',70,500,500,0,{rankXp:null,rankRate:null});
-  add('efficient',5,'Dragon 6',75,70,95,.5e6);
-  add('tied',6,'Dragon 6',75,60,60,1e6);
-  add('short',7,'Dragon 6',900,900,900,1e6,{confirmedSentryMs:599999});
-  add('active',8,'Dragon 5',999,999,999,1e6,{complete:false});
-  add('palace',0,'Tiger Palace',888,888,888,1e6,{excluded:true});
+  for(let i=3;i<=8;i++)add('filler-'+i,i,'Dragon 6',1,1,1,1e6);
+  add('charmed',9,'Dragon 6',80,400,400,4e6,{rankXp:10,rankRate:10});
+  add('legacy',10,'Dragon 6',70,500,500,0,{rankXp:null,rankRate:null});
+  add('efficient',11,'Dragon 6',75,70,95,.5e6);
+  add('tied',12,'Dragon 6',75,60,60,1e6);
+  add('short',13,'Dragon 6',900,900,900,1e6,{confirmedSentryMs:599999});
+  add('active',14,'Dragon 5',999,999,999,1e6,{complete:false});
+  add('palace',15,'Tiger Palace',888,888,888,1e6,{excluded:true,complete:false});
   await env.refreshHuntArchive();
   const recent=$('archiveRecentHunts').children;
   assert.equal(recent.length,5);
   assert.equal($('recentScopeCave').textContent,'Dragon 6');
-  const dpsWinners=$('recentLeaders').children[0].children[1].children[0].children[1].children;
-  assert.deepEqual(dpsWinners.slice(0,2).map(row=>row.children[2].textContent),['Sonia, Ari, Mina','Sonia, Ari']);
   env.openArchivedHunt=async id=>{env.opened=id};
-  function winners(){
-    return $('recentLeaders').children.flatMap(group=>group.children[1].children.map(card=>
-      card.children[1].children.map(row=>{
-        row.children[1].onclick();
-        return env.opened;
-      })));
+  const rows=()=>$('recapRunRows').children;
+  function huntId(row){
+    row.children[0].children[0].onclick();
+    return env.opened;
   }
-  assert.deepEqual(winners(),[
-    ['old','other','charmed'],['other','efficient','tied'],['other','efficient','tied'],
-    ['efficient','other','tied'],['other','efficient','tied'],['efficient','other','tied']
-  ]);
+  function winners(){
+    return rows().filter(row=>row.className?.includes('recentWinner'))
+      .sort((a,b)=>a.children[0].children.at(-1).textContent.localeCompare(b.children[0].children.at(-1).textContent))
+      .map(huntId);
+  }
+  assert.equal($('recapRuns').hidden,false);
+  assert.equal(rows()[0].className,'recentLatest');
+  assert.equal(rows()[0].children[0].children[1].textContent,'Latest hunt');
+  assert.deepEqual(rows().map(huntId),['short','tied','efficient','legacy','charmed',
+    'filler-8','filler-7','filler-6','filler-5','filler-4','old','other']);
+  const old=rows()[10],figures=old.children[1].children[0].children[0].children[0].children;
+  assert.deepEqual(figures.map(figure=>[figure.children[1].textContent,figure.children[0].children[0].frame]),
+    [['Sonia',56],['Ari',56],['Mina',56]]);
+  assert.equal(figures[2].children[0].children[0].portrait,'data:image/png;base64,Mina');
+  const rankings=[
+    ['raw','dps',['old','other','charmed']],['raw','xp',['other','efficient','tied']],
+    ['raw','rate',['other','efficient','tied']],['mana','dps',['efficient','other','tied']],
+    ['mana','xp',['other','efficient','tied']],['mana','rate',['efficient','other','tied']]
+  ];
+  for(const [basis,metric,expected] of rankings){
+    $('recentBasis').value=basis;$('recentMetric').value=metric;$('recentMetric').onchange();
+    assert.deepEqual(winners(),expected);
+  }
   $('recentScope').value='cave';$('recentScope').onchange();
-  assert.deepEqual(winners()[0],['old','charmed','tied']);
+  $('recentBasis').value='raw';$('recentMetric').value='dps';$('recentBasis').onchange();
+  assert.deepEqual(winners(),['old','charmed','tied']);
   $('recentIncludeCharms').checked=true;$('recentIncludeCharms').onchange();
-  assert.deepEqual(winners().slice(1,3),[['legacy','charmed','efficient'],['legacy','charmed','efficient']]);
-  assert.deepEqual(winners()[4],['efficient','charmed','tied']);
+  $('recentMetric').value='xp';$('recentMetric').onchange();
+  assert.deepEqual(winners(),['legacy','charmed','efficient']);
+  $('recentBasis').value='mana';$('recentBasis').onchange();
+  assert.deepEqual(winners(),['efficient','charmed','tied']);
   assert.equal($('archiveRecentHunts').children,recent);
+  add('latest-and-first',16,'Dragon 6',1000,1000,1000,1e6);
+  await env.refreshHuntArchive();
+  assert.equal(rows()[0].className,'recentWinner recentLatest');
+  assert.equal(rows().filter(row=>huntId(row)==='latest-and-first').length,1);
 });

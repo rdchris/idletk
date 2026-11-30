@@ -1,9 +1,9 @@
 // Keep the image content on its native pixel grid. Spare frame space is whole-pixel padding.
-function showPortrait(image,source,align='center'){
-  const frame=128;
-  if(image.getAttribute('src')===source&&image.dataset.portraitAlign===align)return;
+function showPortrait(image,source,align='center',frame=128){
+  if(image.getAttribute('src')===source&&image.dataset.portraitAlign===align&&image.dataset.portraitFrame===String(frame))return;
   image.classList.add('pixelPortrait');
   image.dataset.portraitAlign=align;
+  image.dataset.portraitFrame=String(frame);
   image.width=frame;image.height=frame;image.style.padding='0';
   function fit(){
     const w=image.naturalWidth,h=image.naturalHeight;
@@ -61,7 +61,7 @@ function updatePortraitBag(image,name,items){
   portraitBags.set(image,{key,badge});
 }
 
-function memberAvatar(member,profile,align,showBag=true){
+function memberAvatar(member,profile,align,showBag=true,frame){
   const img=document.createElement('img');
   img.alt='';img.loading='lazy';
   const classes=['warrior','rogue','mage','poet'];
@@ -70,8 +70,8 @@ function memberAvatar(member,profile,align,showBag=true){
   const png=value=>typeof value==='string'&&value.startsWith('data:image/png;base64,');
   const saved=png(member.portrait),latest=png(profile?.portrait);
   img.title=saved?'Model captured during this hunt':latest?'Latest archived model':'Class portrait';
-  img.onerror=()=>{img.onerror=null;img.title='Class portrait';showPortrait(img,fallback,align)};
-  showPortrait(img,saved?member.portrait:latest?profile.portrait:fallback,align);
+  img.onerror=()=>{img.onerror=null;img.title='Class portrait';showPortrait(img,fallback,align,frame)};
+  showPortrait(img,saved?member.portrait:latest?profile.portrait:fallback,align,frame);
   if(!showBag||member.name?.toLowerCase()!=='sonia')return img;
   const group=document.createElement('span');group.className='soniaPortrait';
   group.append(img,soniaBagBadge(member.bagItems,member.bagSource));
