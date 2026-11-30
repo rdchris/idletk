@@ -337,6 +337,9 @@ body.meter {max-width:1600px}
   display:flex; align-items:center; flex-wrap:wrap; gap:7px;
 }
 .huntRankTools {justify-content:space-between; margin:12px 16px 8px; font-size:13px}
+#rankLatest {margin:8px 14px; padding:10px 14px; border-radius:4px; background:#382a20; color:#f9e9c7}
+#rankLatest h3 {margin:0; color:#fff0cc; font:700 16px var(--display)}
+#rankLatest p {margin:3px 0 0; color:#f9e9c7; font-variant-numeric:tabular-nums}
 #rankSort label {font-weight:600}
 #rankSort :is(select,button) {min-height:30px; padding:4px 8px}
 #rankTable {display:grid; gap:14px; padding:0 14px 14px}

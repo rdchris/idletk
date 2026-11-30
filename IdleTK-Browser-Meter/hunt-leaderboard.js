@@ -55,23 +55,31 @@ function renderHuntDuel(){
   });
 }
 const rankMetricNames={dps:'Sentry DPS',xp:'Kill XP',rate:'XP/hour'};
+function huntBoardMeasurements(h){
+  const {id,date,cave,ms,sentryPct,confirmedSentryMs,sentryDps:dps,sentryDpsPerMana,xp,rate,rankXp,rankRate,cap}=h;
+  return {id,date,ended:h.ended||date,excluded:h.excluded,cave,ms,sentryPct,confirmedSentryMs,dps,sentryDpsPerMana,xp,rate,rankXp,rankRate,cap};
+}
 function huntBoardEntry(h){
   if(h.excluded||!h.complete||!meetsPartyRankMinimum(h.confirmedSentryMs))return null;
-  const {id,date,cave,ms,sentryPct,confirmedSentryMs,sentryDps:dps,sentryDpsPerMana,xp,rate,rankXp,rankRate,cap}=h;
-  return {id,date,cave,ms,sentryPct,confirmedSentryMs,dps,sentryDpsPerMana,xp,rate,rankXp,rankRate,cap};
+  return huntBoardMeasurements(h);
+}
+function withoutRankCharms(h){
+  return {...h,xp:h.rankXp,rate:h.rankRate};
 }
 function huntBoardXp(hunts,includeCharms){
-  return includeCharms?hunts:hunts.map(h=>({...h,xp:h.rankXp,rate:h.rankRate}));
+  return includeCharms?hunts:hunts.map(withoutRankCharms);
 }
 function rankHuntScores(hunts,metric,weighted){
   const score=h=>huntScore(h,metric,weighted);
   return hunts.filter(h=>score(h)!==null).sort((a,b)=>score(b)-score(a)||b.date-a.date||a.id.localeCompare(b.id));
 }
-let rankedHunts=[],rankProfiles=new Map(),rankVersion=0,rankLimit=30,rankDescending=false;
+let rankedHunts=[],latestCompletedHunt=null,rankProfiles=new Map(),rankVersion=0,rankLimit=30,rankDescending=false;
 async function loadHuntRanks(){
   const version=++rankVersion,all=[],portraits=new Map(),fallbacks=new Map();
+  let latest=null;
   $('rankStatus').textContent='Reading completed hunts.';
   await visitHuntSummaries(h=>{
+    if(h.complete&&(!latest||newestHunt(h,latest)<0))latest=h;
     const entry=huntBoardEntry(h);
     if(!entry)return;
     const roster=rankedHuntRoster(h);
@@ -86,7 +94,9 @@ async function loadHuntRanks(){
   if(version!==rankVersion)return;
   await loadLineupProfiles(all.map(h=>h.roster),fallbacks);
   if(version!==rankVersion)return;
-  rankProfiles=fallbacks;rankedHunts=all;renderHuntRanks();
+  rankProfiles=fallbacks;rankedHunts=all;
+  latestCompletedHunt=latest&&huntBoardMeasurements(latest);
+  renderHuntRanks();
 }
 
 function rankHuntCard(h,rank,metric,weighted){
@@ -120,11 +130,40 @@ function rankHuntCard(h,rank,metric,weighted){
   return card;
 }
 
+function latestHuntStanding(h,ranks,metric){
+  if(h.excluded)return 'Unranked · Tiger Palace hunts are excluded.';
+  if(!meetsPartyRankMinimum(h.confirmedSentryMs)){
+    return 'Unranked · '+comparisonDuration(h.confirmedSentryMs)+' of the 10m required in Sentry Rooms.';
+  }
+  if(ranks.has(h.id))return '#'+ranks.get(h.id)+' of '+ranks.size;
+  if(Number.isFinite(h[metric])){
+    return 'Unranked · This ranking requires 95% max mana coverage'+(metric==='dps'?' in Sentry Rooms.':'.');
+  }
+  if(Number.isFinite(latestCompletedHunt[metric])){
+    return 'Unranked · Charm bonus XP was unrecorded. Select “Include charm bonus XP” to use the recorded XP.';
+  }
+  return 'Unranked · '+rankMetricNames[metric]+' was unrecorded.';
+}
+
+function renderLatestRank(ranks,metric,weighted,includeCharms){
+  $('rankLatest').hidden=!latestCompletedHunt;
+  if(!latestCompletedHunt)return;
+  const h=includeCharms?latestCompletedHunt:withoutRankCharms(latestCompletedHunt);
+  const finished=h.ended?new Date(h.ended).toLocaleString():'Undated capture';
+  $('rankLatestOpen').textContent=(h.cave||'Unknown cave')+' · '+finished;
+  $('rankLatestOpen').onclick=()=>openArchivedHunt(h.id).catch(fail);
+  const score=huntScore(h,metric,weighted);
+  const value=score===null?'':huntNumber(score)+' '+rankMetricNames[metric]+(weighted?' / 1M mana':'')+' · ';
+  $('rankLatestStatus').textContent=value+latestHuntStanding(h,ranks,metric);
+}
+
 function renderHuntRanks(){
   const weighted=$('huntBasis').value==='mana',metric=$('huntMetric').value,order=$('rankOrder').value;
-  const hunts=huntBoardXp(rankedHunts,$('rankIncludeCharms').checked);
+  const includeCharms=$('rankIncludeCharms').checked;
+  const hunts=huntBoardXp(rankedHunts,includeCharms);
   const eligible=rankHuntScores(hunts,metric,weighted);
   const ranks=new Map(eligible.map((h,i)=>[h.id,i+1]));
+  renderLatestRank(ranks,metric,weighted,includeCharms);
   const value=h=>order==='rank'?ranks.get(h.id):Object.hasOwn(rankMetricNames,order)?huntScore(h,order,weighted):h[order];
   eligible.sort((a,b)=>compareValues(value(a),value(b),rankDescending)||ranks.get(a.id)-ranks.get(b.id));
   const rows=eligible.slice(0,rankLimit);

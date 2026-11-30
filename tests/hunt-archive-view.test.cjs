@@ -71,6 +71,12 @@ test('the open party leaderboard reranks on each committed hunt and loads missed
   await checkpoint({changedHunts:['under'], liveHunt:null, finished:true});
   assert.equal(reads, 2);
   assert.deepEqual(table.children, ['exact']);
+  assert.equal($('rankLatest').hidden, false);
+  assert.match($('rankLatestStatus').textContent, /9m 59s of the 10m required/);
+  let opened;
+  env.openArchivedHunt = async id => { opened = id; };
+  $('rankLatestOpen').onclick();
+  assert.equal(opened, 'under');
   hunts.push(capture('imported', 3, 200, 1e6, 'Dragon 6', 600000));
   await checkpoint({changedHunts:['imported']});
   assert.deepEqual(table.children, ['imported','exact']);
@@ -82,6 +88,42 @@ test('the open party leaderboard reranks on each committed hunt and loads missed
   board.ontoggle();
   await new Promise(resolve => setImmediate(resolve));
   assert.deepEqual(table.children, ['latest','imported','exact']);
+  assert.match($('rankLatestStatus').textContent, /#1 of 3/);
+});
+
+test('latest completed hunt stays accessible past page one and explains missing ranking measurements', async () => {
+  const {env, $, capture} = view();
+  const hunts = Array.from({length:32}, (_,i) => capture('hunt-'+i, i+1, 3300-i*100, 1e6, 'Dragon 6', 600000));
+  const latest = hunts.at(-1);
+  const segment = [...latest.segments.values()][0];
+  segment.xp = 320;
+  delete segment.mana;
+  const active = capture('active', 33, 4000, 1e6, 'Dragon 6', 600000);
+  active.complete = false;
+  env.visitHuntSummaries = async visit => [active, ...hunts.toReversed()].forEach(h => visit(env.summarizeHunt(h),h.segments));
+  env.rankHuntCard = h => h.id;
+  $('huntMetric').value = 'dps';
+  $('rankOrder').value = 'rank';
+  await env.loadHuntRanks();
+  assert.equal($('rankTable').children.length, 30);
+  assert.ok(!$('rankTable').children.includes(latest.id));
+  assert.match($('rankLatestStatus').textContent, /#32 of 32/);
+  $('huntBasis').value = 'mana';
+  $('huntBasis').onchange();
+  assert.match($('rankLatestStatus').textContent, /mana coverage/i);
+  $('huntBasis').value = 'raw';
+  $('huntMetric').value = 'xp';
+  $('huntMetric').onchange();
+  assert.match($('rankLatestStatus').textContent, /charm bonus/i);
+  $('rankIncludeCharms').checked = true;
+  $('rankIncludeCharms').onchange();
+  assert.match($('rankLatestStatus').textContent, /#1 of 1/);
+  latest.excluded = true;
+  await env.loadHuntRanks();
+  assert.match($('rankLatestStatus').textContent, /Tiger Palace/);
+  env.visitHuntSummaries = async visit => visit(env.summarizeHunt(active),active.segments);
+  await env.loadHuntRanks();
+  assert.equal($('rankLatest').hidden, true);
 });
 
 test('cave route renders standing lineups, sorts by both DPS metrics and reranks after a saved hunt', async () => {
