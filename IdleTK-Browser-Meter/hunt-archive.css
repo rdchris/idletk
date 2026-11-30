@@ -27,6 +27,9 @@
 #recentRecap h4 { margin: 16px 0 6px; font: 700 17px Georgia,serif; }
 .recapMembers :is(td,th),.recapRuns :is(td,th) { white-space: normal; overflow-wrap: anywhere; }
 .recapMembers tbody th { color: inherit; font-size: inherit; }
+#recentRecap > .archivePartyStage { margin-top: 8px; }
+.recapRuns tr > :nth-child(2) { text-align: left; }
+.recapPartyNames small,.recentRankParty { display: block; margin-top: 3px; font-size: 12px; color: #5c452f; overflow-wrap: anywhere; }
 #recentReports .archiveHuntRows { padding: 8px; }
 #recentLeadersTitle { margin: 24px 0 10px; }
 .recentRankGroup h4 { margin: 16px 0 6px; font: 700 17px Georgia,serif; }

@@ -28,6 +28,10 @@ function archiveCaveLink(parent,caveKey,caveName){
   };
   return link;
 }
+function orderedPartyMembers(roster){
+  const leader=m=>m.role==='Player'||m.name==='Sonia';
+  return [...roster].sort((a,b)=>Number(leader(b))-Number(leader(a))||a.name.localeCompare(b.name));
+}
 function renderArchiveParty(parent,run){
   const {room,monster}=archiveRoomScene(huntArchiveArt.get(run.caveName),run.id);
   if(room){
@@ -43,7 +47,7 @@ function renderArchiveParty(parent,run){
   const group=lineupElement(cast,'div','archiveParty');
   group.setAttribute('aria-label','Hunt party');
   if(!run.roster.length){lineupElement(group,'span','','Party lineup unavailable');return}
-  const members=[...run.roster].sort((a,b)=>Number(b.role==='Player'||b.name==='Sonia')-Number(a.role==='Player'||a.name==='Sonia')||a.name.localeCompare(b.name));
+  const members=orderedPartyMembers(run.roster);
   for(const member of members){
     const figure=lineupElement(group,'figure','archivePartyMember');
     lineupElement(figure,'div','archiveStandingModel').append(memberAvatar(member,huntArchiveProfiles.get(member.name),'bottom',false));
@@ -295,8 +299,13 @@ $('recentReports').ontoggle=renderRecentReports;
 function rankInWindow(standing){
   return standing.rank===null?'—':(standing.tied?'Tied #':'#')+standing.rank+' of '+(standing.count+1);
 }
+function partyMemberNames(roster){
+  return orderedPartyMembers(roster).map(member=>member.name).join(', ')||'Party lineup unavailable';
+}
 function renderRecentRecap({latest,prior,comparable}){
   const box=$('recentRecap');box.replaceChildren();
+  const rows=$('recapRunRows');rows.replaceChildren();
+  $('recapRuns').hidden=!prior.length;
   $('recapTitle').textContent=latest?'Hunt result · '+(latest.caveName||latest.cave||'Unknown cave'):'Latest hunt';
   if(!latest)return;
   const head=lineupElement(box,'div','recapInfo');
@@ -304,6 +313,7 @@ function renderRecentRecap({latest,prior,comparable}){
   if(latest.size>0)lineupElement(head,'span','',latest.size+'-person party');
   const open=lineupElement(head,'button','recentRankLink','View hunt report');
   open.type='button';open.onclick=()=>openArchivedHunt(latest.id).catch(fail);
+  renderArchiveParty(lineupElement(box,'div','archivePartyStage'),latest);
   const note=!comparable?(latest.excluded?'Tiger Palace is excluded from rankings.':'This capture has no single identifiable cave tier.'):
     prior.length?'Compared with the previous '+prior.length+' completed '+(prior.length===1?'hunt':'hunts')+' in this cave.':'No earlier completed hunts in this cave to compare.';
   lineupElement(box,'p','recapNote',note);
@@ -338,16 +348,13 @@ function renderRecentRecap({latest,prior,comparable}){
   if(!latest.roster.length)lineupElement(box,'p','recapNote','Member readings unavailable.');
   else lineupElement(box,'p','recapNote','DPS includes credited support. Each member ranks against their own measured appearances in the comparison window.');
   if(!prior.length)return;
-  const details=lineupElement(box,'details','recapRuns');
-  lineupElement(details,'summary','','Compare all '+(prior.length+1)+' hunts');
-  const runs=lineupElement(details,'table'),labels=lineupElement(lineupElement(runs,'thead'),'tr');
-  for(const name of ['Hunt ended','Party size','Party Sentry DPS','Kill XP/hour'])lineupElement(labels,'th','',name);
-  const rows=lineupElement(runs,'tbody');
+  $('recapRunsTitle').textContent='Compare all '+(prior.length+1)+' hunts';
   for(const run of [latest,...prior]){
     const row=lineupElement(rows,'tr'),date=lineupElement(row,'td');
     lineupTime(date,huntArchiveDate(run));
     if(run===latest)lineupElement(date,'b','',' · This hunt');
-    lineupElement(row,'td','',run.size||'—');
+    const party=lineupElement(row,'td','recapPartyNames',partyMemberNames(run.roster));
+    if(run.size>0)lineupElement(party,'small','',run.size+'-person party');
     lineupElement(row,'td','',huntNumber(run.sentryDps));
     lineupElement(row,'td','',huntNumber(run.rate));
   }
@@ -377,6 +384,7 @@ function renderRecentLeaders(){
         const when=hunt.ended||hunt.date;
         if(when)lineupTime(open,when);
         open.onclick=()=>openArchivedHunt(hunt.id).catch(fail);
+        lineupElement(row,'span','recentRankParty',partyMemberNames(hunt.roster));
       }
     }
   }
@@ -390,7 +398,7 @@ async function refreshHuntArchive(){
     entries.push(entry);
     if(recentVisible){
       const leader=huntBoardEntry(hunt);
-      if(leader)leaders.push({...leader,ended:hunt.ended,caveKey:entry.locations.length===1?entry.locations[0].key:null});
+      if(leader)leaders.push({...leader,ended:hunt.ended,roster:entry.roster,caveKey:entry.locations.length===1?entry.locations[0].key:null});
     }
   },true);
   if(request!==archiveRequest)return;
@@ -398,6 +406,7 @@ async function refreshHuntArchive(){
   next.leaders=leaders;
   const cave=next.caves.find(c=>c.key===selectedArchiveCave);
   const roster=(recentVisible?next.recent:cave?.hunts||[]).map(run=>run.roster);
+  if(recentVisible&&next.latest&&!next.recent.some(run=>run.id===next.latest.id))roster.push(next.latest.roster);
   const portraits=new Map();
   const [art]=await Promise.all([
     loadCaveArt(next.caves.map(c=>c.name)),

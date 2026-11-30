@@ -209,10 +209,19 @@ test('the recap shows credited member DPS, ties and first readings within the se
   const prior=[{id:'one',ended:50,sentryDps:900,roster:[{name:'Ari',dps:200},{name:'Sonia',dps:10}]},
     {id:'two',ended:30,sentryDps:1200,roster:[{name:'Ari',dps:400},{name:'Missing',dps:30}]}];
   env.renderRecentRecap({latest,prior,comparable:true});
+  const stage=$('recentRecap').children.find(el=>el.className==='archivePartyStage');
+  const figures=stage.children[0].children[0].children;
+  assert.deepEqual(figures.map(figure=>figure.children[1].textContent),['Sonia','Ari','Missing','New']);
+  assert.equal($('recapRuns').hidden,false);
+  assert.deepEqual($('recapRunRows').children.map(row=>row.children[1].textContent),
+    ['Sonia, Ari, Missing, New','Sonia, Ari','Ari, Missing']);
   const rows=$('recentRecap').children.find(el=>el.tag==='table').children[1].children;
   assert.deepEqual(rows.map(r=>r.children.map(c=>c.textContent)),[
     ['Ari','200','300','Tied #2 of 3'],['Sonia','0','10','#2 of 2'],
     ['New','100','—','First reading'],['Missing','—','30','—']]);
+  env.renderRecentRecap({latest:null,prior:[],comparable:false});
+  assert.equal($('recapRuns').hidden,true);
+  assert.equal($('recapRunRows').children.length,0);
 });
 
 test('Recent hunts ranks the entire archive in six categories and filters the boards without changing the five cards', async () => {
@@ -224,6 +233,7 @@ test('Recent hunts ranks the entire archive in six categories and filters the bo
   };
   function add(id,date,cave,dps,xp,rate,cap,extra={}){
     const hunt=capture(id,date,dps*600,cap,cave,600000);
+    if(id==='old')hunt.members.set('Mina',new Set());
     hunts.push([hunt,{xp,rate,rankXp:xp,rankRate:rate,...extra}]);
   }
   await env.refreshHuntArchive();
@@ -242,6 +252,8 @@ test('Recent hunts ranks the entire archive in six categories and filters the bo
   const recent=$('archiveRecentHunts').children;
   assert.equal(recent.length,5);
   assert.equal($('recentScopeCave').textContent,'Dragon 6');
+  const dpsWinners=$('recentLeaders').children[0].children[1].children[0].children[1].children;
+  assert.deepEqual(dpsWinners.slice(0,2).map(row=>row.children[2].textContent),['Sonia, Ari, Mina','Sonia, Ari']);
   env.openArchivedHunt=async id=>{env.opened=id};
   function winners(){
     return $('recentLeaders').children.flatMap(group=>group.children[1].children.map(card=>
