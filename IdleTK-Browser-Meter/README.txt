@@ -173,6 +173,7 @@ local hunt database and are recoverable from an archive backup.
 
 Weapon and skill tiers (1.6.0)
 Choose Tier lists in the live meter or Weapon and skill tiers in the offline Character archive.
+Open Sonia’s main-hand weapon comparison for the November 30 Dim 6 study at 11.42M, 20M and 50M max mana. Search weapon editions, compare active bag relics and change the modeling assumptions.
 Recommended opens automatically with a role-specific prediction for each weapon with a known model. A qualifying measured grade supersedes the prediction. Tested and Theory are also available.
 The board derives its ratings from saved local hunts when opened and refreshes an open board after
 a hunt review saves. The seed catalog includes the client weapon items, four classes' spell IDs and
