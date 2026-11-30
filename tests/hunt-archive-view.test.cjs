@@ -21,7 +21,7 @@ function view() {
     $, document: {createElement: element}, format: String, fail: error => { throw error; },
     loadCaveArt: async caves => new Map(caves.map(name => [name, 'data:image/png;base64,terrain'])),
     loadLineupProfiles: async () => {},
-    memberAvatar: member => ({portrait: member.portrait}),
+    memberAvatar: (member, profile, frame, align) => ({portrait: member.portrait, frame, align}),
     setTimeout: callback => setImmediate(callback), clearTimeout: clearImmediate,
     BroadcastChannel: class { constructor(name) { channels.set(name, this); } }
   });
@@ -63,9 +63,14 @@ test('cave route renders standing lineups, sorts by both DPS metrics and reranks
   assert.deepEqual(scores.map(row => row.children.map(cell => cell.textContent)),
     [['Sonia','36','#2'], ['Ari','24','#2']]);
   const stages = recent()[0].children[1].children;
+  assert.deepEqual(stages.map(item => item.className), ['archiveCaveArt', 'archiveParty']);
   assert.equal(stages[0].children[0].src, 'data:image/png;base64,terrain');
   assert.deepEqual(stages[1].children.map(member => member.children[0].children[0].portrait),
     ['data:image/png;base64,Sonia', 'data:image/png;base64,Ari']);
+  for (const member of stages[1].children) {
+    const avatar = member.children[0].children[0];
+    assert.deepEqual([avatar.frame, avatar.align], [128, 'bottom']);
+  }
 
   await env.openHuntArchive($('archiveCaves').children[1].href.split('/')[1]);
   assert.equal($('archiveCaveTitle').textContent, 'Dragon 6');

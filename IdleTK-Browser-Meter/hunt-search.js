@@ -34,7 +34,7 @@ function renderArchiveParty(parent,run){
   const members=[...run.roster].sort((a,b)=>Number(b.role==='Player'||b.name==='Sonia')-Number(a.role==='Player'||a.name==='Sonia')||a.name.localeCompare(b.name));
   for(const member of members){
     const figure=lineupElement(group,'figure','archivePartyMember');
-    lineupElement(figure,'div','archiveStandingModel').append(memberAvatar(member,huntArchiveProfiles.get(member.name),60,'bottom'));
+    lineupElement(figure,'div','archiveStandingModel').append(memberAvatar(member,huntArchiveProfiles.get(member.name),128,'bottom'));
     const caption=lineupElement(figure,'figcaption','',member.name);
     if(Number.isFinite(member.dps)){
       const rank=1+members.filter(other=>other.dps>member.dps).length;

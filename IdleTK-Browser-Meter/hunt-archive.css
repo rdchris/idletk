@@ -54,8 +54,25 @@
 }
 .archiveHuntActions button:hover { background: #e8d4a8; }
 
-.archivePartyStage { display: grid; grid-template-columns: clamp(60px, 8vw, 96px) minmax(0,1fr); align-items: center; min-width: 0; background: #342c24; }
-.archivePartyStage > .archiveCaveArt { height: 80px; }
+.archivePartyStage {
+  display: grid;
+  grid-template-columns: clamp(64px, 7vw, 96px) minmax(0, max-content);
+  justify-content: center;
+  align-content: center;
+  align-items: start;
+  gap: 12px;
+  min-width: 0;
+  padding: 10px;
+  background: linear-gradient(180deg, #3c3228, #241d17);
+}
+.archivePartyStage > .archiveCaveArt {
+  grid-column: 1;
+  width: 100%;
+  aspect-ratio: 1;
+  margin-top: 20px;
+  border: 1px solid #705c45;
+  border-radius: 3px;
+}
 .archiveContributions { padding: 10px; font-size: 13px; }
 .archiveContributions table { width: 100%; margin-top: 5px; font-size: 12px; font-variant-numeric: tabular-nums; }
 .archiveContributions td, .archiveContributions th { text-align: right; padding: 2px; }
@@ -70,23 +87,22 @@
 }
 .archiveCaveArt img { width: 100%; height: 100%; display: block; object-fit: cover; image-rendering: pixelated; }
 .archiveParty {
-  position: relative;
+  grid-column: 2;
+  min-width: 0;
   display: flex;
   flex-wrap: wrap;
-  align-items: end;
+  align-items: start;
   justify-content: center;
-  gap: 3px;
-  padding: 8px;
+  gap: 10px 6px;
   color: #fff3d7;
-  background: linear-gradient(180deg,#18120c30,#1d1710e8);
 }
-.archivePartyMember { flex: 0 1 62px; min-width: 0; margin: 0; text-align: center; }
+.archivePartyMember { min-width: min(72px, 100%); max-width: 100%; margin: 0; text-align: center; }
 .archiveStandingModel {
-  min-height: 60px;
+  min-height: 128px;
   display: flex;
   align-items: end;
   justify-content: center;
-  background: radial-gradient(ellipse 26px 5px at 50% 98%,#0d0b08bb,transparent);
+  background: radial-gradient(ellipse 36px 6px at 50% 98%,#0d0b08bb,transparent);
 }
 .archivePartyMember figcaption { padding-top: 2px; font-size: 11px; line-height: 1.2; overflow-wrap: anywhere; }
 

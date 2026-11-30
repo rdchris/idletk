@@ -9,7 +9,8 @@ function showPortrait(image,source,featured=false,frame=featured?192:128,align='
     if(!w||!h)return;
     const scale=Math.max(1,Math.floor(frame/Math.max(w,h)));
     image.width=w*scale;image.height=h*scale;
-    const gapX=Math.max(0,frame-image.width),gapY=Math.max(0,frame-image.height);
+    // A standing lineup shares a baseline and spaces members by their actual sprite widths.
+    const gapX=align==='bottom'?0:Math.max(0,frame-image.width),gapY=Math.max(0,frame-image.height);
     const left=Math.floor(gapX/2),top=align==='bottom'?gapY:Math.floor(gapY/2);
     image.style.padding=[top,gapX-left,gapY-top,left].map(n=>n+'px').join(' ');
   }

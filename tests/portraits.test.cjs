@@ -30,6 +30,15 @@ test('front-facing atlas layers retain their native pixels and full equipment bo
   ]);
 });
 
+test('archive lineup doubles a 61px model and reserves only its visible width', () => {
+  const show = vm.runInNewContext(read('portrait-view.js') + ';showPortrait');
+  const img = {naturalWidth: 41, naturalHeight: 61, complete: true, dataset: {},
+    classList: {add() {}}, getAttribute() {return this.src}, style: {}};
+  show(img, 'standing.png', false, 128, 'bottom');
+  assert.deepEqual([img.width, img.height], [82, 122]);
+  assert.equal(img.style.padding, '6px 0px 0px 0px');
+});
+
 test('party and featured portraits use the largest whole multiple that fits', () => {
   const show = vm.runInNewContext(read('portrait-view.js') + ';showPortrait');
   for (const [w, h, featured, scale, frame] of [
