@@ -466,6 +466,7 @@ function drawPartyRecommendations(){
   }
   const plan=displayedParty(format);
   preservePartyInteraction(()=>{
+    showRankedCombos($('partyCombos'),plan,format,theory,partyPrefs.unavailable);
     showPartyPlan($('partyPlan'),plan,format);
     showPartyTrial(plan,format.size);
     drawPartyRankings(plan,format);

@@ -377,3 +377,25 @@ test('non-Sentry and unavailable recruits retain sightings while legal alternate
   assert.equal(amy.alternates[0].ms,60000);
   assert.equal(amy.alternates[0].huntIds[0],'hunt1');
 });
+
+test('top ten whole parties retain raid test slots and their observed gear',()=>{
+  vm.runInContext(fs.readFileSync('IdleTK-Browser-Meter/party-combos.js','utf8'),ctx);
+  const groups=Array.from({length:12},(_,i)=>rows(i+1,{size:9,tester:'Tester'+i,xp:100+i,bag:'bag_'+i}));
+  const format=study(groups,'xp').formats.get(9);
+  const list=ctx.rankedPartyCombos({ranked:[]},format,false,['Tester11']);
+  assert.equal(list.length,10);
+  assert.equal(list[0].members.length,8);
+  assert.ok(list[0].members.some(m=>m.actor==='Tester10'));
+  assert.equal(list[0].bag[0],'bag_10');
+  assert.ok(list.every((r,i)=>i===0||list[i-1].score>=r.score));
+});
+
+test('modeled combinations use distinct families and rank complete parties by projected subtotal',()=>{
+  vm.runInContext(fs.readFileSync('IdleTK-Browser-Meter/party-combos.js','utf8'),ctx);
+  const ranked=Array.from({length:7},(_,i)=>({actor:'R'+i,weapon:'weapon_'+i,projected:i+1}));
+  ranked.push({actor:'other',weapon:'weapon_6',projected:9});
+  const list=ctx.projectedCombos(ranked,3,true,new Set(['R5']));
+  assert.equal(list.length,10);
+  assert.equal(list[0].score,18);
+  assert.ok(list.every(r=>new Set(r.members.map(m=>m.weapon)).size===3));
+});

@@ -156,3 +156,5 @@
   .partyRowActions button { min-height: 36px; }
   .partyEvidenceValues { font-size: .9rem; }
 }
+
+.partyComboList {padding-inline-start:2.5em}.partyComboList li {padding:6px 0}.partyComboList li::marker {font-weight:bold}.partyComboList small {display:block}
