@@ -1,6 +1,8 @@
 // Read the source recorded on each hit so loadout changes cannot relabel old damage.
 const damageItemNames = new Map(tierCatalog.Weapon);
 const damageSkillNames = new Map(tierCatalog.Skill);
+// The support credit already uses this name for the same skill.
+damageSkillNames.set('wind_master_poet', 'Wind Master');
 const passiveDamage = new Map([['Cleave', 'ghalebs_sword'], ['Radiance', 'life_lance'], ['Leaf charge', 'spectral_leaf']]);
 
 function damageSource(label) {

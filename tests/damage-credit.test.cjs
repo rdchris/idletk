@@ -20,6 +20,21 @@ test('a buffed weapon proc credits the wielder and caster exactly once', () => {
   assert.equal(rows.reduce((sum, row) => sum + row.amount, 0), hit.amount);
 });
 
+test('Skill damage combines Wind Master direct hits and support credit in one row', () => {
+  const view = vm.createContext({});
+  vm.runInContext(source('tier-catalog.js') + source('damage-views.js'), view);
+  const rows = [
+    {skill: 'wind_master_poet', damage: 300, hits: 2},
+    {skill: 'Skill support · Wind Master', damage: 120, hits: 3},
+    {skill: 'tornado_poet', damage: 70, hits: 1}
+  ];
+  const entries = view.summarizeSources(rows, 'skill');
+  assert.deepEqual(Array.from(entries, entry => ({...entry})), [
+    {name: 'Wind Master', damage: 420, direct: 300, support: 120, hits: 5},
+    {name: 'Tornado (poet)', damage: 70, direct: 70, support: 0, hits: 1}
+  ]);
+});
+
 test('legacy combined proc and support counters are rebuilt from complete skill records', () => {
   const run = {damage: 1100, contributed: 1000, stats: {skills: {
     'Swing / on-hit': {damage: 100}, 'Weapon · zinte_club': {damage: 700}, 'Leaf charge': {damage: 50},
