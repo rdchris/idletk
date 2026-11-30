@@ -9,7 +9,7 @@ function loadArchive() {
   const sentryMaps = new Map([['ordinary', false], ['sentry', true]]);
   const live = {people: new Map([['Recruit', {portrait: 'data:image/png;base64,model'}]])};
   const env = vm.createContext({
-    crypto, roomNames, sentryMaps, live, catalogSentryRoom: () => null,
+    crypto, structuredClone, roomNames, sentryMaps, live, catalogSentryRoom: () => null,
     currentCaveTitle: () => 'Rat 3', setInterval() {}, $: () => ({})
   });
   for (const file of ['database.js', 'cave-catalog.js', 'cave-labels.js', 'hunt-insights.js', 'hunt-summary.js', 'performance.js', 'journal.js', 'shared-store.js']) {
@@ -77,4 +77,31 @@ test('legacy shared batches and unverified rooms cannot put full-hunt damage bac
   assert.equal(row.contributed, undefined);
   assert.equal(row.stats, undefined);
   assert.equal(env.archiveDamageMs(row), 0);
+});
+
+test('the completed hunt retains its own closing XP bar through checkpoints, sharing and compact history', () => {
+  const env = loadArchive();
+  const closing = vm.runInContext(`
+    context='sentry|ordinary'; busy=true;
+    benchActor('Recruit'); benchActor('Sonia');
+    live.xpBar={size:120000,remaining:0};
+    rotateSegment(60000,true,true);
+    live.xpBar={size:300000,remaining:250000};
+    [...pendingSegments.values()][0]
+  `, env);
+  assert.equal(closing.filter(r => r.endXpBar).length, 1);
+  const final = closing.find(r => r.huntComplete);
+  const checkpoint = {...final, duration:65000, huntComplete:false, endXpBar:undefined};
+  for (const merge of [env.mergeRunCheckpoint,env.sharedRun]) {
+    for (const [a,b] of [[checkpoint,final],[final,checkpoint]]) {
+      const hunt = env.newHuntSummary('test');
+      env.addHuntRow(hunt, env.compactEvidenceRow(merge(a,b)));
+      const summary = env.summarizeHunt(hunt);
+      assert.equal(summary.ms, 65000);
+      assert.deepEqual({...summary.endXpBar}, {size:120000,remaining:0});
+    }
+  }
+  const older = env.newHuntSummary('older');
+  env.addHuntRow(older, env.compactEvidenceRow({...final, endXpBar:undefined}));
+  assert.equal(env.summarizeHunt(older).endXpBar, undefined);
 });

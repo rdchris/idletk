@@ -7,7 +7,8 @@ async function readMeterCaveHistory(caveKey, currentId) {
     if (locations.length !== 1 || locations[0].key !== caveKey) return;
     const ended = huntArchiveDate(hunt);
     if (!ended) return;
-    const run = {id: hunt.id, ended, ms: hunt.ms, dps: hunt.sentryDps};
+    const run = {id: hunt.id, ended, ms: hunt.ms, dps: hunt.sentryDps, xp: hunt.xp,
+      xpBar: hunt.endXpBar, sentryMs: hunt.sentryMs};
     keepTopHunts(recent, run, completionHistoryLimit, newestHunt);
     if (Number.isFinite(run.dps) && (!best || run.dps > best.dps ||
         (run.dps === best.dps && newestHunt(run, best) < 0))) best = run;
@@ -21,7 +22,6 @@ function renderMeterCaveRows(request) {
   const {recent, best} = request.history;
   const rows = $('meterCaveRows');
   rows.replaceChildren();
-  $('meterCaveColumns').hidden = !recent.length;
   const note = $('meterCaveNote');
   note.hidden = !!best;
   note.textContent = recent.length ? 'No recorded Sentry DPS for an all-time best yet.' : 'No completed hunts in this cave yet.';
@@ -34,14 +34,20 @@ function renderMeterCaveRows(request) {
       selectView('history', run.id);
     };
     if (isBest) link.classList.add('meterCaveBest');
-    lineupElement(link, 'span', '', label);
-    lineupTime(link, run.ended);
-    lineupElement(link, 'span', 'meterCaveDuration', duration(run.ms));
-    const dps = lineupElement(link, 'strong');
-    setNumber(dps, run.dps);
-    if (!Number.isFinite(run.dps)) dps.title = 'Sentry DPS unavailable';
-    link.setAttribute('aria-label', label + ', ' + request.cave + ', ' + huntDateFormat.format(run.ended) +
-      ', ' + (Number.isFinite(run.dps) ? fmt.format(run.dps) + ' Party Sentry DPS' : dps.title) + '. Open hunt in archive');
+    const heading = lineupElement(link, 'div', 'meterCaveHeading');
+    lineupElement(heading, 'strong', '', label);
+    lineupTime(heading, run.ended);
+    const grid = lineupElement(link, 'div', 'metrics');
+    const fields = {};
+    for (const liveCell of $('meterMetrics').children) {
+      const key = liveCell.querySelector('strong').id;
+      const cell = lineupElement(grid, 'div');
+      cell.title = liveCell.title;
+      if (!run.xpBar && (key === 'xpRemaining' || key === 'xpFullTime')) cell.title = 'XP bar was not recorded for this hunt';
+      lineupElement(cell, 'span', '', liveCell.querySelector('span').textContent);
+      fields[key] = lineupElement(cell, 'strong');
+    }
+    renderMeterMetrics(key => fields[key], run);
   }
   recent.forEach((run, i) => addRow(run, i ? (i + 1) + ' hunts ago' : 'Last hunt'));
   if (best) addRow(best, 'All-time best', true);
@@ -63,7 +69,6 @@ function showMeterCaveHistory(hunt, side) {
   }
   const request = meterCaveRequest = {key, cave, currentId};
   $('meterCaveRows').replaceChildren();
-  $('meterCaveColumns').hidden = true;
   const note = $('meterCaveNote');
   note.hidden = false;
   note.textContent = 'Loading hunt history…';

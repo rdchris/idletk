@@ -91,8 +91,10 @@ function mergeRunCheckpoint(old,row,restoring){
   const newer=timed&&old.duration!==row.duration?row.duration>old.duration:
     restoring?(row.date??0)>(old.date??0):(row.date??0)>=(old.date??0);
   const kept=newer?row:old;
-  if(kept===old&&(!row.finished||old.finished)&&(!row.huntComplete||old.huntComplete)&&(!isPalaceRun(row)||isPalaceRun(old)))return old;
+  if(kept===old&&(!row.finished||old.finished)&&(!row.huntComplete||old.huntComplete)&&
+    (!row.endXpBar||old.endXpBar)&&(!isPalaceRun(row)||isPalaceRun(old)))return old;
   return {...kept,finished:old.finished||row.finished,huntComplete:old.huntComplete||row.huntComplete,
+    endXpBar:kept.endXpBar??old.endXpBar??row.endXpBar,
     palace:isPalaceRun(old)||isPalaceRun(row)||undefined};
 }
 const partyCheckpointChannel='idletk-party-checkpoints';
@@ -130,7 +132,7 @@ function compactEvidenceRow(source){
   }
   return {id,hunt,source:kind,actor,role,portrait,weapon,bagReading:row.bagReading,kit,room,roomName,lineup,size,segment,offsetMs,cave,
     duration,archiveSentryOnly,sentryRoom,sentryMs,sentryDamageUnavailable,started,date,mana,lfg,lfgObserved,standardDamage,damage,rawDamage,supportDamage,
-    hits,control,heldControl,maxVita,kills,xp,charmXp,ambers,combatMs,other,finished,huntComplete,palace,
+    hits,control,heldControl,maxVita,kills,xp,charmXp,ambers,combatMs,other,finished,huntComplete,palace,...(row.endXpBar&&{endXpBar:row.endXpBar}),
     stats:stats?{skills:stats.skills,buffs:stats.buffs,procs:stats.procs,wayfare:stats.wayfare,healing}:undefined};
 }
 

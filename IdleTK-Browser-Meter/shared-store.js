@@ -101,6 +101,7 @@ function sharedRun(old, row) {
   const newer = order ? order > 0 : JSON.stringify(row) > JSON.stringify(old);
   const kept = newer ? row : old;
   return { ...kept, finished: old.finished || row.finished, huntComplete: old.huntComplete || row.huntComplete,
+    endXpBar: kept.endXpBar ?? old.endXpBar ?? row.endXpBar,
     palace: isPalaceRun(old) || isPalaceRun(row) || undefined };
 }
 

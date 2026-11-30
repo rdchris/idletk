@@ -313,6 +313,21 @@ function drawBreakdown(hunt,side,ref,charts,view,party,baseParty,actorDamage,ski
 }
 
 const drawSources=mountDamageViews($('damageViews'),()=>draw(true),displayValue);
+function renderMeterMetrics(field,{dps,xp,xpBar,ms,sentryMs}){
+  const perMinute=ms>0&&Number.isFinite(xp)?xp*60000/ms:null;
+  const estimate=amount=>perMinute>0&&Number.isFinite(amount)?duration(Math.ceil(amount*60/perMinute)*1000):'—';
+  setNumber(field('dps'),dps);
+  setNumber(field('xpRate'),perMinute);
+  setNumber(field('xpPerHour'),perMinute===null?null:perMinute*60);
+  setText(field('xpRemaining'),xpBar?.remaining===0?'Full':estimate(xpBar?.remaining));
+  setText(field('xpFullTime'),estimate(xpBar?.size));
+  setNumber(field('xp'),xp);
+  setText(field('elapsed'),Number.isFinite(ms)?duration(ms):'—');
+  const share=sentryPercent(sentryMs,ms);
+  setText(field('sentryShare'),formatSentryPercent(share));
+  field('sentryShare').title=share===null?'Room timing unavailable':duration(sentryMs)+' in Sentry Rooms / '+duration(ms)+' captured';
+  return share;
+}
 function draw(force=false){
   if(document.hidden||$('liveView').hidden)return;
   const sec=Math.floor(elapsed()/1000);
@@ -329,20 +344,10 @@ function draw(force=false){
   const absent=side==='Outgoing'?Object.entries(hunt.people).filter(([name,meta])=>meta.roster&&!view.byActor.has(name)):[];
   const party=absent.length?[...view.party,...absent.map(([name])=>({name,damage:0,supportDamage:0,hits:0,peak:0}))]:view.party;
   if(!party.some(p=>p.name===selected)){selected=party[0]?.name||'';skillFilter=''}
-  const xpPerMinute=hunt.elapsed>0&&Number.isFinite(hunt.xp)?hunt.xp*60000/hunt.elapsed:null;
-  setNumber($('xp'),hunt.xp);
-  setNumber($('xpRate'),xpPerMinute);
-  setNumber($('xpPerHour'),xpPerMinute===null?null:xpPerMinute*60);
-  const estimate=xp=>xpPerMinute>0&&Number.isFinite(xp)?duration(Math.ceil(xp*60/xpPerMinute)*1000):'—';
-  setText($('xpRemaining'),hunt.xpBar?.remaining===0?'Full':estimate(hunt.xpBar?.remaining));
-  setText($('xpFullTime'),estimate(hunt.xpBar?.size));
   renderExpCharms(live.charmMeter,hunt.elapsed,live.pipeMeter,live.mealSupply);
   const partyDps=hunt.sentryParty?.ms>0?rate(hunt.sentryParty.damage,hunt.sentryParty.ms):null;
-  setNumber($('dps'),side==='Outgoing'?partyDps:hunt.elapsed?rate(total,hunt.elapsed):null);
-  setText($('elapsed'),duration(hunt.elapsed));
-  const share=sentryPercent(snapshotSentryMs(hunt),hunt.elapsed);
-  setText($('sentryShare'),formatSentryPercent(share));
-  $('sentryShare').title=share===null?'Room timing unavailable':duration(hunt.sentryMs)+' in Sentry Rooms / '+duration(hunt.elapsed)+' captured';
+  const dps=side==='Outgoing'?partyDps:hunt.elapsed?rate(total,hunt.elapsed):null;
+  const share=renderMeterMetrics($,{dps,xp:hunt.xp,xpBar:hunt.xpBar,ms:hunt.elapsed,sentryMs:snapshotSentryMs(hunt)});
   const prior=ref?sentryPercent(snapshotSentryMs(ref),ref.elapsed):null;
   const change=$('sentryChange');
   change.hidden=!ref;
