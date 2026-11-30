@@ -35,7 +35,16 @@ function renderArchiveParty(parent,run){
   for(const member of members){
     const figure=lineupElement(group,'figure','archivePartyMember');
     lineupElement(figure,'div','archiveStandingModel').append(memberAvatar(member,huntArchiveProfiles.get(member.name),60,'bottom'));
-    lineupElement(figure,'figcaption','',member.name);
+    const caption=lineupElement(figure,'figcaption','',member.name);
+    if(Number.isFinite(member.dps)){
+      const rank=1+members.filter(other=>other.dps>member.dps).length;
+      lineupElement(caption,'div','','Party #'+rank);
+      caption.title=format(member.dps)+' Sentry DPS';
+      if(member.personalCaveRank){
+        const standing=lineupElement(caption,'div','','Own #'+member.personalCaveRank+'/'+member.personalCaveCount);
+        standing.title='This performance among '+member.name+"'s measured hunts in "+run.caveName;
+      }
+    }else lineupElement(caption,'div','','Unranked');
   }
 }
 function archiveHuntMetrics(parent,run){

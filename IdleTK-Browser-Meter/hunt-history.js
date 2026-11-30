@@ -48,14 +48,14 @@ function archivedShareCharts(party,total,selectActor,selectSkill){
 }
 async function showHunt(id,{actor}={}){
   let legacySplit=false,legacyTiming=false;
-  const token=++detailVersion,actors=new Map(),segments=new Map(),wayfare=new Map(),db=await archiveDB();
+  const token=++detailVersion,situations=new Map(),actors=new Map(),segments=new Map(),wayfare=new Map(),db=await archiveDB();
   await new Promise((resolve,reject)=>{
     const q=db.transaction('runs').objectStore('runs').index('hunt').openCursor(IDBKeyRange.only(id));
     q.onerror=()=>reject(q.error);q.onsuccess=()=>{
       const c=q.result;if(!c){resolve();return}const r=archiveEvidenceRun(c.value);legacySplit||=!Number.isFinite(r.supportDamage)&&!Number.isFinite(r.contributed);
       legacyTiming||=r.sentryDamageUnavailable===true;
       const key=r.segment||(r.source==='Capture'?r.id.slice(0,-(r.actor.length+1)):id);
-      addReportSegment(segments,key,r);
+      addReportSegment(segments,key,r);addMemberSituation(situations,r,key);
       const setting=wayfareSetting(r);
       if(setting&&r.source==='Capture'&&r.duration>0){
         const label=wayfareLabel(setting),totals=wayfare.get(label)||{ms:0,tracked:0,auto:0,manual:0};
@@ -154,7 +154,7 @@ async function showHunt(id,{actor}={}){
     button.prepend(memberAvatar(member,profiles.get(member.name),48));
     memberButtons.set(member,button);
   });
-  if(party.length)inspect(actors.get(actor)||party[0]);
+  if(party.length)inspect(actors.get(actor)||party[0]); box.insertBefore(renderMemberSituations(situations),shares.panel.parentNode===box?shares.panel:detail);
   const sources=document.createElement('div');
   sources.className='damageViews';
   box.insertBefore(sources,detail);

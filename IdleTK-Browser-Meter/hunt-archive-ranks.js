@@ -62,6 +62,23 @@ function buildHuntArchive(entries) {
       previousDps = hunt.sentryDps;
       hunt.caveRank = rank;
     }
+    const performances=new Map();
+    for(const hunt of cave.hunts){
+      if(hunt.caveRank===null)continue;
+      hunt.roster=hunt.roster.map(member=>({...member}));
+      for(const member of hunt.roster){
+        if(!Number.isFinite(member.dps))continue;
+        if(!performances.has(member.name))performances.set(member.name,[]);
+        performances.get(member.name).push(member);
+      }
+    }
+    for(const scores of performances.values()){
+      scores.sort((a,b)=>b.dps-a.dps);
+      scores.forEach((member,i)=>{
+        member.personalCaveRank=i&&member.dps===scores[i-1].dps?scores[i-1].personalCaveRank:i+1;
+        member.personalCaveCount=scores.length;
+      });
+    }
     for (const hunt of cave.hunts) hunt.caveRankedCount = cave.rankedCount;
   }
 
