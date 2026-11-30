@@ -264,23 +264,70 @@ function renderArchiveCaveHunts(){
   }
 }
 function renderHuntArchive(){
-  const list=$('archiveRecentHunts');list.replaceChildren();
-  $('archiveEmpty').hidden=huntArchive.recent.length>0;
-  for(const run of huntArchive.recent)renderArchiveHunt(list,run,true);
-  renderArchiveCaves();
-  renderArchiveCaveHunts();
+  if(!$('recent-hunts').hidden){
+    const recent=huntArchive.recent,latest=recent[0],list=$('archiveRecentHunts');
+    $('recentCaveTitle').textContent=latest?'Last '+recent.length+(recent.length===1?' hunt':' hunts')+' in '+latest.caveName:'Latest completed hunts';
+    $('recentStatus').hidden=!!latest;
+    $('recentStatus').textContent=latest?'':'No completed hunts with an identifiable cave yet.';
+    const option=$('recentScopeCave');
+    option.disabled=!latest;
+    option.textContent=latest?.caveName||'Last completed cave';
+    if(!latest)$('recentScope').value='all';
+    list.replaceChildren();
+    for(const run of recent)renderArchiveHunt(list,run,true);
+    renderRecentLeaders();
+  }else if(!$('history').hidden){
+    $('archiveEmpty').hidden=huntArchive.caves.length>0;
+    renderArchiveCaves();
+    renderArchiveCaveHunts();
+  }
+}
+function renderRecentLeaders(){
+  if(!huntArchive?.leaders)return;
+  const box=$('recentLeaders'),scope=$('recentScope').value;
+  const pool=scope==='cave'?huntArchive.leaders.filter(h=>h.caveKey===huntArchive.recent[0]?.caveKey):huntArchive.leaders;
+  const hunts=huntBoardXp(pool,$('recentIncludeCharms').checked);
+  box.replaceChildren();
+  for(const weighted of [false,true]){
+    const group=lineupElement(box,'div','recentRankGroup');
+    lineupElement(group,'h4','',weighted?'Per 1M Sonia max mana':'Overall');
+    const grid=lineupElement(group,'div','recentRankGrid');
+    for(const [metric,label] of Object.entries(rankMetricNames)){
+      const card=lineupElement(grid,'div','recentRankCard');
+      lineupElement(card,'h5','',label);
+      const winners=rankHuntScores(hunts,metric,weighted).slice(0,3);
+      if(!winners.length){lineupElement(card,'p','','No qualifying hunts');continue}
+      const list=lineupElement(card,'ol');
+      for(const hunt of winners){
+        const row=lineupElement(list,'li');
+        const score=huntScore(hunt,metric,weighted);
+        lineupElement(row,'strong','',huntNumber(score));
+        const open=lineupElement(row,'button','recentRankLink',hunt.cave||'Unknown cave');
+        open.type='button';
+        const when=hunt.ended||hunt.date;
+        if(when)lineupTime(open,when);
+        open.onclick=()=>openArchivedHunt(hunt.id).catch(fail);
+      }
+    }
+  }
 }
 async function refreshHuntArchive(){
-  const request=++archiveRequest,entries=[];
+  const request=++archiveRequest,entries=[],recentVisible=!$('recent-hunts').hidden;
+  const leaders=[];
   await visitHuntSummaries((hunt,segments)=>{
     let entry=archiveEntries.get(hunt);
     if(!entry){entry=huntArchiveEntry(hunt,segments);archiveEntries.set(hunt,entry)}
     entries.push(entry);
+    if(recentVisible){
+      const leader=huntBoardEntry(hunt);
+      if(leader)leaders.push({...leader,ended:hunt.ended,caveKey:entry.locations.length===1?entry.locations[0].key:null});
+    }
   },true);
   if(request!==archiveRequest)return;
   const next=buildHuntArchive(entries);
+  next.leaders=leaders;
   const cave=next.caves.find(c=>c.key===selectedArchiveCave);
-  const roster=[...next.recent,...(cave?.hunts||[])].map(run=>run.roster);
+  const roster=(recentVisible?next.recent:cave?.hunts||[]).map(run=>run.roster);
   const portraits=new Map();
   const [art]=await Promise.all([
     loadCaveArt(next.caves.map(c=>c.name)),
@@ -290,6 +337,12 @@ async function refreshHuntArchive(){
   huntArchive=next;huntArchiveArt=art;huntArchiveProfiles=portraits;archiveReports=new Map();
   renderHuntArchive();
 }
+$('recentScope').onchange=renderRecentLeaders;
+$('recentIncludeCharms').onchange=renderRecentLeaders;
+$('recentJump').onclick=()=>{
+  const title=$('recentLeadersTitle');
+  title.focus({preventScroll:true});title.scrollIntoView({block:'start'});
+};
 function openHuntArchive(route){
   let cave='';
   try{cave=decodeURIComponent(route||'')}catch{}
@@ -308,7 +361,7 @@ $('archiveMoreHunts').onclick=()=>{
 };
 let archiveUpdateTimer;
 function refreshVisibleHuntArchive(){
-  if($('history').hidden)return;
+  if($('history').hidden && $('recent-hunts').hidden)return;
   clearTimeout(archiveUpdateTimer);
   archiveUpdateTimer=setTimeout(()=>refreshHuntArchive().catch(fail),60);
 }

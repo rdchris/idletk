@@ -17,10 +17,10 @@ function archiveModel() {
 
 function entry(ctx, id, date, sentryDps, sentryDpsPerMana, ...caves) {
   const segments = new Map(caves.map((cave, i) => [i, {cave, room: 'TK060255', duration: 1000}]));
-  return ctx.huntArchiveEntry({id, date, ended: date + 100, sentryDps, sentryDpsPerMana}, segments);
+  return ctx.huntArchiveEntry({id, date, ended: date + 100, complete: true, sentryDps, sentryDpsPerMana}, segments);
 }
 
-test('recent hunts keep the five latest captures and show ranks against the full cave history', () => {
+test('recent hunts select the last completed cave and show its five newest finishes with full-history ranks', () => {
   const ctx = archiveModel();
   const entries = [
     entry(ctx, 'old-winner', 1, 1000, 100, 'Dragon 6'),
@@ -29,18 +29,21 @@ test('recent hunts keep the five latest captures and show ranks against the full
     entry(ctx, 'lower', 4, 800, 360, 'Dragon 6'),
     entry(ctx, 'other-tier', 5, 2000, 80, 'Dragon 5'),
     entry(ctx, 'unmeasured', 6, null, null, 'Dragon 6'),
-    entry(ctx, 'latest', 7, 950, 90, 'dragon6')
+    entry(ctx, 'latest', 7, 950, 90, 'dragon6'),
+    {...entry(ctx, 'live', 8, 50, 10, 'Dragon 5'), complete: false},
+    entry(ctx, 'mixed', 9, 70, 20, 'Dragon 5', 'Dragon 6'),
+    entry(ctx, 'unknown', 10, 50, 10, 'Unknown cave')
   ];
   const result = ctx.buildHuntArchive(entries);
-  assert.deepEqual(Array.from(result.recent, hunt => hunt.id), ['latest', 'unmeasured', 'other-tier', 'lower', 'tied-b']);
-  assert.deepEqual(Array.from(result.recent, hunt => hunt.caveRank), [2, null, 1, 5, 3]);
+  assert.deepEqual(Array.from(result.recent, hunt => hunt.id), ['latest', 'unmeasured', 'lower', 'tied-b', 'tied-a']);
+  assert.deepEqual(Array.from(result.recent, hunt => hunt.caveRank), [2, null, 5, 3, 3]);
   assert.equal(result.recent[0].caveRankedCount, 5);
   const dragon = result.caves.find(cave => cave.key === 'dragon 6');
-  assert.deepEqual(Array.from(dragon.hunts, hunt => hunt.caveRank), [1, 2, 3, 3, 5, null]);
+  assert.deepEqual(Array.from(dragon.hunts, hunt => hunt.caveRank), [1, 2, 3, 3, 5, null, null]);
   assert.deepEqual(Array.from(ctx.sortHuntArchive(dragon.hunts, 'sentryDpsPerMana'), hunt => hunt.id),
-    ['lower', 'tied-b', 'tied-a', 'old-winner', 'latest', 'unmeasured']);
+    ['lower', 'tied-b', 'tied-a', 'old-winner', 'latest', 'mixed', 'unmeasured']);
   assert.deepEqual(Array.from(ctx.sortHuntArchive(dragon.hunts, 'sentryDpsPerMana', false), hunt => hunt.id),
-    ['latest', 'old-winner', 'tied-a', 'tied-b', 'lower', 'unmeasured']);
+    ['mixed', 'latest', 'old-winner', 'tied-a', 'tied-b', 'lower', 'unmeasured']);
   assert.equal(dragon.hunts[0].id, 'old-winner');
 });
 
@@ -50,11 +53,9 @@ test('multi-cave captures are visible in every visited cave and cannot set a cav
   const caveOnly = entry(ctx, 'single', 2, 1, 0.5, 'Dragon 5', 'dragon5');
   const excluded = {...entry(ctx, 'palace', 1, 5000, 100, 'Tiger Palace'), excluded: true};
   const {recent, caves} = ctx.buildHuntArchive([mixed, caveOnly, excluded]);
-  assert.equal(recent[0].caveRank, null);
-  assert.equal(recent[0].caveKey, null);
-  assert.match(recent[0].caveName, /Dragon 6.*Dragon 5/);
-  assert.equal(recent[1].caveRank, 1);
-  assert.equal(recent[2].caveRank, null);
+  assert.deepEqual(Array.from(recent, hunt => [hunt.id, hunt.caveRank]), [['single', 1]]);
+  assert.deepEqual(Array.from(ctx.buildHuntArchive([excluded]).recent, hunt => [hunt.id, hunt.caveRank]), [['palace', null]]);
+  assert.equal(ctx.buildHuntArchive([mixed]).recent.length, 0);
   assert.deepEqual(Array.from(caves, cave => [cave.name, cave.hunts.length, cave.rankedCount]),
     [['Dragon 5', 2, 1], ['Dragon 6', 1, 0], ['Tiger Palace', 1, 0]]);
 });

@@ -55,13 +55,25 @@ function renderHuntDuel(){
   });
 }
 const rankMetricNames={dps:'Sentry DPS',xp:'Kill XP',rate:'XP/hour'};
+function huntBoardEntry(h){
+  if(h.excluded||!h.complete||!meetsPartyRankMinimum(h.confirmedSentryMs))return null;
+  const {id,date,cave,ms,sentryPct,confirmedSentryMs,sentryDps:dps,sentryDpsPerMana,xp,rate,rankXp,rankRate,cap}=h;
+  return {id,date,cave,ms,sentryPct,confirmedSentryMs,dps,sentryDpsPerMana,xp,rate,rankXp,rankRate,cap};
+}
+function huntBoardXp(hunts,includeCharms){
+  return includeCharms?hunts:hunts.map(h=>({...h,xp:h.rankXp,rate:h.rankRate}));
+}
+function rankHuntScores(hunts,metric,weighted){
+  const score=h=>huntScore(h,metric,weighted);
+  return hunts.filter(h=>score(h)!==null).sort((a,b)=>score(b)-score(a)||b.date-a.date||a.id.localeCompare(b.id));
+}
 let rankedHunts=[],rankProfiles=new Map(),rankVersion=0,rankLimit=30,rankDescending=false;
 async function loadHuntRanks(){
   const version=++rankVersion,all=[],portraits=new Map(),fallbacks=new Map();
   $('rankStatus').textContent='Reading completed hunts.';
   await visitHuntSummaries(h=>{
-    if(h.excluded||!h.complete||!meetsPartyRankMinimum(h.confirmedSentryMs))return;
-    const {id,date,cave,ms,sentryPct,confirmedSentryMs,sentryDps:dps,sentryDpsPerMana,xp,rate,rankXp,rankRate,cap}=h;
+    const entry=huntBoardEntry(h);
+    if(!entry)return;
     const roster=rankedHuntRoster(h);
     // Many hunts share an identical sprite for the same equipped character.
     for(const member of roster)if(member.portrait){
@@ -69,7 +81,7 @@ async function loadHuntRanks(){
       if(existing)member.portrait=existing;
       else portraits.set(member.portrait,member.portrait);
     }
-    all.push({id,date,cave,ms,sentryPct,confirmedSentryMs,dps,sentryDpsPerMana,xp,rate,rankXp,rankRate,cap,roster});
+    all.push({...entry,roster});
   },true);
   if(version!==rankVersion)return;
   await loadLineupProfiles(all.map(h=>h.roster),fallbacks);
@@ -110,9 +122,8 @@ function rankHuntCard(h,rank,metric,weighted){
 
 function renderHuntRanks(){
   const weighted=$('huntBasis').value==='mana',metric=$('huntMetric').value,order=$('rankOrder').value;
-  const score=h=>huntScore(h,metric,weighted);
-  const hunts=$('rankIncludeCharms').checked?rankedHunts:rankedHunts.map(h=>({...h,xp:h.rankXp,rate:h.rankRate}));
-  const eligible=hunts.filter(h=>score(h)!==null).sort((a,b)=>score(b)-score(a)||b.date-a.date||a.id.localeCompare(b.id));
+  const hunts=huntBoardXp(rankedHunts,$('rankIncludeCharms').checked);
+  const eligible=rankHuntScores(hunts,metric,weighted);
   const ranks=new Map(eligible.map((h,i)=>[h.id,i+1]));
   const value=h=>order==='rank'?ranks.get(h.id):Object.hasOwn(rankMetricNames,order)?huntScore(h,order,weighted):h[order];
   eligible.sort((a,b)=>compareValues(value(a),value(b),rankDescending)||ranks.get(a.id)-ranks.get(b.id));

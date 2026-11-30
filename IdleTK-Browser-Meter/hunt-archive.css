@@ -16,6 +16,18 @@
   font: 700 21px Georgia, serif;
 }
 .archiveHuntRows { display: grid; gap: 16px; }
+.recentHeading { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.recentHeading h3 { margin: 0; }
+#recentLeadersTitle { margin: 24px 0 10px; }
+.recentRankGroup h4 { margin: 16px 0 6px; font: 700 17px Georgia,serif; }
+.recentRankGrid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(215px,100%),1fr)); gap: 10px; }
+.recentRankCard { padding: 10px 12px; background: #f6e9ca; border: 1px solid #bba078; border-radius: 4px; }
+.recentRankCard h5 { margin: 0; font-size: 14px; }
+.recentRankCard ol { margin: 6px 0 0; padding-left: 22px; font-variant-numeric: tabular-nums; }
+.recentRankCard li { padding: 6px 0; border-top: 1px solid #d3c09a; }
+.recentRankLink { display: block; padding: 2px 0; min-height: 0; border: 0; color: #593a25; background: transparent; text-align: left; text-decoration: underline; }
+.recentRankLink:hover { background: #eedcb6; }
+.recentRankLink time { display: block; font-size: 12px; }
 .archiveHuntCard {
   display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
   grid-template-areas: "head head" "scene trends" "scores checks";
@@ -95,7 +107,6 @@
 .archiveCaveArt { display: block; overflow: hidden; background: #41372b; }
 .archiveCaveArt img { width: 100%; height: 100%; display: block; object-fit: cover; image-rendering: pixelated; }
 
-#archiveCaveLibrary, #archiveCavePanel { margin-top: 22px; }
 .archiveCaveGrid { display: grid; grid-template-columns: repeat(auto-fill,minmax(min(155px,100%),1fr)); gap: 10px; }
 .archiveCaveCard {
   display: grid;

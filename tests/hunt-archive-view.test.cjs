@@ -18,6 +18,7 @@ function view() {
     if (!elements.has(id)) elements.set(id, element(id));
     return elements.get(id);
   };
+  $('recent-hunts').hidden = true;
   const env = vm.createContext({
     $, document: {createElement: element}, format: String, fail: error => { throw error; },
     loadLineupProfiles: async () => {},
@@ -95,14 +96,24 @@ test('cave route renders standing lineups, sorts by both DPS metrics and reranks
   assert.equal($('archiveCaves').children.length, 2);
   assert.equal($('archiveCavePanel').hidden, true);
   const recent = () => $('archiveRecentHunts').children;
+  assert.equal(recent().length, 0);
+  $('history').hidden = true;
+  $('recent-hunts').hidden = false;
+  await env.refreshHuntArchive();
   const meta = card => card.children[0].children[0].children;
+  assert.equal(recent().length, 1);
   assert.equal(meta(recent()[0])[0].textContent, 'Dragon 5');
-  assert.equal(meta(recent()[1])[2].textContent, 'Cave rank #2 of 2');
+  hunts.push(capture('d', 4000, 180, 3e6, 'Dragon 6'));
+  channels.get('idletk-party-checkpoints').onmessage({data:{finished:true}});
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal($('recentCaveTitle').textContent, 'Last 3 hunts in Dragon 6');
+  assert.equal(meta(recent()[0])[2].textContent, 'Cave rank #1 of 3');
+  assert.equal(meta(recent()[1])[2].textContent, 'Cave rank #3 of 3');
   const dragonMember = recent()[1].children[1].children[0].children[1].children[0].children[1];
-  assert.deepEqual(dragonMember.children.map(label => label.textContent), ['Party #1', 'Own #2/2']);
+  assert.deepEqual(dragonMember.children.map(label => label.textContent), ['Party #1', 'Own #3/3']);
   const scores = recent()[1].children[4].children[1].children[2].children;
   assert.deepEqual(scores.map(row => row.children.map(cell => cell.textContent)),
-    [['Sonia','36','36','#2'], ['Ari','24','24','#2']]);
+    [['Sonia','36','36','#3'], ['Ari','24','24','#3']]);
   const stage=recent()[0].children[1],stages=stage.children[0].children;
   assert.deepEqual(stages.map(item => item.className), ['archiveMonster', 'archiveParty']);
   assert.equal(stages[0].children[0].src, 'data:image/png;base64,monster');
@@ -117,19 +128,19 @@ test('cave route renders standing lineups, sorts by both DPS metrics and reranks
     assert.deepEqual([avatar.align,avatar.bag], ['bottom',false]);
   }
 
+  $('history').hidden = false;
+  $('recent-hunts').hidden = true;
   await env.openHuntArchive($('archiveCaves').children[1].href.split('/')[1]);
   assert.equal($('archiveCaveTitle').textContent, 'Dragon 6');
   const listDps = () => $('archiveCaveHunts').children.map(card => card.children[2].children[1].children[0].children[1].textContent);
-  assert.deepEqual(listDps(), ['120', '60']);
+  assert.deepEqual(listDps(), ['180', '120', '60']);
   $('archiveHuntSort').onchange({target:{value:'sentryDpsPerMana'}});
-  assert.deepEqual(listDps(), ['60', '120']);
+  assert.deepEqual(listDps(), ['180', '60', '120']);
 
-  hunts.push(capture('d', 4000, 180, 3e6, 'Dragon 6'));
+  hunts.push(capture('e', 5000, 240, 2e6, 'Dragon 6'));
   channels.get('idletk-party-checkpoints').onmessage({data:{finished:true}});
   await new Promise(resolve => setImmediate(resolve));
-  assert.equal(meta(recent()[0])[2].textContent, 'Cave rank #1 of 3');
-  assert.equal(meta(recent()[2])[2].textContent, 'Cave rank #3 of 3');
-  assert.deepEqual(listDps(), ['180', '60', '120']);
+  assert.deepEqual(listDps(), ['240','180', '60', '120']);
 });
 
 test('a saved matched expectation and simulator forecast compare against their own observed totals', async () => {
@@ -139,10 +150,58 @@ test('a saved matched expectation and simulator forecast compare against their o
   env.tierRecord=async()=>({report:{schema:12,completed:true,ended:120000,total:3600,damageMs:60000,duration:60000,
     expected:50,partyHunts:3,simCheck:{version:1,groups:[{actor:'Ari',ms:60000,actual:9,expected:10,basis:'Saved forecast'}]}}});
   env.reviewSimHunt=()=>{throw Error('Current forecast should be reused')};
-  await env.openHuntArchive();await new Promise(resolve=>setImmediate(resolve));
+  $('history').hidden=true;$('recent-hunts').hidden=false;
+  await env.refreshHuntArchive();await new Promise(resolve=>setImmediate(resolve));
   const [party,theory]=$('archiveRecentHunts').children[0].children[3].children;
   assert.equal(party.children[1].textContent,'20% above');
   assert.match(party.children.at(-1).textContent,/3 prior hunts/);
   assert.equal(theory.children[1].textContent,'10% below');
   assert.match(theory.children.at(-1).textContent,/Ari.*saved forecast/);
+});
+
+test('Recent hunts ranks the entire archive in six categories and filters the boards without changing the five cards', async () => {
+  const {env,$,capture}=view();
+  $('history').hidden=true;$('recent-hunts').hidden=false;
+  const hunts=[];
+  env.visitHuntSummaries=async visit=>{
+    for(const [hunt,metrics] of hunts)visit({...env.summarizeHunt(hunt),...metrics},hunt.segments);
+  };
+  function add(id,date,cave,dps,xp,rate,cap,extra={}){
+    const hunt=capture(id,date,dps*600,cap,cave,600000);
+    hunts.push([hunt,{xp,rate,rankXp:xp,rankRate:rate,...extra}]);
+  }
+  await env.refreshHuntArchive();
+  assert.equal($('recentStatus').hidden,false);
+  assert.equal($('recentScopeCave').disabled,true);
+  add('old',1,'Dragon 6',150,50,40,2e6);
+  add('other',2,'Dragon 5',90,300,100,1e6);
+  add('charmed',3,'Dragon 6',80,400,400,4e6,{rankXp:10,rankRate:10});
+  add('legacy',4,'Dragon 6',70,500,500,0,{rankXp:null,rankRate:null});
+  add('efficient',5,'Dragon 6',75,70,95,.5e6);
+  add('tied',6,'Dragon 6',75,60,60,1e6);
+  add('short',7,'Dragon 6',900,900,900,1e6,{confirmedSentryMs:599999});
+  add('active',8,'Dragon 5',999,999,999,1e6,{complete:false});
+  add('palace',0,'Tiger Palace',888,888,888,1e6,{excluded:true});
+  await env.refreshHuntArchive();
+  const recent=$('archiveRecentHunts').children;
+  assert.equal(recent.length,5);
+  assert.equal($('recentScopeCave').textContent,'Dragon 6');
+  env.openArchivedHunt=async id=>{env.opened=id};
+  function winners(){
+    return $('recentLeaders').children.flatMap(group=>group.children[1].children.map(card=>
+      card.children[1].children.map(row=>{
+        row.children[1].onclick();
+        return env.opened;
+      })));
+  }
+  assert.deepEqual(winners(),[
+    ['old','other','charmed'],['other','efficient','tied'],['other','efficient','tied'],
+    ['efficient','other','tied'],['other','efficient','tied'],['efficient','other','tied']
+  ]);
+  $('recentScope').value='cave';$('recentScope').onchange();
+  assert.deepEqual(winners()[0],['old','charmed','tied']);
+  $('recentIncludeCharms').checked=true;$('recentIncludeCharms').onchange();
+  assert.deepEqual(winners().slice(1,3),[['legacy','charmed','efficient'],['legacy','charmed','efficient']]);
+  assert.deepEqual(winners()[4],['efficient','charmed','tied']);
+  assert.equal($('archiveRecentHunts').children,recent);
 });

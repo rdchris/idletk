@@ -198,7 +198,10 @@ Capture starts on connection. Each segment stores one running total, and the arc
 regardless of roster size or checkpoints. XP per hour uses connected capture time. Historical hunts
 without this measurement show a dash. XP fields travel with the existing NDJSON archive backup.
 
-Hunt Archive opens with the five latest saved hunts and their cave standings. Select a cave to see
+Recent hunts shows up to five completed hunts in the most recently completed identifiable cave,
+newest first. All-time top 3 ranks Sentry DPS, kill XP and XP/hour both overall and per million
+Sonia max mana. Choose all caves or the last completed cave and optionally include charm bonus XP.
+Hunt Archive opens with the cave library. Select a cave to see
 its hunts and sort by total Sentry DPS, DPS per million of Sonia’s max mana, or date. Rank is based
 on total Sentry DPS and updates when the meter finishes saving a hunt. Captures with unknown or
 mixed caves and Tiger Palace runs remain in the archive without a cave rank. Each hunt shows the

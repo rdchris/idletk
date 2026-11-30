@@ -82,7 +82,7 @@ function archiveTheoryResult(check, sentryMs) {
 }
 
 function buildHuntArchive(entries) {
-  const groups = new Map(), singleCaveHunts = new Map();
+  const groups = new Map(), completed = [];
   for (const hunt of entries) {
     for (const location of hunt.locations) {
       let cave = groups.get(location.key);
@@ -101,7 +101,7 @@ function buildHuntArchive(entries) {
     cave.hunts = sortHuntArchive(cave.hunts);
     for (const hunt of cave.hunts) {
       if (hunt.locations.length !== 1) continue;
-      singleCaveHunts.set(hunt.id, hunt);
+      if (hunt.complete && huntArchiveDate(hunt) && exactRoomCave(cave.room, cave.name)) completed.push(hunt);
       // Mixed captures remain accessible under each cave, but their DPS spans locations.
       if (hunt.excluded || cave.key === 'unknown cave' || !Number.isFinite(hunt.sentryDps)) continue;
       cave.rankedCount++;
@@ -130,9 +130,8 @@ function buildHuntArchive(entries) {
     attachArchiveHistory(cave);
   }
 
-  const recent = sortHuntArchive(entries, 'date').slice(0, huntArchiveRecentLimit).map(hunt =>
-    singleCaveHunts.get(hunt.id) ??
-    {...hunt, caveKey: null, caveName: hunt.locations.map(cave => cave.name).join(' / '), caveRank: null, caveRankedCount: 0});
+  const newest = sortHuntArchive(completed, 'date');
+  const recent = newest.filter(hunt => hunt.caveKey === newest[0].caveKey).slice(0, huntArchiveRecentLimit);
   const caves = [...groups.values()].sort((a, b) => ledgerCollator.compare(a.name, b.name) || a.key.localeCompare(b.key));
   return {recent, caves};
 }

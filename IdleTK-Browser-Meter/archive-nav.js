@@ -1,4 +1,4 @@
-const archivePages=['history','parties','leaderboard','cave-rankings','power-board','records','simulator','tiers','backups'];
+const archivePages=['history','recent-hunts','parties','leaderboard','cave-rankings','power-board','records','simulator','tiers','backups'];
 const embeddedArchive=window.parent!==window;
 document.body.classList.toggle('embeddedArchive',embeddedArchive);
 function openArchivePage(){
@@ -32,6 +32,7 @@ function openArchivePage(){
     if(tool&&tool===selected)panel.scrollIntoView({block:'start'});
   }
   if(active==='history')openHuntArchive(tool);
+  if(active==='recent-hunts')refreshHuntArchive().catch(fail);
   syncSimulatorCasts();
   syncArchiveComparison().catch(fail);
   for(const link of $('archiveNav').querySelectorAll('a')){if(link.hash==='#'+active)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current')}

@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Poet Combat Ledger &middot; Offline database</title><link rel="icon" type="image/png" sizes="16x16" href="icons/charm-window-16.png"><link rel="icon" type="image/png" sizes="32x32" href="icons/charm-window-32.png"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="ledger.css"><link rel="stylesheet" href="power-board.css"><link rel="stylesheet" href="party-recommendations.css"><link rel="stylesheet" href="hunt-simulator.css"><link rel="stylesheet" href="hunt-archive.css"><script defer src="app-version.js"></script></head><body class="archive"><a class="skip" href="#main">Skip to archive</a>
-<header><img src="icons/charm-header.png" width="40" height="40" alt=""><h1>Offline database <small class="appVersion" id="appVersion" title="Extension version"></small></h1><button id="refresh">Refresh</button></header><nav id="archiveNav" aria-label="Archive sections"><a href="#history">Hunt history</a><a href="#parties">Party recommendations</a><a href="#cave-rankings">Cave rankings</a><a href="#leaderboard">Party Leaderboards</a><a href="#simulator">Compare recruits</a><a href="#records">DPS records</a><a href="#tiers">Tier lists</a><a href="#backups">Backups</a></nav><main id="main" tabindex="-1">
+<header><img src="icons/charm-header.png" width="40" height="40" alt=""><h1>Offline database <small class="appVersion" id="appVersion" title="Extension version"></small></h1><button id="refresh">Refresh</button></header><nav id="archiveNav" aria-label="Archive sections"><a href="#recent-hunts">Recent hunts</a><a href="#history">Hunt history</a><a href="#parties">Party recommendations</a><a href="#cave-rankings">Cave rankings</a><a href="#leaderboard">Party Leaderboards</a><a href="#simulator">Compare recruits</a><a href="#records">DPS records</a><a href="#tiers">Tier lists</a><a href="#backups">Backups</a></nav><main id="main" tabindex="-1">
 <p id="notice" role="status"></p><nav id="boardNav" data-panel="leaderboard" class="simTools" aria-label="Leaderboard options" hidden><a href="#leaderboard">Hunt leaderboard</a><a href="#leaderboard/power">Power Board · Top 100</a></nav><details id="power-board" hidden><summary>Power Board · Top 100</summary><div class="powerBody">
 <p class="powerIntro">The top 100 characters by lifetime XP across all classes and seasons. The connected meter records the board once each Central day. Refresh to replace today’s reading.</p>
 <button type="button" id="powerRefresh">Refresh from game</button> <span id="powerStatus" role="status"></span>
@@ -71,9 +71,7 @@
 <div class="tablewrap" id="recordTable"></div><button id="recordMore" hidden>Show more records</button></details><section id="history" hidden aria-labelledby="archiveTitle">
 <h2 id="archiveTitle">Hunt Archive</h2>
 <div class="archiveHistoryBody">
-<h3>Five most recent hunts</h3>
 <p id="archiveEmpty" role="status" hidden>No hunts archived yet. Finish a hunt with the meter connected.</p>
-<div id="archiveRecentHunts" class="archiveHuntRows"></div>
 <div id="archiveCaveLibrary">
 <h3>Browse caves</h3>
 <div id="archiveCaves" class="archiveCaveGrid"></div>
@@ -90,6 +88,19 @@
 </div>
 <div id="huntDetails" class="tablewrap" tabindex="-1" hidden></div>
 <p class="archiveRankMethod">Cave ranks use DPS in confirmed Sentry Rooms. DPS per 1M Sonia max mana uses her time-weighted maximum mana in those rooms and requires 95% mana coverage.</p>
+</div>
+</section><section id="recent-hunts" hidden aria-labelledby="recentTitle">
+<h2 id="recentTitle">Recent hunts</h2>
+<div class="archiveHistoryBody">
+<div class="recentHeading"><h3 id="recentCaveTitle">Latest completed hunts</h3>
+<button type="button" id="recentJump">All-time top 3 ↓</button></div>
+<p id="recentStatus" role="status">Reading completed hunts…</p>
+<div id="archiveRecentHunts" class="archiveHuntRows"></div>
+<h3 id="recentLeadersTitle" tabindex="-1">All-time top 3</h3>
+<div class="archiveFilters"><label>Caves <select id="recentScope"><option value="all">All caves</option><option id="recentScopeCave" value="cave" disabled>Last completed cave</option></select></label>
+<label><input id="recentIncludeCharms" type="checkbox" autocomplete="off"> Include charm bonus XP</label></div>
+<p>Rankings use completed hunts with at least 10 minutes of confirmed Sentry time. Mana rankings require 95% max mana coverage. Tiger Palace is excluded.</p>
+<div id="recentLeaders" class="recentLeaders"></div>
 </div>
 </section><details id="simulator"><summary>Compare recruits</summary><nav class="simTools" aria-label="Compare recruits"><a href="#simulator/builds">Compare recorded builds</a><a href="#simulator/explorer">Recruit loadouts</a><a href="#simulator/characters">Characters</a><a href="#simulator/buffs">Buff casts</a></nav>
 <details id="characters"><summary>Characters</summary><label>Find a character <input id="search" type="search" placeholder="Character name"></label><div id="directory" class="directory"></div><button id="more" hidden>Show more</button>
