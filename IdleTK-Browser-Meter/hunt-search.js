@@ -32,14 +32,19 @@ function orderedPartyMembers(roster){
   const leader=m=>m.role==='Player'||m.name==='Sonia';
   return [...roster].sort((a,b)=>Number(leader(b))-Number(leader(a))||a.name.localeCompare(b.name));
 }
-function renderArchiveParty(parent,run,compact=false){
+const byArchiveMemberDps=(a,b)=>(b.dps??-1)-(a.dps??-1)||a.name.localeCompare(b.name);
+function recentPartyPositions(roster){
+  const sonia=roster.find(member=>member.name.toLowerCase()==='sonia')||roster.find(member=>member.role==='Player');
+  return [sonia,...roster.filter(member=>member!==sonia).sort(byArchiveMemberDps)];
+}
+function renderArchiveParty(parent,run,recent){
   const {room,monster}=archiveRoomScene(huntArchiveArt.get(run.caveName),run.id);
   if(room){
     parent.style.setProperty('--cave-ground','url("'+room.ground+'")');
     if(room.map)parent.title=roomLabel(room.map,run.caveName);
   }
   const cast=lineupElement(parent,'div','archiveSceneCast');
-  if(monster&&!compact){
+  if(monster&&!recent){
     const foe=lineupElement(cast,'div','archiveMonster');
     const image=lineupElement(foe,'img');
     image.src=monster;image.alt='Monster from '+run.caveName;image.loading='lazy';
@@ -47,12 +52,16 @@ function renderArchiveParty(parent,run,compact=false){
   const group=lineupElement(cast,'div','archiveParty');
   group.setAttribute('aria-label','Hunt party');
   if(!run.roster.length){lineupElement(group,'span','','Party lineup unavailable');return}
-  const members=orderedPartyMembers(run.roster);
-  for(const member of members){
+  const members=recent?.members??orderedPartyMembers(run.roster);
+  for(const [position,member] of members.entries()){
+    if(!member)continue;
     const figure=lineupElement(group,'figure','archivePartyMember');
-    lineupElement(figure,'div','archiveStandingModel').append(memberAvatar(member,huntArchiveProfiles.get(member.name),'bottom',false,compact?56:undefined));
+    lineupElement(figure,'div','archiveStandingModel').append(memberAvatar(member,huntArchiveProfiles.get(member.name),'bottom',false,recent?56:undefined));
+    if(recent){
+      renderRecentMemberDps(figure,member,position,recent.baseline?.[position]);
+      continue;
+    }
     const caption=lineupElement(figure,'figcaption','',member.name);
-    if(compact)continue;
     if(Number.isFinite(member.dps)){
       const rank=1+members.filter(other=>other.dps>member.dps).length;
       lineupElement(caption,'div','','Party #'+rank);
@@ -66,6 +75,22 @@ function renderArchiveParty(parent,run,compact=false){
 }
 const archiveCompactFormat=new Intl.NumberFormat(undefined,{notation:'compact',maximumFractionDigits:2});
 const archiveNumber=value=>Number.isFinite(value)?archiveCompactFormat.format(value):'—';
+function renderRecentMemberDps(figure,member,position,reference){
+  const measured=Number.isFinite(member.dps);
+  const label=position&&measured?'#'+position+' '+member.name:member.name;
+  const caption=lineupElement(figure,'figcaption','',label);
+  const comparable=measured&&Number.isFinite(reference?.dps);
+  const higher=comparable&&member.dps>reference.dps,lower=comparable&&member.dps<reference.dps;
+  const direction=higher?' above':lower?' below':'';
+  const arrow=higher?'▲ ':lower?'▼ ':'';
+  const value=lineupElement(caption,'div','recentMemberDps'+direction,arrow+archiveNumber(member.dps));
+  if(!measured)return;
+  value.title=format(member.dps)+' Sentry DPS';
+  if(comparable){
+    const comparison=higher?'Higher than':lower?'Lower than':'Equal to';
+    value.title+=' · '+comparison+' '+reference.name+' in the current hunt ('+format(reference.dps)+' DPS)';
+  }
+}
 function archiveVerdict(parent,actual,baseline){
   if(!Number.isFinite(actual)||!Number.isFinite(baseline))return;
   const difference=actual-baseline;
@@ -231,7 +256,7 @@ function renderArchiveHunt(parent,run,recent){
   lineupElement(footer,'td','',archiveNumber(run.sentryDpsPerMana));
   lineupElement(footer,'td','',run.caveRank?'#'+run.caveRank:'—');
   const body=lineupElement(table,'tbody');
-  for(const member of [...run.roster].sort((a,b)=>(b.dps??-1)-(a.dps??-1)||a.name.localeCompare(b.name))){
+  for(const member of [...run.roster].sort(byArchiveMemberDps)){
     const row=lineupElement(body,'tr');
     lineupElement(row,'td','',member.name);
     lineupElement(row,'td','',Number.isFinite(member.dps)?format(member.dps):'—');
@@ -361,6 +386,7 @@ function renderRecentComparison(){
   const runs=new Map([latest,...prior].map(run=>[run.id,run]));
   for(const {run} of winners)if(!runs.has(run.id))runs.set(run.id,run);
   const scores=huntBoardXp([...runs.values()].map(huntBoardMeasurements),includeCharms);
+  const currentParty=recentPartyPositions(latest.roster);
   for(const hunt of scores){
     const run=runs.get(hunt.id),current=run===latest,rank=ranks.get(hunt.id);
     const row=lineupElement(rows,'tr',((rank?'recentWinner ':'')+(current?'recentLatest':'')).trim());
@@ -380,7 +406,9 @@ function renderRecentComparison(){
     if(current)lineupElement(heading,'span','recentLatestLabel',recentHuntId===run.id?'This hunt':'Latest hunt');
     if(rank)lineupElement(heading,'span','recentWinnerLabel','All-time #'+rank);
     const party=lineupElement(row,'td');
-    renderArchiveParty(lineupElement(party,'div','archivePartyStage recentPartyStage'),run,true);
+    renderArchiveParty(lineupElement(party,'div','archivePartyStage recentPartyStage'),run,{
+      members:current?currentParty:recentPartyPositions(run.roster),baseline:current?null:currentParty
+    });
     for(const key of Object.keys(rankMetricNames)){
       const score=huntScore(hunt,key,weighted);
       const cell=lineupElement(row,'td','',archiveNumber(score));

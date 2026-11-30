@@ -273,7 +273,7 @@ test('Recent hunts highlights the selected all-time ranks alongside the latest h
     'filler-8','filler-7','filler-6','filler-5','filler-4','old','other']);
   const old=rows()[10],figures=old.children[1].children[0].children[0].children[0].children;
   assert.deepEqual(figures.map(figure=>[figure.children[1].textContent,figure.children[0].children[0].frame]),
-    [['Sonia',56],['Ari',56],['Mina',56]]);
+    [['Sonia',56],['#1 Ari',56],['Mina',56]]);
   assert.equal(figures[2].children[0].children[0].portrait,'data:image/png;base64,Mina');
   const rankings=[
     ['raw','dps',['old','other','charmed']],['raw','xp',['other','efficient','tied']],
@@ -297,4 +297,49 @@ test('Recent hunts highlights the selected all-time ranks alongside the latest h
   await env.refreshHuntArchive();
   assert.equal(rows()[0].className,'recentWinner recentLatest');
   assert.equal(rows().filter(row=>huntId(row)==='latest-and-first').length,1);
+});
+
+test('Recent hunts compares each recruit’s Sentry DPS by position and compares Sonia with Sonia', async () => {
+  const {env,$}=view();
+  $('history').hidden=true;
+  $('recent-hunts').hidden=false;
+  function captureParty(id,date,party){
+    const hunt=env.newHuntSummary(id),duration=600000;
+    for(const [actor,dps] of party){
+      if(dps===null){
+        hunt.members.set(actor,new Set());
+        continue;
+      }
+      env.addHuntRow(hunt,{id:id+'|'+actor,hunt:id,segment:id,actor,role:actor==='Sonia'?'Player':'Mage',
+        cave:'Dragon 6',room:'TK060255',source:'Capture',archiveSentryOnly:true,sentryRoom:true,
+        duration,date,size:party.length,huntComplete:true,damage:dps*duration/1000});
+    }
+    return hunt;
+  }
+  const hunts=[
+    captureParty('latest',2700000,[['Sonia',10],['Beck',65],['Ari',100],['Cora',40],['Zero',0]]),
+    captureParty('prior',1800000,[['Sonia',20],['Ari',75],['Beck',120],['Dara',40],['Rey',3],['Zero',0],['Mina',null]]),
+    captureParty('shorter-party',900000,[['Ari',0],['Zara',80]])
+  ];
+  env.visitHuntSummaries=async visit=>hunts.forEach(hunt=>visit(env.summarizeHunt(hunt),hunt.segments));
+  env.loadLineupProfiles=async()=>{};
+  await env.refreshHuntArchive();
+  const [current,prior,shorter]=$('recapRunRows').children.map(row=>
+    row.children[1].children[0].children[0].children[0].children.map(figure=>figure.children[1]));
+  function scores(captions){
+    return captions.map(caption=>[caption.textContent,caption.children[0].textContent,caption.children[0].className]);
+  }
+  assert.deepEqual(scores(current),[
+    ['Sonia','10','recentMemberDps'],['#1 Ari','100','recentMemberDps'],['#2 Beck','65','recentMemberDps'],
+    ['#3 Cora','40','recentMemberDps'],['#4 Zero','0','recentMemberDps']
+  ]);
+  assert.deepEqual(scores(prior),[
+    ['Sonia','▲ 20','recentMemberDps above'],['#1 Beck','▲ 120','recentMemberDps above'],['#2 Ari','▲ 75','recentMemberDps above'],
+    ['#3 Dara','40','recentMemberDps'],['#4 Rey','▲ 3','recentMemberDps above'],['#5 Zero','0','recentMemberDps'],
+    ['Mina','—','recentMemberDps']
+  ]);
+  assert.deepEqual(scores(shorter),[['#1 Zara','▼ 80','recentMemberDps below'],['#2 Ari','▼ 0','recentMemberDps below']]);
+  assert.match(prior[0].children[0].title,/Higher than Sonia in the current hunt \(10 DPS\)/);
+  assert.match(prior[2].children[0].title,/Higher than Beck in the current hunt \(65 DPS\)/);
+  assert.match(shorter[0].children[0].title,/Lower than Ari in the current hunt \(100 DPS\)/);
 });

@@ -89,8 +89,15 @@
 }
 .archivePartyMember figcaption div { color: #e5d5b8; font-size: 10px; font-weight: 400; }
 .archivePartyStage.recentPartyStage { min-width: 200px; padding: 5px 6px; border-radius: 3px; }
-.recentPartyStage .archiveParty { justify-content: flex-start; gap: 5px 7px; white-space: normal; }
+.recentPartyStage .archiveParty {
+  display: grid; grid-template-columns: repeat(auto-fill,minmax(70px,1fr));
+  gap: 5px 7px; white-space: normal;
+}
+.recentPartyStage .archiveParty > span { grid-column: 1 / -1; }
 .recentPartyStage .archivePartyMember figcaption { margin: 0; padding: 2px 4px; font-size: 11px; }
+.recentPartyStage .recentMemberDps { margin-top: 2px; font-size: 11px; font-weight: 700; white-space: nowrap; }
+.recentPartyStage .recentMemberDps.above { color: #8be5ad; }
+.recentPartyStage .recentMemberDps.below { color: #ffa394; }
 @container (min-width: 490px) {
   .archiveSceneCast { grid-template-columns: minmax(0,1fr) minmax(0,4fr); }
 }
@@ -161,6 +168,9 @@
   .recapRuns .recentRankLink strong { font-size: 14px; }
   .recapRuns .recentRankLink time { font-size: 11px; }
   .archivePartyStage.recentPartyStage { min-width: 112px; padding-inline: 4px; }
+  .recentPartyStage .archiveParty { grid-template-columns: repeat(auto-fill,minmax(50px,1fr)); column-gap: 4px; }
+  .recentPartyStage .archivePartyMember figcaption { padding-inline: 2px; }
+  .recentPartyStage .recentMemberDps { font-size: 10px; }
 }
 @media (max-width: 450px) {
   .archiveHistoryBody { padding: 12px 5px; }

@@ -211,6 +211,8 @@ DPS per million of Sonia's max mana and kill XP/hour with up to nine earlier com
 in the same cave tier. Each member's contributed Sentry DPS includes credited support and ranks
 against that member's measured appearances in those nine hunts. The recap shows the hunt party's portraits and names.
 The comparison shows standing character sprites for the latest hunt, up to nine earlier hunts and the all-time top three.
+Each sprite shows the member's Sentry DPS. Green means higher than the recruit at the same DPS rank in the current
+hunt and red means lower. Sonia is compared with Sonia. Equal or unmatched readings use the default color.
 The latest hunt is highlighted in green and all-time ranks in gold. A hunt that appears in both groups keeps a single row.
 Rank by Sentry DPS, kill XP or XP/hour overall or per million Sonia max mana. Choose all caves or the latest hunt's cave
 and optionally include charm bonus XP. The five recent hunt reports have full details.
