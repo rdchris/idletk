@@ -111,6 +111,12 @@ function tierRowSummary(entry, theory, estimate) {
       breakdown.append(part);
     }
     reference.append(total, breakdown);
+    if (estimate.recording) {
+      const other = document.createElement('span');
+      other.className = 'tierEstimateBreakdown';
+      other.textContent = 'Another Scales 6 hunt · ' + tierNumber.format(estimate.recording.dps) + ' recorded DPS';
+      reference.append(other);
+    }
     reading.append(reference);
   }
   summary.append(grade, figure, title, reading);
@@ -193,11 +199,17 @@ function printTierList(){
     const comparisons=e.fieldSamples?.length||0;
     const para=t=>{const p=document.createElement('p');p.textContent=t;details.append(p)};
     if(estimate){
-      const range=estimate.low!==estimate.high?' · Modeled range '+tierNumber.format(estimate.low)+'–'+tierNumber.format(estimate.high)+' DPS':'';
+      const recording=estimate.recording;
+      const range=estimate.low!==estimate.high?' · '+(recording?.rangeLabel||'Modeled range')+' '+tierNumber.format(estimate.low)+'–'+tierNumber.format(estimate.high)+' DPS':'';
       const hunts=estimate.hunts?' · '+estimate.hunts+' comparable hunt'+(estimate.hunts===1?'':'s'):'';
       para(recruitDpsReference.label+' · '+estimate.basis+range+hunts+'.');
       para(recruitDpsReference.setup+' '+recruitDpsReference.scope);
       if(estimate.note)para(estimate.note);
+      if(recording){
+        const {date,mana,ms,retributionDamage,supportDamage,hits,casts}=recording;
+        const dps=damage=>tierNumber.format(damage*1000/ms);
+        para(date+' · Scales 6 · '+tierNumber.format(mana)+' max mana · '+(ms/60000).toFixed(1)+' minutes. '+dps(retributionDamage)+' Retribution DPS at '+(hits/casts).toFixed(1)+' targets per cast and '+dps(supportDamage)+' support DPS.');
+      }
     }
     if(theory||recommended){
       const prior=e.prior;

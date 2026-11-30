@@ -35,6 +35,19 @@ test('Skill damage combines Wind Master direct hits and support credit in one ro
   ]);
 });
 
+test('a spent Spectral Leaf charge credits the source recruit across swings', () => {
+  const tracker=ledger.buildSupportTracker(),scene={},monster={};
+  tracker.chargeSource(scene,{name:'Geroz'},1000);
+  const hit={side:'Outgoing',actor:'Bambule',amount:900,skill:'Leaf charge'};
+  const credit=tracker.chargeCredit(scene,{startedAt:1000},hit.amount,monster);
+  const rows=ledger.splitSupport(hit,credit);
+  assert.equal(rows[0].amount,0);
+  assert.equal(rows[1].actor,'Geroz');
+  assert.equal(rows[1].skill,'Weapon support · spectral leaf');
+  assert.equal(rows[1].amount,900);
+  assert.equal(tracker.chargeCredit(scene,{startedAt:1001},hit.amount,monster),'[]');
+});
+
 test('legacy combined proc and support counters are rebuilt from complete skill records', () => {
   const run = {damage: 1100, contributed: 1000, stats: {skills: {
     'Swing / on-hit': {damage: 100}, 'Weapon · zinte_club': {damage: 700}, 'Leaf charge': {damage: 50},

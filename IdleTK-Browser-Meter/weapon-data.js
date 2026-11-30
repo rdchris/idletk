@@ -86,7 +86,7 @@ const weaponData = {
     "chance": 0.08,
     "icdMs": 10000,
     "floorPct": 0.12,
-    "summary": "Executes non-bosses under 35% vita; else 160% of max mana as damage"
+    "summary": "Death’s Door executes non-bosses at or below 35% vita for their remaining vita. Its other hit uses 160% of max mana with a 12% non-boss vita floor. Poet Retribution uses that mana hit on each eligible target."
   },
   "frost_sabre": {
     "label": "Hailstorm",
@@ -163,7 +163,7 @@ const weaponData = {
     "chance": 0.1,
     "icdMs": 8000,
     "floorPct": 0.035,
-    "summary": "A strike, not the poet's Retribution spell: your next 3 hits each deal 60% of max mana as spell damage and splash 12% onto every adjacent enemy, and each recruit's next 3 swings carry 25% of max mana. It costs no mana"
+    "summary": "A natural proc gives each recruit up to three 25%-max-mana swing charges for 8s. A player wielder also strikes for 60% max mana plus 12% adjacent splash and banks two more such hits. Rank-six Poet Retribution fires one 150%-max-mana hit per eligible target, with a 10.5% non-boss vita floor."
   },
   "nimble_blade": {
     "label": "Ignite",

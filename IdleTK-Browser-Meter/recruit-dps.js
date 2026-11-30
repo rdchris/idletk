@@ -1,12 +1,12 @@
 // November 30, 2026 Scales 6 reference with Sonia, three recruits, and 14.6M max mana.
-// Whole DPS values from the recruit weapon study. Low and high are modeled scenarios.
+// Whole DPS values from the recruit weapon study. Range values are modeled unless labeled as recorded.
 const recruitDpsReference = {
   label: 'Scales 6 reference',
   setup: 'Nov 30, 2026 · Sonia and three recruits · LFG rank 6 · 14.6M max mana · Bambule’s mage kit.',
   scope: 'Weapon effects in that setup. Gear changes and additional spell casts from mana recovery are outside the estimate.'
 };
 
-// Natural, Retribution, support/passive, low, high, basis, comparable hunts, and assumptions.
+// Natural, Retribution, support/passive, low, high, basis, comparable hunts, assumptions, and optional recordings.
 const recruitDpsByFamily = {
   baekhos_fang: [11225389, 0, 0, 2954860, 25702574, "Kill-chain model", 0, "Recruit starts Sonia’s Rampage. Deaths extend the window and pulse nearby foes. Uses the capture kill rate and a 16-death cap."],
   baronial_kagum_xu: [2153340, 3347984, 0, 2948569, 8938902, "Modeled", 0, "Mixed-pool hit. One quarter of natural triggers affect the room."],
@@ -40,8 +40,11 @@ const recruitDpsByFamily = {
   nimble_blade: [585073, 3347984, 0, 2147140, 6387853, "Modeled", 0, "Single hit. Retribution normally uses the shared stronger fallback."],
   sea_witchs_blade: [6974902, 3347984, 0, 5504027, 17007354, "Modeled", 0, "Room-wide strike plus attack slow. The estimate values the hit."],
   serpent_fan: [580224, 3347984, 0, 2137328, 6377983, "Modeled", 0, "Single mixed-pool hit. The shared Retribution fallback competes with that hit."],
-  sevenleaf_sword: [1340909, 7142366, 0, 4634855, 13945390, "Modeled", 0, "Natural strike executes at 35% vita or lower. Assumes 15–50% of procs reach that branch. Retribution uses the 1.60 mana coefficient."],
-  spectral_leaf: [0, 2356683, 1687621, 2628797, 5662025, "Recorded in the reference hunt", 1, "A recruit offers three charges to each recruit. Only consumed hits count. The base uses Geroz’s recorded charges and eruptions."],
+  sevenleaf_sword: [1340909, 7142366, 0, 4634855, 13945390, "Modeled", 0, "Natural Death’s Door deals the target’s remaining vita to execute non-bosses at or below 35%. The model assumes a 15–50% execute rate. Retribution uses the 160% mana hit and 12% non-boss vita floor per target. There is no recorded Sevenleaf hunt in the study."],
+  spectral_leaf: [0, 2356683, 1687621, 3478253, 4280712, "Recorded in the reference hunt", 1,
+    "Natural activations grant up to three charges per recruit, including the wearer. Their landed damage appears under support. Geroz’s 45 Retribution eruptions averaged 3.8 targets in the reference hunt.",
+    {rangeLabel:'Recorded across four reference segments', date:'Nov 29, 2026', mana:6582041, ms:600532.3,
+      retributionDamage:7016662013, supportDamage:446459440, hits:525, casts:26}],
   staff_of_elements: [1352127, 3347984, 74581, 2591470, 7770866, "Modeled", 0, "Equal elemental branches. Chain and delayed drench use survival assumptions. Sunder branch uses proc-rend gaps."],
   stone_axe: [2319440, 3347984, 0, 2965636, 9290371, "Modeled", 0, "The client selects up to eight targets in ten tiles. Staggered hits can miss dead targets."],
   sun_moon_sword: [756955, 5803173, 0, 3528918, 10722532, "Modeled", 0, "Alternates damage and recovery on natural activations. Each forced hit uses 130% mana."],
@@ -87,8 +90,9 @@ const recruitDpsNoEffect = new Set([
 function recruitDpsFor(id) {
   const family = tierFamily(id);
   if (Object.hasOwn(recruitDpsByFamily, family)) {
-    const [natural, retribution, support, low, high, basis, hunts, note] = recruitDpsByFamily[family];
-    return {natural, retribution, support, total: natural + retribution + support, low, high, basis, hunts, note};
+    const [natural, retribution, support, low, high, basis, hunts, note, sample] = recruitDpsByFamily[family];
+    const recording = sample && {...sample, dps: (sample.retributionDamage + sample.supportDamage) * 1000 / sample.ms};
+    return {natural, retribution, support, total: natural + retribution + support, low, high, basis, hunts, note, recording};
   }
   if (recruitDpsNoEffect.has(family)) return {
     natural: 0, retribution: 0, support: 0, total: 0,

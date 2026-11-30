@@ -37,6 +37,19 @@ test('the recruit reference covers catalog editions and preserves the DPS breakd
   assert.equal(evaluate("recruitDpsFor('wooden_saber').total"),0);
   assert.equal(evaluate("recruitDpsFor('undiscovered_weapon')"),undefined);
 });
+test('Spectral Leaf records landed charges as support and keeps distinct hunt conditions',()=>{
+  const leaf=evaluate("recruitDpsFor('legendary_season_spectral')");
+  const sword=evaluate("recruitDpsFor('legendary_season_leaf')");
+  assert.equal(leaf.natural,0);
+  assert.equal(leaf.total,4044304);
+  assert.equal(leaf.support,1687621);
+  assert.equal(leaf.high,4280712);
+  assert.equal(Math.round(leaf.recording.dps),12427510);
+  assert.equal(leaf.recording.mana,6582041);
+  assert.ok(leaf.recording.hits/leaf.recording.casts>20);
+  assert.equal(sword.basis,'Modeled');
+  assert.equal(sword.recording,undefined);
+});
 test('matched held swaps include changes in pools for otherwise matching builds',()=>{
   ctx.stableMana=r=>r.mana.capMax;
   const model=evaluate('makeTierStudy')({}),otherTier=evaluate('makeTierStudy')({});

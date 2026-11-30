@@ -31,7 +31,7 @@ const roleNotes = {
 const weaponJudgments = {
   corrupted_blade:['BABA','A 4% application raises neighboring enemy armor by 24 for ten seconds. Its damage depends on follow-up party hits and overlap with Scourge.'],
   forsaken_blade:['BABA','A 4% application raises neighboring enemy armor by 27 for ten seconds. Raid focus fire can exploit that window, while capped armor break removes the gain.'],
-  spectral_leaf:['SSSS','Three 60%-mana charges give the user burst. Three swings at 25% per recruit add up to 2.25 mana pools with three recipients or 6.75 with nine, if every charge lands. Short pulls waste charges.'],
+  spectral_leaf:['SSSS','A player wielder gets three 60%-mana strikes. Natural procs on a recruit give the group three 25%-mana charges per recruit. Poet Retribution adds a separate 150%-mana hit to each eligible foe in range, so pack coverage matters.'],
   white_moon_axe:['BBSS','One 250%-mana hit favors a forced room-wide eruption. At 7M mana, that is 17.5M before defenses on one foe or 350M across 20 living foes. The natural proc hits one target and costs current vita.'],
   flameblade:['BBAA','At 7M mana Hellfire starts at 7M per target. Retribution can spread that single hit to a whole pack, while the natural hit and its six-second rest favor frequent bursts on one foe.'],
   zibong_staff:['ASSS','Annihilate already hits the room. At 7M mana and 20 targets it delivers 70M before defenses per activation, including natural activations between Retribution casts.'],
