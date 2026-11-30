@@ -332,6 +332,7 @@ function draw(force=false){
   const xpPerMinute=hunt.elapsed>0&&Number.isFinite(hunt.xp)?hunt.xp*60000/hunt.elapsed:null;
   setNumber($('xp'),hunt.xp);
   setNumber($('xpRate'),xpPerMinute);
+  setNumber($('xpPerHour'),xpPerMinute===null?null:xpPerMinute*60);
   const estimate=xp=>xpPerMinute>0&&Number.isFinite(xp)?duration(Math.ceil(xp*60/xpPerMinute)*1000):'—';
   setText($('xpRemaining'),hunt.xpBar?.remaining===0?'Full':estimate(hunt.xpBar?.remaining));
   setText($('xpFullTime'),estimate(hunt.xpBar?.size));
