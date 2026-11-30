@@ -31,8 +31,7 @@ function newestHunt(a,b){return b.ended-a.ended||a.id.localeCompare(b.id)}
 
 async function withPreviousHunt(report,{completionScreen=false}={}){
   if(!report.completed||!(report.duration>0))return report;
-  const qualified=meetsHuntMinimum(report.duration);
-  if(!completionScreen&&(report.excluded||!qualified))return report;
+  const fullComparison=meetsHuntMinimum(report.duration);
   const excluded=new Set(await excludedHuntKeys());
   const isExcluded=report.excluded||excluded.has(report.id);
   if(isExcluded&&!completionScreen)return report;
@@ -47,27 +46,31 @@ async function withPreviousHunt(report,{completionScreen=false}={}){
     if(cave&&exactCave===cave)keepTopHunts(board.caveLeaders,run,10,fastestHunt);
     if(run.id!==report.id&&run.ended<report.ended&&(!board.priorBest||fastestHunt(run,board.priorBest)<0))board.priorBest=run;
   }
-  function rankHunt(run,exactCave,totalRate){
-    rank(history,run,exactCave);
-    rank(history.withCharms,{...run,xpRate:totalRate},exactCave);
-  }
   // Rank from one indexed scan. Keep only compact roster entries on the winning hunts.
   await visitHuntSummaries((h,segments)=>{
-    if(h.id===report.id){current.members=rankedHuntRoster(h);return}
-    if(!h.complete||h.excluded||excluded.has(h.id)||!(h.ms>0))return;
-    const qualifies=meetsHuntMinimum(h.ms);
-    if(!completionScreen&&!qualifies)return;
+    const isCurrent=h.id===report.id;
+    if(isCurrent){
+      current.members=rankedHuntRoster(h);
+      current.confirmedSentryMs=h.confirmedSentryMs;
+    }
+    if(isExcluded||!h.complete||h.excluded||excluded.has(h.id)||!(h.ms>0))return;
+    const compare=fullComparison&&meetsHuntMinimum(h.ms);
+    const rankEligible=meetsPartyRankMinimum(h.confirmedSentryMs);
+    if(!rankEligible&&!compare&&!completionScreen)return;
     const roomYields=Array.from(segments.values(),s=>({key:s.room,cave:s.cave,ms:s.duration,damage:s.hasDamage}));
     const exact=comparisonCave({completed:true,duration:h.ms,started:0,roomYields});
-    const run={id:h.id,ended:h.ended,cave:exact||h.cave,duration:h.ms,sentryMs:h.sentryMs,xpRate:h.rankRate,roster:rankedHuntRoster(h)};
-    if(cave&&exact===cave&&h.ended<=report.started){
+    const run={id:h.id,ended:h.ended,cave:exact||h.cave,confirmedSentryMs:h.confirmedSentryMs,sentryPct:h.sentryPct,xpRate:h.rankRate,
+      roster:isCurrent?current.members:rankedHuntRoster(h)};
+    if(!isCurrent&&(completionScreen||compare)&&cave&&exact===cave&&h.ended<=report.started){
       keepTopHunts(recent,run,completionScreen?completionHistoryLimit:caveHistoryLimit,newestHunt);
-      if(qualified&&qualifies&&(!priorBaseline||newestHunt(run,priorBaseline)<0))priorBaseline=run;
+      if(compare&&(!priorBaseline||newestHunt(run,priorBaseline)<0))priorBaseline=run;
     }
-    if(qualified&&qualifies)rankHunt(run,exact,h.rate);
-  },true,isExcluded||(!cave&&!qualified)?{ids:[report.id]}:{});
+    if(rankEligible){
+      rank(history,run,exact);
+      rank(history.withCharms,{...run,xpRate:h.rate},exact);
+    }
+  },true,isExcluded?{ids:[report.id]}:{});
   history.current=current;
-  if(qualified&&!isExcluded)rankHunt({id:current.id,ended:current.ended,cave:cave||report.caves.join(' / '),duration:current.duration,sentryMs:current.sentryMs,xpRate:current.rankRate,roster:current.members},cave,current.xpRate);
   const previous=await Promise.all(recent.map(h=>readHuntMeasures(h.id)));
   for(const [i,{report:prior}] of previous.entries()){
     const hunt=caveHuntResult(prior);
@@ -140,7 +143,7 @@ function recentHuntComparison(current,hunts,metric){
 }
 
 function brokeHuntRecord(current,priorBest){
-  return meetsHuntMinimum(current.duration)&&Number.isFinite(current.rankRate)&&!!priorBest&&current.rankRate>priorBest.xpRate;
+  return meetsPartyRankMinimum(current.confirmedSentryMs)&&Number.isFinite(current.rankRate)&&!!priorBest&&current.rankRate>priorBest.xpRate;
 }
 
 function comparisonMembers(report){

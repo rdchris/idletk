@@ -117,7 +117,7 @@ test('the newest ten qualifying prior hunts are counted once and exactly fifteen
     ...hunt('over',15e6,900.001,party),...hunt('current',16e6,900,party));
   const read=archive(rows);
   const short=await read('short');
-  assert.equal(short.previousHunt,undefined);assert.equal(short.caveHistory,undefined);
+  assert.equal(short.previousHunt,undefined);assert.equal(short.caveHistory.hunts.length,0);
   assert.ok((await read('exact')).previousHunt);
   const r=await read('current');
   assert.deepEqual(Array.from(r.caveHistory.hunts,h=>h.id),['over','exact','old12','old11','old10','old9','old8','old7','old6','old5']);
@@ -189,7 +189,7 @@ test('the all-time board includes older and other-cave records and preserves the
   add('old champion',1,12000,{cave:'Dragon 5'});
   add('old cave best',2,11000);
   for(let i=3;i<=15;i++)add('ordinary'+i,i,6000);
-  add('short',16,1e8,{duration:899999});
+  add('short',16,1e8,{duration:599999});
   add('unfinished',17,1e8,{huntComplete:false});
   add('palace',18,1e8,{cave:'Tiger Palace'});
   add('missing',19,undefined);
@@ -218,9 +218,35 @@ test('record notice requires a qualifying strictly higher measured rate and a pr
   const ctx=vm.createContext({});
   for(const file of ['hunt-summary','previous-hunt'])vm.runInContext(fs.readFileSync('IdleTK-Browser-Meter/'+file+'.js','utf8'),ctx);
   for(const [now,prev,ms,expected] of [
-    [42,null,900001,false],[42,42,900001,false],[41,42,900001,false],[null,0,900001,false],
-    [43,42,899999,false],[43,42,900000,true],[1,0,900000,true],[0,0,900000,false]
-  ])assert.equal(ctx.brokeHuntRecord({rankRate:now,duration:ms},prev===null?null:{xpRate:prev}),expected);
+    [42,null,600001,false],[42,42,600001,false],[41,42,600001,false],[null,0,600001,false],
+    [43,42,599999,false],[43,42,600000,true],[1,0,600000,true],[0,0,600000,false]
+  ])assert.equal(ctx.brokeHuntRecord({rankRate:now,confirmedSentryMs:ms},prev===null?null:{xpRate:prev}),expected);
+});
+
+test('both report boards count ten confirmed Sentry minutes across visits once per party',async()=>{
+  const party=[['Sonia',1],['Core',1]];
+  function segment(id,start,seconds,fields){
+    return hunt(id,start,seconds,party,{charmXp:0,...fields}).map(row=>({...row,id:row.segment+'|'+row.actor}));
+  }
+  const rows=[
+    ...segment('long',1e6,599.999,{}),
+    ...segment('long',1e6,1800,{segment:'ordinary',sentryRoom:false}),
+    ...segment('exact',5e6,240,{huntComplete:false}),
+    ...segment('exact',5e6,360,{segment:'return'}),
+    ...segment('exact',5e6,60,{segment:'unknown',sentryRoom:undefined,room:'TK999999|'}),
+    ...segment('later',7e6,1,{})
+  ];
+  const read=archive(rows);
+  for(const completionScreen of [false,true]){
+    for(const id of ['long','exact','later']){
+      const {caveHistory:h}=await read(id,{completionScreen});
+      for(const board of [h,h.withCharms]){
+        assert.deepEqual(Array.from(board.leaders,r=>[r.id,r.confirmedSentryMs]),[['exact',600000]]);
+        assert.deepEqual(Array.from(board.caveLeaders,r=>r.id),['exact']);
+      }
+      if(id==='exact')assert.equal(h.current.confirmedSentryMs,600000);
+    }
+  }
 });
 test('the lineup keeps the last captured model for each member even when indexed rows arrive out of order',async()=>{
   const row=hunt('old',1000,450,[['Sonia',1],['Core',0]]);

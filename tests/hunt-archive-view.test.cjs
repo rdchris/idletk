@@ -8,7 +8,8 @@ function view() {
   const element = tag => ({
     tag, children: [], textContent: '', style:{setProperty(k,v){this[k]=v;}},
     append(child) { this.children.push(child); },
-    replaceChildren() { this.children.length = 0; },
+    replaceChildren(...children) { this.children = children; },
+    addEventListener() {},
     setAttribute(name, value) { this[name] = value; },
     focus() { this.focused = true; },
     scrollIntoView() { this.scrolled = true; }
@@ -26,7 +27,7 @@ function view() {
     BroadcastChannel: class { constructor(name) { channels.set(name, this); } }
   });
   for (const name of ['database', 'table-sort', 'cave-catalog', 'cave-labels', 'cave-art','previous-hunt','hunt-summary',
-    'hunt-lineups', 'hunt-archive-ranks', 'hunt-search', 'hunt-history']) {
+    'hunt-lineups', 'hunt-archive-ranks', 'hunt-search', 'hunt-history', 'hunt-leaderboard']) {
     vm.runInContext(fs.readFileSync('IdleTK-Browser-Meter/' + name + '.js', 'utf8'), env);
   }
   env.loadCaveArt=async caves=>new Map(caves.map(name=>[name,{rooms:[{ground:'data:image/png;base64,terrain'}],monster:'data:image/png;base64,monster'}]));
@@ -42,6 +43,45 @@ function view() {
   }
   return {env, $, channels, capture};
 }
+
+test('the open party leaderboard reranks on each committed hunt and loads missed finishes when reopened', async () => {
+  const {env, $, channels, capture} = view();
+  const hunts = [], table = $('rankTable'), board = $('leaderboard');
+  let reads = 0;
+  env.visitHuntSummaries = async visit => {
+    reads++;
+    for (const hunt of hunts) visit(env.summarizeHunt(hunt), hunt.segments);
+  };
+  env.rankHuntCard = h => h.id;
+  board.open = true;
+  $('history').hidden = true;
+  $('huntMetric').value = 'dps';
+  $('rankOrder').value = 'rank';
+  const checkpoint = async data => {
+    channels.get('idletk-party-checkpoints').onmessage({data});
+    await new Promise(resolve => setImmediate(resolve));
+  };
+  hunts.push(capture('exact', 1, 100, 1e6, 'Dragon 6', 600000));
+  await checkpoint({changedHunts:['exact'], liveHunt:'exact', finished:false});
+  assert.equal(reads, 0);
+  await checkpoint({changedHunts:['exact'], liveHunt:null, finished:true});
+  assert.deepEqual(table.children, ['exact']);
+  hunts.push(capture('under', 2, 999, 1e6, 'Dragon 6', 599999));
+  await checkpoint({changedHunts:['under'], liveHunt:null, finished:true});
+  assert.equal(reads, 2);
+  assert.deepEqual(table.children, ['exact']);
+  hunts.push(capture('imported', 3, 200, 1e6, 'Dragon 6', 600000));
+  await checkpoint({changedHunts:['imported']});
+  assert.deepEqual(table.children, ['imported','exact']);
+  board.open = false;
+  hunts.push(capture('latest', 4, 300, 1e6, 'Dragon 6', 600000));
+  await checkpoint({changedHunts:['latest'], liveHunt:null, finished:true});
+  assert.equal(reads, 3);
+  board.open = true;
+  board.ontoggle();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(table.children, ['latest','imported','exact']);
+});
 
 test('cave route renders standing lineups, sorts by both DPS metrics and reranks after a saved hunt', async () => {
   const {env, $, channels, capture} = view();

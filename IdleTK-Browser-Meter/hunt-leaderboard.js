@@ -60,8 +60,8 @@ async function loadHuntRanks(){
   const version=++rankVersion,all=[],portraits=new Map(),fallbacks=new Map();
   $('rankStatus').textContent='Reading completed hunts.';
   await visitHuntSummaries(h=>{
-    if(h.excluded||!h.complete||!meetsHuntMinimum(h.ms))return;
-    const {id,date,cave,ms,sentryPct,dps,sentryDpsPerMana,xp,rate,rankXp,rankRate,cap}=h;
+    if(h.excluded||!h.complete||!meetsPartyRankMinimum(h.confirmedSentryMs))return;
+    const {id,date,cave,ms,sentryPct,confirmedSentryMs,sentryDps:dps,sentryDpsPerMana,xp,rate,rankXp,rankRate,cap}=h;
     const roster=rankedHuntRoster(h);
     // Many hunts share an identical sprite for the same equipped character.
     for(const member of roster)if(member.portrait){
@@ -69,7 +69,7 @@ async function loadHuntRanks(){
       if(existing)member.portrait=existing;
       else portraits.set(member.portrait,member.portrait);
     }
-    all.push({id,date,cave,ms,sentryPct,dps,sentryDpsPerMana,xp,rate,rankXp,rankRate,cap,roster});
+    all.push({id,date,cave,ms,sentryPct,confirmedSentryMs,dps,sentryDpsPerMana,xp,rate,rankXp,rankRate,cap,roster});
   },true);
   if(version!==rankVersion)return;
   await loadLineupProfiles(all.map(h=>h.roster),fallbacks);
@@ -100,7 +100,8 @@ function rankHuntCard(h,rank,metric,weighted){
     if(key!==metric)fact(label+unit,huntNumber(huntScore(h,key,weighted)));
   }
   fact('Captured',comparisonDuration(h.ms));
-  fact('Sentry time',formatSentryPercent(h.sentryPct));
+  fact('Confirmed Sentry time',comparisonDuration(h.confirmedSentryMs));
+  fact('Sentry time %',formatSentryPercent(h.sentryPct));
   fact('Avg max mana',huntNumber(h.cap));
   card.append(head,meta);
   renderHuntParty(card,{members:h.roster},rankProfiles);
@@ -120,7 +121,7 @@ function renderHuntRanks(){
   $('rankMore').hidden=rows.length>=eligible.length;
   $('rankSort').hidden=!rows.length;
   $('rankDirection').textContent=rankDescending?'Descending':'Ascending';
-  $('rankStatus').textContent=eligible.length?rows.length+' of '+eligible.length+' qualifying hunts':rankedHunts.length?'No completed hunts have the measurements for this ranking.':'No completed hunts with at least 15 minutes of capture.';
+  $('rankStatus').textContent=eligible.length?rows.length+' of '+eligible.length+' qualifying hunts':rankedHunts.length?'No completed hunts have the measurements for this ranking.':'No completed hunts with at least 10 minutes of confirmed Sentry time.';
 }
 function refreshHuntRanks(){if($('leaderboard').open)loadHuntRanks().catch(fail)}
 $('leaderboard').ontoggle=refreshHuntRanks;
@@ -134,5 +135,4 @@ $('rankOrder').onchange=()=>{
 };
 $('rankDirection').onclick=()=>{rankDescending=!rankDescending;renderHuntRanks()};
 $('rankMore').onclick=()=>{rankLimit+=30;renderHuntRanks()};
-tierUpdates.addEventListener('message',refreshHuntRanks);
 renderHuntDuel();

@@ -2,6 +2,9 @@
 function meetsHuntMinimum(duration){
   return Number.isFinite(duration)&&duration>=15*60000;
 }
+function meetsPartyRankMinimum(confirmedSentryMs){
+  return Number.isFinite(confirmedSentryMs)&&confirmedSentryMs>=10*60000;
+}
 function rememberMemberModel(models,row,time){
   let model=models.get(row.actor);
   if(!model){model={};models.set(row.actor,model)}

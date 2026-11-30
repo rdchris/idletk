@@ -57,6 +57,10 @@ function renderHuntLeaders(parent,current,history,notice){
   const board=lineupElement(parent,'details','huntLeaders');
   board.open=!window.matchMedia('(max-width:900px)').matches;
   lineupElement(board,'summary','','Party Leaderboards');
+  if(!meetsPartyRankMinimum(current.confirmedSentryMs)){
+    const time=comparisonDuration(current.confirmedSentryMs||0);
+    lineupElement(board,'p','lineupNote','This hunt recorded '+time+' of the 10 minutes of confirmed Sentry time required to rank.');
+  }
   const controls=lineupElement(board,'div','leaderControls');
   lineupElement(controls,'span','','Kill XP per hour');
   const label=lineupElement(controls,'label','');
@@ -86,7 +90,8 @@ function renderHuntLeaders(parent,current,history,notice){
       const entry=lineupElement(summary,'span','rankEntry');
       lineupElement(entry,'strong','',run.cave||'Unknown cave');
       lineupTime(entry,run.ended);
-      lineupElement(entry,'span','','Sentry time '+formatSentryPercent(sentryPercent(run.sentryMs,run.duration)));
+      const share=Number.isFinite(run.sentryPct)?' ('+formatSentryPercent(run.sentryPct)+')':'';
+      lineupElement(entry,'span','','Confirmed Sentry time '+comparisonDuration(run.confirmedSentryMs)+share);
       if(run.id===current.id)lineupElement(entry,'span','rankMarker','This hunt');
       lineupElement(summary,'strong','rankRate',lineupNumber(run.xpRate));
       renderHuntParty(li,{members:run.roster},history.profiles);
@@ -182,10 +187,11 @@ function renderCaveHistory(root,report,history){
     }else if(!report.excluded){
       lineupElement(lineups,'p','lineupNote',cave?'No earlier completed hunts in '+cave+'.':'The cave and tier could not be identified for comparison.');
     }
-    if(!report.excluded&&meetsHuntMinimum(report.duration)){
-      const notice=lineupElement(panel,'p','huntRecord');notice.setAttribute('role','status');
-      renderHuntLeaders(panel,current,history,notice);
-    }
+  }
+  if(completionScreen||!meetsHuntMinimum(report.duration)){
+    if(report.excluded)return;
+    const notice=lineupElement(panel,'p','huntRecord');notice.setAttribute('role','status');
+    renderHuntLeaders(panel,current,history,notice);
     return;
   }
   lineupElement(panel,'h2','',(cave?cave+' · ':'')+'Hunt comparison');

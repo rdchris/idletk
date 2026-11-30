@@ -333,7 +333,10 @@ const archiveReviewUpdates=new BroadcastChannel('idletk-hunt-reviews');
 archiveReviewUpdates.onmessage=refreshVisibleHuntArchive;
 const archiveCheckpoints=new BroadcastChannel(partyCheckpointChannel);
 archiveCheckpoints.onmessage=({data})=>{
-  if(data?.finished||(data?.changedHunts?.length&&!Object.hasOwn(data,'liveHunt')))refreshVisibleHuntArchive();
+  if(data?.finished||(data?.changedHunts?.length&&!Object.hasOwn(data,'liveHunt'))){
+    refreshVisibleHuntArchive();
+    refreshHuntRanks();
+  }
 };
 
 globalThis.chrome?.storage?.onChanged?.addListener((changes,area)=>{
