@@ -25,6 +25,20 @@ launchctl bootout "gui/$(id -u)/com.rdchris.idletk-updates"
 rm -f ~/Library/LaunchAgents/com.rdchris.idletk-updates.plist
 ```
 
+## Download Chrome extension updates automatically on Windows
+
+Run `Install-IdleTK-Updates.cmd` once from your development checkout on Windows. It expects a separate Git checkout at `%USERPROFILE%\Documents\FL\idletk` by default. If you already load the extension from that checkout, keep using the same folder and Chrome profile. On a fresh setup, clone the private repository into that path and use **Load unpacked** in `chrome://extensions` to select its `IdleTK-Browser-Meter` folder.
+
+For a dedicated install checkout in a different location, run the PowerShell installer from the development checkout:
+
+```powershell
+.\tools\Update-InstalledMeter.ps1 -InstalledRepository 'C:\path\to\installed\idletk'
+```
+
+The installer checks for an update immediately, then registers a Windows Task Scheduler job named **IdleTK extension updates (...)**. The job checks every five minutes while you're signed in, with PowerShell hidden. Git needs background read access to the private repository to pick up updates from GitHub. Follow the task in **Task Scheduler Library** to see its last run or disable it.
+
+The job updates files in the installed checkout. After disconnecting from a hunt, click **Reload** on the extension card in `chrome://extensions` to apply the update.
+
 ## Package the Chrome extension
 
 Run `python3 tools/package-extension.py` from the project folder to regenerate `IdleTK-Browser-Meter.zip` from the unpacked extension. Run `python3 tools/package-extension.py --check` to verify the ZIP’s version, file list, and contents against the source.
