@@ -344,7 +344,7 @@ function draw(force=false){
   const absent=side==='Outgoing'?Object.entries(hunt.people).filter(([name,meta])=>meta.roster&&!view.byActor.has(name)):[];
   const party=absent.length?[...view.party,...absent.map(([name])=>({name,damage:0,supportDamage:0,hits:0,peak:0}))]:view.party;
   if(!party.some(p=>p.name===selected)){selected=party[0]?.name||'';skillFilter=''}
-  renderExpCharms(live.charmMeter,hunt.elapsed,live.pipeMeter,live.mealSupply);
+  renderExpCharms(live.charmMeter,hunt.elapsed,live.manaFoods,live.mealSupply);
   const partyDps=hunt.sentryParty?.ms>0?rate(hunt.sentryParty.damage,hunt.sentryParty.ms):null;
   const dps=side==='Outgoing'?partyDps:hunt.elapsed?rate(total,hunt.elapsed):null;
   const share=renderMeterMetrics($,{dps,xp:hunt.xp,xpBar:hunt.xpBar,ms:hunt.elapsed,sentryMs:snapshotSentryMs(hunt)});

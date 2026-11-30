@@ -62,24 +62,37 @@ function charmForecast(meter,time){
   return {all:status,sample};
 }
 
-// Measure net withdrawals over uninterrupted hunting time since the last restock.
-function observePipeCount(meter,count,time){
-  const prior=meter.count;
-  if(count==null||prior==null||count>prior||time<meter.time||time-meter.time>90000){
-    meter.started=time;
-    meter.used=0;
-  }else if(count<prior){
-    meter.used+=prior-count;
-  }
-  meter.count=count;
-  meter.time=time;
+// Measure net withdrawals separately for each food during uninterrupted hunting time.
+function observeManaFoods(previous,foods,time){
+  if(!foods)return null;
+  const continuous=previous&&time>=previous.time&&time-previous.time<=90000;
+  const prior=new Map(continuous?previous.items.map(food=>[food.id,food]):[]);
+  const items=foods.map(food=>{
+    const last=prior.get(food.id);
+    if(!last||food.count>last.count)return {...food,started:time,used:0};
+    return {...food,started:last.started,used:last.used+(last.count-food.count)};
+  });
+  return {items,time};
 }
 
-function pipeForecast(meter,time){
-  if(meter?.count==null||time-meter.time>90000)return {count:null,eta:'Awaiting reading'};
-  if(!meter.count)return {count:0,eta:'Out of pipes'};
-  const eta=meter.used>0&&meter.time>meter.started?meter.count*(meter.time-meter.started)/meter.used:'Measuring use rate';
-  return {count:meter.count,eta};
+function renderManaFoods(meter,time,label){
+  const list=$('manaFoodList');
+  const foods=meter&&time>=meter.time&&time-meter.time<=90000?meter.items:[];
+  list.parentElement.hidden=!foods.length;
+  for(const [index,food] of foods.entries()){
+    let row=list.children[index];
+    if(!row){
+      row=document.createElement('li');
+      row.append(document.createElement('span'),document.createElement('strong'),document.createElement('small'));
+      list.append(row);
+    }
+    const eta=food.used>0&&meter.time>food.started?food.count*(meter.time-food.started)/food.used:null;
+    setText(row.children[0],food.name);
+    setText(row.children[1],fmt.format(food.count));
+    setText(row.children[2],eta===null?'Measuring use rate':'Est. '+label(eta)+' left');
+    row.classList.toggle('lowSupply',eta!==null&&eta<10*60*60*1000);
+  }
+  while(list.children.length>foods.length)list.lastElementChild.remove();
 }
 
 // Use the same player-specific serving duration and clock that the client uses to set meal expiry.
@@ -114,7 +127,7 @@ function readMealSupply(player,durationFor,now){
   return {standing,activeMs,count,stockMs};
 }
 
-function renderExpCharms(meter,time,pipeMeter,meal){
+function renderExpCharms(meter,time,manaFoods,meal){
   const panel=$('charmForecast');
   panel.hidden=!!$('hunt').value||!ready||!activeCave;
   if(panel.hidden)return;
@@ -134,9 +147,7 @@ function renderExpCharms(meter,time,pipeMeter,meal){
   const itemName=id=>id.replaceAll('_',' ').replace(/\b[a-z]/g,c=>c.toUpperCase());
   show('allCharmsEta',label(all),sample?.total===0?0:all);
   setText($('charmCount'),sample?fmt.format(sample.count)+(sample.count===1?' charm':' charms'):'');
-  const pipes=pipeForecast(pipeMeter,time);
-  show('pipeCount',pipes.count==null?'—':fmt.format(pipes.count),pipes.count===0?0:pipes.eta);
-  setText($('pipeEta'),typeof pipes.eta==='number'?'Est. '+label(pipes.eta)+' left':pipes.eta);
+  renderManaFoods(manaFoods,time,label);
   const fresh=meal&&time>=meal.time&&time-meal.time<=90000;
   const mealMs=fresh?Math.max(0,meal.activeMs-(time-meal.time))+meal.stockMs:null;
   show('mealEta',!fresh?'Awaiting reading':mealMs===0?'Out of meals':label(mealMs),mealMs);

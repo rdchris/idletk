@@ -122,20 +122,25 @@ function readHuntState(weaponInfo,xpBarFor,charmBalanceFor,mealSupplyFor){
           needed.has('kill|'+m.type?.identifier)||!!m.type?.isBoss&&needed.has('boss|'+m.type?.identifier)])};
     }
   }
-  let sonhiPipes=null;
-  if(Array.isArray(p.inventory)){
-    sonhiPipes=0;
+  function inventoryManaFoods(){
+    if(!Array.isArray(p.inventory))return null;
+    const foods=new Map();
     for(const item of p.inventory){
       if(!item)continue;
-      const id=item.identifier||p.itemDefinitionForInstance?.(item)?.identifier;
-      if(!id){sonhiPipes=null;break}
-      if(id!=='sonhi_pipes')continue;
+      const def=p.itemDefinitionForInstance?.(item)??(item.master_type?item:null);
+      if(!def)return null;
+      if(def.master_type!=='mana')continue;
+      const id=def.identifier||item.identifier;
       const count=item.amount??1;
-      if(!Number.isSafeInteger(count)||count<0){sonhiPipes=null;break}
-      sonhiPipes+=count;
+      if(!id||!Number.isSafeInteger(count)||count<0)return null;
+      if(!count)continue;
+      const food=foods.get(id);
+      if(food)food.count+=count;
+      else foods.set(id,{id,name:def.name||item.name||id.replaceAll('_',' '),count});
     }
+    return Array.from(foods.values()).sort((a,b)=>a.name.localeCompare(b.name));
   }
-  return {sonhiPipes,mealSupply:mealSupplyFor?.(p),roster,bags,bagsKnown,bagInventory,control,heldControl,targetFrame,rawWill:p._preCapStats?.will,maxVita:p.maxHp,expCharms:charmBalanceFor?.(p),xpBar:xpBarFor?.(p),name:p.name,current:p.mana,max:p.maxMana,stamp:scene._sentryRoomTick?scene._sentryDeadlineWall||0:0,
+  return {manaFoods:inventoryManaFoods(),mealSupply:mealSupplyFor?.(p),roster,bags,bagsKnown,bagInventory,control,heldControl,targetFrame,rawWill:p._preCapStats?.will,maxVita:p.maxHp,expCharms:charmBalanceFor?.(p),xpBar:xpBarFor?.(p),name:p.name,current:p.mana,max:p.maxMana,stamp:scene._sentryRoomTick?scene._sentryDeadlineWall||0:0,
     room:String(scene._mapId||'')+'|'+String(scene._sentryRoomTick?(scene._sentryReturnMapId||'Sentry'):'')};
 }
 async function pollHunt(){

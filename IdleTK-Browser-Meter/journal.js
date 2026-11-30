@@ -86,7 +86,7 @@ function journalState(s){
   if(!s.room||s.room==='|')return;
   const time=observeBoundary(s.room,s.stamp,elapsed());if(activeCave==='')return;
   live.xpBar=s.xpBar??null;
-  if(s.sonhiPipes!==undefined)observePipeCount(live.pipeMeter??={},s.sonhiPipes,time);
+  if(s.manaFoods!==undefined)live.manaFoods=observeManaFoods(live.manaFoods,s.manaFoods,time);
   if(s.mealSupply!==undefined)live.mealSupply=s.mealSupply&&{...s.mealSupply,time};
   if(s.expCharms!==undefined)observeCharmBalance(live.charmMeter??={},s.expCharms,time,s.xpBar?.remaining===0);
   const names=s.roster.slice(1).map(a=>a.name).sort().join(' / ');

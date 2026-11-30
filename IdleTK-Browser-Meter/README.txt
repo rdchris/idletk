@@ -39,7 +39,8 @@ Select Include charm bonus XP for recorded totals. Other XP bonuses stay in both
 Older hunts with unknown charm contributions qualify for the inclusive XP view and for DPS.
 “All EXP charms in the bag” shows the total usable charm count and estimated hunting time. It counts the active charm’s remaining charge once, along with every usable spare.
 The meter measures charge spent over the last three minutes, with the first estimate after ten seconds of observation and measured drain. Supply estimates of 24 hours or more use days and whole hours.
-The same bar shows estimated Sonhi Pipe time and meal time. Meal time includes the active portion and bag servings of your standing meal at your farming rank. With no standing meal selected, it shows the time available from eating your bag meals manually. Each supply turns red and shows “Low” below 10 hours, including when empty.
+Mana foods in bag lists each mana consumable you currently carry. Stacks of the same food share a count and an estimated time remaining based on observed use. The estimate starts fresh for that food when you restock it. The last serving disappearing removes the food from the list.
+Meal time includes the active portion and bag servings of your standing meal at your farming rank. With no standing meal selected, it shows the time available from eating your bag meals manually. A supply turns red and shows “Low” when its estimated time drops below 10 hours.
 Both leaderboards show character models alongside each score. Party recommendations show an avatar beside every selected and ranked character.
 
 Last-interval DPS uses complete timeline buckets in the selected damage direction. A new hunt

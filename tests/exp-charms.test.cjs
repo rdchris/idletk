@@ -91,34 +91,48 @@ test('overall and mana-weighted leaderboard switches rerank XP totals and rates,
   assert.doesNotMatch(html.match(/<input[^>]+id="rankIncludeCharms"[^>]*>/)[0],/\bchecked\b/);
 });
 
-test('hunt capture sums Sonhi Pipes from bag stacks and distinguishes empty from unknown',()=>{
+test('hunt capture groups positive bag stacks by the game mana category',()=>{
   const game=vm.createContext({setInterval(){}});
   vm.runInContext(fs.readFileSync('IdleTK-Browser-Meter/hunt-capture.js','utf8'),game);
-  const pipes=inventory=>game.readHuntState.call({player:{inventory,
-    itemDefinitionForInstance:item=>item.itemId===10048?{identifier:'sonhi_pipes'}:null}}).sonhiPipes;
-  assert.equal(pipes([null,{identifier:'sonhi_pipes',amount:999},{itemId:10048,amount:12},
-    {identifier:'herb_pipe',amount:60},{identifier:'sonhi_pipes'}]),1012);
-  assert.equal(pipes([{identifier:'herb_pipe',amount:12}]),0);
-  assert.equal(pipes([]),0);
-  assert.equal(pipes(null),null);
-  assert.equal(pipes([{itemId:123}]),null);
-  assert.equal(pipes([{identifier:'sonhi_pipes',amount:-1}]),null);
+  const defs=[
+    [10003,'ginseng','Ginseng','mana'],[10048,'sonhi_pipes','Sonhi pipes','mana'],
+    [10050,'herb_pipe','Herb pipe','mana'],[10052,'aged_wine','Aged wine','mana'],
+    [1,'new_mana_food','New food','mana'],[2,'mana_ring','Mana ring','equipment'],
+    [3,'fried_egg','Fried egg','food']
+  ].map(([id,identifier,name,master_type])=>({id,identifier,name,master_type}));
+  const foods=inventory=>game.readHuntState.call({player:{
+    inventory,bank:[{identifier:'sonhi_pipes',amount:50}],equipment:[{identifier:'sonhi_pipes'}],
+    itemDefinitionForInstance:item=>defs.find(def=>def.id===item.itemId||def.identifier===item.identifier)
+  }}).manaFoods;
+  const items=foods([null,{itemId:10003,amount:12},{identifier:'herb_pipe',amount:60},{identifier:'herb_pipe'},
+    {identifier:'aged_wine',amount:3},{itemId:1},{identifier:'sonhi_pipes',amount:0},
+    {identifier:'fried_egg',amount:4},{identifier:'mana_ring',mana:300}]);
+  assert.deepEqual(Array.from(items,food=>[food.name,food.count]),[
+    ['Aged wine',3],['Ginseng',12],['Herb pipe',61],['New food',1]
+  ]);
+  assert.equal(foods([{itemId:10048,amount:2}])[0].id,'sonhi_pipes');
+  assert.equal(foods([]).length,0);
+  assert.equal(foods(null),null);
+  assert.equal(foods([{itemId:123}]),null);
+  assert.equal(foods([{identifier:'ginseng',amount:2},{identifier:'ginseng',amount:-1}]),null);
 });
 
-test('pipe ETA uses observed hunt time and resets on restock or a missing reading',()=>{
-  const meter={};
-  function read(time,count){
-    ctx.observePipeCount(meter,count,time);
-    return ctx.pipeForecast(meter,time);
+test('each mana food has an independent use rate and only current stacks retain history',()=>{
+  let meter;
+  function read(time,counts){
+    const foods=counts&&Object.entries(counts).map(([id,count])=>({id,name:id,count}));
+    meter=ctx.observeManaFoods(meter,foods,time);
+    return meter&&Object.fromEntries(meter.items.map(f=>[f.id,[f.count,f.used,f.started]]));
   }
-  assert.equal(read(0,12).eta,'Measuring use rate');
-  assert.equal(read(60000,10).eta,300000);
-  assert.equal(read(70000,18).eta,'Measuring use rate');
-  assert.equal(read(80000,null).count,null);
-  assert.equal(read(90000,5).eta,'Measuring use rate');
-  assert.equal(read(200000,3).eta,'Measuring use rate');
-  assert.equal(ctx.pipeForecast(meter,300000).count,null);
-  assert.equal(read(310000,0).eta,'Out of pipes');
+  read(0,{ginseng:12,herb_pipe:2});
+  assert.deepEqual(read(60000,{ginseng:10,herb_pipe:5}),{ginseng:[10,2,0],herb_pipe:[5,0,60000]});
+  assert.deepEqual(read(70000,{herb_pipe:4}),{herb_pipe:[4,1,60000]});
+  assert.deepEqual(read(80000,{ginseng:8,herb_pipe:4}),{ginseng:[8,0,80000],herb_pipe:[4,1,60000]});
+  assert.equal(read(90000,null),null);
+  assert.deepEqual(read(95000,{ginseng:5}),{ginseng:[5,0,95000]});
+  assert.deepEqual(read(200000,{ginseng:3}),{ginseng:[3,0,200000]});
+  assert.deepEqual(read(1000,{ginseng:1}),{ginseng:[1,0,1000]});
+  assert.deepEqual(read(2000,{}),{});
 });
 
 test('meal supply combines active time with standing meal stacks or manually available meals',()=>{
@@ -162,46 +176,67 @@ test('the meal reader uses the game clock and keeps an unavailable meal reading 
 test('each supply goes red strictly below ten hours, clears independently and skips unknown ETAs',()=>{
   const html=fs.readFileSync('IdleTK-Browser-Meter/meter.html','utf8');
   assert.match(html,/>All EXP charms in the bag</);
+  assert.match(html,/>Mana foods in bag</);
   assert.doesNotMatch(html,/Current EXP charm|currentCharmEta/);
   const limit=10*3600000,time=12000,elements=new Map();
+  function element(){
+    const node={children:[],classList:{toggle(name,on){assert.equal(name,'lowSupply');node.low=on}},
+      append(...children){for(const child of children){child.parentElement=node;node.children.push(child)}},
+      get lastElementChild(){return node.children.at(-1)},
+      remove(){const siblings=node.parentElement.children;siblings.splice(siblings.indexOf(node),1)}};
+    return node;
+  }
   const $=id=>{
     if(!elements.has(id)){
-      const parent={classList:{toggle(name,on){assert.equal(name,'lowSupply');parent.low=on}}};
-      elements.set(id,{value:'',parentElement:parent});
+      const node=element();
+      element().append(node);
+      elements.set(id,node);
     }
     return elements.get(id);
   };
-  const page=vm.createContext({$,ready:true,activeCave:'dragon',fmt:new Intl.NumberFormat('en-US'),
+  const page=vm.createContext({$,document:{createElement:element},ready:true,activeCave:'dragon',fmt:new Intl.NumberFormat('en-US'),
     setText(el,value){el.textContent=value}});
   vm.runInContext(fs.readFileSync('IdleTK-Browser-Meter/exp-charms.js','utf8'),page);
   const charms={previous:{id:'exp_charm',time,remaining:1,total:limit,count:2},
     intervals:[{end:time,ms:time,spent:time}]};
-  const pipes={count:3600,used:1,started:0,time:10000};
+  const ginseng={id:'ginseng',name:'Ginseng',count:3600,used:1,started:0};
+  const wine={id:'aged_wine',name:'Aged wine',count:3,used:0,started:0};
+  const foods=(...items)=>({time:10000,items});
   const meal={standing:'fried_egg',count:2,activeMs:limit/2,stockMs:limit/2,time};
-  const render=(t,c,p,m)=>page.renderExpCharms(c,t,p,m);
-  const warnings=()=>['allCharmsEta','pipeCount','mealEta'].map(id=>$(id).parentElement.low);
-  render(time,charms,pipes,meal);
+  const render=(t,c,f,m)=>page.renderExpCharms(c,t,f,m);
+  const list=$('manaFoodList');
+  const warnings=()=>[$('allCharmsEta').parentElement.low,list.children[0]?.low,$('mealEta').parentElement.low];
+  render(time,charms,foods(ginseng,wine),meal);
   assert.deepEqual(warnings(),[false,false,false]);
+  assert.deepEqual(list.children.map(row=>row.children.map(child=>child.textContent)),[
+    ['Ginseng','3,600','Est. 10h 0m left'],['Aged wine','3','Measuring use rate']
+  ]);
   assert.equal($('charmCount').textContent,'2 charms');
   assert.equal($('allCharmsEta').textContent,'10h 0m');
   assert.equal($('mealEta').textContent,'10h 0m');
   assert.equal($('mealStock').textContent,'Fried Egg · 2 in bag');
-  render(time+1,{...charms,previous:{...charms.previous,total:limit-1}},{...pipes,count:3599},meal);
+  render(time+1,{...charms,previous:{...charms.previous,total:limit-1}},foods({...ginseng,count:3599},wine),meal);
   assert.deepEqual(warnings(),[true,true,true]);
+  assert.equal(list.children[1].low,false);
   assert.equal($('mealEta').textContent,'9h 59m');
-  render(time,{...charms,previous:{...charms.previous,remaining:0,total:0,count:0,id:''}},{...pipes,count:0},{...meal,activeMs:0,stockMs:0,count:0});
-  assert.deepEqual(warnings(),[true,true,true]);
+  render(time,{...charms,previous:{...charms.previous,remaining:0,total:0,count:0,id:''}},foods(),{...meal,activeMs:0,stockMs:0,count:0});
+  assert.deepEqual(warnings(),[true,undefined,true]);
+  assert.equal(list.parentElement.hidden,true);
   assert.equal($('mealEta').textContent,'Out of meals');
-  render(time,{...charms,previous:{...charms.previous,paused:true}},{...pipes,used:0},null);
+  render(time,{...charms,previous:{...charms.previous,paused:true}},foods(wine),null);
   assert.deepEqual(warnings(),[false,false,false]);
-  render(time+90001,charms,pipes,meal);
-  assert.deepEqual(warnings(),[false,false,false]);
+  assert.equal(list.children.length,1);
+  assert.equal(list.children[0].children[0].textContent,'Aged wine');
+  assert.equal(list.parentElement.hidden,false);
+  render(time+90001,charms,foods(wine),meal);
+  assert.deepEqual(warnings(),[false,undefined,false]);
+  assert.equal(list.parentElement.hidden,true);
   assert.equal($('mealEta').textContent,'Awaiting reading');
   const minute=60000,hour=60*minute;
   render(time,{...charms,previous:{...charms.previous,total:499*hour+12*minute}},
-    {...pipes,count:8640},{...meal,activeMs:0,stockMs:24*hour-minute});
+    foods({...ginseng,count:8640}),{...meal,activeMs:0,stockMs:24*hour-minute});
   assert.equal($('allCharmsEta').textContent,'20d 19h');
-  assert.equal($('pipeEta').textContent,'Est. 1d left');
+  assert.equal(list.children[0].children[2].textContent,'Est. 1d left');
   assert.equal($('mealEta').textContent,'23h 59m');
   assert.equal(elements.has('currentCharmEta'),false);
 });
