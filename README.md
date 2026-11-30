@@ -10,6 +10,21 @@ The Chrome extension records combat from an open IdleTK game tab and displays a 
 
 See the [meter guide](IdleTK-Browser-Meter/README.txt) for debugger permissions, hunt controls, and damage attribution.
 
+## Download Chrome extension updates automatically on macOS
+
+Run `bash ./Install-IdleTK-Updates.command` once from the project folder. Git must have read access to the private `rdchris/idletk` repository through a credential helper that works in the background, such as macOS Keychain.
+
+In `chrome://extensions`, enable **Developer mode**, click **Load unpacked**, and select `~/Library/Application Support/IdleTK Extension/checkout/IdleTK-Browser-Meter`. If you already use an unpacked copy from a different folder, export an **Archive backup** from that copy and restore it in the new one before disabling the old copy. Use the same update folder and Chrome profile for subsequent updates.
+
+While you're signed in, the updater checks GitHub's `main` every five minutes and fast-forwards the dedicated checkout. Keep edits in your development checkout. After disconnecting from a hunt, click **Reload** on the extension card to apply downloaded changes.
+
+Check for updates or errors in `~/Library/Logs/idletk-updates.log`. To disable the updater while keeping the installed copy, run:
+
+```bash
+launchctl bootout "gui/$(id -u)/com.rdchris.idletk-updates"
+rm -f ~/Library/LaunchAgents/com.rdchris.idletk-updates.plist
+```
+
 ## Package the Chrome extension
 
 Run `python3 tools/package-extension.py` from the project folder to regenerate `IdleTK-Browser-Meter.zip` from the unpacked extension. Run `python3 tools/package-extension.py --check` to verify the ZIP’s version, file list, and contents against the source.
