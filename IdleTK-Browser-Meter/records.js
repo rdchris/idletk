@@ -6,12 +6,14 @@ function collectHuntRecords(rows){
   for(const r of rows){
     if(r.source!=='Capture'||!r.duration)continue;
     addReportSegment(segments,r.segment||r.id.slice(0,-(r.actor.length+1)),r);
-    if(['Unassigned','Ally'].includes(r.role)||['Troops','Spirits','Shared venom'].includes(r.actor))continue;
+    if(!evidenceActor(r))continue;
     if(!(archiveDamageMs(r)>0))continue;
     addRoomChoice(rooms,r);
     const cap=stableMana(r),key=JSON.stringify([r.actor,r.weapon,r.kit,r.room,r.cave,r.size,cap]);
     if(!records.has(key))records.set(key,{proc:0,name:r.actor,weapon:r.weapon,kit:r.kit,room:r.room,cave:r.cave,roomName:r.roomName,size:r.size,cap,ms:0,damage:0,area:0,coverage:0,hunt:r.hunt,date:r.started||r.date});
-    const t=records.get(key);t.ms+=r.duration;t.damage+=r.damage;t.proc+=(r.stats?.procs?.natural?.damage||0)+(r.stats?.procs?.forced?.damage||0);
+    const t=records.get(key);t.ms+=archiveDamageMs(r);t.damage+=r.damage;t.proc+=(r.stats?.procs?.natural?.damage||0)+(r.stats?.procs?.forced?.damage||0);
+    if(r.role)t.role=r.role;
+    if(r.portrait)t.portrait=r.portrait;
     if(r.mana?.ms){t.area+=r.mana.mean*r.mana.ms;t.coverage+=r.mana.ms}
   }
   const duration=[...segments.values()].reduce((ms,segment)=>ms+segment.ms,0);
@@ -20,7 +22,6 @@ function collectHuntRecords(rows){
 }
 async function loadBests(){
   const version=++bestVersion,rank=$('recordOrder').value,basis=$('recordMana').value,room=$('recordRoom').value;
-  const search=$('recordSearch').value.trim().toLowerCase();
   const seconds=$('recordSeconds'),minimumSeconds=Math.max(60,Number(seconds.value)||0);
   seconds.value=String(minimumSeconds);
   const min=minimumSeconds*1000;
@@ -37,8 +38,8 @@ async function loadBests(){
       for(const label of labels)options.add(label);
     }
     for(const [key,record] of cached.records){
-      const {ms,damage,name,weapon,cap,coverage,area}=record;
-      if(ms<min||!ms||(room&&record.room!==room)||!(name+' '+readableItem(weapon)).toLowerCase().includes(search))continue;
+      const {ms,damage,cap,coverage,area}=record;
+      if(ms<min||!ms||(room&&record.room!==room))continue;
       const dps=1000*damage/ms,mana=basis==='cap'?cap:coverage>=.95*ms?area/coverage:null;
       const r={...record,dps,mana,ratio:mana>0?dps*1e6/mana:null,sentryPct:cached.sentryPct};
       if(r[rank]===null)continue;
@@ -47,8 +48,16 @@ async function loadBests(){
   });
   if(version!==bestVersion)return;
   options($('recordRoom'),roomChoices(rooms),'All rooms');
+  const models=new Map(),ranked=[...best.values()];
+  for(const r of ranked)rememberMemberModel(models,{actor:r.name,role:r.role,portrait:r.portrait},r.date||0);
+  options($('recordActor'),list(models.keys()).map(name=>[name,name]),'All characters');
+  drawEvidencePicker('recordActor','actor',models);
+  const actor=$('recordActor').value,actorRecords=ranked.filter(r=>!actor||r.name===actor);
+  evidenceWeapons($('recordWeapon'),actorRecords.map(r=>r.weapon));
+  drawEvidencePicker('recordWeapon','weapon');
+  const weapon=$('recordWeapon').value,selected=actorRecords.filter(r=>!weapon||r.weapon===weapon);
   const fields=[r=>r.date,r=>r.name,r=>readableItem(r.weapon)+' '+r.kit,r=>roomLabel(r.room,r.cave,r.roomName),r=>r.size,r=>r.ms,r=>r.dps,r=>r.proc/r.ms,r=>r.mana,r=>r.ratio,r=>r.sentryPct];
-  const all=sortedBy('recordTable',[...best.values()],fields,(a,b)=>b[rank]-a[rank]||b.ms-a.ms),rows=all.slice(0,bestLimit),box=$('recordTable');box.replaceChildren();
+  const all=sortedBy('recordTable',selected,fields,(a,b)=>b[rank]-a[rank]||b.ms-a.ms),rows=all.slice(0,bestLimit),box=$('recordTable');box.replaceChildren();
   $('recordMore').hidden=rows.length>=all.length;
   if(!rows.length){box.textContent='No eligible records for these filters. Raw DPS also includes older runs with unknown mana.';return}
   metricTable(box,['Hunt','Character','Weapon / kit','Room','Party size','Seconds','DPS','Weapon proc DPS','Sonia mana','DPS per 1M mana','Hunt Sentry time'],rows.map(r=>[new Date(r.date).toLocaleString(),r.name,[readableItem(r.weapon),r.kit].filter(Boolean).join(' · '),roomLabel(r.room,r.cave,r.roomName),r.size||'—',format(r.ms/1000),format(r.dps),format(r.proc*1000/r.ms),r.mana==null?'—':format(r.mana),r.ratio==null?'—':format(r.ratio),formatSentryPercent(r.sentryPct)]),{key:'recordTable',descending:[0,4,5,6,7,8,9,10],refresh:()=>loadBests().catch(fail)});
@@ -57,7 +66,8 @@ async function loadBests(){
 }
 function refreshBests(){bestLimit=50;loadBests().catch(fail)}
 $('records').ontoggle=()=>{if($('records').open)refreshBests()};
-for(const id of ['recordOrder','recordMana','recordRoom','recordSearch','recordSeconds'])$(id).onchange=refreshBests;
+for(const id of ['recordMana','recordRoom','recordWeapon','recordSeconds'])$(id).onchange=refreshBests;
+$('recordActor').onchange=()=>{$('recordWeapon').value='';refreshBests()};
 $('recordMore').onclick=()=>{bestLimit+=50;loadBests().catch(fail)};
 
 $('recordOrder').onchange=()=>{ledgerOrders.delete('recordTable');refreshBests()};

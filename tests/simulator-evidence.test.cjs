@@ -38,8 +38,8 @@ test('the meter and archive expose captured hunt evidence and keep simulations o
   assert.equal((archive.match(/id="simulator"/g)||[]).length,1);
   for(const id of ['simBuildComparison','simCastDetails','simCastHunt','characters','explorer'])
     assert.equal((archive.match(new RegExp('id="'+id+'"','g'))||[]).length,1);
-  assert.match(meterNav,/Hunt evidence/);
-  assert.match(archiveNav,/Hunt evidence/);
+  assert.match(meterNav,/Compare recruits/);
+  assert.match(archiveNav,/Compare recruits/);
   assert.doesNotMatch(archive,/dragon-view\.js|src="simulator-view\.js"|id="procScenario"|Dragon 6 tournament/);
   assert.doesNotMatch(source('research.js'),/\$\('buffView'\)/);
 });

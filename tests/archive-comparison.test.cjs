@@ -70,3 +70,16 @@ test('descending DPS sorts unavailable projections after measured scores',()=>{
   }
   assert.deepEqual(values,['2,350,000','900,000','Unpriced']);
 });
+
+test('head-to-head pools only equal-duration shared Sentry segments and counts each completed hunt once',()=>{
+  const {context}=archive();
+  const group=entries=>({segments:new Map(entries.map(([hunt,segment,ms,damage])=>
+    [JSON.stringify([hunt,segment]),{hunt,ms,damage}]))});
+  const a=group([['one','s1',30000,40],['two','s1',60000,120],['short','s1',59000,500],
+    ['unequal','s1',60000,40],['unfinished','s1',60000,40],['disjoint','s1',60000,40]]);
+  const b=group([['one','s1',30000,100],['two','s1',60000,120],['short','s1',59000,100],
+    ['unequal','s1',61000,50],['unfinished','s1',60000,80],['disjoint','s2',60000,80]]);
+  const matches=[{groups:[a,b]},{groups:[group([['one','s2',30000,30]]),group([['one','s2',30000,90]])]}];
+  const result=context.sharedRecruitHunts(matches,new Set(['one','two','short','unequal','disjoint']));
+  assert.deepEqual({...result},{count:2,aWins:0,bWins:1,ties:1,delta:1});
+});

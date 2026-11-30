@@ -1,6 +1,7 @@
 const $=id=>document.getElementById(id), sides=['A','B'];
 const profiles=new Map(), inventory={A:[],B:[]};
 const format=n=>Number(n).toLocaleString(undefined,{maximumFractionDigits:1});
+let comparisonRoster=null;
 let displayMax=48,version=0,refreshVersion=0;
 let profilesLoaded=false,comparisonDirty=true,buildPreselection=null;
 function note(text){$('notice').textContent=text}
@@ -24,12 +25,8 @@ function sizeOf(r){return r.size|| (r.lineup?r.lineup.split(' / ').length+1:0)}
 async function refresh(){
   const token=++refreshVersion;const next=new Map(defaultCharacters.map(name=>[name,{name}]));await scanArchive('profiles',null,p=>next.set(p.name,p));if(token!==refreshVersion)return;
   profiles.clear();for(const [name,p] of next)profiles.set(name,p);
-  const first=!$('actorA').value;const names=list([...profiles.keys()]);for(const k of sides)options($('actor'+k),names.map(n=>[n,n]));
-  if(first){
-    const prior=localStorage.getItem('meter-compare-actor'),initial=profiles.has(prior)?prior:names.find(n=>profiles.get(n).weapon)||names[0];
-    if(initial)for(const k of sides)$('actor'+k).value=initial;
-  }
-  directory();note(names.length+' characters on this device');
+  comparisonRoster=null;
+  directory();note(profiles.size+' characters on this device');
   profilesLoaded=true;comparisonDirty=true;
   await syncArchiveComparison();
 }
@@ -39,7 +36,7 @@ function archiveComparisonVisible(){
 }
 async function syncArchiveComparison(){
   if(!archiveComparisonVisible()){
-    version++;comparisonDirty=true;
+    version++;comparisonDirty=true;comparisonRoster=null;
     return;
   }
   if(!profilesLoaded||!comparisonDirty)return;
@@ -51,8 +48,8 @@ async function openRecordedBuildComparison(rows,size){
   comparisonDirty=true;
   location.hash='simulator/builds';
   openArchivePage();
-  $('actorA').focus({preventScroll:true});
   await syncArchiveComparison();
+  $('actorATiles').querySelector('[aria-pressed="true"]')?.focus({preventScroll:true});
 }
 function pickBuildOption(select,value,normalize=String){
   if(!value)return;
@@ -62,40 +59,55 @@ function pickBuildOption(select,value,normalize=String){
 }
 function buildSkillKey(value){return value.split(' / ').sort().join(' / ')}
 
+async function readComparisonRoster(){
+  const actors=new Map(),models=new Map();
+  await visitCompactEvidenceHunts(rows=>{
+    for(const row of rows){
+      if(!(archiveDamageMs(row)>0)||!evidenceActor(row))continue;
+      if(!actors.has(row.actor))actors.set(row.actor,{loadouts:new Map(),rooms:new Map(),last:0});
+      const entry=actors.get(row.actor);
+      entry.loadouts.set(JSON.stringify([row.weapon,row.kit]),[row.weapon,row.kit||'']);
+      entry.last=Math.max(entry.last,row.date||0);addRoomChoice(entry.rooms,row);
+      rememberMemberModel(models,row,row.date||0);
+    }
+  });
+  return {actors,models};
+}
+
 async function loadSelections(){
   const token=++version,choices=new Map(),selection=buildPreselection;
-  if(selection){
-    for(const [index,row] of selection.rows.entries()){
-      const picker=$('actor'+sides[index]);
-      if(row.actor&&![...picker.options].some(option=>option.value===row.actor))picker.add(new Option(row.actor,row.actor));
-      pickBuildOption(picker,row.actor);
-    }
-    if(selection.size){
-      $('comparePartySize').value=String(selection.size);
-      $('sameParty').checked=true;$('sameMana').checked=true;
-      $('room').value='';
-    }
-  }
-  if($('actorA').value)localStorage.setItem('meter-compare-actor',$('actorA').value);
   $('verdict').textContent='Reading recorded builds…';
-  await Promise.all(sides.map(async (k,index)=>{
-    const name=$('actor'+k).value,keys=new Map();
-    if(name)await visitEvidenceIndex('actor',IDBKeyRange.only(name),r=>{
-      if(!(archiveDamageMs(r)>0))return;
-      addRoomChoice(choices,r);
-      const id=JSON.stringify([r.weapon,r.kit||'',r.room||'']);keys.set(id,[r.weapon,r.kit||'',r.room||'']);
-    });
-    if(token!==version)return;
-    inventory[k]=[...keys.values()];
-    const p=profiles.get(name)||{},img=$('img'+k);
-    showPortrait(img,p.portrait||(['mage','rogue','warrior','poet'].includes(p.role?.toLowerCase())?p.role.toLowerCase():'ally')+'.png');
+  comparisonRoster??=readComparisonRoster().catch(error=>{comparisonRoster=null;throw error});
+  const {actors,models}=await comparisonRoster;
+  if(token!==version)return;
+  const names=[...actors.keys()].sort((a,b)=>actors.get(b).last-actors.get(a).last||a.localeCompare(b));
+  const extra=sides.map(k=>$('actor'+k).value).concat((selection?.rows||[]).map(row=>row.actor));
+  for(const name of extra)if(name&&!names.includes(name))names.push(name);
+  if(selection?.size){
+    $('comparePartySize').value=String(selection.size);
+    $('sameParty').checked=true;$('sameMana').checked=true;$('room').value='';
+  }
+  for(const [index,k] of sides.entries()){
+    const picker=$('actor'+k),old=picker.value,prior=localStorage.getItem('meter-compare-actor');
+    options(picker,names.map(name=>[name,name]));
+    if(!old){
+      const other=k==='B'?$('actorA').value:null;
+      const recruit=names.find(name=>name!==other&&name!=='Sonia'&&models.get(name)?.role!=='Player');
+      picker.value=k==='A'&&names.includes(prior)?prior:(recruit||names.find(name=>name!==other)||names[0]||'');
+    }
+    pickBuildOption(picker,selection?.rows[index]?.actor);
+    const entry=actors.get(picker.value);
+    for(const [room,labels] of entry?.rooms||[])choices.set(room,new Set([...(choices.get(room)||[]),...labels]));
+    inventory[k]=entry?[...entry.loadouts.values()]:[];
+    drawEvidencePicker('actor'+k,'actor',models);
     const weapon=$('weapon'+k),kit=$('kit'+k),preset=selection?.rows[index];
-    options(weapon,list(inventory[k].map(x=>x[0]).filter(Boolean)).map(x=>[x,readableItem(x)]),'All observed weapons');
+    evidenceWeapons(weapon,inventory[k].map(x=>x[0]));
     if(preset){weapon.value='';kit.value='';pickBuildOption(weapon,preset.weapon)}
     kits(k);
     if(preset)pickBuildOption(kit,preset.skills?.kit,buildSkillKey);
-  }));
-  if(token!==version)return;
+    drawEvidencePicker('weapon'+k,'weapon');
+  }
+  if($('actorA').value)localStorage.setItem('meter-compare-actor',$('actorA').value);
   if(buildPreselection===selection)buildPreselection=null;
   options($('room'),roomChoices(choices),'All shared rooms');
   await compare();
@@ -114,13 +126,17 @@ function accumulateBuildCondition(map,row,filters,ms){
   const id=JSON.stringify([row.room,size,partners,cap,row.cave||'',row.lfg??null]);
   let group=map.get(id);
   if(!group){
-    group={ms:0,damage:0,skills:new Map(),hunts:new Map()};
+    group={ms:0,damage:0,support:0,skills:new Map(),hunts:new Map(),segments:new Map()};
     map.set(id,group);
   }
   if(row.source==='Capture'&&row.hunt){
     const hunt=group.hunts.get(row.hunt)||{hunt:row.hunt,start:row.started||0,damage:0,ms:0};
     hunt.damage+=row.damage;hunt.ms+=ms;group.hunts.set(row.hunt,hunt);
+    if(row.segment&&row.sentryRoom===true){
+      group.segments.set(JSON.stringify([row.hunt,row.segment]),{hunt:row.hunt,ms,damage:row.damage});
+    }
   }
+  group.support=addSupportDamage(group.support,archivedSupportDamage(row));
   group.ms+=ms;group.damage+=row.damage;
   for(const [key,skill] of Object.entries(row.stats?.skills||{}))if(Number.isFinite(skill.damage)){
     group.skills.set(key,(group.skills.get(key)||0)+skill.damage);
@@ -148,6 +164,37 @@ function buildComparisonVerdict(matches){
   const [room,size,,,cave]=JSON.parse(best.condition);
   return 'B vs. A · '+(pair.gain>=0?'+':'')+pair.gain.toFixed(1)+'% median Sentry DPS · '+pair.wins+' of '+pair.pairs+
     ' wins · '+roomLabel(room,cave)+' · '+size+' players';
+}
+
+function sharedRecruitHunts(matches,closed){
+  const hunts=new Map();
+  for(const {groups:[a,b]} of matches){
+    for(const [key,first] of a.segments){
+      const second=b.segments.get(key);
+      if(!second||first.ms!==second.ms||!closed.has(first.hunt))continue;
+      const hunt=hunts.get(first.hunt)||{ms:0,first:0,second:0};
+      hunt.ms+=first.ms;hunt.first+=first.damage;hunt.second+=second.damage;
+      hunts.set(first.hunt,hunt);
+    }
+  }
+  const deltas=[];
+  for(const hunt of hunts.values())if(hunt.ms>=60000)deltas.push(1000*(hunt.second-hunt.first)/hunt.ms);
+  return {count:deltas.length,aWins:deltas.filter(n=>n<0).length,bWins:deltas.filter(n=>n>0).length,
+    ties:deltas.filter(n=>n===0).length,delta:median(deltas)};
+}
+
+function showSharedRecruitHunts(matches,closed,actors){
+  const root=$('sharedHuntResults');root.replaceChildren();
+  root.hidden=!actors[0]||!actors[1]||actors[0]===actors[1];
+  if(root.hidden)return;
+  const result=sharedRecruitHunts(matches,closed);
+  const heading=document.createElement('h3');heading.textContent='Same-hunt head-to-head';
+  const detail=document.createElement('p');
+  detail.textContent=result.count?
+    actors[0]+' won '+result.aWins+' · '+actors[1]+' won '+result.bWins+' · Ties '+result.ties+
+      '. Median DPS difference (B − A) '+signedHuntNumber(result.delta)+' across '+result.count+' completed '+(result.count===1?'hunt.':'hunts.'):
+    'No completed hunts with a shared minute in the selected Sentry segments.';
+  root.append(heading,detail);
 }
 
 function renderBuildSamples(root,samples){
@@ -195,30 +242,43 @@ async function compare(){
   const maps=results.map(result=>result.groups),ids=new Set();
   for(const [condition,first] of maps[0]){
     const second=maps[1].get(condition);
-    if(second)for(const group of [first,second])for(const hunt of group.hunts.values())if(hunt.ms>=60000)ids.add(hunt.hunt);
+    if(second)for(const group of [first,second])for(const hunt of group.hunts.keys())ids.add(hunt);
   }
   const closed=await comparisonClosedHunts(ids);
   if(token!==version)return;
   const matches=buildConditionResults(maps,closed),root=$('comparison'),detail=$('skillsCompare');
   root.replaceChildren();detail.replaceChildren();
-  $('verdict').textContent=buildComparisonVerdict(matches);
+  showSharedRecruitHunts(matches,closed,filters.actors);
+  const overlap=['weapon','kit'].every(id=>!$(id+'A').value||!$(id+'B').value||$(id+'A').value===$(id+'B').value);
+  const sameBuild=filters.actors[0]===filters.actors[1]&&overlap;
+  $('verdict').textContent=!filters.actors[0]?'No recorded recruits with measured DPS yet.':
+    sameBuild?'Choose a different recruit, or pick distinct weapons or skill kits for this character.':buildComparisonVerdict(matches);
   renderBuildSamples($('samples'),results.flatMap(result=>result.samples));
-  if(!matches.length)return;
-  const totals=maps.map(()=>({dps:0,ms:0,damage:0,hunts:new Set(),skills:new Map()}));
+  if(!matches.length||sameBuild)return;
+  const totals=maps.map(()=>({dps:0,support:0,ms:0,damage:0,hunts:new Set(),skills:new Map()}));
   let totalWeight=0;
   for(const {groups} of matches){
     const weight=Math.min(...groups.map(group=>group.ms));totalWeight+=weight;
     groups.forEach((group,index)=>{
       const total=totals[index];total.ms+=group.ms;total.damage+=group.damage;total.dps+=weight*group.damage*1000/group.ms;
+      total.support=addSupportDamage(total.support,group.support===null?null:weight*group.support*1000/group.ms);
       for(const hunt of group.hunts.keys())total.hunts.add(hunt);
       for(const [skill,damage] of group.skills)total.skills.set(skill,(total.skills.get(skill)||0)+weight*damage*1000/group.ms);
     });
   }
-  for(const total of totals)total.dps/=totalWeight;
-  const fields=[['Descriptive Sentry DPS',total=>format(total.dps)],['Recorded hunts',total=>total.hunts.size],
-    ['Sampled time (min)',total=>format(total.ms/60000)],['Credited damage',total=>format(total.damage)]];
-  metricTable(root,['Shared conditions · '+matches.length,...filters.actors.map((actor,index)=>sides[index]+' · '+actor)],fields.map(([label,value])=>[label,...totals.map(value)]),
-    {skip:[0,1,2]});
+  for(const total of totals){
+    total.dps/=totalWeight;
+    if(total.support!==null)total.support/=totalWeight;
+  }
+  const fields=[['Total Sentry DPS',t=>t.dps],['Personal DPS',t=>t.support===null?null:t.dps-t.support],['Support DPS',t=>t.support],
+    ['Recorded hunts',t=>t.hunts.size],['Sampled time (min)',t=>t.ms/60000],['Credited damage',t=>t.damage]];
+  const values=fields.map(([label,value],index)=>{
+    const [a,b]=totals.map(value),comparable=index<3&&Number.isFinite(a)&&Number.isFinite(b);
+    const pct=comparable&&a>0?100*(b-a)/a:null;
+    const delta=comparable?(b>a?'+':'')+format(b-a)+(pct===null?'':' ('+(pct>0?'+':'')+format(pct)+'%)'):'—';
+    return [label,...[a,b].map(n=>Number.isFinite(n)?format(n):'Unknown'),delta];
+  });
+  metricTable(root,['Shared conditions · '+matches.length,...filters.actors.map((actor,index)=>sides[index]+' · '+actor),'B − A'],values,{skip:[0,1,2,3]});
   const rows=matches.map(({condition,samples,wins})=>{
     const [room,size,partners,cap,cave,lfg]=JSON.parse(condition);
     return [roomLabel(room,cave),size,partners.join(', ')||'—',cap==null?'—':format(cap),lfg??'—',
@@ -239,11 +299,11 @@ async function comparisonClosedHunts(ids){
 }
 
 for(const k of sides){
-  $('actor'+k).onchange=()=>loadSelections().catch(fail);
-  $('weapon'+k).onchange=()=>{kits(k);compare().catch(fail)};
-  $('kit'+k).onchange=()=>compare().catch(fail);
+  $('actor'+k).onchange=()=>{$('weapon'+k).value='';$('kit'+k).value='';loadSelections().catch(fail)};
+  $('weapon'+k).onchange=()=>{$('kit'+k).value='';loadSelections().catch(fail)};
+  $('kit'+k).onchange=()=>loadSelections().catch(fail);
 }
-for(const id of ['room','comparePartySize','sameParty','sameMana'])$(id).onchange=()=>compare().catch(fail);
+for(const id of ['room','comparePartySize','sameParty','sameMana'])$(id).onchange=()=>loadSelections().catch(fail);
 $('simulator').addEventListener('toggle',()=>syncArchiveComparison().catch(fail));
 $('simBuildComparison').addEventListener('toggle',()=>syncArchiveComparison().catch(fail));
 document.addEventListener('visibilitychange',()=>syncArchiveComparison().catch(fail));
@@ -256,7 +316,7 @@ $('entry').onsubmit=async e=>{
   if(!actor)return;
   try{
     await recordProfiles([{name:actor,weapon}]);
-    $('entry').reset();await refresh();$('actorA').value=actor;comparisonDirty=true;await syncArchiveComparison();note('Character saved.');
+    $('entry').reset();await refresh();await openRecordedBuildComparison([{actor}]);note('Character saved.');
   }catch(err){fail(err)}
 };
 refresh().catch(fail);

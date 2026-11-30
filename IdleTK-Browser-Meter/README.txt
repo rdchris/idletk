@@ -20,7 +20,7 @@ For hands-free Windows updates, run Install-IdleTK-Updates.cmd from the developm
 
 Combat ledger 1.15.0
 Select a party member to inspect their skills and the portion of credited damage supplied by their
-weapon support. Open Hunt evidence and expand Buff contribution by cast for individual spell casts. Compact numbers are the default.
+weapon support. Open Compare recruits and expand Buff contribution by cast for individual spell casts. Compact numbers are the default.
 Choose Exact to see full live totals, or hover a number for its exact value. Share charts toggles
 the two large charts above the ranked tables. Click a chart slice or character name to select
 the character, see their portrait and inspect their skills. Click a column heading to sort.
@@ -161,7 +161,7 @@ in the meter and in Hunt archive → Hunt history. Historical baselines only use
 captures at the same stable maximum mana with at least 95% mana coverage. Loadout baselines also
 match character, weapon and skill kit. Party baselines match room, party size and LFG rank.
 
-Open Data library → All-time DPS records to rank character/loadout records by DPS or DPS per million
+Open DPS records and pick a character portrait and an equipped weapon icon to rank character/loadout records by DPS or DPS per million
 mana. Choose stable maximum mana or time-weighted average current mana. The normalized score is
 1,000,000 × DPS / mana. It describes observed efficiency and does not model how damage scales.
 Segments in one hunt under the same conditions are pooled before choosing records. Minimum seconds
@@ -210,7 +210,7 @@ Build explorer (1.9.0)
 Open Build explorer from the meter or the offline archive. Select a class, recruit, room and
 weapon to see all eight three-slot recruit kits. Captured damage and duration are pooled for
 each kit. DPS per million uses only samples with reliable, stable Sonia max-mana readings.
-Open Hunt evidence for captured loadouts, matched build comparisons and recorded buff casts.
+Open Compare recruits to pick two portraits and their weapons. Compare personal, support, and total Sentry DPS. The head-to-head counts each completed hunt once after both recruits share at least one minute of measured Sentry segments.
 
 Post-hunt report and tier reviews
 Finishing a cave or selecting New hunt opens the final report in the meter. A disconnect shows a capture summary. Room transitions within the cave stay in the same hunt. Reopen the last report in the meter or select the hunt in Offline database → Hunt history. Character DPS uses the entire hunt duration. The suggested experiments look at low contribution, participation time, recorded support, and historical weapon alternatives. Party DPS and XP/hour help evaluate a swap.
