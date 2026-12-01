@@ -204,6 +204,35 @@ async function openArchivedHunt(id,{actor}={}){
   target.scrollIntoView({block:'start'});
 }
 const openRecordedHunt=openArchivedHunt;
+const mobDebuffPercent=new Intl.NumberFormat(undefined,{style:'percent',maximumFractionDigits:1});
+function renderMobDebuffs(parent,run){
+  const strip=lineupElement(parent,'div','mobDebuffStrip');
+  const data=run.mobDebuffs;
+  if(!data?.observedMs){
+    lineupElement(strip,'small','mobDebuffMissing','Debuff uptime · Unrecorded');
+    return;
+  }
+  const duration=ms=>ms>0&&ms<1000?'<1s':ms<60000?Math.floor(ms/1000)+'s':comparisonDuration(ms);
+  const percent=ms=>mobDebuffPercent.format(ms/data.observedMs);
+  const details=lineupElement(strip,'details','mobDebuffDetails');
+  const summary=lineupElement(details,'summary');
+  lineupElement(summary,'span','','Debuff uptime');
+  lineupElement(summary,'strong','',percent(data.anyMs));
+  lineupElement(summary,'span','mobDebuffTime',duration(data.anyMs));
+  const note='Time with any debuff on a living mob. Sampled '+duration(data.observedMs)+' of '+duration(run.ms)+'.';
+  lineupElement(details,'p','',note);
+  const entries=Object.entries(data.effects).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
+  if(!entries.length){lineupElement(details,'p','','No debuffs observed.');return}
+  const list=lineupElement(details,'ul');
+  for(const [name,ms] of entries){
+    const item=lineupElement(list,'li');
+    const weapon=Object.hasOwn(weaponData,name)?weaponData[name]:null;
+    const label=lineupElement(item,'span','',weapon?.label||name.replaceAll('_',' '));
+    if(weapon)label.title=readableItem(name);
+    lineupElement(item,'strong','',percent(ms));
+    lineupElement(item,'span','mobDebuffTime',duration(ms));
+  }
+}
 function renderArchiveHunt(parent,run,recent){
   const card=lineupElement(parent,'article','archiveHuntCard');
   const meta=lineupElement(card,'div','archiveHuntMeta');
@@ -264,6 +293,7 @@ function renderArchiveHunt(parent,run,recent){
     const rank=lineupElement(row,'td','',member.personalCaveRank?'#'+member.personalCaveRank:'—');
     rank.title='All-time rank for '+member.name+' in this cave';
   }
+  renderMobDebuffs(card,run);
 }
 function renderArchiveCaves(){
   const gallery=$('archiveCaves');gallery.replaceChildren();
@@ -335,6 +365,7 @@ function renderRecentRecap({latest,prior,comparable}){
   const open=lineupElement(head,'button','recentRankLink','View hunt report');
   open.type='button';open.onclick=()=>openArchivedHunt(latest.id).catch(fail);
   renderArchiveParty(lineupElement(box,'div','archivePartyStage'),latest);
+  renderMobDebuffs(box,latest);
   const note=!comparable?(latest.excluded?'Tiger Palace is excluded from rankings.':'This capture has no single identifiable cave tier.'):
     prior.length?'Compared with the previous '+prior.length+' completed '+(prior.length===1?'hunt':'hunts')+' in this cave.':'No earlier completed hunts in this cave to compare.';
   lineupElement(box,'p','recapNote',note);
@@ -414,6 +445,10 @@ function renderRecentComparison(){
       const cell=lineupElement(row,'td','',archiveNumber(score));
       if(Number.isFinite(score))cell.title=format(score);
     }
+    const detailRow=lineupElement(rows,'tr','recentDebuffRow');
+    const detailCell=lineupElement(detailRow,'td');
+    detailCell.colSpan=row.children.length;
+    renderMobDebuffs(detailCell,run);
   }
 }
 async function refreshHuntArchive(){

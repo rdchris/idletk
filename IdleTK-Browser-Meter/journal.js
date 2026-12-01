@@ -3,6 +3,34 @@ let heldControl='',heldVita=null;
 let closedSentryMs=0, confirmedSentryMs=0, closedSentryDamage=0;
 let segmentCharmXp=0,segmentXp=0,huntXp=0,segmentKills=0,huntKills=0,segmentAmbers=0;
 let combatMs=0,lastCombat=null,loadoutSignature='',bagObservation=null;
+let previousDebuffFrame=null,segmentDebuffs=null;
+function recordMobDebuffFrame(frame,time){
+  const prior=previousDebuffFrame;
+  previousDebuffFrame=null;
+  if(!activeCave||frame?.room!==context||!Number.isFinite(frame.now)||!frame.ends)return;
+  previousDebuffFrame={...frame,time,epoch:roomEpoch};
+  if(!prior||prior.epoch!==roomEpoch)return;
+  const clock=frame.now-prior.now,delta=time-prior.time;
+  // Allow normal background throttling. A loading screen, sleeping tab or stalled
+  // scene cannot establish what was on a living mob during the missing interval.
+  if(!(clock>0&&clock<=1500&&delta>0&&delta<=1500))return;
+  const span=Math.min(clock,delta);
+  const totals=segmentDebuffs??={observedMs:0,anyMs:0,effects:Object.create(null)};
+  totals.observedMs+=span;
+  const covered=end=>span*Math.min(1,Math.max(0,end-prior.now)/clock);
+  totals.anyMs+=covered(prior.anyUntil);
+  for(const [name,end] of Object.entries(prior.ends)){
+    const ms=covered(end);
+    if(ms>0)totals.effects[name]=(totals.effects[name]||0)+ms;
+  }
+  revision++;
+}
+function debuffCheckpoint(){
+  if(!segmentDebuffs)return;
+  const {observedMs,anyMs,effects}=segmentDebuffs;
+  return {observedMs:Math.round(observedMs),anyMs:Math.round(anyMs),
+    effects:Object.fromEntries(Object.entries(effects).map(([name,ms])=>[name,Math.round(ms)]))};
+}
 function combatAt(time){
   return combatMs+(lastCombat===null?0:Math.max(0,Math.min(3000,time-lastCombat)));
 }
@@ -220,7 +248,8 @@ function liveSentryMs(time){
 function segmentRecords(time){
   const duration=Math.max(0,time-began),sentryRoom=currentSentryRoom(),sentryMs=roomSentryMs(sentryRoom,duration);
   if(!context)return [];
-  return [...bench].map(([actor,b])=>sentryArchiveRun({
+  return [...bench].map(([actor,b],index)=>sentryArchiveRun({
+    ...(!index&&segmentDebuffs&&{mobDebuffs:debuffCheckpoint()}),
     archiveSentryOnly:true,standardDamage:b.damage,
     id:segmentId+'|'+actor,hunt:huntId,actor,weapon:b.weapon||'Unknown weapon',kit:b.kit,role:b.role,
     portrait:live.people.get(actor)?.portrait||undefined,bagReading:b.bagReading,
@@ -240,6 +269,7 @@ function rotateSegment(time,finished=false,complete=false){
   }
   ({damage:closedSentryDamage,ms:confirmedSentryMs}=sentryPartyTotals(time));
   closedSentryMs=liveSentryMs(time);
+  segmentDebuffs=null;previousDebuffFrame=null;
   bench.clear();heldControl='';heldVita=null;segmentKills=0;segmentAmbers=0;combatMs=0;lastCombat=null;loadoutSignature='';bagObservation=null;segmentXp=0;segmentCharmXp=0;mana=null;partySize=0;context='';lineup='';began=time;segmentId=crypto.randomUUID();revision++;if(finished||pendingSegments.size>=8)flushJournal();
 }
 async function flushJournal(){

@@ -1,5 +1,5 @@
 // Installed in the selected game tab. All tracking is weakly keyed by the actual monster.
-function buildSupportTracker(onCast){
+function buildSupportTracker(onCast,debuffs){
   const lastCast=new WeakMap();
   function cast(actor,label,now){
     if(!actor?.name)return '';
@@ -28,6 +28,9 @@ function buildSupportTracker(onCast){
   function grant(target,actor,item,now,ms,strength,channel='procRend'){
     if(!target||!actor?.name||!item||!(strength>0))return;
     const record=grants.get(target)||{},[field,until]=channels[channel];
+    if(!(target[until]>now))debuffs?.clear(target,until);
+    debuffs?.mark(target,until,item,now+ms);
+    if(item==='bluestones_cutlass')debuffs?.mark(target,'venomUntil',item,now+ms);
     const list=(record[channel]||[]).filter(g=>g.end>now&&target[until]>now);
     if(!list.length&&target[until]>now)list.push({strength:target[field],end:target[until]});
     const existing=list.find(g=>g.actor===actor.name&&g.strength===strength&&
@@ -39,6 +42,7 @@ function buildSupportTracker(onCast){
   }
   function sleep(target,actor,item,level,old){
     if(!actor?.name)return;
+    debuffs?.mark(target,'_sleepUntil',item,target._sleepUntil);
     old=Number(old??priorSleep.get(target))||1;
     priorSleep.delete(target);
     let layers=sleeps.get(target)||[];
@@ -177,7 +181,7 @@ function buildSupportTracker(onCast){
     const hit=pending.get(target);pending.delete(target);
     return hit?.amount===amount?JSON.stringify(hit.shares):'';
   }
-  return {cast,modifier,partyAmps,chorus,sourced,grant,prepare,consume,prepareProc,finishProc,sleep,rememberSleep:t=>{if(t)priorSleep.set(t,t.sleep||1)},markAmp,enlighten:(p,a,end)=>{if(p&&a?.name)enlightened.set(p,{caster:a.name,end})},clearSleep:target=>sleeps.delete(target),chargeSource,chargeCredit};
+  return {debuffs,cast,modifier,partyAmps,chorus,sourced,grant,prepare,consume,prepareProc,finishProc,sleep,rememberSleep:t=>{if(t)priorSleep.set(t,t.sleep||1)},markAmp,enlighten:(p,a,end)=>{if(p&&a?.name)enlightened.set(p,{caster:a.name,end})},clearSleep:target=>{sleeps.delete(target);debuffs?.clear(target,'_sleepUntil')},chargeSource,chargeCredit};
 }
 const rendSites=[
   ['cursed_staff','s','t','Bz','BNe'],['corrupted_staff','s','t','Bz','KNe'],

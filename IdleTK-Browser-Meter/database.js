@@ -83,6 +83,9 @@ async function visitEvidenceIndex(index,range,visit){
     };
   });
 }
+function fullestDebuffCheckpoint(preferred,other){
+  return (other?.observedMs??0)>(preferred?.observedMs??0)?other:preferred;
+}
 function mergeRunCheckpoint(old,row,restoring){
   if(!old)return row;
   // Elapsed time grows within a captured segment. A close and a periodic save
@@ -91,9 +94,11 @@ function mergeRunCheckpoint(old,row,restoring){
   const newer=timed&&old.duration!==row.duration?row.duration>old.duration:
     restoring?(row.date??0)>(old.date??0):(row.date??0)>=(old.date??0);
   const kept=newer?row:old;
-  if(kept===old&&(!row.finished||old.finished)&&(!row.huntComplete||old.huntComplete)&&
+  const mobDebuffs=fullestDebuffCheckpoint(kept.mobDebuffs,(newer?old:row).mobDebuffs);
+  if(kept===old&&mobDebuffs===old.mobDebuffs&&(!row.finished||old.finished)&&(!row.huntComplete||old.huntComplete)&&
     (!row.endXpBar||old.endXpBar)&&(!isPalaceRun(row)||isPalaceRun(old)))return old;
   return {...kept,finished:old.finished||row.finished,huntComplete:old.huntComplete||row.huntComplete,
+    ...(mobDebuffs&&{mobDebuffs}),
     endXpBar:kept.endXpBar??old.endXpBar??row.endXpBar,
     palace:isPalaceRun(old)||isPalaceRun(row)||undefined};
 }
@@ -133,6 +138,7 @@ function compactEvidenceRow(source){
   return {id,hunt,source:kind,actor,role,portrait,weapon,bagReading:row.bagReading,kit,room,roomName,lineup,size,segment,offsetMs,cave,
     duration,archiveSentryOnly,sentryRoom,sentryMs,sentryDamageUnavailable,started,date,mana,lfg,lfgObserved,standardDamage,damage,rawDamage,supportDamage,
     hits,control,heldControl,maxVita,kills,xp,charmXp,ambers,combatMs,other,finished,huntComplete,palace,...(row.endXpBar&&{endXpBar:row.endXpBar}),
+    ...(row.mobDebuffs&&{mobDebuffs:row.mobDebuffs}),
     stats:stats?{skills:stats.skills,buffs:stats.buffs,procs:stats.procs,wayfare:stats.wayfare,healing}:undefined};
 }
 

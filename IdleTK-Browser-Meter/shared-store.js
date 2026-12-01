@@ -100,7 +100,9 @@ function sharedRun(old, row) {
   const order = elapsed || (row.date || 0) - (old.date || 0);
   const newer = order ? order > 0 : JSON.stringify(row) > JSON.stringify(old);
   const kept = newer ? row : old;
+  const mobDebuffs=fullestDebuffCheckpoint(kept.mobDebuffs,(newer?old:row).mobDebuffs);
   return { ...kept, finished: old.finished || row.finished, huntComplete: old.huntComplete || row.huntComplete,
+    ...(mobDebuffs&&{mobDebuffs}),
     endXpBar: kept.endXpBar ?? old.endXpBar ?? row.endXpBar,
     palace: isPalaceRun(old) || isPalaceRun(row) || undefined };
 }

@@ -1,0 +1,117 @@
+// Lives in the game tab. Keep source information on the target, never on the weapon slot.
+function createMobDebuffReader() {
+  const sources = new WeakMap();
+  const fields = Object.entries({
+    sunderedUntil: 'Sunder', procRendUntil: 'Weapon armor break', bladeCurseUntil: 'Blade curse',
+    mageCurseUntil: 'Mage curse', cursedUntil: 'Curse', _sleepUntil: 'Sleep', _holdUntil: 'Stun',
+    _aweAmpUntil: 'Awe', fatigueUntil: 'Fatigue', _charmedUntil: 'Charm', _attackSlowUntil: 'Attack slow',
+    blindedUntil: 'Blind', blindUntil: 'Blind', venomUntil: 'Venom', playerVenomUntil: 'Venom mark',
+    tragedyUntil: 'Tragedy', _fellowTauntUntil: 'Taunt'
+  });
+  function mark(mob, field, source, end) {
+    if (!mob || !source || !Number.isFinite(end)) return;
+    if (source.startsWith('skill:')) source = JSON.parse(source.slice(6))[0];
+    let channels = sources.get(mob);
+    if (!channels) sources.set(mob, channels = new Map());
+    let effects = channels.get(field);
+    if (!effects) channels.set(field, effects = new Map());
+    effects.set(source, Math.max(effects.get(source) || 0, end));
+  }
+  function clear(mob, field) { sources.get(mob)?.delete(field); }
+  function spreadVenom(from, to, now) {
+    if (!(to.venomUntil > now)) clear(to, 'venomUntil');
+    for (const [name, end] of sources.get(from)?.get('venomUntil') || []) {
+      if (end > now) mark(to, 'venomUntil', name, Math.min(from.venomUntil, end));
+    }
+  }
+  function read(scene) {
+    const now = scene?.time?.now;
+    if (!Number.isFinite(now) || !scene._mapId || scene._mapLoadFailed || !Array.isArray(scene.monsters)) return null;
+    const ends = Object.create(null);
+    let anyUntil = now;
+    function include(name, end) {
+      ends[name] = Math.max(ends[name] || 0, end);
+      anyUntil = Math.max(anyUntil, end);
+    }
+    for (const mob of scene.monsters) {
+      if (!mob?.alive || !(mob.currentHp > 0)) continue;
+      const channels = sources.get(mob);
+      for (const [field, fallback] of fields) {
+        const end = mob[field];
+        if (!(end > now) || !Number.isFinite(end)) { channels?.delete(field); continue; }
+        if (field === '_fellowTauntUntil' && !mob._fellowTauntBy?._alive) continue;
+        anyUntil = Math.max(anyUntil, end);
+        let named = false;
+        for (const [name, until] of channels?.get(field) || []) {
+          if (until > now) { include(name, Math.min(until, end)); named = true; }
+        }
+        if (field === 'sunderedUntil' && mob._enchantSunder?.leftUntil === end && mob._enchantSunder.leftAc === mob.sunderedAc) {
+          include('Enchant sunder', end); named = true;
+        }
+        if (!named) include(fallback, end);
+      }
+      if (mob._stunnedUntil > Math.max(now, mob._holdUntil || 0, mob._sleepUntil || 0)) include('Stun', mob._stunnedUntil);
+      // These two weapon riders schedule damage ticks on this specific living target.
+      for (const [name, until] of channels?.get('scheduled') || []) if (until > now) include(name, until);
+    }
+    return {room: scene._mapId + '|' + (scene._sentryRoomTick ? scene._sentryReturnMapId || 'Sentry' : ''), now, ends, anyUntil};
+  }
+  return {mark, clear, spreadVenom, read};
+}
+
+// Resolve the extra applications from the weapon's own routine. Only its local
+// timer names vary across the supported clients. Unrecognized riders still show
+// their native status if the client exposes a timer.
+function weaponDebuffSites(source) {
+  const sites = [];
+  function site(weapon, kind, pattern, action) {
+    const start = source.indexOf(weapon + ':{label:');
+    if (start < 0) return;
+    const end = source.indexOf('}},', start);
+    if (end < 0) return;
+    const match = pattern.exec(source.slice(start, end));
+    if (!match) return;
+    const anchor = match.groups.anchor, index = start + match.index + match[0].lastIndexOf(anchor);
+    const prefix = source.slice(index - 100, index);
+    sites.push({kind: 'debuff-' + kind, resolved: true, prefix, anchor, action: action(match.groups)});
+  }
+  for (const weapon of ['sea_witchs_blade', 'cyclone_robes']) {
+    site(weapon, weapon, /(?<anchor>(?<mob>\w+)\.slowAttacks\?\.\(t,(?<duration>[\w$]+),\w+\))/,
+      ({mob,duration}) => `if(!${mob}.type?.isDummy)tracker.debuffs.mark(${mob},'_attackSlowUntil','${weapon}',t+${duration})`);
+  }
+  site('faerie_light', 'flare', /(?<anchor>t\.blindedUntil=Math\.max\(t\.blindedUntil\?\?0,s\+(?<duration>[\w$]+)\))/,
+    ({duration}) => `tracker.debuffs.mark(t,'blindedUntil','faerie_light',s+${duration})`);
+  site('midnight_cutlass', 'tragedy', /(?<anchor>i\.tragedyUntil=Math\.max\(Number\(i\.tragedyUntil\)\|\|0,t\+(?<duration>[\w$]+)\))/,
+    ({duration}) => `tracker.debuffs.mark(i,'tragedyUntil','midnight_cutlass',t+${duration})`);
+  site('chung_ryong_casque', 'endear', /(?<anchor>a\.showFloatingText\?\.\(i\.x,i\.floatY,"Endeared")/,
+    () => "tracker.debuffs.mark(o,'_charmedUntil','chung_ryong_casque',o._charmedUntil)");
+  site('destiny_spear', 'pin', /if\((?<mob>\w+)\.stun\?\.\(t,(?<duration>[\w$]+),13417352\)\)a\+\+,(?<anchor>e\.showFloatingText\?\.\(\w+\.x,\w+\.floatY,"PINNED!")/,
+    ({mob,duration}) => `tracker.debuffs.mark(${mob},'_holdUntil','Spear Trap · Pin',t+${duration})`);
+  for (const [weapon, name, clock] of [['destiny_spear','Spear Trap · Bleed','t'], ['staff_of_elements','Sect Zap · Drench','s']]) {
+    site(weapon, weapon + '-ticks', /(?<anchor>e\.time\.delayedCall\((?<delay>[\w$]+\*[\w$]+),\(\)=>\{if\(!(?<mob>\w+)\.alive\)return)/,
+      ({mob,delay}) => `tracker.debuffs.mark(${mob},'scheduled','${name}',${clock}+${delay})`);
+  }
+  const spread = 'o.venomUntil=Math.max(Number(o.venomUntil)||0,n.venomUntil)';
+  if (source.includes(spread) && source.indexOf(spread) === source.lastIndexOf(spread)) {
+    sites.push({kind:'debuff-venom-spread', resolved:true, prefix:'', anchor:spread,
+      action:'tracker.debuffs.spreadVenom(n,o,t)'});
+  }
+  return sites;
+}
+
+let debuffPollBusy = false;
+async function pollMobDebuffs() {
+  if (!ready || !activeCave || !context || debuffPollBusy) return;
+  debuffPollBusy = true;
+  const segment = segmentId, epoch = roomEpoch, token = generation;
+  try {
+    const expression = '(()=>{const t=globalThis[' + JSON.stringify(tag) + '],s=t?.scene?.();return s?.sys.isActive()?t.debuffs.read(s):null})()';
+    const result = await cmd('Runtime.evaluate', {expression, returnByValue:true});
+    if (token === generation && segment === segmentId && epoch === roomEpoch) {
+      recordMobDebuffFrame(result.result?.value, elapsed());
+    }
+  } catch {
+    if (segment === segmentId) previousDebuffFrame = null;
+  } finally { debuffPollBusy = false; }
+}
+setInterval(pollMobDebuffs, 250);

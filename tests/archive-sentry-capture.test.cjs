@@ -12,11 +12,85 @@ function loadArchive() {
     crypto, structuredClone, roomNames, sentryMaps, live, catalogSentryRoom: () => null,
     currentCaveTitle: () => 'Rat 3', setInterval() {}, $: () => ({})
   });
-  for (const file of ['database.js', 'cave-catalog.js', 'cave-labels.js', 'hunt-insights.js', 'hunt-summary.js', 'performance.js', 'journal.js', 'shared-store.js']) {
+  for (const file of ['database.js', 'cave-catalog.js', 'cave-labels.js', 'hunt-insights.js', 'hunt-summary.js', 'performance.js', 'journal.js', 'shared-store.js','mob-debuffs.js','support.js']) {
     vm.runInContext(readFileSync(path.join(__dirname, '..', 'IdleTK-Browser-Meter', file), 'utf8'), env);
   }
   return env;
 }
+
+test('debuff uptime follows living targets, keeps simultaneous effects and counts overlap once across the party', () => {
+  const env=loadArchive();
+  const result=vm.runInContext(`
+    const roomEpoch=1, reader=createMobDebuffReader(), tracker=buildSupportTracker(null,reader);
+    const a={alive:true,currentHp:10}, b={alive:true,currentHp:30};
+    const scene={time:{now:0},_mapId:'ordinary',monsters:[a,b]};
+    const wielder={name:'Sonia'}, other={name:'Mage'};
+    activeCave='Rat';context='ordinary|';busy=true;
+    benchActor(wielder.name);benchActor(other.name);
+    tracker.grant(a,wielder,tracker.cast(wielder,'Scourge',0),0,400,30,'sundered');
+    a.sunderedUntil=400;
+    tracker.grant(a,wielder,'winter_scepter',0,250,8);a.procRendUntil=250;
+    tracker.grant(b,other,'winter_scepter',0,100,8);b.procRendUntil=100;
+    function tick(now){scene.time.now=now;recordMobDebuffFrame(reader.read(scene),now)}
+    tick(0);tick(100);
+    tracker.grant(a,other,'winter_scepter',100,400,8);a.procRendUntil=500;
+    tick(100);tick(300);
+    a.currentHp=0;b.alive=false;tick(300);tick(600);
+    const rows=segmentRecords(600), hunt=newHuntSummary('hunt');
+    for(const r of rows.toReversed())addHuntRow(hunt,compactEvidenceRow(r));
+    const saved=debuffCheckpoint();
+    rotateSegment(600);
+    context='sentry|ordinary'; benchActor(wielder.name);
+    // No bridge from the preceding room, or across a missed reading.
+    scene._mapId='sentry';scene._sentryRoomTick=true;scene._sentryReturnMapId='ordinary';
+    tick(800);tick(1000);tick(5000);tick(5200);
+    for(const r of segmentRecords(5200))addHuntRow(hunt,compactEvidenceRow(r));
+    ({saved,carriers:rows.filter(r=>r.mobDebuffs).length,second:debuffCheckpoint(),summary:summarizeHunt(hunt).mobDebuffs})
+  `,env);
+  assert.equal(result.carriers,1);
+  assert.equal(result.saved.observedMs,600);
+  assert.equal(result.saved.anyMs,300);
+  assert.deepEqual({...result.saved.effects},{Scourge:300,winter_scepter:300});
+  assert.deepEqual(JSON.parse(JSON.stringify(result.second)),{observedMs:400,anyMs:0,effects:{}});
+  assert.equal(result.summary.observedMs,1000);
+  assert.equal(result.summary.anyMs,300);
+});
+
+test('debuff sampling clips native expiry, keeps unidentified sources generic and drops disconnected intervals', () => {
+  const env=loadArchive();
+  const result=vm.runInContext(`
+    let roomEpoch=1;activeCave='Cave';context='ordinary|';
+    const reader=createMobDebuffReader(),mob={alive:true,currentHp:1,procRendUntil:210,_sleepUntil:50};
+    const scene={_mapId:'ordinary',time:{now:0},monsters:[mob]};
+    reader.mark(mob,'_sleepUntil','midnight_sword',50);
+    const start=reader.read(scene);
+    recordMobDebuffFrame(start,0);scene.time.now=250;recordMobDebuffFrame(reader.read(scene),250);
+    recordMobDebuffFrame(null,300);scene.time.now=400;recordMobDebuffFrame(reader.read(scene),400);
+    roomEpoch++;scene.time.now=500;recordMobDebuffFrame(reader.read(scene),500);
+    const empty=newHuntSummary('legacy');
+    ({start,saved:debuffCheckpoint(),legacy:summarizeHunt(empty).mobDebuffs})
+  `,env);
+  assert.deepEqual({...result.start.ends},{'Weapon armor break':210,midnight_sword:50});
+  assert.equal(result.saved.anyMs,210);
+  assert.equal(result.saved.observedMs,250);
+  assert.deepEqual({...result.saved.effects},{'Weapon armor break':210,midnight_sword:50});
+  assert.equal(result.legacy,null);
+});
+
+test('local and shared checkpoint retries keep the fullest debuff reading once',()=>{
+  const env=loadArchive();
+  const data={observedMs:450,anyMs:175,effects:{Scourge:175}};
+  const measured={source:'Capture',duration:500,mobDebuffs:data};
+  for(const merge of [env.mergeRunCheckpoint,env.sharedRun]){
+    for(const newer of [{source:'Capture',duration:550},{...measured,duration:510,mobDebuffs:{observedMs:200,anyMs:50,effects:{Scourge:50}}}]){
+      for(const [a,b] of [[measured,newer],[newer,measured]]){
+        const row=merge(a,b);
+        assert.equal(row.duration,newer.duration);
+        assert.deepEqual(row.mobDebuffs,data);
+      }
+    }
+  }
+});
 
 test('archive retains whole-cave timing and XP and standard DPS while rating only Sentry Room damage', () => {
   const env = loadArchive();

@@ -98,11 +98,11 @@ async function connect(){
     scriptId=found.scriptId;
     const {scriptSource}=await cmd('Debugger.getScriptSource',{scriptId});
     const profile=clientProfile(new URL(found.url).searchParams.get('v'),scriptSource);
-    plan=layout(scriptSource,true,[...supportSites,...insightSites(scriptSource),...weaponObservationSites,killXpProbe,sceneProbe,roomProbe],profile);
+    plan=layout(scriptSource,true,[...supportSites,...weaponDebuffSites(scriptSource),...insightSites(scriptSource),...weaponObservationSites,killXpProbe,sceneProbe,roomProbe],profile);
     const boardBinding=PowerBoard.readerBinding(scriptSource);
     const mealBinding=mealReaderBinding(scriptSource);
     const trackerKey=JSON.stringify(tag);
-    await cmd('Runtime.evaluate',{expression:'globalThis['+trackerKey+']=('+buildSupportTracker.toString()+')((actor,key)=>console.debug('+trackerKey+',"buff-cast",actor,key));globalThis['+trackerKey+'].activations=('+makeActivationObserver.toString()+')((...args)=>console.debug('+trackerKey+',...args));void 0'});
+    await cmd('Runtime.evaluate',{expression:'globalThis['+trackerKey+']=('+buildSupportTracker.toString()+')((actor,key)=>console.debug('+trackerKey+',"buff-cast",actor,key),('+createMobDebuffReader.toString()+')());globalThis['+trackerKey+'].activations=('+makeActivationObserver.toString()+')((...args)=>console.debug('+trackerKey+',...args));void 0'});
 
     for(const p of plan.sites){
       const start={scriptId,...p.location};

@@ -29,7 +29,7 @@ function view() {
     setTimeout: callback => setImmediate(callback), clearTimeout: clearImmediate,
     BroadcastChannel: class { constructor(name) { channels.set(name, this); } }
   });
-  for (const name of ['database', 'table-sort', 'cave-catalog', 'cave-labels', 'cave-art','previous-hunt','hunt-summary',
+  for (const name of ['weapon-data','database', 'table-sort', 'cave-catalog', 'cave-labels', 'cave-art','previous-hunt','hunt-summary',
     'hunt-lineups', 'hunt-archive-ranks', 'hunt-search', 'hunt-history', 'hunt-leaderboard']) {
     vm.runInContext(fs.readFileSync('IdleTK-Browser-Meter/' + name + '.js', 'utf8'), env);
   }
@@ -46,6 +46,31 @@ function view() {
   }
   return {env, $, channels, capture};
 }
+
+test('recent comparison rows and archived hunts expose the same compact mob debuff breakdown', async()=>{
+  const {env,$,capture}=view();
+  const hunt=capture('sample',10000,100,1e6,'Dragon 6',2000);
+  hunt.segments.get('sample').mobDebuffs={observedMs:1000,anyMs:750,effects:{winter_scepter:500,Scourge:750}};
+  env.visitHuntSummaries=async visit=>visit(env.summarizeHunt(hunt),hunt.segments);
+  $('history').hidden=true;$('recent-hunts').hidden=false;
+  await env.refreshHuntArchive();
+  function verify(strip){
+    const [details]=strip.children;
+    assert.equal(details.tag,'details');
+    const [summary,note,list]=details.children;
+    assert.equal(summary.children[1].textContent,'75%');
+    assert.match(note.textContent,/Sampled 1s of 2s/);
+    assert.deepEqual(list.children.map(li=>li.children.map(el=>el.textContent)),[
+      ['Scourge','75%','<1s'],["Winter's Spite",'50%','<1s']]);
+  }
+  const [huntRow,detailRow]=$('recapRunRows').children;
+  assert.equal(detailRow.children[0].colSpan,huntRow.children.length);
+  verify(detailRow.children[0].children[0]);
+  verify($('archiveRecentHunts').children[0].children.at(-1));
+  $('history').hidden=false;$('recent-hunts').hidden=true;
+  await env.openHuntArchive('dragon 6');
+  verify($('archiveCaveHunts').children[0].children.at(-1));
+});
 
 test('the open party leaderboard reranks on each committed hunt and loads missed finishes when reopened', async () => {
   const {env, $, channels, capture} = view();
@@ -256,7 +281,7 @@ test('Recent hunts highlights the selected all-time ranks alongside the latest h
   assert.equal(recent.length,5);
   assert.equal($('recentScopeCave').textContent,'Dragon 6');
   env.openArchivedHunt=async id=>{env.opened=id};
-  const rows=()=>$('recapRunRows').children;
+  const rows=()=>$('recapRunRows').children.filter(row=>row.className!=='recentDebuffRow');
   function huntId(row){
     row.children[0].children[0].onclick();
     return env.opened;
@@ -324,7 +349,7 @@ test('Recent hunts compares each recruit’s Sentry DPS by position and compares
   env.visitHuntSummaries=async visit=>hunts.forEach(hunt=>visit(env.summarizeHunt(hunt),hunt.segments));
   env.loadLineupProfiles=async()=>{};
   await env.refreshHuntArchive();
-  const [current,prior,shorter]=$('recapRunRows').children.map(row=>
+  const [current,prior,shorter]=$('recapRunRows').children.filter(row=>row.className!=='recentDebuffRow').map(row=>
     row.children[1].children[0].children[0].children[0].children.map(figure=>figure.children[1]));
   function scores(captions){
     return captions.map(caption=>[caption.textContent,caption.children[0].textContent,caption.children[0].className]);

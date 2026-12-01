@@ -56,7 +56,7 @@ function layout(source,advanced=false,extra=[],profile) {
   const lines=[0]; for(let i=0;i<source.length;i++) if(source.charCodeAt(i)===10)lines.push(i+1);
   function location(i){let lo=0,hi=lines.length;while(lo+1<hi){const mid=(lo+hi)>>1;if(lines[mid]<=i)lo=mid;else hi=mid}return {lineNumber:lo,columnNumber:i-lines[lo]}}
   const sites=(advanced?[...probes,...advancedProbes,...extra,...(profile?.extra||[])]:probes).map(base=>{
-    const p=profile?.site?profile.site(base):base;
+    const p=profile?.site&&!base.resolved?profile.site(base):base;
     const text=p.prefix+p.anchor, idx=source.indexOf(text);
     if(idx<0 || source.indexOf(text,idx+1)>=0)throw Error('Unsupported client source at '+p.kind);
     const args=p.kind==='hunt-xp'?p.args+','+charmBonusArgument(source,idx,p.anchor):p.args;

@@ -98,6 +98,22 @@
 .recentPartyStage .recentMemberDps { margin-top: 2px; font-size: 11px; font-weight: 700; white-space: nowrap; }
 .recentPartyStage .recentMemberDps.above { color: #8be5ad; }
 .recentPartyStage .recentMemberDps.below { color: #ffa394; }
+.mobDebuffStrip { grid-column: 1 / -1; padding: 5px 0 0; text-align: left; white-space: normal; }
+.archiveHuntCard > .mobDebuffStrip { border-top: 1px solid #cbb793; padding: 7px 14px; }
+.mobDebuffMissing,.mobDebuffDetails { font: 12px/1.5 system-ui,sans-serif; color: #594630; }
+.mobDebuffDetails { margin: 0; border: 0; box-shadow: none; background: transparent; }
+.mobDebuffDetails summary { width: fit-content; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.mobDebuffDetails summary strong { margin: 0 8px; color: #245647; font-variant-numeric: tabular-nums; }
+.mobDebuffTime { color: #61503b; font-variant-numeric: tabular-nums; }
+.mobDebuffDetails p { margin: 5px 0; font: inherit; }
+.mobDebuffDetails ul { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,14rem),1fr)); gap: 2px 18px; padding: 0; margin: 4px 0; list-style: none; }
+.mobDebuffDetails li { display: grid; grid-template-columns: minmax(0,1fr) auto auto; align-items: baseline; gap: 8px; border-top: 1px solid #cbb793; padding: 3px 0; }
+.mobDebuffDetails li > span:first-child { overflow-wrap: anywhere; }
+.mobDebuffDetails li strong { font-variant-numeric: tabular-nums; }
+.recapRuns .tablewrap .recentDebuffRow > td { padding: 4px 12px 7px; }
+.recentDebuffRow .mobDebuffStrip { max-width: calc(100vw - 5rem); padding: 0; }
+.recapRuns .recentWinner + .recentDebuffRow { background: #f1d99f; box-shadow: inset 4px 0 #9c671e; }
+.recapRuns .recentLatest + .recentDebuffRow { background: #d3e6db; box-shadow: inset 4px 0 #366e60; }
 @container (min-width: 490px) {
   .archiveSceneCast { grid-template-columns: minmax(0,1fr) minmax(0,4fr); }
 }
