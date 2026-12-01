@@ -51,6 +51,25 @@ function showXpProgressCaves() {
   showXpProgressTable($('xpProgressCaves'), rows, true);
 }
 
+function latestXpProgressAscension(character) {
+  return [...xpProgressGroups].find(([, group]) => group.character === character && group.ascension !== null);
+}
+
+function initialXpProgressSelection() {
+  const first = xpProgressGroups.values().next().value;
+  if (!first) return '';
+  const latest = latestXpProgressAscension(first.character);
+  const earlierKey = JSON.stringify([first.character, null]);
+  const earlier = xpProgressGroups.get(earlierKey);
+  const hasTrend = group => [...group.days.values()].filter(day => day.ms > 0).length > 1;
+  return !latest || (earlier && hasTrend(earlier) && !hasTrend(latest[1])) ? earlierKey : latest[0];
+}
+
+function xpProgressDateRange(group) {
+  const days = [...group.days.keys()].sort();
+  return xpProgressDate.formatRange(new Date(days[0]), new Date(days.at(-1)));
+}
+
 function showXpProgress() {
   const group = xpProgressGroups.get($('xpProgressAscension').value);
   const status = $('xpProgressStatus');
@@ -59,14 +78,21 @@ function showXpProgress() {
     status.textContent = 'No level 99 captures yet. Connect the live meter while hunting at level 99 to start this history.';
     return;
   }
+  const switchView = $('xpProgressSwitch');
+  const earlierKey = JSON.stringify([group.character, null]);
+  const earlier = xpProgressGroups.get(earlierKey);
   if (group.ascension === null) {
     const estimated = [...group.days.values()].some(day => day.estimated);
-    status.textContent = 'Earlier captures record level 99 with unknown ascension.' +
+    status.textContent = 'Earlier level 99 captures with unknown ascension · ' + xpProgressDateRange(group) + '.' +
       (estimated ? ' Estimated days divide XP and recorded mana time at midnight in proportion to capture time.' : '');
+    switchView.dataset.selection = latestXpProgressAscension(group.character)?.[0] ?? '';
+    switchView.textContent = 'Latest ascension';
   } else {
-    status.textContent = xpProgressGroups.has(JSON.stringify([group.character, null])) ?
-      'Choose Earlier captures to see archived level 99 hunts from before ascension tracking.' : '';
+    status.textContent = earlier ? 'Earlier captures available for ' + xpProgressDateRange(earlier) + '.' : '';
+    switchView.dataset.selection = earlier ? earlierKey : '';
+    switchView.textContent = 'Earlier captures';
   }
+  switchView.hidden = !switchView.dataset.selection;
   const caves = list([...group.caves.values()].map(row => row.label));
   options($('xpProgressCave'), caves.map(label => [label, label]), 'All caves');
   const rows = xpProgressRates(group.days);
@@ -86,10 +112,12 @@ async function refreshXpProgress() {
   try {
     await visitCompactEvidenceHunts(rows => collectXpProgress(groups, rows), {includeExcluded: true});
     if (request !== xpProgressRequest) return;
-    xpProgressGroups = groups;
     const ordered = [...groups].sort(([, a], [, b]) => b.latest - a.latest || b.ascension - a.ascension);
-    options($('xpProgressAscension'), ordered.map(([key, {character, ascension}]) =>
+    xpProgressGroups = new Map(ordered);
+    const select = $('xpProgressAscension'), previous = select.value;
+    options(select, ordered.map(([key, {character, ascension}]) =>
       [key, character + ' · ' + (ascension === null ? 'Earlier captures' : ascension === 0 ? 'Before first ascension' : 'Ascension ' + ascension)]));
+    if (!groups.has(previous)) select.value = initialXpProgressSelection();
     showXpProgress();
   } catch (error) {
     if (request === xpProgressRequest) status.textContent = 'XP progress could not be loaded. ' + error.message;
@@ -101,6 +129,10 @@ function setupXpProgress() {
   renderXpProgressCaveChart = createXpProgressChart($('xpProgressCaveChart'));
   $('xpProgressAscension').onchange = showXpProgress;
   $('xpProgressCave').onchange = showXpProgressCaves;
+  $('xpProgressSwitch').onclick = event => {
+    $('xpProgressAscension').value = event.currentTarget.dataset.selection;
+    showXpProgress();
+  };
   $('refresh').addEventListener('click', refreshXpProgress);
   archiveCheckpoints.addEventListener('message', ({data}) => {
     if (data?.changedHunts?.length) refreshXpProgress();

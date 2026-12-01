@@ -23,7 +23,9 @@ to see how your pace changes, and the cave comparison to see the same measures b
 The charts show daily XP/hour, with dots on recorded dates and dashed lines across gaps.
 Use the cave filter to focus the chart and table on one cave.
 Choose a character and ascension to see earlier runs. Earlier captures contains archived segments
-with a recorded level of 99 and unknown ascension. XP and mana time for a historical segment that
+with a recorded level of 99 and unknown ascension. The view opens this history when it shows a
+trend and the latest ascension has fewer than two recorded days. Use the Earlier captures or
+Latest ascension button to switch between them. XP and mana time for a historical segment that
 crossed midnight are split proportionally across the affected days and marked Estimated.
 
 Combat ledger 1.15.0

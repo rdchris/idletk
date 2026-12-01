@@ -8,7 +8,7 @@ const {webcrypto} = require('node:crypto');
 function loadMeter() {
   const meter = vm.createContext({crypto: webcrypto, structuredClone, setInterval() {}, state: {},
     ready: false, live: {people: new Map()}, catalogSentryRoom: () => false});
-  for (const file of ['database.js', 'cave-labels.js', 'xp-progress.js', 'journal.js']) {
+  for (const file of ['database.js', 'cave-labels.js', 'xp-progress.js', 'xp-progress-view.js', 'journal.js']) {
     vm.runInContext(readFileSync(join(__dirname, '../IdleTK-Browser-Meter', file), 'utf8'), meter);
   }
   vm.runInContext(`
@@ -125,4 +125,22 @@ test('legacy timestamps fall back to the saved end time and missing mana leaves 
     date:new Date(2026,11,1,12).getTime(),duration:60000,xp:0,mana:{capMin:50,capMax:100,ms:60000}})`);
   assert.deepEqual(result,[{character:'Sonia',ascension:null,day:'2026-12-01',ms:60000,
     xp:0,manaMs:0,manaArea:0,estimated:false}]);
+});
+
+test('the first view opens the earlier trend when the latest ascension has only one measured day', () => {
+  const run = loadMeter();
+  const result = run(`(()=>{
+    const older='["Sonia",null]', latest='["Sonia",5]';
+    const current={character:'Sonia',ascension:5,days:new Map([['2026-12-01',{ms:1000}]])};
+    xpProgressGroups=new Map([
+      [latest,current],
+      [older,{character:'Sonia',ascension:null,days:new Map([
+        ['2026-11-29',{ms:1000}],['2026-11-30',{ms:1000}],['2026-12-01',{ms:1000}]
+      ])}]
+    ]);
+    const initial=initialXpProgressSelection();
+    current.days.set('2026-12-02',{ms:1000});
+    return [initial,initialXpProgressSelection()];
+  })()`);
+  assert.deepEqual(result,['["Sonia",null]','["Sonia",5]']);
 });
