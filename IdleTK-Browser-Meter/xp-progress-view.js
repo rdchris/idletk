@@ -24,6 +24,7 @@ function showXpProgressTable(root, totals, byCave) {
     const row = lineupElement(body, 'tr');
     const date = lineupElement(lineupElement(row, 'td'), 'time', '', xpProgressDate.format(new Date(day.day)));
     date.dateTime = day.day;
+    if (day.estimated) lineupElement(date.parentElement, 'small', 'xpProgressEstimate', 'Estimated');
     if (byCave) lineupElement(row, 'td', '', day.label);
     const rate = lineupElement(row, 'td', 'xpProgressRate', lineupNumber(day.rate));
     if (peak && day.rate > 0) rate.style.setProperty('--xp-rate-width', 100 * day.rate / peak + '%');
@@ -46,8 +47,18 @@ function showXpProgress() {
   const group = xpProgressGroups.get($('xpProgressAscension').value);
   const status = $('xpProgressStatus');
   $('xpProgressFilters').hidden = $('xpProgressResults').hidden = !group;
-  status.textContent = group ? '' : 'No level 99 captures with recorded ascension data yet. Connect the live meter while hunting at level 99 to start this history.';
-  if (!group) return;
+  if (!group) {
+    status.textContent = 'No level 99 captures yet. Connect the live meter while hunting at level 99 to start this history.';
+    return;
+  }
+  if (group.ascension === null) {
+    const estimated = [...group.days.values()].some(day => day.estimated);
+    status.textContent = 'Earlier captures record level 99 with unknown ascension.' +
+      (estimated ? ' Estimated days divide XP and recorded mana time at midnight in proportion to capture time.' : '');
+  } else {
+    status.textContent = xpProgressGroups.has(JSON.stringify([group.character, null])) ?
+      'Choose Earlier captures to see archived level 99 hunts from before ascension tracking.' : '';
+  }
   const caves = list([...group.caves.values()].map(row => row.label));
   options($('xpProgressCave'), caves.map(label => [label, label]), 'All caves');
   showXpProgressTable($('xpProgressDaily'), group.days, false);
@@ -65,7 +76,7 @@ async function refreshXpProgress() {
     xpProgressGroups = groups;
     const ordered = [...groups].sort(([, a], [, b]) => b.latest - a.latest || b.ascension - a.ascension);
     options($('xpProgressAscension'), ordered.map(([key, {character, ascension}]) =>
-      [key, character + ' · ' + (ascension === 0 ? 'Before first ascension' : 'Ascension ' + ascension)]));
+      [key, character + ' · ' + (ascension === null ? 'Earlier captures' : ascension === 0 ? 'Before first ascension' : 'Ascension ' + ascension)]));
     showXpProgress();
   } catch (error) {
     if (request === xpProgressRequest) status.textContent = 'XP progress could not be loaded. ' + error.message;

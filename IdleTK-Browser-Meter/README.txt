@@ -20,8 +20,9 @@ For hands-free Windows updates, run Install-IdleTK-Updates.cmd from the developm
 
 XP progress records kill XP per hour and time-weighted max mana at level 99. Use the daily totals
 to see how your pace changes, and the cave comparison to see the same measures by cave tier.
-Choose a character and ascension to see earlier runs. The view starts with captures that record
-both character level and ascension.
+Choose a character and ascension to see earlier runs. Earlier captures contains archived segments
+with a recorded level of 99 and unknown ascension. XP and mana time for a historical segment that
+crossed midnight are split proportionally across the affected days and marked Estimated.
 
 Combat ledger 1.15.0
 Select a party member to inspect their skills and the portion of credited damage supplied by their

@@ -466,3 +466,5 @@ body.meter {max-width:1600px}
   background:linear-gradient(90deg,#a66a3240 var(--xp-rate-width,0%),transparent 0) left bottom / 100% 3px no-repeat;
   font-weight:650;
 }
+
+.xpProgressEstimate {display:block;font-size:11px;color:#664520}

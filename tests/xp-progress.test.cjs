@@ -84,3 +84,45 @@ test('daily totals weight by captured time and compare each cave with its own pr
   assert.equal(caves[2].maxMana, null);
   assert.equal(caves[2].change, null);
 });
+
+test('legacy samples group only level 99 player captures and prefer newer progress checkpoints', () => {
+  const run = loadMeter();
+  const result = run(`(()=>{
+    const start=new Date(2026,10,30,23,59,0).getTime();
+    const capture=(segment,fields)=>({source:'Capture',segment,actor:'Sonia',role:'Player',
+      started:start,offsetMs:0,duration:120000,heldControl:'[100,200,99,[],[],[]]',
+      date:start+120000,xp:300,mana:{capMean:1000,ms:90000},room:'room|',cave:'Dragon 6',...fields});
+    const old=capture('old');
+    const recorded={character:'Sonia',ascension:4,day:'2026-12-01',ms:120000,xp:500,manaMs:0,manaArea:0};
+    const groups=new Map();
+    collectXpProgress(groups,[
+      {...old,actor:'Dara',role:'Mage'},old,{...old,id:'duplicate'},
+      capture('before',{heldControl:'[100,200,98,[],[],[]]'}),
+      capture('unknown',{heldControl:'unreadable'}),
+      capture('untimed',{started:undefined,date:undefined}),
+      capture('no-xp',{xp:undefined}),
+      capture('modern'),capture('modern',{actor:'Dara',role:'Mage',xpProgress:[recorded]}),
+      capture('empty'),capture('empty',{actor:'Dara',role:'Mage',xpProgress:[]})
+    ]);
+    return [...groups.values()].map(group=>[group.ascension,xpProgressRates(group.days)]);
+  })()`);
+  assert.equal(result.length,2);
+  const [[unknown,days],[ascension,recorded]] = result;
+  assert.equal(unknown,null);
+  assert.deepEqual(days.map(({day,ms,xp,manaMs,maxMana,estimated}) => [day,ms,xp,manaMs,maxMana,estimated]), [
+    ['2026-11-30',60000,150,45000,1000,true],
+    ['2026-12-01',60000,150,45000,1000,true]
+  ]);
+  assert.equal(ascension,4);
+  assert.equal(recorded.length,1);
+  assert.equal(recorded[0].xp,500);
+  assert.equal(recorded[0].estimated,false);
+});
+
+test('legacy timestamps fall back to the saved end time and missing mana leaves XP available', () => {
+  const run = loadMeter();
+  const result = run(`legacyXpProgress({actor:'Sonia',role:'Player',heldControl:'[100,200,99,[],[],[]]',
+    date:new Date(2026,11,1,12).getTime(),duration:60000,xp:0,mana:{capMin:50,capMax:100,ms:60000}})`);
+  assert.deepEqual(result,[{character:'Sonia',ascension:null,day:'2026-12-01',ms:60000,
+    xp:0,manaMs:0,manaArea:0,estimated:false}]);
+});
