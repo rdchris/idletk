@@ -10,6 +10,16 @@ The Chrome extension records combat from an open IdleTK game tab and displays a 
 
 See the [meter guide](IdleTK-Browser-Meter/README.txt) for debugger permissions, hunt controls, and damage attribution.
 
+## Sync Sonia’s hunt archive across PCs
+
+1. In your personal namespace on GitLab.com, create a separate **Private** project for Sonia’s hunts and select **Initialize repository with a README**. Keep the project owner-only and copy the numeric project ID from its overview.
+2. Create a fine-grained personal access token scoped to that project. Grant **Project → Read**, **Member → Read**, **Branch → Read**, and **Repository → Create and Read**. You can create a separate token for every PC. [GitLab token setup](https://docs.gitlab.com/auth/tokens/fine_grained_access_tokens/)
+3. On each PC, update and reload the meter in its existing Chrome profile. Open **Backups → Private GitLab hunt sync**, enter the same project ID and that PC’s token, then choose **Connect and sync**.
+
+The first sync sends existing Sonia captures, including the party rows, and merges remote captures by their original IDs. The meter syncs about every five minutes while Chrome is running and catches up after a PC comes back online. **Sync now** checks immediately. Local backups remain available under **Backups**.
+
+If you used the earlier GitHub sharing feature, update every contributing PC before connecting to GitLab. Any hunt batches already pushed to the old GitHub `hunt-data` branch remain there. Connect each Chrome profile that still holds Sonia’s local captures so those hunts reach the private GitLab project.
+
 ## Download Chrome extension updates automatically on macOS
 
 Run `bash ./Install-IdleTK-Updates.command` once from the project folder. Git must have read access to the private `rdchris/idletk` repository through a credential helper that works in the background, such as macOS Keychain.

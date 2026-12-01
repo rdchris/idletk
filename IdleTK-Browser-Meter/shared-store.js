@@ -13,53 +13,75 @@ function shareTransaction(db, names, mode, work) {
   });
 }
 
-async function backfillShareQueue() {
+async function backfillShareQueue(destination) {
   const db = await archiveDB();
   await shareTransaction(db, [...shareStores, 'shareState', 'shareQueue'], 'readwrite', tx => {
     const state = tx.objectStore('shareState'), queue = tx.objectStore('shareQueue');
-    const ready = state.get('backfilled');
+    const key = ['gitlab', 'destination'], ready = state.get(key);
     ready.onsuccess = () => {
-      if (ready.result) return;
+      if (ready.result?.[0] === destination[0] && ready.result[1] === destination[1]) return;
       for (const name of shareStores) {
         const q = tx.objectStore(name).openKeyCursor();
         q.onsuccess = () => {
           const cursor = q.result;
           if (!cursor) return;
-          queue.put(crypto.randomUUID(), [name, cursor.primaryKey]);
+          if (name === 'runs' || isSoniaName(cursor.primaryKey)) queue.put(crypto.randomUUID(), [name, cursor.primaryKey]);
           cursor.continue();
         };
       }
-      state.put(true, 'backfilled');
+      state.put(destination, key);
     };
   });
 }
 
-async function sharePending(limit = 64) {
+async function sharePending() {
   const db = await archiveDB();
-  return shareTransaction(db, [...shareStores, 'shareQueue'], 'readonly', (tx, result) => {
-    const rows = [];
-    let size = 0;
-    result(rows);
+  return shareTransaction(db, [...shareStores, 'shareQueue', 'huntEvidence'], 'readwrite', (tx, result) => {
+    const batch = { rows: [], more: false }, owners = new Map();
+    const byteLimit = 1024 * 1024, encoder = new TextEncoder();
+    let size = 0, scanned = 0;
+    result(batch);
     const q = tx.objectStore('shareQueue').openCursor();
     q.onsuccess = () => {
       const cursor = q.result;
       if (!cursor) return;
       const [name, id] = cursor.key, version = cursor.value;
+      const next = () => {
+        if (++scanned >= 256 || batch.rows.length >= 64 || size >= byteLimit) batch.more = true;
+        else cursor.continue();
+      };
+      const skip = () => { cursor.delete(); next() };
+      if (name === 'profiles' && !isSoniaName(id)) { skip(); return }
       const request = tx.objectStore(name).get(id);
       request.onsuccess = () => {
-        if (request.result === undefined) throw Error('Queued hunt record missing');
-        const line = JSON.stringify([name, request.result]) + '\n';
-        const bytes = new TextEncoder().encode(line).length;
-        if (rows.length && bytes + size > 1024 * 1024) return;
-        rows.push({ key: [name, id], version, line });
-        size += bytes;
-        if (size < 1024 * 1024 && rows.length < limit) cursor.continue();
+        const row = request.result;
+        if (!row || (name === 'runs' && row.source !== 'Capture')) { skip(); return }
+        const include = record => {
+          const line = JSON.stringify([name, record]) + '\n';
+          const bytes = encoder.encode(line).length;
+          if (batch.rows.length && bytes + size > byteLimit) { batch.more = true; return }
+          batch.rows.push({ key: [name, id], version, line });
+          size += bytes;
+          next();
+        };
+        if (name === 'profiles') { include(row); return }
+        const includeHunt = sonia => {
+          if (sonia) include({ ...archiveEvidenceRun(row), player: 'Sonia' });
+          else skip();
+        };
+        if (owners.has(row.hunt)) { includeHunt(owners.get(row.hunt)); return }
+        const evidence = tx.objectStore('huntEvidence').get(row.hunt);
+        evidence.onsuccess = () => {
+          const sonia = isSoniaHunt(evidence.result?.rows || []);
+          owners.set(row.hunt, sonia);
+          includeHunt(sonia);
+        };
       };
     };
   });
 }
 
-async function shareAck(rows, hash) {
+async function shareAck(rows, receiptKey) {
   const db = await archiveDB();
   await shareTransaction(db, ['shareQueue', 'shareState'], 'readwrite', tx => {
     const queue = tx.objectStore('shareQueue');
@@ -67,7 +89,7 @@ async function shareAck(rows, hash) {
       const q = queue.get(key);
       q.onsuccess = () => { if (q.result === version) queue.delete(key) };
     }
-    tx.objectStore('shareState').put(true, ['received', hash]);
+    tx.objectStore('shareState').put(true, receiptKey);
   });
 }
 
@@ -107,27 +129,27 @@ function sharedRun(old, row) {
     palace: isPalaceRun(old) || isPalaceRun(row) || undefined };
 }
 
-const shareHeader = '{"format":"idletk-shared-hunts","version":2}\n';
+const shareHeader = '{"format":"idletk-sonia-hunts","version":1}\n';
 function parseShareBatch(body) {
   const lines = body.trimEnd().split('\n');
   const header = lines.shift();
-  if (header === '{"format":"idletk-shared-hunts","version":1}') return [];
-  if (header !== shareHeader.trimEnd()) throw Error('Unsupported shared archive format');
+  if (header !== shareHeader.trimEnd()) throw Error('Unsupported Sonia hunt batch format');
   return lines.map(line => {
     const [name, row] = JSON.parse(line);
     const named = value => typeof value === 'string' && value.length > 0;
     const number = value => Number.isFinite(value) && value >= 0;
-    if (name === 'runs' && named(row?.id) && named(row.hunt) && named(row.actor) && named(row.weapon) &&
+    if (name === 'runs' && row?.source === 'Capture' && row.archiveSentryOnly === true && isSoniaName(row.player) &&
+      named(row.id) && named(row.hunt) && named(row.actor) && named(row.weapon) &&
       number(row.duration) && number(row.damage)) return [name, row];
-    if (name === 'profiles' && named(row?.name)) return [name, row];
-    throw Error('Invalid shared hunt record');
+    if (name === 'profiles' && isSoniaName(row?.name)) return [name, row];
+    throw Error('Invalid Sonia hunt record');
   });
 }
 
-async function applyShareBatch(body, hash) {
+async function applyShareBatch(body, receiptKey) {
   const entries = parseShareBatch(body), db = await archiveDB();
   const changes=await shareTransaction(db, [...shareStores, 'reviews', 'excludedHunts', 'shareState', ...compactArchiveStores], 'readwrite', (tx, result) => {
-    const state = tx.objectStore('shareState'), receipt = state.get(['received', hash]);
+    const state = tx.objectStore('shareState'), receipt = state.get(receiptKey);
     const compact=trackCompactChanges(tx);
     result(compact.changes);
     receipt.onsuccess = () => {
@@ -148,7 +170,7 @@ async function applyShareBatch(body, hash) {
       if (entries.some(([name, r]) => name === 'runs' && r.source === 'Capture')) {
         tx.objectStore('reviews').put({ id: 'restore-pending', version: crypto.randomUUID() });
       }
-      state.put(true, ['received', hash]);
+      state.put(true, receiptKey);
     };
   });
   announceArchiveChange([...changes.keys()]);

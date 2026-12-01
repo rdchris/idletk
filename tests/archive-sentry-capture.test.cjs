@@ -141,7 +141,7 @@ test('archive retains whole-cave timing and XP and standard DPS while rating onl
 test('legacy shared batches and unverified rooms cannot put full-hunt damage back into the archive', () => {
   const env = loadArchive();
   const legacy = '{"format":"idletk-shared-hunts","version":1}\n["profiles",{"name":"Old"}]\n';
-  assert.equal(env.parseShareBatch(legacy).length, 0);
+  assert.throws(() => env.parseShareBatch(legacy), /Unsupported Sonia hunt batch format/);
   assert.equal(env.sentryArchiveRun({source:'Capture', damage:100, sentryRoom:true}), null);
   const row = env.sentryArchiveRun({archiveSentryOnly:true, source:'Capture', duration:3000, room:'unknown',
     damage:700, rawDamage:750, contributed:30, stats:{}, other:[]});

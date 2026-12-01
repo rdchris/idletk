@@ -261,7 +261,7 @@ function segmentRecords(time){
     ...(!index&&segmentDebuffs&&{mobDebuffs:debuffCheckpoint()}),
     ...(!index&&segmentXpProgress&&{xpProgress:xpProgressCheckpoint(segmentXpProgress,Math.floor(started+time))}),
     archiveSentryOnly:true,standardDamage:b.damage,
-    id:segmentId+'|'+actor,hunt:huntId,actor,weapon:b.weapon||'Unknown weapon',kit:b.kit,role:b.role,
+    id:segmentId+'|'+actor,hunt:huntId,actor,player:poetName||undefined,weapon:b.weapon||'Unknown weapon',kit:b.kit,role:b.role,
     portrait:live.people.get(actor)?.portrait||undefined,bagReading:b.bagReading,
     room:context==='|'?'':context,roomName:roomNames.get(context.split('|')[0])||'',lineup,size:partySize,duration,sentryRoom,sentryMs,supportDamage:b.supportDamage||0,damage:b.damage,rawDamage:b.rawDamage||0,hits:b.hits,
     control:loadoutSignature,heldControl,maxVita:heldVita,kills:segmentKills,ambers:segmentAmbers,combatMs:combatAt(time),activeProc:b.activeProc,weaponCheck:b.weaponCheck,segment:segmentId,offsetMs:began,cave:currentCaveTitle()||null,xp:segmentXp,charmXp:segmentCharmXp,started,mana:manaSummary(time),other:sentryRoom?Object.values(b.other||{}):undefined,stats:sentryRoom?freezeStats(b.stats,time):undefined,date:Date.now(),source:'Capture',lfg:6

@@ -264,7 +264,10 @@ The default comparison goal is whole-party kill XP per hour excluding charm bonu
 Recruit evidence gives preference to the requested party size and shows credited Sentry DPS, separate personal and support contributions, timed minutes, sample range, last seen, and available healing and buff measurements. Four-person adjustments use verified mana-dependent damage from samples with recorded mana. Observed values also include samples without mana. Untimed and live observations can inform trials. Recruit weapons need distinct families, and Sonia can share a recruit's family.
 Tiger Palace (the Tiger’s Steps tower floors) is archived for inspection. An entire hunt containing a palace segment is excluded from the evidence used for party choices, tiers, records, comparisons, and post-hunt advice.
 
-Private hunt sharing
-Open Offline database > Backups > Private hunt sharing to connect this profile to rdchris/idletk. A repository-scoped GitHub token with Contents read/write enables automatic two-way sync. See the repository README for setup and SQLite export instructions.
+Private GitLab hunt sync
+Open Offline database > Backups > Private GitLab hunt sync. Enter the ID of your own private
+GitLab.com project and a personal access token. Use the same project on each Chrome profile where
+you hunt. The meter merges existing Sonia hunts and sends new captures automatically. See the
+repository README for project setup and token permissions.
 
 Dragon 6 target formations are recorded with eligible four-person hunts for offline analysis.

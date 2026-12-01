@@ -115,6 +115,19 @@ function sentryArchiveRun(row){
   const {stats,other,contributed,...timing}=row;
   return {...timing,damage:0,rawDamage:0,supportDamage:0,hits:0};
 }
+function isSoniaName(name){
+  return typeof name==='string'&&name.toLowerCase()==='sonia';
+}
+function isSoniaHunt(rows){
+  let sonia=false;
+  for(const row of rows){
+    const player=row.player||(row.role==='Player'?row.actor:row.xpProgress?.player);
+    if(player&&!isSoniaName(player))return false;
+    // Older captures only measured mana for the local Sonia character.
+    sonia||=isSoniaName(player)||row.mana?.cap>0;
+  }
+  return sonia;
+}
 // Keep historical source records intact. Only a physically confirmed legacy segment can
 // contribute combat to Sentry measurements. Its room timing and XP remain available either way.
 function archiveEvidenceRun(row){
@@ -135,7 +148,7 @@ function compactEvidenceRow(source){
   if(stats?.buffCasts)for(const cast of Object.values(stats.buffCasts)){
     if(Number.isFinite(cast.healing))healing=(healing??0)+cast.healing;
   }
-  return {id,hunt,source:kind,actor,role,portrait,weapon,bagReading:row.bagReading,kit,room,roomName,lineup,size,segment,offsetMs,cave,
+  return {id,hunt,source:kind,actor,role,player:row.player,portrait,weapon,bagReading:row.bagReading,kit,room,roomName,lineup,size,segment,offsetMs,cave,
     duration,archiveSentryOnly,sentryRoom,sentryMs,sentryDamageUnavailable,started,date,mana,lfg,lfgObserved,standardDamage,damage,rawDamage,supportDamage,
     hits,control,heldControl,maxVita,kills,xp,charmXp,ambers,combatMs,other,finished,huntComplete,palace,...(row.endXpBar&&{endXpBar:row.endXpBar}),
     ...(row.mobDebuffs&&{mobDebuffs:row.mobDebuffs}),
@@ -166,7 +179,7 @@ function rebuildCompactEvidence(tx,runs){
 }
 
 // Raw and compact evidence commit in the same transaction, including imports.
-function trackCompactChanges(tx){
+function trackCompactChanges(tx,queue){
   const changes=new Map(),store=tx.objectStore('huntEvidence'),revisions=tx.objectStore('huntRevisions');
   function mark(row){
     if(!row.hunt)return;
@@ -182,6 +195,12 @@ function trackCompactChanges(tx){
         }
         const rows=[...merged.values()].sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0);
         putCompactEvidence(tx,row.hunt,rows,excluded);
+        // Early rows can precede a reading that identifies the local character.
+        if(queue&&saved.result&&!isSoniaHunt(saved.result.rows)&&isSoniaHunt(rows)){
+          for(const priorRow of saved.result.rows){
+            if(!updates.has(priorRow.id))queue.put(crypto.randomUUID(),['runs',priorRow.id]);
+          }
+        }
       };
     }
     updates.set(row.id,row);
@@ -235,7 +254,7 @@ async function writeRuns(records,restoring=false,{announce=true,liveHunt,finishe
     const stores=['runs','excludedHunts','shareQueue',...compactArchiveStores];
     if(restoring)stores.push('reviews');
     const tx=db.transaction(stores,'readwrite'),runs=tx.objectStore('runs'),excluded=tx.objectStore('excludedHunts');
-    const compact=trackCompactChanges(tx);
+    const compact=trackCompactChanges(tx,tx.objectStore('shareQueue'));
     let marked=false;
     tx.oncomplete=()=>{
       const changedHunts=[...compact.changes.keys()];
