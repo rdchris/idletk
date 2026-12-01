@@ -56,7 +56,7 @@
 </details><details id="cave-rankings" hidden><summary>Cave rankings</summary>
 <div class="archiveFilters"><label>Sonia's max mana <input id="caveRankMana" type="number" inputmode="numeric" min="1" step="1" placeholder="Latest recorded"></label>
 <label>Mana tolerance <select id="caveRankTolerance"><option value="0">Exact match</option><option value="5">&plusmn;5%</option><option value="10" selected>&plusmn;10%</option><option value="25">&plusmn;25%</option></select></label>
-<label><input type="checkbox" id="caveRankCharms"> Include charm XP</label></div>
+<label><input type="checkbox" id="caveRankCharms" checked autocomplete="off"> Include charm bonus XP</label></div>
 <p id="caveRankStatus" role="status"></p>
 <div class="caveRankBoards"><section aria-labelledby="caveRankFourTitle"><h2 id="caveRankFourTitle">Four-player parties</h2><div id="caveRankFour"></div></section>
 <section aria-labelledby="caveRankNineTitle"><h2 id="caveRankNineTitle">Nine-player raids</h2><div id="caveRankNine"></div></section></div>
@@ -92,7 +92,7 @@
 <details id="huntDuel"><summary>Compare two hunts</summary><p>Set hunt A and hunt B above.</p><div id="huntPicks" aria-live="polite"></div><div id="huntDuelTable" class="tablewrap"></div></details>
 </div>
 <div id="huntDetails" class="tablewrap" tabindex="-1" hidden></div>
-<p class="archiveRankMethod">Cave ranks use DPS in confirmed Sentry Rooms. DPS per 1M Sonia max mana uses her time-weighted maximum mana in those rooms and requires 95% mana coverage.</p>
+<p class="archiveRankMethod">Kill XP/hour includes charm bonuses and uses the full captured hunt. Cave ranks use DPS in confirmed Sentry Rooms. DPS per 1M Sonia max mana uses her time-weighted maximum mana in those rooms and requires 95% mana coverage.</p>
 </div>
 </section><section id="recent-hunts" hidden aria-labelledby="recentTitle">
 <h2 id="recentTitle">Recent hunts</h2>

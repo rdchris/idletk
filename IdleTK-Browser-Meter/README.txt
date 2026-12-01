@@ -223,7 +223,8 @@ Hunt Archive opens with the cave library. Select a cave to see
 its hunts and sort by total Sentry DPS, DPS per million of Sonia’s max mana, or date. Rank is based
 on total Sentry DPS and updates when the meter finishes saving a hunt. Captures with unknown or
 mixed caves and Tiger Palace runs remain in the archive without a cave rank. Each hunt shows the
-party standing together. The meter caches cave art locally on the next visit to each cave.
+party standing together and compares its full-hunt XP/hour with up to five previous runs. Archive rates include
+charm bonuses. Cave rankings also include them by default. The meter caches cave art locally on the next visit to each cave.
 
 The navigation below the meter title switches views inside the meter window. Clicking the extension on a non-game tab opens Hunt history.
 

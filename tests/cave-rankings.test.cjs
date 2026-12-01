@@ -52,7 +52,11 @@ test('ranks independent hunts by median XP/hour within party size and the entire
     [['Dragon 6', 8000, 3], ['Ox 6', 6000, 1], ['Ox 7', 0, 1]]);
   assert.equal(board.unranked.find(c => c.name === 'Ox 8').unknownXp, 1);
   assert.equal(board.unranked.find(c => c.name === 'Rat 6').otherMana, 1);
-  assert.equal(rank(rows, 4, 10e6, 10, true).ranked[0].name, 'Ox 6');
+  const html = fs.readFileSync('IdleTK-Browser-Meter/archive.html', 'utf8');
+  const charms = html.match(/<input\b[^>]*\bid="caveRankCharms"[^>]*>/)[0];
+  const defaultBoard = rank(rows, 4, 10e6, 10, /\schecked(?:\s|>)/.test(charms));
+  assert.equal(defaultBoard.ranked[0].name, 'Ox 6');
+  assert.equal(defaultBoard.ranked.find(c => c.name === 'Ox 8').score, 4000);
   assert.equal(rank(rows, 9, 10e6, 0, false).ranked.length, 1);
   assert.equal(rank(rows, 9, 10e6, 0, false).unranked[0].unknownMana, 1);
 });

@@ -160,6 +160,8 @@ test('cave route renders standing lineups, sorts by both DPS metrics and reranks
     capture('b', 2000, 60, 1e6, 'Dragon 6'),
     capture('c', 3000, 150, 2e6, 'Dragon 5')
   ];
+  hunts[0].segments.get('a').xp = 2;
+  Object.assign(hunts[1].segments.get('b'), {xp:3, charmXp:2});
   env.visitHuntSummaries = async visit => hunts.forEach(h => visit(env.summarizeHunt(h),h.segments));
   await env.openHuntArchive();
   assert.equal($('archiveCaves').children.length, 2);
@@ -188,8 +190,9 @@ test('cave route renders standing lineups, sorts by both DPS metrics and reranks
   assert.equal(stages[0].children[0].src, 'data:image/png;base64,monster');
   assert.match(stage.style['--cave-ground'],/terrain/);
   const trends=recent()[1].children[2].children[1].children;
-  assert.deepEqual(trends.map(block=>block.children[2].textContent),['50% below','100% above']);
-  assert.deepEqual(trends.map(block=>block.children[3].textContent),['Prior 1 avg 120','Prior 1 avg 30']);
+  assert.deepEqual(trends.map(block=>block.children[2].textContent),['50% below','100% above','50% above']);
+  assert.deepEqual(trends.slice(0,2).map(block=>block.children[3].textContent),['Prior 1 avg 120','Prior 1 avg 30']);
+  assert.match(trends[2].children[3].textContent,/^Prior 1 avg /);
   assert.deepEqual(stages[1].children.map(member => member.children[0].children[0].portrait),
     ['data:image/png;base64,Sonia', 'data:image/png;base64,Ari']);
   for (const member of stages[1].children) {
@@ -201,8 +204,18 @@ test('cave route renders standing lineups, sorts by both DPS metrics and reranks
   $('recent-hunts').hidden = true;
   await env.openHuntArchive($('archiveCaves').children[1].href.split('/')[1]);
   assert.equal($('archiveCaveTitle').textContent, 'Dragon 6');
-  const listDps = () => $('archiveCaveHunts').children.map(card => card.children[2].children[1].children[0].children[1].textContent);
+  const cards = $('archiveCaveHunts').children;
+  const cardTrends = card => card.children[2].children[1].children;
+  const listDps = () => $('archiveCaveHunts').children.map(card => cardTrends(card)[0].children[1].textContent);
   assert.deepEqual(listDps(), ['180', '120', '60']);
+  assert.deepEqual(cards.map(card => cardTrends(card)[2].children[0].textContent),
+    ['Kill XP/hour', 'Kill XP/hour', 'Kill XP/hour']);
+  assert.deepEqual(cards.map(card => cardTrends(card)[2].children[1].title), [undefined,'7200','10800']);
+  assert.equal(cardTrends(cards[0])[2].children[1].textContent,'—');
+  const pastRuns = cards[2].children[2].children.find(child => child.className === 'archivePastRuns');
+  const [head, body] = pastRuns.children[1].children[0].children;
+  assert.equal(head.children[0].children.at(-1).textContent,'XP/hour');
+  assert.equal(body.children[0].children.at(-1).textContent,'7200');
   $('archiveHuntSort').onchange({target:{value:'sentryDpsPerMana'}});
   assert.deepEqual(listDps(), ['180', '60', '120']);
 

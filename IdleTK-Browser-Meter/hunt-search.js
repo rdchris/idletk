@@ -91,42 +91,48 @@ function renderRecentMemberDps(figure,member,position,reference){
     value.title+=' · '+comparison+' '+reference.name+' in the current hunt ('+format(reference.dps)+' DPS)';
   }
 }
-function archiveVerdict(parent,actual,baseline){
+function archiveVerdict(parent,actual,baseline,unit='DPS'){
   if(!Number.isFinite(actual)||!Number.isFinite(baseline))return;
   const difference=actual-baseline;
   const direction=difference>0?'above':difference<0?'below':'level';
   const distance=baseline>0?Math.abs(100*difference/baseline):null;
-  const amount=distance===null?archiveNumber(Math.abs(difference))+' DPS':
+  const amount=distance===null?archiveNumber(Math.abs(difference))+' '+unit:
     distance>0&&distance<0.1?'<0.1%':distance.toLocaleString(undefined,{maximumFractionDigits:1})+'%';
   lineupElement(parent,'b','archiveVerdict '+direction,difference?amount+' '+direction:'On target');
 }
+const archiveTrendMetrics=[
+  {key:'sentryDps',label:'Party Sentry DPS',column:'Party DPS',unit:'DPS'},
+  {key:'sentryDpsPerMana',label:'DPS / 1M Sonia mana',column:'DPS / 1M',unit:'DPS'},
+  {key:'rate',label:'Kill XP/hour',column:'XP/hour',unit:'XP/hour'}
+];
 function renderArchiveTrends(parent,run){
   const history=run.previous||[], columns=lineupElement(parent,'div','archiveTrends');
-  for(const [key,title] of [['sentryDps','Party Sentry DPS'],['sentryDpsPerMana','DPS / 1M Sonia mana']]){
+  for(const {key,label,unit} of archiveTrendMetrics){
     const block=lineupElement(columns,'div','archiveTrend');
-    lineupElement(block,'strong','archiveMetricLabel',title);
+    lineupElement(block,'strong','archiveMetricLabel',label);
     const value=lineupElement(block,'div','archiveMetricValue',archiveNumber(run[key]));
     if(Number.isFinite(run[key]))value.title=format(run[key]);
     const previous=history.map(h=>h[key]).filter(Number.isFinite);
     const mean=previous.length?previous.reduce((a,b)=>a+b,0)/previous.length:null;
-    archiveVerdict(block,run[key],mean);
-    const label=mean!==null?'Prior '+previous.length+(previous.length!==history.length?' of '+history.length:'')+' avg '+archiveNumber(mean):
+    archiveVerdict(block,run[key],mean,unit);
+    const note=mean!==null?'Prior '+previous.length+(previous.length!==history.length?' of '+history.length:'')+' avg '+archiveNumber(mean):
       history.length?'Prior readings unavailable':'No comparable prior runs';
-    lineupElement(block,'small','archiveMetricNote',label);
+    lineupElement(block,'small','archiveMetricNote',note);
   }
 }
 function renderArchivePastRuns(parent,run){
   if(!run.previous?.length)return;
   const details=lineupElement(parent,'details','archivePastRuns');
   lineupElement(details,'summary','','Previous runs · oldest first');
-  const table=lineupElement(details,'table');
+  const table=lineupElement(lineupElement(details,'div','tablewrap'),'table');
   const head=lineupElement(lineupElement(table,'thead'),'tr');
-  for(const label of ['Run ended','Party DPS','DPS / 1M'])lineupElement(head,'th','',label);
+  lineupElement(head,'th','','Run ended');
+  for(const {column} of archiveTrendMetrics)lineupElement(head,'th','',column);
   const body=lineupElement(table,'tbody');
   for(const prior of run.previous){
     const row=lineupElement(body,'tr');
     lineupTime(lineupElement(row,'td'),prior.ended);
-    for(const key of ['sentryDps','sentryDpsPerMana'])
+    for(const {key} of archiveTrendMetrics)
       lineupElement(row,'td','',Number.isFinite(prior[key])?format(prior[key]):'—');
   }
 }
