@@ -140,7 +140,7 @@ function readHuntState(weaponInfo,xpBarFor,charmBalanceFor,mealSupplyFor){
     }
     return Array.from(foods.values()).sort((a,b)=>a.name.localeCompare(b.name));
   }
-  return {manaFoods:inventoryManaFoods(),mealSupply:mealSupplyFor?.(p),roster,bags,bagsKnown,bagInventory,control,heldControl,targetFrame,rawWill:p._preCapStats?.will,maxVita:p.maxHp,expCharms:charmBalanceFor?.(p),xpBar:xpBarFor?.(p),name:p.name,current:p.mana,max:p.maxMana,stamp:scene._sentryRoomTick?scene._sentryDeadlineWall||0:0,
+  return {manaFoods:inventoryManaFoods(),mealSupply:mealSupplyFor?.(p),roster,bags,bagsKnown,bagInventory,control,heldControl,targetFrame,rawWill:p._preCapStats?.will,maxVita:p.maxHp,expCharms:charmBalanceFor?.(p),xpBar:xpBarFor?.(p),name:p.name,level:p.level,ascension:p.ascensionCount,current:p.mana,max:p.maxMana,stamp:scene._sentryRoomTick?scene._sentryDeadlineWall||0:0,
     room:String(scene._mapId||'')+'|'+String(scene._sentryRoomTick?(scene._sentryReturnMapId||'Sentry'):'')};
 }
 async function pollHunt(){

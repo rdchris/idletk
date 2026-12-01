@@ -1,0 +1,82 @@
+const xpProgressDate = new Intl.DateTimeFormat(undefined, {dateStyle: 'medium', timeZone: 'UTC'});
+const xpProgressPercent = new Intl.NumberFormat(undefined, {style: 'percent', signDisplay: 'exceptZero', maximumFractionDigits: 1});
+let xpProgressGroups = new Map(), xpProgressRequest = 0;
+
+function showXpProgressTable(root, totals, byCave) {
+  const rows = xpProgressRates(totals);
+  const peak = rows.reduce((max, row) => Math.max(max, row.rate ?? 0), 0);
+  root.replaceChildren();
+  const wrap = lineupElement(root, 'div', 'tablewrap');
+  wrap.tabIndex = 0;
+  const table = lineupElement(wrap, 'table');
+  const label = byCave ? 'Daily cave comparison' : 'Daily totals';
+  wrap.setAttribute('aria-label', label);
+  table.setAttribute('aria-label', label);
+  const head = lineupElement(lineupElement(table, 'thead'), 'tr');
+  const columns = ['Date', ...(byCave ? ['Cave'] : []), 'XP/hour', 'XP/hour change', 'Total kill XP', 'Avg max mana', 'Capture time'];
+  for (const name of columns) {
+    const header = lineupElement(head, 'th', '', name);
+    header.scope = 'col';
+    if (name === 'XP/hour change') header.title = 'Compared with the previous recorded day in this table for the same cave or daily total';
+  }
+  const body = lineupElement(table, 'tbody');
+  for (const day of rows.reverse()) {
+    const row = lineupElement(body, 'tr');
+    const date = lineupElement(lineupElement(row, 'td'), 'time', '', xpProgressDate.format(new Date(day.day)));
+    date.dateTime = day.day;
+    if (byCave) lineupElement(row, 'td', '', day.label);
+    const rate = lineupElement(row, 'td', 'xpProgressRate', lineupNumber(day.rate));
+    if (peak && day.rate > 0) rate.style.setProperty('--xp-rate-width', 100 * day.rate / peak + '%');
+    lineupElement(row, 'td', '', day.change === null ? '—' : xpProgressPercent.format(day.change));
+    lineupElement(row, 'td', '', lineupNumber(day.xp));
+    lineupElement(row, 'td', '', lineupNumber(day.maxMana));
+    lineupElement(row, 'td', '', comparisonDuration(day.ms));
+  }
+}
+
+function showXpProgressCaves() {
+  const group = xpProgressGroups.get($('xpProgressAscension').value);
+  const selected = $('xpProgressCave').value;
+  showXpProgressTable($('xpProgressCaves'), selected
+    ? new Map([...group.caves].filter(([, row]) => row.label === selected))
+    : group.caves, true);
+}
+
+function showXpProgress() {
+  const group = xpProgressGroups.get($('xpProgressAscension').value);
+  const status = $('xpProgressStatus');
+  $('xpProgressFilters').hidden = $('xpProgressResults').hidden = !group;
+  status.textContent = group ? '' : 'No level 99 captures with recorded ascension data yet. Connect the live meter while hunting at level 99 to start this history.';
+  if (!group) return;
+  const caves = list([...group.caves.values()].map(row => row.label));
+  options($('xpProgressCave'), caves.map(label => [label, label]), 'All caves');
+  showXpProgressTable($('xpProgressDaily'), group.days, false);
+  showXpProgressCaves();
+}
+
+async function refreshXpProgress() {
+  if ($('xp-progress').hidden) return;
+  const request = ++xpProgressRequest, groups = new Map();
+  const status = $('xpProgressStatus');
+  if (!xpProgressGroups.size) status.textContent = 'Reading level 99 captures…';
+  try {
+    await visitCompactEvidenceHunts(rows => collectXpProgress(groups, rows), {includeExcluded: true});
+    if (request !== xpProgressRequest) return;
+    xpProgressGroups = groups;
+    const ordered = [...groups].sort(([, a], [, b]) => b.latest - a.latest || b.ascension - a.ascension);
+    options($('xpProgressAscension'), ordered.map(([key, {character, ascension}]) =>
+      [key, character + ' · ' + (ascension === 0 ? 'Before first ascension' : 'Ascension ' + ascension)]));
+    showXpProgress();
+  } catch (error) {
+    if (request === xpProgressRequest) status.textContent = 'XP progress could not be loaded. ' + error.message;
+  }
+}
+
+function setupXpProgress() {
+  $('xpProgressAscension').onchange = showXpProgress;
+  $('xpProgressCave').onchange = showXpProgressCaves;
+  $('refresh').addEventListener('click', refreshXpProgress);
+  archiveCheckpoints.addEventListener('message', ({data}) => {
+    if (data?.changedHunts?.length) refreshXpProgress();
+  });
+}

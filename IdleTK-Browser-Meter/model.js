@@ -59,7 +59,7 @@ function layout(source,advanced=false,extra=[],profile) {
     const p=profile?.site&&!base.resolved?profile.site(base):base;
     const text=p.prefix+p.anchor, idx=source.indexOf(text);
     if(idx<0 || source.indexOf(text,idx+1)>=0)throw Error('Unsupported client source at '+p.kind);
-    const args=p.kind==='hunt-xp'?p.args+','+charmBonusArgument(source,idx,p.anchor):p.args;
+    const args=p.kind==='hunt-xp'?p.args+','+charmBonusArgument(source,idx,p.anchor)+',this.player.level,this.player.ascensionCount,w':p.args;
     return {...p,args,index:idx+p.prefix.length,location:location(idx+p.prefix.length)};
   });
   const start=source.indexOf('_fireKitMove(e,t,s){'),end=source.indexOf('default:return!0}}_swingAt',start);

@@ -3,7 +3,7 @@ let heldControl='',heldVita=null;
 let closedSentryMs=0, confirmedSentryMs=0, closedSentryDamage=0;
 let segmentCharmXp=0,segmentXp=0,huntXp=0,segmentKills=0,huntKills=0,segmentAmbers=0;
 let combatMs=0,lastCombat=null,loadoutSignature='',bagObservation=null;
-let previousDebuffFrame=null,segmentDebuffs=null;
+let previousDebuffFrame=null,segmentDebuffs=null,segmentXpProgress=null;
 function recordMobDebuffFrame(frame,time){
   const prior=previousDebuffFrame;
   previousDebuffFrame=null;
@@ -87,7 +87,13 @@ function observeBoundary(room,stamp,time){
   if(context&&room!==context)rotateSegment(time);
   return time;
 }
-function recordKillXp(amount,name,current,max,room,names,stamp,charmBonus){
+function recordLevelProgress(name,level,ascension,max,time,xp=0){
+  if(!activeCave||!name||!Number.isInteger(level)||!Number.isSafeInteger(ascension)||ascension<0)return;
+  if(!segmentXpProgress&&level!==99)return;
+  segmentXpProgress??={buckets:new Map(),player:null};
+  observeXpProgress(segmentXpProgress,name,level,ascension,max,Math.floor(started+time),xp);
+}
+function recordKillXp(amount,name,current,max,room,names,stamp,charmBonus,level,ascension,leveled){
   if(!(Number.isFinite(amount)&&amount>0))return;
   const time=observeBoundary(room,stamp,elapsed());if(activeCave==='')return;
   if(partySize&&room&&room!=='|'&&lineup!==names)rotateSegment(time);
@@ -95,6 +101,8 @@ function recordKillXp(amount,name,current,max,room,names,stamp,charmBonus){
   benchActor(name||'Player');for(const member of (names||'').split(' / ').filter(Boolean))benchActor(member);
   if(!Number.isFinite(charmBonus)||charmBonus<0||charmBonus>amount)segmentCharmXp=null;
   else if(segmentCharmXp!==null)segmentCharmXp+=charmBonus;
+  // The game reports whether this kill leveled the character after awarding its XP.
+  if(room&&room!=='|')recordLevelProgress(name,level,ascension,max,time,leveled===false?amount:0);
   observeMana(name,current,max,time);segmentXp+=amount;huntXp+=amount;revision++;updated=true;
 }
 function observeMana(name,current,max,time){
@@ -130,6 +138,7 @@ function journalState(s){
   loadoutSignature=signature;
   observeBagTime(s.name,s.bags||[],time);
   context=s.room;lineup=names;partySize=s.roster.length;
+  recordLevelProgress(s.name,s.level,s.ascension,s.max,time);
   observeMana(s.name,s.current,s.max,time);
   for(const p of s.roster){if(!p.name)continue;const b=benchActor(p.name);if(!b)continue;
     b.present=true;b.bagReading=p.bagReading;if(p.activeProc!==undefined)b.activeProc=p.activeProc;if(p.weaponCheck!==undefined)b.weaponCheck=p.weaponCheck;
@@ -250,6 +259,7 @@ function segmentRecords(time){
   if(!context)return [];
   return [...bench].map(([actor,b],index)=>sentryArchiveRun({
     ...(!index&&segmentDebuffs&&{mobDebuffs:debuffCheckpoint()}),
+    ...(!index&&segmentXpProgress&&{xpProgress:xpProgressCheckpoint(segmentXpProgress,Math.floor(started+time))}),
     archiveSentryOnly:true,standardDamage:b.damage,
     id:segmentId+'|'+actor,hunt:huntId,actor,weapon:b.weapon||'Unknown weapon',kit:b.kit,role:b.role,
     portrait:live.people.get(actor)?.portrait||undefined,bagReading:b.bagReading,
@@ -270,6 +280,9 @@ function rotateSegment(time,finished=false,complete=false){
   ({damage:closedSentryDamage,ms:confirmedSentryMs}=sentryPartyTotals(time));
   closedSentryMs=liveSentryMs(time);
   segmentDebuffs=null;previousDebuffFrame=null;
+  // A room or loadout change preserves the last level reading until the next observation.
+  const player=segmentXpProgress?.player;
+  segmentXpProgress=!finished&&player?{buckets:new Map(),player,at:Math.floor(started+time)}:null;
   bench.clear();heldControl='';heldVita=null;segmentKills=0;segmentAmbers=0;combatMs=0;lastCombat=null;loadoutSignature='';bagObservation=null;segmentXp=0;segmentCharmXp=0;mana=null;partySize=0;context='';lineup='';began=time;segmentId=crypto.randomUUID();revision++;if(finished||pendingSegments.size>=8)flushJournal();
 }
 async function flushJournal(){

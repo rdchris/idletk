@@ -455,3 +455,14 @@ body.meter {max-width:1600px}
 .evidenceTile .soniaPortrait {flex-direction:column;align-items:center;max-width:100%}
 .evidenceTile .soniaBag {max-width:100%}
 .selectedHero .soniaPortrait {display:inline-flex}
+
+#xp-progress :is(h3,p) {margin:12px 14px}
+#xpProgressStatus:empty {display:none}
+#xpProgressFilters[hidden] {display:none}
+#xp-progress .tablewrap {margin:0 14px 14px}
+#xp-progress .tablewrap:focus-visible {outline:2px solid #713c13;outline-offset:2px}
+#xp-progress :is(th,td):first-child {white-space:nowrap}
+.xpProgressRate {
+  background:linear-gradient(90deg,#a66a3240 var(--xp-rate-width,0%),transparent 0) left bottom / 100% 3px no-repeat;
+  font-weight:650;
+}

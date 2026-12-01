@@ -18,6 +18,11 @@ The Chrome extension button and the Windows taskbar button for the meter and arc
 After the first icon update, close and reopen the popup from the extension button so Chrome refreshes its Windows icon.
 For hands-free Windows updates, run Install-IdleTK-Updates.cmd from the development checkout once. It updates the folder already loaded in Chrome every five minutes using a committed local build or a newer GitHub release. A local build can run on a managed detached revision while your main branch is preserved. After setup, Chrome activates version changes on its five-minute check once all ledger windows are closed and the game is detached.
 
+XP progress records kill XP per hour and time-weighted max mana at level 99. Use the daily totals
+to see how your pace changes, and the cave comparison to see the same measures by cave tier.
+Choose a character and ascension to see earlier runs. The view starts with captures that record
+both character level and ascension.
+
 Combat ledger 1.15.0
 Select a party member to inspect their skills and the portion of credited damage supplied by their
 weapon support. Open Compare recruits and expand Buff contribution by cast for individual spell casts. Compact numbers are the default.
