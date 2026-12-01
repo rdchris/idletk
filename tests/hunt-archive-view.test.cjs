@@ -249,6 +249,9 @@ test('the recap shows credited member DPS, ties and first readings within the se
 test('Recent hunts highlights the selected all-time ranks alongside the latest hunt and up to nine prior runs', async () => {
   const {env,$,capture}=view();
   $('history').hidden=true;$('recent-hunts').hidden=false;
+  const archiveHtml=fs.readFileSync('IdleTK-Browser-Meter/archive.html','utf8');
+  const charmInput=archiveHtml.match(/<input\b[^>]*\bid="recentIncludeCharms"[^>]*>/)[0];
+  $('recentIncludeCharms').checked=/\schecked(?:\s|>)/.test(charmInput);
   const hunts=[];
   env.visitHuntSummaries=async visit=>{
     for(const [hunt,metrics] of hunts)visit({...env.summarizeHunt(hunt),...metrics},hunt.segments);
@@ -300,6 +303,14 @@ test('Recent hunts highlights the selected all-time ranks alongside the latest h
   assert.deepEqual(figures.map(figure=>[figure.children[1].textContent,figure.children[0].children[0].frame]),
     [['Sonia',56],['#1 Ari',56],['Mina',56]]);
   assert.equal(figures[2].children[0].children[0].portrait,'data:image/png;base64,Mina');
+  const xpCells=id=>rows().find(row=>huntId(row)===id).children.slice(-2).map(cell=>cell.textContent);
+  $('recentBasis').value='raw';$('recentMetric').value='rate';$('recentMetric').onchange();
+  assert.deepEqual(winners(),['legacy','charmed','other']);
+  assert.deepEqual(xpCells('legacy'),['500','500']);
+  assert.deepEqual(xpCells('charmed'),['400','400']);
+  $('recentIncludeCharms').checked=false;$('recentIncludeCharms').onchange();
+  assert.deepEqual(xpCells('legacy'),['—','—']);
+  assert.deepEqual(xpCells('charmed'),['10','10']);
   const rankings=[
     ['raw','dps',['old','other','charmed']],['raw','xp',['other','efficient','tied']],
     ['raw','rate',['other','efficient','tied']],['mana','dps',['efficient','other','tied']],

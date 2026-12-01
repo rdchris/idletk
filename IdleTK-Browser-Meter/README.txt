@@ -216,8 +216,9 @@ The comparison shows standing character sprites for the latest hunt, up to nine 
 Each sprite shows the member's Sentry DPS. Green means higher than the recruit at the same DPS rank in the current
 hunt and red means lower. Sonia is compared with Sonia. Equal or unmatched readings use the default color.
 The latest hunt is highlighted in green and all-time ranks in gold. A hunt that appears in both groups keeps a single row.
-Rank by Sentry DPS, kill XP or XP/hour overall or per million Sonia max mana. Choose all caves or the latest hunt's cave
-and optionally include charm bonus XP. The five recent hunt reports have full details.
+Rank by Sentry DPS, kill XP or XP/hour overall or per million Sonia max mana. Choose all caves or the latest hunt's cave.
+XP includes charm bonuses by default. Older hunts use their saved XP total when the charm breakdown is unavailable.
+Clear Include charm bonus XP to compare hunts with a known charm-free total. The five recent hunt reports have full details.
 Hunt Archive opens with the cave library. Select a cave to see
 its hunts and sort by total Sentry DPS, DPS per million of Sonia’s max mana, or date. Rank is based
 on total Sentry DPS and updates when the meter finishes saving a hunt. Captures with unknown or
