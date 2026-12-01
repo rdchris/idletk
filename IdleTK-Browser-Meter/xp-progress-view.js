@@ -2,6 +2,12 @@ const xpProgressDate = new Intl.DateTimeFormat(undefined, {dateStyle: 'medium', 
 const xpProgressPercent = new Intl.NumberFormat(undefined, {style: 'percent', signDisplay: 'exceptZero', maximumFractionDigits: 1});
 let xpProgressGroups = new Map(), xpProgressRequest = 0;
 
+function xpProgressNumberCell(row, value, className = '') {
+  const cell = lineupElement(row, 'td', className, archiveNumber(value));
+  if (Number.isFinite(value)) cell.title = format(value);
+  return cell;
+}
+
 function showXpProgressTable(root, totals, byCave) {
   const rows = xpProgressRates(totals);
   const peak = rows.reduce((max, row) => Math.max(max, row.rate ?? 0), 0);
@@ -26,11 +32,11 @@ function showXpProgressTable(root, totals, byCave) {
     date.dateTime = day.day;
     if (day.estimated) lineupElement(date.parentElement, 'small', 'xpProgressEstimate', 'Estimated');
     if (byCave) lineupElement(row, 'td', '', day.label);
-    const rate = lineupElement(row, 'td', 'xpProgressRate', lineupNumber(day.rate));
+    const rate = xpProgressNumberCell(row, day.rate, 'xpProgressRate');
     if (peak && day.rate > 0) rate.style.setProperty('--xp-rate-width', 100 * day.rate / peak + '%');
     lineupElement(row, 'td', '', day.change === null ? '—' : xpProgressPercent.format(day.change));
-    lineupElement(row, 'td', '', lineupNumber(day.xp));
-    lineupElement(row, 'td', '', lineupNumber(day.maxMana));
+    xpProgressNumberCell(row, day.xp);
+    xpProgressNumberCell(row, day.maxMana);
     lineupElement(row, 'td', '', comparisonDuration(day.ms));
   }
 }
