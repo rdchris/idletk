@@ -59,14 +59,30 @@
 <p>Level 99 captures only. XP/hour includes charm bonuses and uses total kill XP divided by captured cave time. Average max mana is weighted by observed time.</p>
 <div class="archiveFilters" id="xpProgressFilters" hidden>
 <label>Character and ascension <select id="xpProgressAscension"></select></label>
+<label>Cave <select id="xpProgressCave"></select></label>
 </div>
 <p id="xpProgressStatus" role="status"></p>
 <div id="xpProgressResults" hidden>
+<div id="xpProgressCharts" class="xpProgressCharts">
+<div>
+<h3>Overall XP/hour</h3>
+<figure id="xpProgressDailyChart" class="xpProgressChart" hidden>
+<div class="xpProgressPlot"><canvas role="img" aria-label="Overall daily XP/hour" aria-describedby="xpProgressChartNote"></canvas><div class="xpProgressChartTip" aria-hidden="true" hidden></div></div>
+</figure>
+</div>
+<div>
+<h3>XP/hour by cave</h3>
+<figure id="xpProgressCaveChart" class="xpProgressChart" hidden>
+<div class="xpProgressPlot"><canvas role="img" aria-label="Daily XP/hour by cave" aria-describedby="xpProgressChartNote"></canvas><div class="xpProgressChartTip" aria-hidden="true" hidden></div></div>
+<figcaption class="xpProgressChartLegend"></figcaption>
+</figure>
+</div>
+</div>
+<p id="xpProgressChartNote" class="xpProgressChartNote">Dots mark recorded days. Dashed lines span days without a capture.</p>
 <h3>Daily totals</h3>
 <p>Days follow your local time. Changes compare with the previous recorded day for the daily total or the same cave.</p>
 <div id="xpProgressDaily"></div>
 <h3>Daily cave comparison</h3>
-<div class="archiveFilters"><label>Cave <select id="xpProgressCave"></select></label></div>
 <div id="xpProgressCaves"></div>
 </div>
 </section>
@@ -158,4 +174,4 @@
 <form id="shareConnect" class="archiveFilters" hidden><label>GitLab project ID<input id="shareProject" inputmode="numeric" pattern="[1-9][0-9]*" required></label><label>GitLab personal access token<input id="shareToken" type="password" autocomplete="off" spellcheck="false" required></label><button id="shareSubmit">Connect and sync</button></form>
 <p id="shareResult" role="status"></p><div id="shareActions" hidden><button id="shareNow" type="button">Sync now</button> <button id="shareOff" type="button">Disconnect this profile</button></div>
 <h2>Local backup</h2><div class="archiveFilters"><button id="backup">Export backup</button><label>Restore backup <input id="restore" type="file" accept=".ndjson"></label></div></details><footer>Tiger Palace hunts are available in Hunt history and excluded from rankings and comparisons. DPS uses confirmed Sentry Room time. Comparisons match room and party size, then weight shared conditions equally on both sides by the shorter sampled time. Buff windows can overlap. LFG rank 6 is assumed.</footer></main>
-<script src="weapon-data.js"></script><script src="table-sort.js"></script><script src="hunt-insights.js"></script><script src="portrait-view.js"></script><script src="cave-catalog.js"></script><script src="cave-labels.js"></script><script src="cave-art.js"></script><script src="database.js"></script><script src="catalog.js"></script><script src="backup.js"></script><script src="evidence-pickers.js"></script><script src="archive.js"></script><script src="hunt-summary.js"></script><script src="previous-hunt.js"></script><script src="hunt-lineups.js"></script><script src="performance.js"></script><script src="records.js"></script><script src="hunt-archive-ranks.js"></script><script src="hunt-search.js"></script><script src="share-chart.js"></script><script src="wayfare.js"></script><script src="member-rankings.js"></script><script src="hunt-history.js"></script><script src="tier-catalog.js"></script><script src="hunt-rank-roster.js"></script><script src="damage-views.js"></script><script src="held-model.js"></script><script src="role-ratings.js"></script><script src="tier-model.js"></script><script src="tier-cycle.js"></script><script src="party-roster.js"></script><script src="party-plans.js"></script><script src="poet-dps.js"></script><script src="recruit-dps.js"></script><script src="tiers.js"></script><script src="simulator-check.js"></script><script src="hunt-simulator.js"></script><script src="build-explorer.js"></script><script src="hunt-leaderboard.js"></script><script src="party-theory.js"></script><script src="party-view.js"></script><script src="simulator-records.js"></script><script src="simulator-evidence.js"></script><script src="power-board.js"></script><script src="power-board-store.js"></script><script src="power-board-view.js"></script><script src="cave-rankings.js"></script><script src="xp-progress.js"></script><script src="xp-progress-view.js"></script><script src="archive-nav.js"></script><script src="shared-store.js"></script><script src="shared-panel.js"></script></body></html>
+<script src="weapon-data.js"></script><script src="table-sort.js"></script><script src="hunt-insights.js"></script><script src="portrait-view.js"></script><script src="cave-catalog.js"></script><script src="cave-labels.js"></script><script src="cave-art.js"></script><script src="database.js"></script><script src="catalog.js"></script><script src="backup.js"></script><script src="evidence-pickers.js"></script><script src="archive.js"></script><script src="hunt-summary.js"></script><script src="previous-hunt.js"></script><script src="hunt-lineups.js"></script><script src="performance.js"></script><script src="records.js"></script><script src="hunt-archive-ranks.js"></script><script src="hunt-search.js"></script><script src="share-chart.js"></script><script src="wayfare.js"></script><script src="member-rankings.js"></script><script src="hunt-history.js"></script><script src="tier-catalog.js"></script><script src="hunt-rank-roster.js"></script><script src="damage-views.js"></script><script src="held-model.js"></script><script src="role-ratings.js"></script><script src="tier-model.js"></script><script src="tier-cycle.js"></script><script src="party-roster.js"></script><script src="party-plans.js"></script><script src="poet-dps.js"></script><script src="recruit-dps.js"></script><script src="tiers.js"></script><script src="simulator-check.js"></script><script src="hunt-simulator.js"></script><script src="build-explorer.js"></script><script src="hunt-leaderboard.js"></script><script src="party-theory.js"></script><script src="party-view.js"></script><script src="simulator-records.js"></script><script src="simulator-evidence.js"></script><script src="power-board.js"></script><script src="power-board-store.js"></script><script src="power-board-view.js"></script><script src="cave-rankings.js"></script><script src="xp-progress.js"></script><script src="xp-progress-view.js"></script><script src="xp-progress-chart.js"></script><script src="archive-nav.js"></script><script src="shared-store.js"></script><script src="shared-panel.js"></script></body></html>

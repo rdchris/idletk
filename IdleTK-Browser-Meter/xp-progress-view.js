@@ -1,6 +1,7 @@
 const xpProgressDate = new Intl.DateTimeFormat(undefined, {dateStyle: 'medium', timeZone: 'UTC'});
 const xpProgressPercent = new Intl.NumberFormat(undefined, {style: 'percent', signDisplay: 'exceptZero', maximumFractionDigits: 1});
 let xpProgressGroups = new Map(), xpProgressRequest = 0;
+let renderXpProgressDailyChart, renderXpProgressCaveChart;
 
 function xpProgressNumberCell(row, value, className = '') {
   const cell = lineupElement(row, 'td', className, archiveNumber(value));
@@ -8,8 +9,7 @@ function xpProgressNumberCell(row, value, className = '') {
   return cell;
 }
 
-function showXpProgressTable(root, totals, byCave) {
-  const rows = xpProgressRates(totals);
+function showXpProgressTable(root, rows, byCave) {
   const peak = rows.reduce((max, row) => Math.max(max, row.rate ?? 0), 0);
   root.replaceChildren();
   const wrap = lineupElement(root, 'div', 'tablewrap');
@@ -26,7 +26,7 @@ function showXpProgressTable(root, totals, byCave) {
     if (name === 'XP/hour change') header.title = 'Compared with the previous recorded day in this table for the same cave or daily total';
   }
   const body = lineupElement(table, 'tbody');
-  for (const day of rows.reverse()) {
+  for (const day of [...rows].reverse()) {
     const row = lineupElement(body, 'tr');
     const date = lineupElement(lineupElement(row, 'td'), 'time', '', xpProgressDate.format(new Date(day.day)));
     date.dateTime = day.day;
@@ -43,10 +43,12 @@ function showXpProgressTable(root, totals, byCave) {
 
 function showXpProgressCaves() {
   const group = xpProgressGroups.get($('xpProgressAscension').value);
-  const selected = $('xpProgressCave').value;
-  showXpProgressTable($('xpProgressCaves'), selected
-    ? new Map([...group.caves].filter(([, row]) => row.label === selected))
-    : group.caves, true);
+  const select = $('xpProgressCave'), selected = select.value;
+  const labels = [...select.options].slice(1).map(option => option.value);
+  const totals = selected ? new Map([...group.caves].filter(([, row]) => row.label === selected)) : group.caves;
+  const rows = xpProgressRates(totals);
+  renderXpProgressCaveChart(rows, labels);
+  showXpProgressTable($('xpProgressCaves'), rows, true);
 }
 
 function showXpProgress() {
@@ -67,7 +69,12 @@ function showXpProgress() {
   }
   const caves = list([...group.caves.values()].map(row => row.label));
   options($('xpProgressCave'), caves.map(label => [label, label]), 'All caves');
-  showXpProgressTable($('xpProgressDaily'), group.days, false);
+  const rows = xpProgressRates(group.days);
+  renderXpProgressDailyChart(rows);
+  const chartsHidden = $('xpProgressDailyChart').hidden;
+  $('xpProgressCharts').hidden = chartsHidden;
+  $('xpProgressChartNote').hidden = chartsHidden;
+  showXpProgressTable($('xpProgressDaily'), rows, false);
   showXpProgressCaves();
 }
 
@@ -90,6 +97,8 @@ async function refreshXpProgress() {
 }
 
 function setupXpProgress() {
+  renderXpProgressDailyChart = createXpProgressChart($('xpProgressDailyChart'));
+  renderXpProgressCaveChart = createXpProgressChart($('xpProgressCaveChart'));
   $('xpProgressAscension').onchange = showXpProgress;
   $('xpProgressCave').onchange = showXpProgressCaves;
   $('refresh').addEventListener('click', refreshXpProgress);

@@ -468,3 +468,38 @@ body.meter {max-width:1600px}
 }
 
 .xpProgressEstimate {display:block;font-size:11px;color:#664520}
+
+@media(min-width:860px) {
+  .xpProgressCharts:not([hidden]) {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+.xpProgressChart {
+  margin:0 14px 8px;
+  border:1px solid #bc9a6c;
+  border-radius:4px;
+  background:#f3e6c9;
+}
+.xpProgressPlot {position:relative}
+.xpProgressPlot canvas {display:block;width:100%;max-width:none;height:clamp(204px,28vw,280px)}
+#xp-progress .xpProgressChartNote {margin:0 14px 10px;font-size:12px;color:#614c36}
+.xpProgressChartLegend {display:flex;flex-wrap:wrap;gap:6px 16px;padding:7px 10px;font-size:12px;border-top:1px solid #d9c4a3}
+.xpProgressChartLegend span::before,.xpProgressChartTip div::before {
+  content:'';
+  display:inline-block;
+  width:12px;
+  height:3px;
+  margin:0 6px 3px 0;
+  background:var(--series-color);
+}
+.xpProgressChartTip {
+  position:absolute;
+  top:27px;
+  max-width:calc(100% - 16px);
+  padding:6px 9px;
+  border:1px solid #a58a66;
+  border-radius:3px;
+  box-shadow:0 2px 6px #3e291c2e;
+  background:#fff2d6;
+  font-size:12px;
+  line-height:1.5;
+  pointer-events:none;
+}
