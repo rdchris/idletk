@@ -127,20 +127,32 @@ test('legacy timestamps fall back to the saved end time and missing mana leaves 
     xp:0,manaMs:0,manaArea:0,estimated:false}]);
 });
 
-test('the first view opens the earlier trend when the latest ascension has only one measured day', () => {
+test('all recorded days includes overlapping ascensions without mixing their rates or daily changes', () => {
   const run = loadMeter();
   const result = run(`(()=>{
-    const older='["Sonia",null]', latest='["Sonia",5]';
-    const current={character:'Sonia',ascension:5,days:new Map([['2026-12-01',{ms:1000}]])};
-    xpProgressGroups=new Map([
-      [latest,current],
-      [older,{character:'Sonia',ascension:null,days:new Map([
-        ['2026-11-29',{ms:1000}],['2026-11-30',{ms:1000}],['2026-12-01',{ms:1000}]
-      ])}]
-    ]);
-    const initial=initialXpProgressSelection();
-    current.days.set('2026-12-02',{ms:1000});
-    return [initial,initialXpProgressSelection()];
+    const scope=(character,ascension,latest,entries)=>{
+      const day=(date,xp)=>({day:date,ms:3600000,xp,manaMs:3600000,manaArea:1200*3600000});
+      const days=new Map(entries.map(([date,xp])=>[date,day(date,xp)]));
+      const caves=new Map([...days].map(([date,row])=>[date,{...row,label:'Dragon 6'}]));
+      return [JSON.stringify([character,ascension]),{character,ascension,latest,days,caves}];
+    };
+    const views=buildXpProgressViews(new Map([
+      scope('Sonia',null,1,[['2026-11-29',300],['2026-12-01',600]]),
+      scope('Sonia',4,2,[['2026-11-30',700]]),
+      scope('Sonia',5,4,[['2026-12-01',900],['2026-12-02',1800]]),
+      scope('Other',2,3,[['2026-12-03',500]])
+    ]));
+    const first=views.values().next().value;
+    const cells=rows=>rows.map(({day,ascension,rate,change})=>[day,ascension,rate,change]);
+    return {name:first.name, character:first.character, days:cells(xpProgressViewRates(first,'days')),
+      caves:cells(xpProgressViewRates(first,'caves'))};
   })()`);
-  assert.deepEqual(result,['["Sonia",null]','["Sonia",5]']);
+  assert.equal(result.name,'All recorded days');
+  assert.equal(result.character,'Sonia');
+  const expected=[
+    ['2026-11-29',null,300,null], ['2026-11-30',4,700,null],
+    ['2026-12-01',null,600,1], ['2026-12-01',5,900,null], ['2026-12-02',5,1800,1]
+  ];
+  assert.deepEqual(result.days,expected);
+  assert.deepEqual(result.caves,expected);
 });

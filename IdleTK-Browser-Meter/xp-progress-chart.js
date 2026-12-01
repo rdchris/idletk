@@ -1,10 +1,12 @@
 const xpProgressChartDay = 86400000;
 const xpProgressChartColors = ['#216755', '#923b27', '#315b91', '#6c4383', '#7c5919', '#925067', '#3e6126', '#355c61'];
 
-function xpProgressChartSeries(rows, labels) {
+function xpProgressChartSeries(rows, labels, labelFor) {
   const series = new Map();
-  for (const {day, label = 'Overall', rate, estimated} of rows) {
+  for (const row of rows) {
+    const {day, rate, estimated} = row;
     if (!Number.isFinite(rate)) continue;
+    const label = labelFor(row);
     if (!series.has(label)) series.set(label, []);
     series.get(label).push({day: Date.parse(day), rate, estimated});
   }
@@ -127,10 +129,11 @@ function createXpProgressChart(figure) {
     tip.hidden = false;
     tip.style.left = Math.max(8, Math.min(nearest.x + 12, canvas.clientWidth - tip.offsetWidth - 8)) + 'px';
   };
-  return (rows, labels = ['Overall']) => {
-    series = xpProgressChartSeries(rows, labels);
+  return (rows, labels = ['Overall'], labelFor = row => row.label ?? 'Overall') => {
+    series = xpProgressChartSeries(rows, labels, labelFor);
     figure.hidden = !series.length;
     if (legend) {
+      legend.hidden = labels.length === 1 && labels[0] === 'Overall';
       legend.replaceChildren();
       for (const {label, color} of series) {
         lineupElement(legend, 'span', '', label).style.setProperty('--series-color', color);

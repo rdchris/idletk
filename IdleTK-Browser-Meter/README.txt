@@ -22,11 +22,10 @@ XP progress records kill XP per hour and time-weighted max mana at level 99. Use
 to see how your pace changes, and the cave comparison to see the same measures by cave tier.
 The charts show daily XP/hour, with dots on recorded dates and dashed lines across gaps.
 Use the cave filter to focus the chart and table on one cave.
-Choose a character and ascension to see earlier runs. Earlier captures contains archived segments
-with a recorded level of 99 and unknown ascension. The view opens this history when it shows a
-trend and the latest ascension has fewer than two recorded days. Use the Earlier captures or
-Latest ascension button to switch between them. XP and mana time for a historical segment that
-crossed midnight are split proportionally across the affected days and marked Estimated.
+All recorded days opens with every saved level 99 day for the character. For a date with more
+than one ascension, each has its own row and chart series. Choose an ascension to focus the view.
+Earlier captures have an unknown ascension. XP and mana time for a historical segment that crossed
+midnight are split proportionally across the affected days and marked Estimated.
 
 Combat ledger 1.15.0
 Select a party member to inspect their skills and the portion of credited damage supplied by their

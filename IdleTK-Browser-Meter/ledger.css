@@ -482,6 +482,7 @@ body.meter {max-width:1600px}
 .xpProgressPlot canvas {display:block;width:100%;max-width:none;height:clamp(204px,28vw,280px)}
 #xp-progress .xpProgressChartNote {margin:0 14px 10px;font-size:12px;color:#614c36}
 .xpProgressChartLegend {display:flex;flex-wrap:wrap;gap:6px 16px;padding:7px 10px;font-size:12px;border-top:1px solid #d9c4a3}
+.xpProgressChartLegend[hidden] {display:none}
 .xpProgressChartLegend span::before,.xpProgressChartTip div::before {
   content:'';
   display:inline-block;
