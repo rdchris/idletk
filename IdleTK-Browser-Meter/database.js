@@ -115,6 +115,11 @@ function sentryArchiveRun(row){
   const {stats,other,contributed,...timing}=row;
   return {...timing,damage:0,rawDamage:0,supportDamage:0,hits:0};
 }
+function weaponRiderFamily(name){
+  if(name==='Spear Trap · Pin'||name==='Spear Trap · Bleed')return 'destiny_spear';
+  if(name==='Sect Zap · Drench'||name==='staff_of_elements')return 'staff_of_elements';
+  if(name==='destiny_spear')return name;
+}
 function isSoniaName(name){
   return typeof name==='string'&&name.toLowerCase()==='sonia';
 }

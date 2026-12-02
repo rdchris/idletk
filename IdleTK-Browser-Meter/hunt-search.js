@@ -211,6 +211,15 @@ async function openArchivedHunt(id,{actor}={}){
 }
 const openRecordedHunt=openArchivedHunt;
 const mobDebuffPercent=new Intl.NumberFormat(undefined,{style:'percent',maximumFractionDigits:1});
+function mobDebuffSource(name){
+  const family=weaponRiderFamily(name);
+  const key=family||(/^[a-z0-9_+]+$/.test(name)?name:null);
+  const weapon=key&&rankWeapon(key);
+  if(!weapon?.icon)return {label:readableItem(name)};
+  const proc=Object.hasOwn(weaponData,weapon.icon)?weaponData[weapon.icon]:null;
+  const rider=family&&family!==name?name:null;
+  return {weapon,rider,description:proc?.summary,label:[weapon.label,rider||proc?.label].filter(Boolean).join(' · ')};
+}
 function renderMobDebuffs(parent,run){
   const strip=lineupElement(parent,'div','mobDebuffStrip');
   const data=run.mobDebuffs;
@@ -218,25 +227,39 @@ function renderMobDebuffs(parent,run){
     lineupElement(strip,'small','mobDebuffMissing','Debuff uptime · Unrecorded');
     return;
   }
-  const duration=ms=>ms>0&&ms<1000?'<1s':ms<60000?Math.floor(ms/1000)+'s':comparisonDuration(ms);
+  const duration=ms=>ms>0&&ms<1000?ms+' ms':ms<60000?ms/1000+'s':comparisonDuration(ms);
   const percent=ms=>mobDebuffPercent.format(ms/data.observedMs);
+  const sampled=duration(data.observedMs);
   const details=lineupElement(strip,'details','mobDebuffDetails');
   const summary=lineupElement(details,'summary');
   lineupElement(summary,'span','','Debuff uptime');
   lineupElement(summary,'strong','',percent(data.anyMs));
   lineupElement(summary,'span','mobDebuffTime',duration(data.anyMs));
-  const note='Time with any debuff on a living mob. Sampled '+duration(data.observedMs)+' of '+duration(run.ms)+'.';
+  const note='Time with any debuff on a living mob. Overlapping effects count once in the total. Sampled '+sampled+' of '+duration(run.ms)+'.';
+  summary.title=note;
   lineupElement(details,'p','',note);
   const entries=Object.entries(data.effects).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
-  if(!entries.length){lineupElement(details,'p','','No debuffs observed.');return}
+  if(!entries.length){lineupElement(details,'p','',data.anyMs?'Individual effects were not recorded.':'No debuffs observed.');return}
+  const chips=lineupElement(summary,'span','mobDebuffEffects');
   const list=lineupElement(details,'ul');
   for(const [name,ms] of entries){
+    const {weapon,rider,label,description}=mobDebuffSource(name);
+    const uptime=percent(ms),active=duration(ms);
+    const chip=lineupElement(chips,'span','mobDebuffChip');
+    chip.title=[label,uptime+' uptime on living mobs ('+active+' of '+sampled+' sampled).',description].filter(Boolean).join('\n');
+    if(weapon){
+      const image=lineupElement(chip,'img');
+      image.alt=weapon.label;image.loading='lazy';
+      image.onerror=()=>image.replaceWith(weapon.label);
+      image.src='weapon-icons/'+weapon.icon+'.png';
+      if(rider)lineupElement(chip,'span','',rider.split(' · ').at(-1));
+    }else lineupElement(chip,'span','',label);
+    lineupElement(chip,'strong','',uptime);
     const item=lineupElement(list,'li');
-    const weapon=Object.hasOwn(weaponData,name)?weaponData[name]:null;
-    const label=lineupElement(item,'span','',weapon?.label||name.replaceAll('_',' '));
-    if(weapon)label.title=readableItem(name);
-    lineupElement(item,'strong','',percent(ms));
-    lineupElement(item,'span','mobDebuffTime',duration(ms));
+    lineupElement(item,'span','',label);
+    lineupElement(item,'strong','',uptime);
+    lineupElement(item,'span','mobDebuffTime',active);
+    if(description)lineupElement(item,'small','mobDebuffDescription',description);
   }
 }
 function renderArchiveHunt(parent,run,recent){

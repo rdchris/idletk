@@ -29,7 +29,7 @@ function view() {
     setTimeout: callback => setImmediate(callback), clearTimeout: clearImmediate,
     BroadcastChannel: class { constructor(name) { channels.set(name, this); } }
   });
-  for (const name of ['weapon-data','database', 'table-sort', 'cave-catalog', 'cave-labels', 'cave-art','previous-hunt','hunt-summary',
+  for (const name of ['weapon-data','tier-catalog','hunt-rank-roster','database', 'table-sort', 'cave-catalog', 'cave-labels', 'cave-art','previous-hunt','hunt-summary',
     'hunt-lineups', 'hunt-archive-ranks', 'hunt-search', 'hunt-history', 'hunt-leaderboard']) {
     vm.runInContext(fs.readFileSync('IdleTK-Browser-Meter/' + name + '.js', 'utf8'), env);
   }
@@ -50,7 +50,9 @@ function view() {
 test('recent comparison rows and archived hunts expose the same compact mob debuff breakdown', async()=>{
   const {env,$,capture}=view();
   const hunt=capture('sample',10000,100,1e6,'Dragon 6',2000);
-  hunt.segments.get('sample').mobDebuffs={observedMs:1000,anyMs:750,effects:{winter_scepter:500,Scourge:750}};
+  hunt.segments.get('sample').mobDebuffs={observedMs:1000,anyMs:750,effects:{
+    winter_scepter:500,Scourge:750,'Spear Trap · Bleed':300,'Spear Trap · Pin':200,
+    'Sect Zap · Drench':100,enchanted_tainted_blade_pp:75,Charm:50}};
   env.visitHuntSummaries=async visit=>visit(env.summarizeHunt(hunt),hunt.segments);
   $('history').hidden=true;$('recent-hunts').hidden=false;
   await env.refreshHuntArchive();
@@ -60,16 +62,39 @@ test('recent comparison rows and archived hunts expose the same compact mob debu
     const [summary,note,list]=details.children;
     assert.equal(summary.children[1].textContent,'75%');
     assert.match(note.textContent,/Sampled 1s of 2s/);
-    assert.deepEqual(list.children.map(li=>li.children.map(el=>el.textContent)),[
-      ['Scourge','75%','<1s'],["Winter's Spite",'50%','<1s']]);
+    const chips=summary.children[3].children;
+    assert.deepEqual(chips.map(chip=>[chip.children[0].src||chip.children[0].textContent,chip.children.at(-1).textContent]),[
+      ['Scourge','75%'],['weapon-icons/winter_scepter.png','50%'],['weapon-icons/destiny_spear.png','30%'],
+      ['weapon-icons/destiny_spear.png','20%'],['weapon-icons/staff_of_elements.png','10%'],
+      ['weapon-icons/tainted_blade.png','7.5%'],['Charm','5%']]);
+    assert.deepEqual(chips.slice(2,5).map(chip=>chip.children[1].textContent),['Bleed','Pin','Drench']);
+    assert.equal(chips[1].children[0].alt,'Winter scepter');
+    assert.match(chips[1].title,/Winter scepter · Winter's Spite\n50% uptime on living mobs \(500 ms of 1s sampled\)/);
+    assert.match(chips[1].title,/armor/);
+    assert.match(chips[2].title,/Destiny spear · Spear Trap · Bleed/);
+    assert.match(chips[5].title,/Enchanted Tainted blade\+\+/i);
+    assert.deepEqual(list.children[0].children.map(el=>el.textContent),['Scourge','75%','750 ms']);
+    assert.deepEqual(list.children[1].children.slice(0,3).map(el=>el.textContent),["Winter scepter · Winter's Spite",'50%','500 ms']);
+    assert.match(list.children[1].children[3].textContent,/armor/);
   }
   const [huntRow,detailRow]=$('recapRunRows').children;
   assert.equal(detailRow.children[0].colSpan,huntRow.children.length);
   verify(detailRow.children[0].children[0]);
+  verify($('recentRecap').children.find(el=>el.className==='mobDebuffStrip'));
   verify($('archiveRecentHunts').children[0].children.at(-1));
   $('history').hidden=false;$('recent-hunts').hidden=true;
   await env.openHuntArchive('dragon 6');
   verify($('archiveCaveHunts').children[0].children.at(-1));
+});
+
+test('debuff uptime distinguishes an unsampled hunt from a sampled hunt with no effects',()=>{
+  const {env,$}=view(),parent=$('debuffs');
+  env.renderMobDebuffs(parent,{ms:1000});
+  assert.match(parent.children[0].children[0].textContent,/Unrecorded/);
+  env.renderMobDebuffs(parent,{ms:1000,mobDebuffs:{observedMs:1000,anyMs:0,effects:{}}});
+  const details=parent.children[1].children[0];
+  assert.equal(details.children[0].children[1].textContent,'0%');
+  assert.equal(details.children.at(-1).textContent,'No debuffs observed.');
 });
 
 test('the open party leaderboard reranks on each committed hunt and loads missed finishes when reopened', async () => {
