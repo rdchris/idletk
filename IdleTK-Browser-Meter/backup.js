@@ -64,7 +64,10 @@ document.getElementById('restore').onchange=async event=>{
     note('Restoring backup.');
     await readBackup(file,async batch=>{
       const profiles=batch.filter(([type])=>type==='profiles').map(([,row])=>row);
-      const runs=batch.filter(([type])=>type==='runs').map(([,row])=>row);
+      const runs=batch.filter(([type])=>type==='runs').map(([,row])=>{
+        const note=targetingCorrections.get(row.id);
+        return note&&!row.targetingNote?{...row,targetingNote:note}:row;
+      });
       if(profiles.length){await recordProfiles(profiles);count+=profiles.length}
       if(runs.length){await writeRuns(runs,true);count+=runs.length}
     });

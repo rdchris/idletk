@@ -48,12 +48,14 @@ function archivedShareCharts(party,total,selectActor,selectSkill){
 }
 async function showHunt(id,{actor}={}){
   let legacySplit=false,legacyTiming=false;
+  const targetReadings=new Map();
   const token=++detailVersion,situations=new Map(),actors=new Map(),segments=new Map(),wayfare=new Map(),db=await archiveDB();
   await new Promise((resolve,reject)=>{
     const q=db.transaction('runs').objectStore('runs').index('hunt').openCursor(IDBKeyRange.only(id));
     q.onerror=()=>reject(q.error);q.onsuccess=()=>{
       const c=q.result;if(!c){resolve();return}const r=archiveEvidenceRun(c.value);legacySplit||=!Number.isFinite(r.supportDamage)&&!Number.isFinite(r.contributed);
       legacyTiming||=r.sentryDamageUnavailable===true;
+      addTargetReading(targetReadings,r);
       const key=r.segment||(r.source==='Capture'?r.id.slice(0,-(r.actor.length+1)):id);
       addReportSegment(segments,key,r);addMemberSituation(situations,r,key);
       const setting=wayfareSetting(r);
@@ -86,6 +88,7 @@ async function showHunt(id,{actor}={}){
   const damageMs=slices.reduce((n,s)=>n+s.damageMs,0),sentryMs=totalSentryMs(slices),sentry=formatSentryPercent(sentryPercent(sentryMs,ms));
   const head=document.createElement('p');head.textContent=(xp===null?'Kill XP unavailable':format(xp)+' kill XP'+(ms?' · '+format(xp*3600000/ms)+' XP/hr':''))+' · '+format(ms/1000)+' s captured · Sentry time '+sentry+(sentry==='—'?'':' ('+comparisonDuration(sentryMs)+')')+' · '+mp;box.append(head);
   if(legacyTiming){const note=document.createElement('p');note.textContent='Some older segments have timing and XP only because their Sentry damage could not be verified.';box.append(note)}
+  lineupElement(box,'small','archiveTargeting',huntTargetingText(targetReadings));
   if(wayfare.size){
     const note=document.createElement('p');
     note.textContent='Sonia’s Wayfare · '+[...wayfare].map(([label,w])=>label+' for '+comparisonDuration(w.ms)+

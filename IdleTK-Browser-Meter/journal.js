@@ -4,6 +4,7 @@ let closedSentryMs=0, confirmedSentryMs=0, closedSentryDamage=0;
 let segmentCharmXp=0,segmentXp=0,huntXp=0,segmentKills=0,huntKills=0,segmentAmbers=0;
 let combatMs=0,lastCombat=null,loadoutSignature='',bagObservation=null;
 let previousDebuffFrame=null,segmentDebuffs=null,segmentXpProgress=null;
+let segmentTargetRules;
 function recordMobDebuffFrame(frame,time){
   const prior=previousDebuffFrame;
   previousDebuffFrame=null;
@@ -141,7 +142,9 @@ function journalState(s){
       (p.kit!==undefined&&b.kit&&b.kit!==p.kit)||(p.activeProc!==undefined&&b.activeProc!==undefined&&b.activeProc!==p.activeProc));
   });
   const signature=s.control||'';
-  if((heldControl&&(heldControl!==s.heldControl||heldVita!==s.maxVita))||(loadoutSignature&&signature!==loadoutSignature)||(partySize&&lineup!==names)||changed)rotateSegment(time);
+  const targetChange=segmentTargetRules!==undefined&&JSON.stringify(segmentTargetRules)!==JSON.stringify(s.targetRules);
+  if(targetChange||(heldControl&&(heldControl!==s.heldControl||heldVita!==s.maxVita))||(loadoutSignature&&signature!==loadoutSignature)||(partySize&&lineup!==names)||changed)rotateSegment(time);
+  segmentTargetRules=s.targetRules;
   heldControl=s.heldControl||'';heldVita=s.maxVita??null;
   loadoutSignature=signature;
   observeBagTime(s.name,s.bags||[],time);
@@ -267,6 +270,7 @@ function segmentRecords(time){
   if(!context)return [];
   return [...bench].map(([actor,b],index)=>sentryArchiveRun({
     ...(!index&&segmentDebuffs&&{mobDebuffs:debuffCheckpoint()}),
+    ...(!index&&segmentTargetRules!==undefined&&{targetRules:segmentTargetRules}),
     ...(!index&&segmentXpProgress&&{xpProgress:xpProgressCheckpoint(segmentXpProgress,Math.floor(started+time))}),
     archiveSentryOnly:true,standardDamage:b.damage,
     id:segmentId+'|'+actor,hunt:huntId,actor,player:poetName||undefined,weapon:b.weapon||'Unknown weapon',kit:b.kit,role:b.role,
@@ -288,6 +292,7 @@ function rotateSegment(time,finished=false,complete=false){
   ({damage:closedSentryDamage,ms:confirmedSentryMs}=sentryPartyTotals(time));
   closedSentryMs=liveSentryMs(time);
   segmentDebuffs=null;previousDebuffFrame=null;
+  segmentTargetRules=undefined;
   // A room or loadout change preserves the last level reading until the next observation.
   const player=segmentXpProgress?.player;
   segmentXpProgress=!finished&&player?{buckets:new Map(),player,at:Math.floor(started+time)}:null;

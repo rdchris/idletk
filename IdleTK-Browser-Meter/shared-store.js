@@ -122,11 +122,14 @@ function sharedRun(old, row) {
   const order = elapsed || (row.date || 0) - (old.date || 0);
   const newer = order ? order > 0 : JSON.stringify(row) > JSON.stringify(old);
   const kept = newer ? row : old;
+  const other = newer ? old : row;
+  const targetRules=kept.targetRules??other.targetRules,targetingNote=kept.targetingNote??other.targetingNote;
   const mobDebuffs=fullestDebuffCheckpoint(kept.mobDebuffs,(newer?old:row).mobDebuffs);
   const weaponStats=sameIntervalWeaponStats(kept,newer?old:row);
   return { ...kept, finished: old.finished || row.finished, huntComplete: old.huntComplete || row.huntComplete,
     ...(mobDebuffs&&{mobDebuffs}),
     ...(weaponStats&&{weaponStats}),
+    ...(targetRules&&{targetRules}),...(targetingNote&&{targetingNote}),
     endXpBar: kept.endXpBar ?? old.endXpBar ?? row.endXpBar,
     palace: isPalaceRun(old) || isPalaceRun(row) || undefined };
 }

@@ -16,7 +16,8 @@ function setNumber(node,value){
   if(node.title!==exact)node.title=exact;
 }
 const LIMIT={actors:96,rows:4096,bins:720,hunts:12,saveBytes:3500000};
-const blank=()=>({rows:new Map(),people:new Map(),trend:new Map(),damageData:null,binSeconds:5,elapsed:0});
+const blank=()=>({rows:new Map(),people:new Map(),trend:new Map(),activityIds:new Map(),activityKeys:[],activityBins:[],damageData:null,binSeconds:5,elapsed:0});
+let trendMember='',trendPoint=null,trendIndex=null;
 let live=blank(),since=null,selected='',skillFilter='',sampleSecond=-1;
 const storeKey='idletk-ledger-hunts-v1';
 let saved=[];
@@ -48,6 +49,35 @@ function editSnapshots(change){
 function startTimer(){if(since===null)since=performance.now();updated=true}
 function stopTimer(){if(since!==null){live.elapsed+=performance.now()-since;since=null}updated=true}
 function elapsed(){return live.elapsed+(since===null?0:performance.now()-since)}
+function trendBin(timeSeconds){
+  while(timeSeconds/live.binSeconds>=LIMIT.bins){
+    live.binSeconds*=2;
+    for(const [series,bins] of live.trend){
+      const merged=[];
+      bins.forEach((v,i)=>{const j=Math.floor(i/2);merged[j]=(merged[j]||0)+v});
+      live.trend.set(series,merged);
+    }
+    const merged=[];
+    live.activityBins.forEach((ids,i)=>{
+      const dest=merged[Math.floor(i/2)]??=new Set();
+      for(const id of ids)dest.add(id);
+    });
+    live.activityBins=merged;
+  }
+  return Math.floor(timeSeconds/live.binSeconds);
+}
+function rememberActivity(side,actor,skill,bin=trendBin(elapsed()/1000)){
+  if(!actor||!skill)return;
+  let key=JSON.stringify([side,actor,skill]);
+  if(!live.activityIds.has(key)&&live.activityIds.size>=LIMIT.rows){
+    skill='Other sources';key=JSON.stringify([side,actor,skill]);
+  }
+  if(!live.activityIds.has(key)){
+    live.activityIds.set(key,live.activityKeys.length);live.activityKeys.push([side,actor,skill]);
+  }
+  (live.activityBins[bin]??=new Set()).add(live.activityIds.get(key));
+  live.damageData=null;updated=true;
+}
 function remember(hit){
   const credited=hit.side==='Outgoing'&&hit.support?hit.amount:0;
   if(!live.people.has(hit.actor)&&live.people.size>=LIMIT.actors)hit={...hit,actor:'Other combatants',skill:'Other sources',target:'',role:'Unassigned',kit:'',weapon:''};
@@ -60,19 +90,16 @@ function remember(hit){
   r.supportDamage=(r.supportDamage||0)+credited;r.damage+=hit.amount;if(!hit.support){r.hits++;r.peak=Math.max(r.peak,hit.amount)}
   const person=live.people.get(hit.actor)||{};if(hit.role && !(hit.role==='Player'&&person.roster))person.role=hit.role;
   if(hit.kit!==undefined)person.kit=hit.kit;if(hit.weapon!==undefined)person.weapon=hit.weapon;live.people.set(hit.actor,person);
-  const timeSeconds=elapsed()/1000;
-  while(timeSeconds/live.binSeconds>=LIMIT.bins){
-    live.binSeconds*=2;
-    for(const [series,bins] of live.trend){const merged=[];bins.forEach((v,i)=>{const j=Math.floor(i/2);merged[j]=(merged[j]||0)+v});live.trend.set(series,merged)}
-  }
+  if(!hit.support)r.hitPeak=Math.max(r.hitPeak||0,hit.rawAmount??hit.amount);
+  const bin=trendBin(elapsed()/1000);
   const series=JSON.stringify([hit.side,hit.actor]),bins=live.trend.get(series)||[];
-  const bin=Math.floor(timeSeconds/live.binSeconds);bins[bin]=(bins[bin]||0)+hit.amount;live.trend.set(series,bins);
-  live.damageData=null;
-  updated=true;
+  bins[bin]=(bins[bin]||0)+hit.amount;live.trend.set(series,bins);
+  rememberActivity(hit.side,hit.actor,hit.skill,bin);
 }
 function snapshot(includeAnalysis=true){
   const time=elapsed();
-  live.damageData??={rows:[...live.rows.values()],trend:Object.fromEntries(live.trend)};
+  live.damageData??={rows:[...live.rows.values()],trend:Object.fromEntries(live.trend),
+    activity:{keys:live.activityKeys,bins:live.activityBins.map(ids=>[...ids])}};
   return {...(live.lastLocation??{cave:currentCaveTitle(),room:context}),kills:huntKills,xp:huntXp,xpBar:live.xpBar,
     analysis:includeAnalysis?journalSummary():undefined,...live.damageData,people:Object.fromEntries(live.people),
     binSeconds:live.binSeconds,elapsed:time,sentryParty:sentryPartyTotals(time),sentryTiming:'physical-map',sentryMs:liveSentryMs(time)};
@@ -145,7 +172,7 @@ function pie(id,data,total,prefix,onSelect,formulaFor){
   el.onclick=e=>{const d=at(e);if(d)onSelect(d.name)};
 }
 function chooseActor(name){selected=name;skillFilter='';updated=true;draw(true)}
-function chooseSkill(name){skillFilter=skillFilter===name?'':name;$('detail').open=true;updated=true;draw(true)}
+function chooseSkill(name){skillFilter=skillFilter===name?'':name;updated=true;draw(true)}
 // Compare two non-overlapping sets of complete buckets. A partial last bucket can inflate burst rates.
 function recentPace(hunt,side){
   const width=hunt.binSeconds;
@@ -363,17 +390,12 @@ function draw(force=false){
   if($('partyBreakdown').open){
     drawBreakdown(hunt,side,ref,charts,view,party,base.party,actorDamage,view.skillsFor(selected),base.skillsFor(selected));
   }
-  $('trendActor').textContent=selected?' · '+selected:'';
-  if($('graph').open)drawTrend(hunt,selected,side);
-  $('logActor').textContent=[selected,skillFilter].filter(Boolean).join(' · ');
-
-  if($('detail').open){
-    const sub=view.byActor.get(selected)||noDamageRows;
-    const subset=sub.filter(r=>!skillFilter||r.skill===skillFilter), targets=group(subset.map(r=>({...r,target:r.target||'Unreported target'})),'target');
-    const sum=subset.reduce((a,r)=>a+r.damage,0),hitsOnly=subset.filter(r=>r.hits>0),count=hitsOnly.reduce((a,r)=>a+r.hits,0);
-    const hitDamage=hitsOnly.reduce((a,r)=>a+r.damage,0);
-    $('hitStats').textContent=count?'Average credited hit '+fmt.format(hitDamage/count)+'   ·   Largest hit '+fmt.format(Math.max(...subset.map(r=>r.peak)))+'   ·   '+targets.map(t=>t.name+' '+(100*t.damage/sum).toFixed(1)+'%').join('  /  '):sum?'Support credit is included in damage. The original attack carries the hit count.':'No hits in this selection.';
+  if($('graph').open){
+    updateTrendMembers(party);
+    drawTrend(hunt,trendMember,side);
   }
+  setText($('trendActor'),' · '+(trendMember||'Entire party'));
+  if($('detail').open)setText($('hitStats'),partyHitStatistics(view));
   if($('advanced').open){
     const stats=$('hunt').value?hunt.analysis?.[selected]:huntAnalysis.has(selected)?freezeStats(huntAnalysis.get(selected),hunt.elapsed):null;
     renderAnalysis($('advancedStats'),stats,selected,hunt.elapsed);
@@ -384,7 +406,7 @@ function draw(force=false){
 $('partyBreakdown').ontoggle=()=>{hideFormula();draw(true)};
 $('graph').ontoggle=()=>draw(true);
 $('detail').ontoggle=()=>draw(true);
-for(const id of ['direction','hunt','compare'])$(id).onchange=()=>{if(id!=='compare'){selected='';skillFilter=''}updated=true;draw(true)};
+for(const id of ['direction','hunt','compare'])$(id).onchange=()=>{if(id!=='compare'){selected='';skillFilter='';trendMember='';trendIndex=null;trendPoint=null}updated=true;draw(true)};
 $('save').onclick=()=>{$('saveDialog').returnValue='';$('huntName').value='Hunt '+new Date().toLocaleString();$('saveDialog').showModal();$('huntName').select()};
 $('saveDialog').onclose=async()=>{
   if($('saveDialog').returnValue!=='save')return;
@@ -408,7 +430,7 @@ $('reset').onclick=()=>{if(live.rows.size&&!confirm('Start a new hunt? The archi
   journalReset();$('hunt').value='';resetLiveHunt();draw();if(ready)pollHunt()};
 function resetLiveHunt(){
   live=blank();since=ready?performance.now():null;state={};huntAnalysis.clear();
-  if(!$('hunt').value){selected='';skillFilter=''}
+  if(!$('hunt').value){selected='';skillFilter='';trendMember='';trendIndex=null;trendPoint=null}
   $('artStatus').textContent='';updated=true;
 }
 function syncLiveRoster(roster){
@@ -437,17 +459,95 @@ $('export').onclick=()=>{
   const url=URL.createObjectURL(new Blob([[heads,...values].map(r=>r.map(quote).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));
   const a=document.createElement('a');a.href=url;a.download='IdleTK-hunt-'+new Date().toISOString().slice(0,10)+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)
 };
+function partyHitStatistics(view){
+  const {rows,total}=view;
+  const count=rows.reduce((n,r)=>n+r.hits,0);
+  if(!count)return total?'Only support credit was recorded.':'No party hits recorded.';
+  const legacyPeak=rows.some(r=>r.hits&&!Number.isFinite(r.hitPeak))&&rows.some(r=>r.supportDamage>0||!r.hits&&r.damage>0);
+  const peak=rows.reduce((n,r)=>Math.max(n,legacyPeak?r.peak:r.hitPeak??r.peak),0);
+  const targets=group(rows.map(r=>({...r,target:r.target||'Unreported target'})),'target');
+  return fmt.format(count)+(count===1?' hit':' hits')+' · Average hit '+fmt.format(total/count)+' · '+(legacyPeak?'Largest recorded personal credit ':'Largest hit ')+fmt.format(peak)+
+    (total?' · '+targets.map(t=>t.name+' '+(100*t.damage/total).toFixed(1)+'%').join(' / '):'');
+}
+function updateTrendMembers(party){
+  const members=['',...party.map(p=>p.name).sort((a,b)=>a.localeCompare(b))],box=$('trendMembers');
+  if(!members.includes(trendMember))trendMember='';
+  const key=JSON.stringify(members);
+  if(box.dataset.members!==key){
+    box.dataset.members=key;
+    box.replaceChildren(...members.map(name=>{
+      const b=document.createElement('button');b.type='button';b.value=name;b.textContent=name||'Entire party';
+      b.onclick=()=>{trendMember=name;draw(true)};return b;
+    }));
+  }
+  for(const b of box.children)b.setAttribute('aria-pressed',String(b.value===trendMember));
+}
+function trendSeries(hunt,actor,side){
+  const base=hunt.binSeconds||5,ms=hunt.elapsed;
+  let factor=1;
+  while(ms/1000/(base*factor)>=LIMIT.bins)factor*=2;
+  const width=base*factor,bins=[];
+  for(const [key,amounts] of Object.entries(hunt.trend||{})){
+    const [dir,name]=JSON.parse(key);
+    if(dir!==side||actor&&actor!==name)continue;
+    amounts.forEach((amount,i)=>{
+      const j=Math.floor(i/factor);bins[j]=(bins[j]||0)+(amount||0);
+    });
+  }
+  const size=Math.max(1,bins.length,Math.ceil((hunt.activity?.bins.length||0)/factor),Math.ceil(ms/1000/width));
+  const dps=Array.from({length:size},(_,i)=>rate(bins[i]||0,Math.min(width*1000,ms-i*width*1000)));
+  return {width,factor,dps};
+}
+function intervalActivity(activity,actor,side,index,factor){
+  if(!activity)return 'Skill timing was not recorded in this snapshot.';
+  const names=new Map();
+  for(let i=index*factor;i<(index+1)*factor&&i<activity.bins.length;i++){
+    for(const id of activity.bins[i]||[]){
+      const [dir,name,skill]=activity.keys[id];
+      if(dir!==side||actor&&name!==actor)continue;
+      if(!names.has(name))names.set(name,new Set());
+      names.get(name).add(skill);
+    }
+  }
+  if(!names.size)return 'No skills or effects recorded in this interval.';
+  return [...names].sort(([a],[b])=>a.localeCompare(b)).map(([name,skills])=>
+    (actor?'':name+' · ')+[...skills].sort().join(', ')).join('\n');
+}
 function drawTrend(hunt,actor,side){
-  let width=hunt.binSeconds||5;const ms=hunt.elapsed;
-  let bins=hunt.trend?.[JSON.stringify([side,actor])]||[];
-  while(ms/1000/width>=LIMIT.bins){width*=2;const merged=[];bins.forEach((v,i)=>{const j=Math.floor(i/2);merged[j]=(merged[j]||0)+(v||0)});bins=merged}
-  const n=Math.max(1,Math.ceil(ms/1000/width),bins.length),c=$('trend'),g=c.getContext('2d'),w=c.width,h=c.height;
-  const series=Array.from({length:n},(_,i)=>{const seconds=Math.min(width,ms/1000-i*width);return seconds>=1?(bins[i]||0)/seconds:0});
-  const peak=Math.max(...series,0);g.clearRect(0,0,w,h);g.strokeStyle='#b9a686';g.lineWidth=1;
-  for(let i=1;i<=3;i++){g.beginPath();g.moveTo(0,h*i/3-2);g.lineTo(w,h*i/3-2);g.stroke()}
-  g.fillStyle=color('actor'+actor);series.forEach((v,i)=>{const level=peak?v/peak*(h-10):0;g.fillRect(i*w/n,h-level,Math.max(1,w/n-1),level)});
-  $('trendCaption').textContent='0:00 – '+duration(ms)+' · '+width+'s intervals · Peak '+fmt.format(peak)+' DPS';
-  c.onmousemove=e=>{const r=c.getBoundingClientRect(),i=Math.max(0,Math.min(n-1,Math.floor((e.clientX-r.left)/r.width*n)));c.title=duration(i*width*1000)+' · '+fmt.format(series[i])+' DPS'};
+  const {width,factor,dps}=trendSeries(hunt,actor,side),n=dps.length,peak=Math.max(...dps);
+  const c=$('trend'),g=c.getContext('2d'),w=c.width,h=c.height,reading=$('trendReading');
+  const clamp=i=>Math.max(0,Math.min(n-1,i));
+  function paint(){
+    g.clearRect(0,0,w,h);g.strokeStyle='#b9a686';g.lineWidth=1;
+    for(let i=1;i<=3;i++){g.beginPath();g.moveTo(0,h*i/3-2);g.lineTo(w,h*i/3-2);g.stroke()}
+    if(trendPoint!==null)trendIndex=clamp(Math.floor(trendPoint*n));
+    if(trendIndex!==null){
+      trendIndex=clamp(trendIndex);
+      g.fillStyle='#caa97166';g.fillRect(trendIndex*w/n,0,Math.max(1,w/n),h);
+    }
+    g.fillStyle=actor?color('actor'+actor):'#745321';
+    dps.forEach((v,i)=>{const level=peak?v/peak*(h-10):0;g.fillRect(i*w/n,h-level,Math.max(1,w/n-1),level)});
+    reading.hidden=trendIndex===null;
+    if(reading.hidden)return;
+    const start=trendIndex*width*1000,end=Math.min(hunt.elapsed,start+width*1000);
+    setText(reading,duration(start)+'–'+duration(end)+' · '+fmt.format(dps[trendIndex])+' DPS\n'+intervalActivity(hunt.activity,actor,side,trendIndex,factor));
+  }
+  c.onpointermove=c.onpointerdown=e=>{
+    const r=c.getBoundingClientRect();trendPoint=(e.clientX-r.left)/r.width;
+    if(clamp(Math.floor(trendPoint*n))!==trendIndex)paint();
+  };
+  function clear(){trendPoint=null;trendIndex=null;paint()}
+  c.onpointerleave=e=>{if(e.pointerType==='mouse'&&document.activeElement!==c)clear()};
+  c.onblur=clear;
+  c.onfocus=()=>{if(trendIndex===null){trendIndex=0;paint()}};
+  c.onkeydown=e=>{
+    if(!['ArrowLeft','ArrowRight','Home','End','Escape'].includes(e.key))return;
+    e.preventDefault();trendPoint=null;
+    if(e.key==='Escape'){clear();return}
+    trendIndex=clamp(e.key==='Home'?0:e.key==='End'?n-1:(trendIndex??0)+(e.key==='ArrowLeft'?-1:1));paint();
+  };
+  setText($('trendCaption'),duration(0)+'–'+duration(hunt.elapsed)+' · '+width+'s intervals · Peak '+fmt.format(peak)+' DPS');
+  paint();
 }
 $('advanced').ontoggle=()=>draw(true);
 const caveHistoryPanel=$('meterCaveHistory');

@@ -82,6 +82,22 @@ function readHuntState(weaponInfo,xpBarFor,charmBalanceFor,mealSupplyFor){
   const scene=this;
   if(!scene)return null;
   const p=scene.player,actors=[p,...(scene._troopAllies||[]).filter(a=>a._isRecruit)];
+  // The game scopes the ordered rules to player.baseClass and migrates an older single-mode setting.
+  function readTargetRules(){
+    const suffix=typeof p.baseClass==='string'&&p.baseClass?'::'+p.baseClass.toLowerCase():'';
+    const allowed=['boss','highest','lowest','marked','quest'];
+    try{
+      const stored=localStorage.getItem('tk_target_priority_rules'+suffix);
+      if(stored!==null){
+        const rules=JSON.parse(stored);
+        if(Array.isArray(rules)&&rules.every(rule=>allowed.includes(rule)))return [...new Set(rules)];
+        return;
+      }
+      const single=localStorage.getItem('tk_target_priority'+suffix)??localStorage.getItem('tk_target_priority');
+      if(single===null||single==='nearest')return [];
+      if(allowed.includes(single))return [single];
+    }catch{/* An unreadable preference cannot establish a targeting order. */}
+  }
   const slots=Array.isArray(p._procSlots)?p._procSlots.slice(1):null;
   const bags=[...new Set((slots||[]).map(slot=>slot?.cfg?.key).filter(Boolean))].sort();
   const bagsKnown=slots!==null&&slots.every(slot=>!slot||typeof slot.cfg?.key==='string'&&slot.cfg.key.length>0);
@@ -140,7 +156,7 @@ function readHuntState(weaponInfo,xpBarFor,charmBalanceFor,mealSupplyFor){
     }
     return Array.from(foods.values()).sort((a,b)=>a.name.localeCompare(b.name));
   }
-  return {manaFoods:inventoryManaFoods(),mealSupply:mealSupplyFor?.(p),roster,bags,bagsKnown,bagInventory,control,heldControl,targetFrame,rawWill:p._preCapStats?.will,maxVita:p.maxHp,expCharms:charmBalanceFor?.(p),xpBar:xpBarFor?.(p),name:p.name,level:p.level,ascension:p.ascensionCount,current:p.mana,max:p.maxMana,stamp:scene._sentryRoomTick?scene._sentryDeadlineWall||0:0,
+  return {targetRules:readTargetRules(),manaFoods:inventoryManaFoods(),mealSupply:mealSupplyFor?.(p),roster,bags,bagsKnown,bagInventory,control,heldControl,targetFrame,rawWill:p._preCapStats?.will,maxVita:p.maxHp,expCharms:charmBalanceFor?.(p),xpBar:xpBarFor?.(p),name:p.name,level:p.level,ascension:p.ascensionCount,current:p.mana,max:p.maxMana,stamp:scene._sentryRoomTick?scene._sentryDeadlineWall||0:0,
     room:String(scene._mapId||'')+'|'+String(scene._sentryRoomTick?(scene._sentryReturnMapId||'Sentry'):'')};
 }
 async function pollHunt(){

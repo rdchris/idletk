@@ -24,6 +24,15 @@ chrome.debugger?.onEvent.addListener((t,method,p)=>{
   const values=p.args.map(a=>a.value),frames=p.stackTrace?.callFrames||[];
   if(values[1]==='scene-ready'){if(sceneProbeId){cmd('Debugger.removeBreakpoint',{breakpointId:sceneProbeId}).catch(()=>{});sceneProbeId=''}pollHunt();checkDailyPowerBoard();return}
   if(values[1]==='room-ready'){roomEpoch++;receiveRoom(JSON.parse(values[2]),JSON.parse(values[3]));return}
+  if(activeCave!==''){
+    const [,kind,actor,label]=values;
+    if(kind==='cast'||kind==='ambush')rememberActivity('Outgoing',actor,label);
+    else if(kind==='wayfare-cast')rememberActivity('Outgoing',actor,'Wayfare');
+    else if(kind==='buff-cast'&&label?.startsWith('skill:'))rememberActivity('Outgoing',actor,JSON.parse(label.slice(6))[0]);
+    else if(kind==='forced'||kind==='natural'||kind==='player-weapon-fired'||kind==='curse-blade-fired'||kind.startsWith('staff-fired-')){
+      if(label)rememberActivity('Outgoing',actor,'Weapon · '+readableItem(label));
+    }
+  }
   if(['heal-player','heal-ally','heal-group'].includes(values[1])){
     if(activeCave!=='')recordBuff(values[2],values[3],0,false,values[4]);
     return;

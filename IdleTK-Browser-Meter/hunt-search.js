@@ -274,6 +274,7 @@ function renderArchiveHunt(parent,run,recent){
   const rank=run.caveRank?('Cave rank #'+run.caveRank+' of '+run.caveRankedCount):'Unranked';
   const rankLabel=lineupElement(identity,'span','archiveHuntRank',rank);
   if(run.caveRank)rankLabel.title='Rank by total Sentry DPS in '+run.caveName;
+  lineupElement(identity,'small','archiveTargeting',run.targeting);
   const sonia=run.roster.find(m=>m.name.toLowerCase()==='sonia');
   if(sonia){
     const bag=lineupElement(meta,'div','archiveBag');

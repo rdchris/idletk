@@ -3,6 +3,19 @@ const {readFileSync} = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
 const vm = require('node:vm');
+test('target priority changes survive compact evidence and stale local or shared checkpoints',()=>{
+  const env=loadArchive(), readings=new Map();
+  const base={id:'s|A',hunt:'h',source:'Capture',segment:'s',actor:'A',room:'ordinary',archiveSentryOnly:true,sentryRoom:false,duration:5000,offsetMs:0};
+  const note={source:'player',rules:['boss']};
+  for(const merge of [env.mergeRunCheckpoint,env.sharedRun]){
+    const merged=merge({...base,targetingNote:note,targetRules:[]},{...base,duration:8000},true);
+    assert.deepEqual(merged.targetRules,[]);
+    assert.deepEqual(merged.targetingNote,note);
+  }
+  const rows=[{...base,targetRules:['boss']},{...base,segment:'next',offsetMs:5000,targetRules:['highest','boss']}];
+  rows.toReversed().forEach(row=>env.addTargetReading(readings,env.compactEvidenceRow(row)));
+  assert.equal(env.huntTargetingText(readings),'Targeting · Boss → Nearest  /  Highest Vita → Boss → Nearest');
+});
 
 function loadArchive() {
   const roomNames = new Map();

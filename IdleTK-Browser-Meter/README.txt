@@ -84,8 +84,10 @@ In 00dd2ff6f25e the client credits Wind Master hits to the Poet and groups a rec
 with its owner. The meter follows those credits and counts each forwarded hit once.
 
 Party and hunt research (1.1.0)
-Select a row or a pie slice for a character's skills. Select a skill for its target mix,
-average and largest hit. Expand DPS over time for that character. DPS uses connected time with idle
+Select a row or a pie slice for a character's skills. Hit statistics shows the whole party's hit count,
+average, largest hit and target mix. In DPS over time, choose Entire party or a member and hover or tap
+a column to inspect the recorded skills and effects. Keyboard users can focus the chart and use the
+arrow keys. Older snapshots keep their DPS columns but may lack skill timing. DPS uses connected time with idle
 time included; disconnecting pauses the clock. Outgoing, incoming and self-cost totals remain separate.
 Save hunt stores a named snapshot in this extension window's local browser storage. New hunt restarts
 the live totals. Choose any saved hunt to review it and a second one under Compare with for DPS changes.
@@ -95,6 +97,9 @@ All three DPS columns divide by the same captured time. A dash means the capture
 The simulator’s cast detail shows recorded cast impact. Retribution can trigger a recruit’s weapon, whose direct hits stay in the wielder’s Personal damage.
 Use different names for loadout trials. CSV lists every recorded actor/skill/target combination.
 The meter keeps per-target totals throughout the capture.
+Hunt archive cards show the active targeting priorities in order, ending with the Nearest fallback.
+A slash separates configurations observed within the same hunt. Player-confirmed historical settings
+are labeled in the archive and included in backups.
 
 On connection the meter reads the loaded front-facing standing frames from character atlases and assembles portraits on a
 detached canvas at native resolution. All character portraits use the same 128-pixel frame and whole-number enlargement at every window width.

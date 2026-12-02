@@ -547,3 +547,10 @@ body.meter {max-width:1600px}
   line-height:1.5;
   pointer-events:none;
 }
+.timeline #trendMembers {display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px}
+#trendMembers button {padding:4px 10px}
+#trendMembers button[aria-pressed=true] {background:#745321;color:#fff5dc;border-color:#543b16}
+#trend {cursor:crosshair}
+#trend:focus-visible {outline:2px solid #745321;outline-offset:2px}
+#trendHint {font-size:12px}
+#trendReading {margin-top:6px;padding:7px 10px;border-left:3px solid #967039;background:#f6e8c9;color:#3c2c1b;white-space:pre-line;font-size:13px;line-height:1.5}

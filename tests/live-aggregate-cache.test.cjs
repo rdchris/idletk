@@ -52,3 +52,31 @@ test('clock ticks reuse live aggregates and share rings until another hit arrive
   ui.run("pie('partyPie',next.party,next.total,'actor',()=>{})");
   assert.equal(ui.paints(), 2);
 });
+
+test('timeline filters party, actor and side, and retains cast-only skills across merged buckets and snapshots',()=>{
+  const ui=meter();
+  ui.run("startTimer();remember({side:'Outgoing',actor:'Sonia',skill:'Swing',amount:50});rememberActivity('Outgoing','Solace','Ascent')");
+  ui.advance(5500);
+  ui.run("remember({side:'Outgoing',actor:'Solace',skill:'Hailstorm',amount:100});remember({side:'Incoming',actor:'Sonia',skill:'Claw',amount:20})");
+  ui.advance(4500);
+  ui.run('const h=JSON.parse(JSON.stringify(snapshot(false)))');
+  assert.equal(ui.run("JSON.stringify(trendSeries(h,'','Outgoing').dps)"),'[10,20]');
+  assert.equal(ui.run("JSON.stringify(trendSeries(h,'Solace','Outgoing').dps)"),'[0,20]');
+  assert.equal(ui.run("intervalActivity(h.activity,'','Outgoing',0,1)"),'Solace · Ascent\nSonia · Swing');
+  assert.equal(ui.run("intervalActivity(h.activity,'Sonia','Incoming',1,1)"),'Claw');
+  assert.match(ui.run("intervalActivity(undefined,'','Outgoing',0,1)"),/not recorded/);
+  ui.advance(3590000);
+  ui.run("rememberActivity('Outgoing','Solace','Ascent');const wide=snapshot(false)");
+  assert.equal(ui.run('wide.binSeconds'),10);
+  assert.equal(ui.run("trendSeries(wide,'','Outgoing').dps[0]"),15);
+  assert.equal(ui.run("intervalActivity(wide.activity,'Solace','Outgoing',0,1)"),'Ascent, Hailstorm');
+  assert.match(ui.run("intervalActivity(wide.activity,'Sonia','Outgoing',1,1)"),/^No skills/);
+  const legacy=ui.run("trendSeries({trend:h.trend,binSeconds:5,elapsed:3600000},'','Outgoing').dps[0]");
+  assert.equal(legacy,15);
+});
+
+test('party hit statistics count a supported attack once and retain its original peak',()=>{
+  const ui=meter();
+  ui.run("remember({side:'Outgoing',actor:'Solace',skill:'Swing',amount:30,rawAmount:100});remember({side:'Outgoing',actor:'Sonia',skill:'Ascent',amount:70,support:true});remember({side:'Outgoing',actor:'Sonia',skill:'Swing',amount:20})");
+  assert.match(ui.run("partyHitStatistics(damageView(snapshot(false).rows,'Outgoing'))"),/2 hits · Average hit 60 · Largest hit 100/);
+});
