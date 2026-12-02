@@ -142,6 +142,37 @@ test('the open party leaderboard reranks on each committed hunt and loads missed
   assert.match($('rankLatestStatus').textContent, /#1 of 3/);
 });
 
+test('party standings rank whole-hunt DPS, Sentry DPS and XP/hour independently', async () => {
+  const {env,$,capture}=view();
+  const sentry=capture('sentry',2,120000,1e6,'Dragon 6',600000);
+  const allRooms=capture('all rooms',1,60000,1e6,'Dragon 6',600000);
+  const tied=capture('tie',3,90000,1e6,'Dragon 6',600000);
+  const legacy=capture('legacy',4,180000,1e6,'Dragon 6',600000);
+  for(const [h,outside,xp] of [[sentry,0,10],[allRooms,300000,20],[tied,30000,30],[legacy,null,100]]){
+    h.segments.get(h.id).xp=xp;
+    env.addHuntRow(h,{segment:'other',actor:'Sonia',role:'Player',source:'Capture',weapon:'staff',
+      room:'ordinary',sentryRoom:false,archiveSentryOnly:true,duration:600000,damage:0,standardDamage:outside,xp:0,
+      mana:{capMean:3e6,ms:600000}});
+  }
+  env.visitHuntSummaries=async visit=>[allRooms,sentry,tied,legacy].forEach(h=>visit(env.summarizeHunt(h),h.segments));
+  env.rankHuntCard=(h,rank,metric,weighted)=>[rank,h.id,env.huntScore(h,metric,weighted)];
+  $('rankIncludeCharms').checked=true;
+  $('huntMetric').value='rate';$('rankOrder').value='rank';
+  await env.loadHuntRanks();
+  const rows=()=>$('rankTable').children;
+  assert.deepEqual(rows().map(r=>r[1]),['legacy','tie','all rooms','sentry']);
+  $('huntMetric').value='dps';$('huntMetric').onchange();
+  assert.deepEqual(rows()[0],[1,'legacy',300]);
+  $('huntMetric').value='totalDps';$('huntMetric').onchange();
+  assert.deepEqual(rows(),[[1,'all rooms',300],[2,'tie',100],[2,'sentry',100]]);
+  assert.match($('rankLatestStatus').textContent,/Total DPS was unrecorded/);
+  assert.match($('rankExplanation').textContent,/across all rooms/);
+  $('rankOrder').value='date';$('rankOrder').onchange();
+  assert.deepEqual(rows().map(r=>r.slice(0,2)),[[2,'tie'],[2,'sentry'],[1,'all rooms']]);
+  $('huntBasis').value='mana';$('huntBasis').onchange();
+  assert.deepEqual(rows(),[[1,'all rooms',150],[2,'tie',50],[2,'sentry',50]]);
+});
+
 test('latest completed hunt stays accessible past page one and explains missing ranking measurements', async () => {
   const {env, $, capture} = view();
   const hunts = Array.from({length:32}, (_,i) => capture('hunt-'+i, i+1, 3300-i*100, 1e6, 'Dragon 6', 600000));
@@ -373,6 +404,7 @@ test('Recent hunts highlights the selected all-time ranks alongside the latest h
   const rankings=[
     ['raw','dps',['old','other','charmed']],['raw','xp',['other','efficient','tied']],
     ['raw','rate',['other','efficient','tied']],['mana','dps',['efficient','other','tied']],
+    ['raw','totalDps',['old','other','charmed']],['mana','totalDps',['efficient','other','tied']],
     ['mana','xp',['other','efficient','tied']],['mana','rate',['efficient','other','tied']]
   ];
   for(const [basis,metric,expected] of rankings){

@@ -12,7 +12,7 @@ function lineupTime(parent,ended){
   const time=lineupElement(parent,'time','',huntDateFormat.format(ended));
   time.dateTime=new Date(ended).toISOString();
 }
-function renderHuntParty(parent,run,profiles){
+function renderHuntParty(parent,run,profiles,dpsLabel='DPS'){
   const party=lineupElement(parent,'div','huntParty');
   if(!run.members.length){lineupElement(party,'span','','Party lineup unavailable');return}
   const members=[...run.members].sort((a,b)=>Number(b.role==='Player')-Number(a.role==='Player')||a.name.localeCompare(b.name));
@@ -33,7 +33,7 @@ function renderHuntParty(parent,run,profiles){
     }
     if(!items.length||items.length<member.items.length)
       lineupElement(caption,'span','huntWeapon',items.length?'Partial weapon readings':'Weapon unrecorded');
-    lineupElement(caption,'span','memberRate',Number.isFinite(member.dps)?comparisonNumber.format(member.dps)+' DPS':'DPS unavailable');
+    lineupElement(caption,'span','memberRate',Number.isFinite(member.dps)?comparisonNumber.format(member.dps)+' '+dpsLabel:dpsLabel+' unavailable');
   }
 }
 function renderLineupRow(parent,run,current,profiles){
@@ -64,19 +64,25 @@ function renderHuntLeaders(parent,current,history,notice){
     lineupElement(board,'p','lineupNote','This hunt recorded '+time+' of the 10 minutes of confirmed Sentry time required to rank.');
   }
   const controls=lineupElement(board,'div','leaderControls');
-  lineupElement(controls,'span','','Kill XP per hour');
+  const metricLabel=lineupElement(controls,'label','','Rank by ');
+  const metric=lineupElement(metricLabel,'select');
+  for(const key of ['rate','dps','totalDps'])metric.add(new Option(rankMetricNames[key],key));
   const label=lineupElement(controls,'label','');
   const toggle=lineupElement(label,'input','');toggle.type='checkbox';toggle.checked=true;
   label.append(' Include charm bonus XP');
   const select=lineupElement(controls,'select');select.setAttribute('aria-label','Leaderboard cave');
   select.add(new Option('All caves','all'));
   if(history.cave)select.add(new Option(history.cave,'cave'));
+  const explanation=lineupElement(board,'p','lineupNote');
   const list=lineupElement(board,'ol','huntRanks');
   function draw(){
-    const basis=toggle.checked?history.withCharms:history;
+    const xp=metric.value==='rate',key=xp?'xpRate':metric.value;
+    const basis=xp?(toggle.checked?history.withCharms:history):history[key];
+    explanation.textContent=partyRankExplanation(metric.value);
+    label.hidden=!xp;
     const leaders=select.value==='cave'?basis.caveLeaders:basis.leaders;
     const rankRate=toggle.checked?current.xpRate:current.rankRate;
-    notice.hidden=!brokeHuntRecord({...current,rankRate},basis.priorBest);
+    notice.hidden=!xp||!brokeHuntRecord({...current,rankRate},basis.priorBest);
     if(!notice.hidden){
       const basisName=toggle.checked?'including':'excluding';
       notice.textContent='New all-time XP/hr record '+basisName+' charm bonuses! '+leaderboardScore(rankRate)+' XP/hr, up from '+leaderboardScore(basis.priorBest.xpRate)+'.';
@@ -84,7 +90,7 @@ function renderHuntLeaders(parent,current,history,notice){
     list.replaceChildren();
     let rank=0;
     leaders.forEach((run,i)=>{
-      if(!i||run.xpRate!==leaders[i-1].xpRate)rank=i+1;
+      if(!i||run[key]!==leaders[i-1][key])rank=i+1;
       const li=lineupElement(list,'li',run.id===current.id?'rankCurrent':'');
       li.value=rank;
       const summary=lineupElement(li,'div','rankSummary');
@@ -95,12 +101,15 @@ function renderHuntLeaders(parent,current,history,notice){
       const share=Number.isFinite(run.sentryPct)?' ('+formatSentryPercent(run.sentryPct)+')':'';
       lineupElement(entry,'span','','Confirmed Sentry time '+comparisonDuration(run.confirmedSentryMs)+share);
       if(run.id===current.id)lineupElement(entry,'span','rankMarker','This hunt');
-      lineupElement(summary,'strong','rankRate',leaderboardScore(run.xpRate));
-      renderHuntParty(li,{members:run.roster},history.profiles);
+      lineupElement(summary,'strong','rankRate',leaderboardScore(run[key])+' '+(xp?'XP/hr':'DPS'));
+      renderHuntParty(li,{members:run.roster},history.profiles,'Sentry DPS');
     });
-    if(!leaders.length)lineupElement(list,'li','rankEmpty',toggle.checked?'No qualifying hunts with recorded XP yet.':'No qualifying hunts with verified charm-free XP yet.');
+    if(!leaders.length){
+      const missing=xp&&!toggle.checked?'verified charm-free XP':'recorded '+rankMetricNames[metric.value];
+      lineupElement(list,'li','rankEmpty','No qualifying hunts with '+missing+' yet.');
+    }
   }
-  select.onchange=draw;toggle.onchange=draw;draw();
+  select.onchange=draw;toggle.onchange=draw;metric.onchange=draw;draw();
 }
 const smallRecapNumber=new Intl.NumberFormat(undefined,{maximumSignificantDigits:2});
 function recapNumber(n){

@@ -26,7 +26,6 @@ function keepTopHunts(list,run,limit,compare){
   list.sort(compare);
   if(list.length>limit)list.pop();
 }
-function fastestHunt(a,b){return b.xpRate-a.xpRate||a.ended-b.ended||a.id.localeCompare(b.id)}
 function newestHunt(a,b){return b.ended-a.ended||a.id.localeCompare(b.id)}
 
 async function withPreviousHunt(report,{completionScreen=false}={}){
@@ -37,14 +36,15 @@ async function withPreviousHunt(report,{completionScreen=false}={}){
   if(isExcluded&&!completionScreen)return report;
   const cave=isExcluded?null:comparisonCave(report),current=caveHuntResult(report);
   const newBoard=()=>({leaders:[],caveLeaders:[],priorBest:null});
-  const history={cave,completionScreen,hunts:[],...newBoard(),withCharms:newBoard()};
+  const history={cave,completionScreen,hunts:[],...newBoard(),withCharms:newBoard(),dps:newBoard(),totalDps:newBoard()};
   const result={...report,excluded:isExcluded,caveHistory:history},recent=[];
   let priorBaseline=null;
-  function rank(board,run,exactCave){
-    if(!Number.isFinite(run.xpRate))return;
-    keepTopHunts(board.leaders,run,10,fastestHunt);
-    if(cave&&exactCave===cave)keepTopHunts(board.caveLeaders,run,10,fastestHunt);
-    if(run.id!==report.id&&run.ended<report.ended&&(!board.priorBest||fastestHunt(run,board.priorBest)<0))board.priorBest=run;
+  function rank(board,run,exactCave,key='xpRate'){
+    if(!Number.isFinite(run[key]))return;
+    const compare=(a,b)=>b[key]-a[key]||a.ended-b.ended||a.id.localeCompare(b.id);
+    keepTopHunts(board.leaders,run,10,compare);
+    if(cave&&exactCave===cave)keepTopHunts(board.caveLeaders,run,10,compare);
+    if(key==='xpRate'&&run.id!==report.id&&run.ended<report.ended&&(!board.priorBest||compare(run,board.priorBest)<0))board.priorBest=run;
   }
   // Rank from one indexed scan. Keep only compact roster entries on the winning hunts.
   await visitHuntSummaries((h,segments)=>{
@@ -66,8 +66,11 @@ async function withPreviousHunt(report,{completionScreen=false}={}){
       if(compare&&(!priorBaseline||newestHunt(run,priorBaseline)<0))priorBaseline=run;
     }
     if(rankEligible){
-      rank(history,run,exact);
-      rank(history.withCharms,{...run,xpRate:h.rate},exact);
+      const entry=h.sentryOnly?run:{...run,roster:rankedHuntRoster(h,true)};
+      rank(history,entry,exact);
+      rank(history.withCharms,{...entry,xpRate:h.rate},exact);
+      rank(history.dps,{...entry,dps:h.sentryDps},exact,'dps');
+      rank(history.totalDps,{...entry,totalDps:h.standardDps},exact,'totalDps');
     }
   },true,isExcluded?{ids:[report.id]}:{});
   history.current=current;
@@ -83,7 +86,7 @@ async function withPreviousHunt(report,{completionScreen=false}={}){
   }
   history.profiles=new Map();
   await loadLineupProfiles([current.members,...history.hunts.map(h=>h.members),
-    ...[history,history.withCharms].flatMap(board=>[...board.leaders,...board.caveLeaders].map(h=>h.roster))],history.profiles);
+    ...[history,history.withCharms,history.dps,history.totalDps].flatMap(board=>[...board.leaders,...board.caveLeaders].map(h=>h.roster))],history.profiles);
   return result;
 }
 

@@ -5,6 +5,16 @@ function meetsHuntMinimum(duration){
 function meetsPartyRankMinimum(confirmedSentryMs){
   return Number.isFinite(confirmedSentryMs)&&confirmedSentryMs>=10*60000;
 }
+const rankMetricNames={dps:'Sentry DPS',totalDps:'Total DPS',xp:'Total kill XP',rate:'Kill XP/hour'};
+function partyRankExplanation(metric,weighted=false){
+  const definitions={
+    rate:'Party kill XP divided by captured hunt hours.',
+    dps:'Party damage in confirmed Sentry Rooms divided by seconds in those rooms.',
+    totalDps:'Party damage across all rooms divided by captured hunt seconds, including idle time.',
+    xp:'All kill XP the party earned during the captured hunt.'
+  };
+  return '#1 has the highest '+rankMetricNames[metric]+(weighted?' per 1M Sonia max mana':'')+'. '+definitions[metric];
+}
 function rememberMemberModel(models,row,time){
   let model=models.get(row.actor);
   if(!model){model={};models.set(row.actor,model)}
@@ -162,10 +172,10 @@ async function visitHuntSummaries(visit,capturedOnly=false,options={}){
   },{includeExcluded:true,...options});
 }
 
-function rankedHuntRoster(h){
+function rankedHuntRoster(h,sentryOnly=h.sentryOnly){
   return [...h.members].map(([name,items])=>{
     const damage=h.actors.get(name);
-    const dps=h.sentryOnly?(h.sentry.actors.has(name)&&h.damageMs>0?h.sentry.actors.get(name)*1000/h.damageMs:null):
+    const dps=sentryOnly?(h.sentry.actors.has(name)&&h.confirmedSentryMs>0?h.sentry.actors.get(name)*1000/h.confirmedSentryMs:null):
       Number.isFinite(damage)&&h.damageMs>0&&!h.incompleteMembers.has(name)?damage*1000/h.damageMs:null;
     const model=h.models.get(name);
     return {name,items:[...items],dps,role:model?.role,portrait:model?.portrait,bagItems:model?.bagItems};

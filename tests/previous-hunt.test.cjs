@@ -223,6 +223,19 @@ test('record notice requires a qualifying strictly higher measured rate and a pr
   ])assert.equal(ctx.brokeHuntRecord({rankRate:now,confirmedSentryMs:ms},prev===null?null:{xpRate:prev}),expected);
 });
 
+test('hunt report ranks the party by measured damage over the selected room scope',async()=>{
+  const party=[['Sonia',10],['Core',2]];
+  const rows=[...hunt('fast Sentry',1e6,600,[['Sonia',80]]),...hunt('fast total',4e6,600,party),
+    ...hunt('old',7e6,600,party)];
+  for(const [id,damage] of [['fast Sentry',0],['fast total',120000],['old',undefined]]){
+    rows.push(...hunt(id,rows.find(r=>r.hunt===id).started+600000,600,[['Sonia',0]],
+      {segment:id+' outside',id:id+' outside|Sonia',sentryRoom:false,standardDamage:damage}));
+  }
+  const {caveHistory:h}=await archive(rows)('fast total');
+  assert.deepEqual(Array.from(h.totalDps.caveLeaders,r=>[r.id,r.totalDps]),[['fast total',106],['fast Sentry',40]]);
+  assert.deepEqual(Array.from(h.dps.leaders,r=>[r.id,r.dps]),[['fast Sentry',80],['fast total',12],['old',12]]);
+});
+
 test('both report boards count ten confirmed Sentry minutes across visits once per party',async()=>{
   const party=[['Sonia',1],['Core',1]];
   function segment(id,start,seconds,fields){

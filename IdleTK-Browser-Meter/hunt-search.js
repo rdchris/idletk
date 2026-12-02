@@ -418,7 +418,7 @@ function renderRecentComparison(){
   const ranked=rankHuntScores(huntBoardXp(pool,includeCharms),metric,weighted);
   const winners=ranked.slice(0,3);
   const caveBest=latest.caveKey && ranked.find(h=>h.run.caveKey===latest.caveKey);
-  const ranks=new Map(winners.map((h,i)=>[h.id,i+1]));
+  const ranks=huntPlacements(winners,metric,weighted);
   $('recentRankStatus').hidden=!!winners.length;
   const remaining=new Map(winners.map(({id,run})=>[id,run]));
   for(const run of prior)remaining.set(run.id,run);
