@@ -32,7 +32,7 @@ function createLedgerNavigation(nav, {meter = false, openView}) {
   tabList.setAttribute('role', 'tablist');
   tabList.setAttribute('aria-label', 'Sections');
   top.append(tabList, nav.querySelector('.overkillToggle'));
-  if (meter) top.append(nav.querySelector('#dashboardTools'));
+  if (meter) top.append(nav.querySelector('#meterControls'));
   nav.prepend(top);
 
   const views = new Map();

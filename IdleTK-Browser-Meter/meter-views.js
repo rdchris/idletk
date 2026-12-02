@@ -33,7 +33,6 @@ skip.addEventListener('click',event=>{
   else if(archiveFrame.contentDocument?.getElementById('main'))focusArchive();
   else archiveFrame.addEventListener('load',focusArchive,{once:true});
 });
-$('idleConnect').onclick=()=>$('connect').click();
 $('idleArchive').addEventListener('click',event=>{
   if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
   event.preventDefault();
@@ -96,11 +95,10 @@ function selectView(view,huntId){
   if(!live)screenPicker.open=false;
   archiveFrame.hidden=live;
   archiveRefresh.hidden=live;
-  document.body.classList.toggle('browsing',!live);
   skip.href=live?'#main':'#archiveView';
   skip.textContent=live?'Skip to combat data':'Skip to current page';
   markView(view);
-  if(live){updated=true;draw(true);return}
+  if(live){updated=true;draw(true);window.scrollTo(0,0);return}
   if(view==='history'&&huntId){
     const hash='#history/hunt/'+encodeURIComponent(huntId),frame=archiveFrame.contentWindow;
     if(frame.location.hash===hash)frame.openArchivedHunt(huntId).catch(frame.fail);

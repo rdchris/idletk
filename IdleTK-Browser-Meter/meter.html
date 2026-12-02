@@ -1,7 +1,9 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>POet companion</title><link rel="icon" type="image/png" sizes="16x16" href="icons/charm-window-16.png"><link rel="icon" type="image/png" sizes="32x32" href="icons/charm-window-32.png"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="ledger.css"><script defer src="app-version.js"></script></head>
-<body class="meter"><a class="skip" href="#main">Skip to combat data</a><header><img src="icons/charm-header.png" width="40" height="40" alt=""><div class="mastTitle"><h1>POet companion <small class="appVersion" id="appVersion" title="Extension version"></small></h1><div id="status" role="status" data-live="false">Not recording</div></div><div class="mastActions"><button type="button" id="archiveRefresh" hidden disabled>Refresh archive</button><button id="connect" class="needsConnection">Connect to IdleTK</button></div></header>
+<body class="meter"><a class="skip" href="#main">Skip to combat data</a><header><img src="icons/charm-header.png" width="40" height="40" alt=""><div class="mastTitle"><h1>POet companion <small class="appVersion" id="appVersion" title="Extension version"></small></h1><div id="status" role="status" data-live="false">Not recording</div></div><button type="button" id="archiveRefresh" hidden disabled>Refresh archive</button></header>
 <nav class="libraryBar" aria-label="POet companion views">
 <label class="overkillToggle"><input type="checkbox" id="includeOverkill"> Include overkill</label>
+<div id="meterControls">
+<button type="button" id="connect" class="needsConnection">Connect to IdleTK</button>
 <div id="dashboardTools">
   <details id="screenPicker">
     <summary>Screens</summary>
@@ -17,16 +19,13 @@
     </div>
   </details>
   <div class="huntClock" hidden title="Elapsed since the meter started observing this hunt"><span>Live hunt</span><strong id="huntClock" role="timer">—</strong></div>
-</div></nav>
+</div></div></nav>
 <div id="liveView"><main id="main" tabindex="-1">
 <section id="meterIdle" aria-labelledby="meterIdleTitle">
   <div>
     <h2 id="meterIdleTitle">Ready for your next hunt</h2>
     <p>Follow your party’s damage, XP and loot in real time.</p>
-    <div class="idleActions">
-      <button id="idleConnect" type="button">Connect to IdleTK</button>
-      <a id="idleArchive" href="archive.html#history">Browse hunt archive <span aria-hidden="true">→</span></a>
-    </div>
+    <a id="idleArchive" href="archive.html#history">Browse hunt archive <span aria-hidden="true">→</span></a>
   </div>
   <div class="idleParty" aria-hidden="true">
     <img src="poet.png" alt=""><img src="warrior.png" alt=""><img src="mage.png" alt=""><img src="rogue.png" alt="">

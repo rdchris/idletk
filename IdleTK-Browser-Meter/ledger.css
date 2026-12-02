@@ -30,8 +30,6 @@ header {
 }
 header img {width:40px;height:40px}
 .mastTitle {flex:1;min-width:0}
-.mastActions {display:flex;align-items:center;gap:8px}
-.meter:not(.browsing):has(#meterIdle:not([hidden])) .mastActions {display:none}
 .archive>header>button {margin-inline-start:auto}
 header h1 {
   font:600 clamp(21px,2.6vw,32px)/1.08 var(--title);letter-spacing:-.025em;
@@ -99,7 +97,8 @@ h2,summary {font-family:var(--title)}
   color:#ebd7ba;font-size:13px;cursor:pointer;
 }
 .overkillToggle input,.screenChoices input {margin:0;accent-color:#a66438}
-#dashboardTools {display:flex;align-items:center;margin-inline-start:auto;min-width:0}
+#meterControls {display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-inline-start:auto;min-width:0}
+#dashboardTools {display:flex;align-items:center;min-width:0}
 #screenPicker {position:relative;margin:0;border:0;box-shadow:none;background:transparent;color:#f0dabb}
 #screenPicker summary {
   min-height:36px;padding:9px 10px;border:1px solid var(--hud-line);border-radius:6px;
@@ -304,8 +303,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible,su
   header {padding:9px;gap:7px}
   header img {width:32px;height:32px}
   .meter > header {display:grid;grid-template-columns:auto minmax(0,1fr)}
-  .meter > header .mastActions {grid-column:1/-1}
-  .mastActions>button {flex:1}
+  .meter > header #archiveRefresh {grid-column:1/-1}
   .meter header h1 {font-size:18px}
   #connect {padding:5px 7px;font-size:12px}
   .breakdown {padding:6px}
@@ -846,12 +844,6 @@ body.hidePortraits #combatBreakdown :is(#partyFaces,#partyShareLegend img) {visi
   font:600 clamp(26px,4vw,44px)/1.08 var(--title);letter-spacing:-.025em;
 }
 #meterIdle p {max-width:48ch;margin:10px 0 19px;color:#eddbc1;font-size:1rem;line-height:1.5}
-.idleActions {display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}
-#idleConnect {
-  min-height:42px;padding:8px 15px;border:1px solid #e8c285;border-radius:7px;
-  background:#efd09b;color:#332318;font-weight:750;
-}
-#idleConnect:hover {background:#ffe4b5}
 #idleArchive {display:inline-flex;align-items:center;gap:5px;color:#ffdda3;font-weight:650;text-underline-offset:4px}
 #idleArchive {min-height:38px}
 #idleArchive:hover {color:#fff2cb}
