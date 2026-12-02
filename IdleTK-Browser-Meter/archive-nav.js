@@ -1,9 +1,18 @@
-const archivePages=['history','recent-hunts','leaderboard','cave-rankings','xp-progress','power-board','records','weapon-data','simulator','tiers','backups'];
 const embeddedArchive=window.parent!==window;
 document.body.classList.toggle('embeddedArchive',embeddedArchive);
+function navigateArchiveView(view){
+  if(location.hash==='#'+view)return;
+  // A native fragment jump moves focus out of the navigation while choosing a page.
+  const oldURL=location.href;
+  history.pushState(null,'','#'+view);
+  window.dispatchEvent(new HashChangeEvent('hashchange',{oldURL,newURL:location.href}));
+}
+const archiveNavigation=createLedgerNavigation($('archiveNav'),{openView:navigateArchiveView});
+const archivePages=[...archiveNavigation.views.keys(),'power-board'];
 function openArchivePage(){
   const [key,tool,hunt]=location.hash.slice(1).split('/');
   if(key==='main')return;
+  if(key==='power-board'){location.replace('#leaderboard/power');return}
   const legacy={ 'compare-builds':'builds', buffs:'buffs', explorer:'explorer', characters:'characters' };
   if(Object.hasOwn(legacy,key)){location.replace('#simulator/'+legacy[key]);return}
   const active=archivePages.includes(key)?key:'history';
@@ -48,7 +57,7 @@ function openArchivePage(){
   if(active==='weapon-data')refreshWeaponHistory();
   syncSimulatorCasts();
   syncArchiveComparison().catch(fail);
-  for(const link of $('archiveNav').querySelectorAll('a')){if(link.hash==='#'+active)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current')}
+  archiveNavigation.mark(active);
 }
 window.addEventListener('hashchange',openArchivePage);
 setupCaveRankings();

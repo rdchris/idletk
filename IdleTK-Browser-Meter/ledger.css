@@ -34,11 +34,33 @@ header h1 {font-size:clamp(19px,3.3vw,30px);letter-spacing:.02em;line-height:1.0
 #connect,button,select {border-radius:2px}
 #connect {color:#321d0d;background:linear-gradient(#f7d28c,#d3a363);border:2px ridge #d6a966;box-shadow:0 1px 0 #130e08;min-height:38px}
 #connect:hover {background:#ffe1a6}
-.libraryBar,#archiveNav {gap:4px;padding:6px 8px;background:#241b14;border:1px solid #71502d;box-shadow:inset 0 -2px #130f0b,0 3px 6px #130e0966}
-.libraryBar button[aria-current=page],#archiveNav a[aria-current=page] {
-  background:linear-gradient(#f6d598,#e1bb7e);color:#332010;border:1px solid #c19253;box-shadow:inset 0 -2px #ad7136;
+:is(.libraryBar,#archiveNav) {
+  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;
+  border:1px solid #71502d;border-top:0;background:#241b14;box-shadow:0 3px 6px #130e0944
 }
-.huntClock {padding:0 5px 0 12px;border-left:1px solid #775936}
+.libraryBar {position:sticky;top:0;z-index:4}
+.sectionTabs {display:flex;gap:4px;padding:0 8px}
+.sectionTabs button,.sectionPages :is(button,a) {
+  display:inline-flex;align-items:center;justify-content:center;
+  background:transparent;border:0;border-radius:3px;box-shadow:none;
+  color:#decdb2;text-decoration:none;line-height:1.2
+}
+.sectionTabs button {min-height:44px;padding:0 18px;font-weight:650;position:relative}
+.sectionTabs button[aria-selected=true] {color:#ffe3ab}
+.sectionTabs button[aria-selected=true]::after {
+  content:"";position:absolute;bottom:0;left:12px;right:12px;height:3px;background:#edbd72
+}
+.sectionPages {
+  grid-column:1/-1;display:flex;align-items:center;flex-wrap:wrap;gap:4px;
+  padding:5px 8px;border-top:1px solid #5c4631;background:#30251b
+}
+.sectionPages :is(button,a) {min-height:34px;padding:5px 12px;font-size:13px}
+.sectionTabs button:hover,.sectionPages :is(button,a):hover {background:#463626;color:#fff0ce}
+.sectionPages [aria-current=page] {background:#eac58a;color:#332010;font-weight:650}
+.sectionPages [aria-current=page]:hover {background:#f4d6a2;color:#332010}
+.sectionPages select {display:none}
+:is(.libraryBar,#archiveNav) :focus-visible {outline:2px solid #9edcff;outline-offset:-2px}
+.huntClock {grid-area:1/2;padding:0 12px;border-left:1px solid #775936}
 .huntClock strong {color:#ffe3a5}
 .meterControls {display:flex;align-items:end;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:10px 0}
 .meterControls .filters {padding:0;gap:8px}
@@ -156,7 +178,6 @@ body:has(#charts[aria-pressed=true]) :is(#skills,#party) button .swatch {display
 .embeddedArchive header {box-shadow:none}
 button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible {outline:3px solid #2375a5;outline-offset:2px}
 @media(max-width:600px){
-  .libraryBar {position:static}
   .meterControls {align-items:end}
   .filters select {min-width:0;max-width:150px}
   .meter .metrics {grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -170,24 +191,22 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible,su
   header img {width:29px;height:29px}
   .meter header h1 {font-size:18px}
   #connect {padding:5px 7px;font-size:12px}
-  .libraryBar button,.libraryBar select {font-size:12px;padding:5px}
-  .huntClock {display:flex;align-items:center;gap:6px}
   .breakdown {padding:6px}
 }
 #skillInsight {margin:8px 12px 3px;padding:6px 8px;border-left:3px solid #976337;background:#e5bf80;font-size:13px;line-height:1.4}
-@media(min-width:680px) and (max-width:1120px){
-  .meter .libraryBar {display:grid;grid-template-columns:repeat(6,minmax(0,1fr)) auto;gap:3px}
-  .libraryBar button {padding:5px;font-size:13px;min-height:36px}
-  .libraryBar .huntClock {grid-column:7;grid-row:1 / span 2;margin:0}
-}
-.compactView {display:none}
 @media(max-width:679px){
-  .meter .libraryBar {position:static;display:flex;align-items:center;justify-content:space-between;gap:12px}
-  .libraryBar button[data-view] {display:none}
-  .libraryBar .compactView {display:flex;align-items:center;gap:8px;min-width:0;color:#ead6ad}
-  .libraryBar .compactView select {width:auto;max-width:100%;min-width:0;min-height:40px;font-size:14px}
-  .libraryBar .huntClock {display:grid;gap:1px;margin:0;text-align:right;white-space:nowrap}
+  .libraryBar {position:static}
+  .sectionTabs {grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;padding:0 3px}
+  .sectionTabs button {padding:0 3px}
+  .sectionPages {grid-area:2/1;padding:5px 8px}
+  .sectionPages [data-view] {display:none}
+  .sectionPages select {
+    display:block;width:100%;min-height:40px;padding:5px 10px;border-color:#806142;
+    background:#3a2d21;color:#ffe5b6;font-weight:600
+  }
+  .huntClock {grid-area:2/2;align-self:stretch;align-content:center;margin:0;border:0;border-top:1px solid #5c4631;background:#30251b}
 }
+@media(max-height:400px){.libraryBar {position:static}}
 #partyPanel td:not(:first-child),#skillPanel td:not(:first-child) {font-variant-numeric:tabular-nums}
 #partyPanel .tablewrap:focus-visible,#skillPanel .tablewrap:focus-visible {outline:3px solid #2375a5;outline-offset:-3px}
 @media(max-width:679px){

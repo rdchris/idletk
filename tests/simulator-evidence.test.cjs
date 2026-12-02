@@ -29,17 +29,16 @@ test('archived simulator casts share the party clock and retain cross-segment im
 
 test('the meter and archive expose captured hunt evidence and keep simulations offline',()=>{
   const meter=source('meter.html'),archive=source('archive.html');
-  const meterNav=meter.match(/<nav class="libraryBar"[\s\S]*?<\/nav>/)[0];
-  const archiveNav=archive.match(/<nav id="archiveNav"[\s\S]*?<\/nav>/)[0];
-  assert.doesNotMatch(meterNav,/data-view="(?:buffs|compare-builds|explorer|characters)"/);
-  assert.doesNotMatch(archiveNav,/href="#(?:buffs|compare-builds|explorer|characters)"/);
-  assert.equal((meterNav.match(/data-view="simulator"/g)||[]).length,1);
-  assert.equal((archiveNav.match(/href="#simulator"/g)||[]).length,1);
+  for(const html of [meter,archive])assert.match(html,/src="ledger-navigation\.js"/);
+  const groups=vm.runInNewContext(source('ledger-navigation.js')+';ledgerSections');
+  const pages=Object.values(groups).flat(),ids=pages.map(([id])=>id);
+  assert.equal(new Set(ids).size,ids.length,'Each page belongs to one navigation section');
+  for(const id of ['buffs','compare-builds','explorer','characters'])assert.ok(!ids.includes(id));
+  assert.ok(groups.Recruits.some(([id,label])=>id==='simulator'&&label==='Compare recruits'));
+  for(const id of ids.filter(id=>id!=='live'))assert.ok(archive.includes('id="'+id+'"'),id);
   assert.equal((archive.match(/id="simulator"/g)||[]).length,1);
   for(const id of ['simBuildComparison','simCastDetails','simCastHunt','characters','explorer'])
     assert.equal((archive.match(new RegExp('id="'+id+'"','g'))||[]).length,1);
-  assert.match(meterNav,/Compare recruits/);
-  assert.match(archiveNav,/Compare recruits/);
   assert.doesNotMatch(archive,/dragon-view\.js|src="simulator-view\.js"|id="procScenario"|Dragon 6 tournament/);
   assert.doesNotMatch(source('research.js'),/\$\('buffView'\)/);
 });

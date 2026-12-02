@@ -1,11 +1,5 @@
-const viewBar=document.querySelector('.libraryBar');
 const archiveFrame=$('archiveView');
-const viewButtons=[...viewBar.querySelectorAll('[data-view]')];
-const availableViews=new Set(viewButtons.map(button=>button.dataset.view));
-
-const viewSelect=$('viewSelect');
-viewSelect.replaceChildren(...viewButtons.map(button=>new Option(button.textContent,button.dataset.view)));
-viewSelect.onchange=()=>selectView(viewSelect.value);
+const meterNavigation=createLedgerNavigation(document.querySelector('.libraryBar'),{meter:true,openView:selectView});
 
 function markView(view,board){
   const screen=new URL(location.href);
@@ -16,21 +10,17 @@ function markView(view,board){
     else screen.searchParams.set('view',view);
     history.replaceState(history.state,'',screen);
   }
-  viewSelect.value=view;
-  for(const button of viewButtons){
-    if(button.dataset.view===view)button.setAttribute('aria-current','page');
-    else button.removeAttribute('aria-current');
-  }
+  meterNavigation.mark(view);
 }
 function selectView(view,huntId){
-  if(!availableViews.has(view))return;
+  if(!meterNavigation.views.has(view))return;
   const live=view==='live';
   $('liveView').hidden=!live;
   archiveFrame.hidden=live;
   document.body.classList.toggle('browsing',!live);
   const skip=document.querySelector('.skip');
   skip.href=live?'#main':'#archiveView';
-  skip.textContent=live?'Skip to combat data':'Skip to research';
+  skip.textContent=live?'Skip to combat data':'Skip to current page';
   markView(view);
   if(live){updated=true;draw(true);return}
   if(view==='history'&&huntId){
@@ -45,15 +35,14 @@ function selectView(view,huntId){
   if(view==='recent-hunts'?current!==hash:current.split('/')[0]!=='#'+view)archiveFrame.src='archive.html'+hash;
 }
 function showCompletedHunt(id){
-  if(!$('liveView').hidden||viewSelect.value==='recent-hunts'){
+  if(!$('liveView').hidden||meterNavigation.current==='recent-hunts'){
     selectView('recent-hunts',id);
     window.scrollTo(0,0);
   }
 }
-for(const button of viewButtons)button.onclick=()=>selectView(button.dataset.view);
 window.addEventListener('message',event=>{
   if(event.source!==archiveFrame.contentWindow||event.origin!==location.origin||archiveFrame.hidden)return;
-  if(event.data?.type==='archive-view'&&availableViews.has(event.data.view))markView(event.data.view,event.data.board);
+  if(event.data?.type==='archive-view'&&meterNavigation.views.has(event.data.view))markView(event.data.view,event.data.board);
 });
 
 function updateHuntClock(){
@@ -76,4 +65,6 @@ const restoredView=new URL(location.href).searchParams.get('view');
 const previousSimulatorTools={buffs:'buffs','compare-builds':'builds',explorer:'explorer',characters:'characters'};
 if(Object.hasOwn(previousSimulatorTools,restoredView)){
   selectView('simulator');archiveFrame.src='archive.html#simulator/'+previousSimulatorTools[restoredView];
-}else if(availableViews.has(restoredView))selectView(restoredView);
+}else if(restoredView==='power-board'){
+  markView('leaderboard','power');selectView('leaderboard');
+}else if(meterNavigation.views.has(restoredView))selectView(restoredView);
