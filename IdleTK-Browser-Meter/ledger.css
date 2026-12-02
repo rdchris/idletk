@@ -134,12 +134,12 @@ td button.link:hover {text-decoration:underline}
 .loadout {line-height:1.8;color:#51351e}
 .formula-label {background:#f4daaa;color:#422a18;border:1px solid #af844d;min-height:28px}
 .reportMetrics {border-color:#93693d;border-radius:1px;background:#805d35;line-height:1.15}
-.huntLoot {--loot-line:#c9af87;margin:6px 0;min-width:0;max-width:100%;border:1px solid var(--loot-line);background:#f7ead0;box-shadow:none;color:#402e1e;text-align:left;white-space:normal;font-size:13px}
-.huntLoot>summary {padding:6px 10px;border:0;background:transparent;color:inherit;font-size:14px}
-.huntLoot[open]>summary {border-bottom:1px solid var(--loot-line)}
+.huntLoot,.charmForecast {--panel-line:#c9af87;margin:6px 0;min-width:0;max-width:100%;border:1px solid var(--panel-line);background:#f7ead0;box-shadow:none;color:#402e1e;text-align:left;white-space:normal;font-size:13px}
+:is(.huntLoot,.charmForecast)>summary {padding:6px 10px;border:0;background:transparent;color:inherit;font-size:14px}
+:is(.huntLoot,.charmForecast)[open]>summary {border-bottom:1px solid var(--panel-line)}
 .huntLoot>dl {max-width:28rem;margin:0;padding:2px 10px;font-variant-numeric:tabular-nums}
 .huntLoot>dl>div {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 12px;padding:6px 0}
-.huntLoot>dl>div+div {border-top:1px solid var(--loot-line)}
+.huntLoot>dl>div+div {border-top:1px solid var(--panel-line)}
 .huntLoot dt {display:flex;align-items:center;gap:6px}
 .huntLoot dd {margin:0;font-weight:650}
 .huntLoot .amberBreakdown {grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 14px;padding:3px 0;font-weight:400;line-height:1.45}
@@ -147,7 +147,10 @@ td button.link:hover {text-decoration:underline}
 .amberBreakdown strong {white-space:nowrap}
 .huntLoot img {width:20px;height:20px;object-fit:contain;image-rendering:pixelated}
 .archiveIdentity>.huntLoot {flex-basis:100%}
-#liveLoot {--loot-line:#755737;background:#2b2118;color:#f5dfac}
+#liveLoot,.charmForecast {--panel-line:#755737;background:#2b2118;color:#f5dfac}
+:is(#liveLoot,.charmForecast)>summary {padding:8px 12px}
+:is(#liveLoot,.charmForecast)>summary:hover {background:#382b1e}
+:is(#liveLoot,.charmForecast)>summary:focus-visible {outline:2px solid #9edcff;outline-offset:-2px}
 .reportMetrics dd {font-size:clamp(14px,2vw,18px);overflow-wrap:anywhere}
 .roomYield p {line-height:1.45;margin:.7em 0}
 .roomYield>div,.roomYield>p {margin:10px 12px}
@@ -573,14 +576,20 @@ body.meter {max-width:1600px}
 .simTools a[aria-current] {background:#472f20;color:#ffe1ad}
 #simulator .simTools+details {margin-top:8px}
 
-.charmForecast:not([hidden]) {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px 24px;padding:14px 16px;margin:0 0 9px;background:#211a13;border:1px solid #806440;color:#dfc99d}
-.charmForecast>div {display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px}
-#manaFoodList {flex-basis:100%;display:grid;gap:4px;list-style:none;margin:0;padding:0}
-#manaFoodList li {display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 8px}
+.supplyGrid {display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:1px;background:#493825}
+.supplyGrid>div {display:grid;align-content:start;gap:4px;padding:12px;background:#211a13;overflow-wrap:anywhere}
+.supplyGrid>div>span {color:#dfc99d;font-weight:600}
+#manaFoodList {display:grid;gap:6px;list-style:none;margin:0;padding:0}
+#manaFoodList li {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:2px 12px}
+#manaFoodList li+li {border-top:1px solid #493825;padding-top:6px}
+#manaFoodList small {grid-column:1/-1}
 .charmForecast strong {font-size:1.15em;color:#ffe4a7;font-variant-numeric:tabular-nums}
-.charmForecast small {color:#d3c6ac}
-.charmForecast .lowSupply, .charmForecast .lowSupply strong, .charmForecast .lowSupply small {color:#ff9595}
+.charmForecast small {color:#d3c6ac;font-size:12px;line-height:1.4}
+.charmForecast .lowSupply, .charmForecast .lowSupply>span, .charmForecast .lowSupply strong, .charmForecast .lowSupply small {color:#ff9595}
 .charmForecast .lowSupply>span::after {content:" · Low";font-weight:bold}
+@media (max-width:700px) {
+  .supplyGrid {grid-auto-flow:row}
+}
 .soniaPortrait {display:inline-flex;align-items:end;justify-content:center;vertical-align:middle;gap:2px}
 .soniaBag, .selectedHero .soniaBag {
   display:inline-grid;grid-template-columns:20px minmax(0,1fr);align-items:center;gap:2px 4px;
