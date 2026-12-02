@@ -92,21 +92,6 @@ function crafterCountdown(ms) {
   return parts.join(' ');
 }
 
-function xpTimerRow(reading) {
-  const bar=reading?.xpBar;
-  const hunting=!!activeCave && reading?.cave===activeCave;
-  const perHour=hunting ? killXpPerHour(huntXp,elapsed()) : null;
-  const {xpRemaining}=meterBarEstimates(bar,perHour);
-  let value;
-  if (xpRemaining===0) value='Full';
-  else if (Number.isFinite(xpRemaining)) value=crafterCountdown(xpRemaining);
-  else if (!bar) value='Awaiting XP bar';
-  else value=hunting ? 'Measuring XP rate' : 'Awaiting hunt';
-  return {worker:reading?.name || 'Main character',task:'Time to full XP',
-    detail:bar ? fmt.format(bar.remaining)+' XP remaining' : '',
-    src:live.people.get(reading?.name)?.portrait || 'ally.png',value,complete:xpRemaining===0};
-}
-
 function renderCrafterTimers() {
   if ($('liveView').hidden || $('crafterTimers').hasAttribute('data-screen-hidden')) return;
   const list=$('crafterJobs'), empty=$('crafterEmpty');
@@ -126,7 +111,6 @@ function renderCrafterTimers() {
       value:ms===null ? job.status : ms>0 ? crafterCountdown(ms) : 'Finishing…',
       complete:job.status==='Ready to collect' || job.status==='Report ready'};
   });
-  if (ready) rows.push(xpTimerRow(reading));
   for (const [index,item] of rows.entries()) {
     let row=list.children[index];
     if (!row) {

@@ -829,12 +829,12 @@ body.hidePortraits #combatBreakdown :is(#partyFaces,#partyShareLegend img) {visi
 
 #meterIdle {
   display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:22px;
-  margin:14px 0;padding:clamp(20px,4vw,56px);border:1px solid #a77b50;border-radius:12px;
+  margin:12px 0 0;padding:clamp(20px,4vw,56px);border:1px solid #a77b50;border-radius:12px;
   background:radial-gradient(ellipse at 86% 100%,#57422a 0,transparent 60%),#2d221a;
   color:#f8ead1;
 }
-#meterIdle h2 {
-  padding:0;background:none;border:0;color:#ffdfa4;
+#meterIdleTitle {
+  margin:0;color:#ffdfa4;
   font:600 clamp(26px,4vw,44px)/1.08 var(--title);letter-spacing:-.025em;
 }
 #meterIdle p {max-width:48ch;margin:10px 0 19px;color:#eddbc1;font-size:1rem;line-height:1.5}
@@ -917,15 +917,24 @@ body.hidePortraits #combatBreakdown :is(#partyFaces,#partyShareLegend img) {visi
 }
 .partyDamageCaption small {display:block;font-size:.8rem}
 
-.crafterTimers {
-  flex:none; margin:6px 0 0; border:1px solid var(--hud-line); border-radius:6px;
-  background:var(--hud); color:#fff1d6;
+.crafterTimers,.huntSection {
+  margin:12px 0 0;padding:clamp(10px,1.5vw,18px);
+  border:1px solid var(--hud-line);border-radius:10px;box-shadow:none;color:#fff1d6;
 }
-#crafterLabel {padding:8px 11px;border:0;background:none;color:var(--amber);font:600 14px/1.3 "Segoe UI",sans-serif}
-.crafterTimers p {margin:10px 12px; color:#e0ceb0}
+.crafterTimers {background:#302219}
+.huntSection {display:none;background:#1c1511}
+.huntSection:has(> #meterIdle:not([hidden]), > :is(#huntDashboard,#huntDetails):not([hidden]) :is([data-dashboard-screen],#dashboardEmpty):not([hidden],[data-screen-hidden])) {
+  display:block;
+}
+.crafterTimers:not([data-screen-hidden]) + .huntSection {margin-top:22px}
+:is(#crafterLabel,#huntHeading) {
+  padding:0 0 9px;border:0;border-bottom:1px solid var(--hud-line);
+  background:none;color:var(--amber);font:600 20px/1.2 var(--title);
+}
+.crafterTimers p {margin:10px 0 0;color:#e0ceb0}
 .crafterTimers ul {
   display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr));
-  gap:7px; margin:0; padding:8px; list-style:none;
+  gap:8px; margin:0; padding:10px 0 0; list-style:none;
 }
 .crafterTimers ul:empty {display:none}
 .crafterTimers li {
@@ -939,17 +948,6 @@ body.hidePortraits #combatBreakdown :is(#partyFaces,#partyShareLegend img) {visi
 .crafterTimers li strong {font-size:14px; color:#fff0d2}
 .crafterTimers li b {max-width:12ch; text-align:right; color:var(--amber); font:600 13px/1.4 var(--display)}
 .crafterTimers li b.jobReady {color:#b8e7ab}
-.huntDivider {
-  display:none;place-items:center;height:9px;margin:12px 8px 0;
-  background:linear-gradient(90deg,transparent,var(--bronze) 20%,var(--amber) 50%,var(--bronze) 80%,transparent) center / 100% 1px no-repeat;
-}
-.crafterTimers:not([data-screen-hidden]) + .huntDivider:has(~ :is(#huntDashboard,#huntDetails):not([hidden]) [data-dashboard-screen]:not([hidden],[data-screen-hidden])) {
-  display:grid;
-}
-.huntDivider::before {
-  content:"";width:7px;height:7px;border:1px solid var(--amber);background:var(--accent);
-  transform:rotate(45deg);box-shadow:0 0 6px #f4cb8540;
-}
 .damageBasis {margin:.3rem 0 .6rem;font-size:.85rem;font-weight:600}
 .archivePartyStage > .partyDamageCaption {margin:.4rem auto 0;padding:2px 6px;border-radius:3px;background:#251c15ed;text-align:center}
 .archivePartyMember > .partyDamageCaption {background:#251c15ed;border-radius:3px;color:#fff4d6}

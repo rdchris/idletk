@@ -224,14 +224,13 @@ async function pollHunt(){
     const observation=result.result?.value;
     if(token!==generation)return;
     const [character,location,crafters]=observation || [];
-    crafterReading=character ? {generation:token,at:crafters?.at ?? Date.now(),jobs:crafters?.jobs,
-      name:character.name,xpBar:character.xpBar,cave:location?.cave} : null;
+    crafterReading=crafters ? {...crafters,generation:token} : null;
     if(!observation)return;
     if(sceneProbeId){
       const id=sceneProbeId;sceneProbeId='';
       await cmd('Debugger.removeBreakpoint',{breakpointId:id}).catch(()=>{});
     }
-    if(token===generation&&hunt===huntId&&context===priorRoom&&roomEpoch===priorEpoch)receiveRoom(observation[0],observation[1]);
+    if(token===generation&&hunt===huntId&&context===priorRoom&&roomEpoch===priorEpoch)receiveRoom(character,location);
   }catch{/* A scene may be unavailable during loading. The next poll retries. */}
   finally{pollBusy=false}
 }

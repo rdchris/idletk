@@ -92,7 +92,7 @@ function selectView(view,huntId){
   archiveFrame.hidden=live;
   archiveRefresh.hidden=live;
   skip.href=live?'#main':'#archiveView';
-  skip.textContent=live?'Skip to combat data':'Skip to current page';
+  skip.textContent=live?'Skip to dashboard':'Skip to current page';
   markView(view);
   if(live){updated=true;draw(true);window.scrollTo(0,0);return}
   if(view==='history'&&huntId){

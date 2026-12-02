@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Poet companion</title><link rel="icon" type="image/png" sizes="16x16" href="icons/charm-window-16.png"><link rel="icon" type="image/png" sizes="32x32" href="icons/charm-window-32.png"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="ledger.css"><script defer src="app-version.js"></script></head>
-<body class="meter"><a class="skip" href="#main">Skip to combat data</a><header><img src="icons/charm-header.png" width="40" height="40" alt=""><div class="mastTitle"><h1>Poet companion <small class="appVersion" id="appVersion" title="Extension version"></small></h1><div id="status" role="status" data-live="false">Not recording</div></div><button type="button" id="archiveRefresh" hidden disabled>Refresh archive</button></header>
+<body class="meter"><a class="skip" href="#main">Skip to dashboard</a><header><img src="icons/charm-header.png" width="40" height="40" alt=""><div class="mastTitle"><h1>Poet companion <small class="appVersion" id="appVersion" title="Extension version"></small></h1><div id="status" role="status" data-live="false">Not recording</div></div><button type="button" id="archiveRefresh" hidden disabled>Refresh archive</button></header>
 <nav class="libraryBar" aria-label="Poet companion views">
 <div id="meterControls">
 <button type="button" id="connect" class="needsConnection">Connect to IdleTK</button>
@@ -20,9 +20,16 @@
   <div class="huntClock" hidden title="Elapsed since the meter started observing this hunt"><span>Live hunt</span><strong id="huntClock" role="timer">—</strong></div>
 </div></div></nav>
 <div id="liveView"><main id="main" tabindex="-1">
+<section id="crafterTimers" class="crafterTimers" data-dashboard-screen="crafting" data-screen-hidden aria-labelledby="crafterLabel">
+  <h2 id="crafterLabel">Crafting timers</h2>
+  <p id="crafterEmpty">Connect to IdleTK to see your character’s timers.</p>
+  <ul id="crafterJobs" aria-label="Main character’s crafting and digging timers"></ul>
+</section>
+<section class="huntSection" aria-labelledby="huntHeading">
+<h2 id="huntHeading">Hunting</h2>
 <section id="meterIdle" aria-labelledby="meterIdleTitle">
   <div>
-    <h2 id="meterIdleTitle">Ready for your next hunt</h2>
+    <h3 id="meterIdleTitle">Ready for your next hunt</h3>
     <p>Follow your party’s damage, XP and loot in real time.</p>
     <a id="idleArchive" href="archive.html#history">Browse hunt archive <span aria-hidden="true">→</span></a>
   </div>
@@ -30,16 +37,10 @@
     <img src="poet.png" alt=""><img src="warrior.png" alt=""><img src="mage.png" alt=""><img src="rogue.png" alt="">
   </div>
 </section>
-<section id="crafterTimers" class="crafterTimers" data-dashboard-screen="crafting" data-screen-hidden aria-labelledby="crafterLabel">
-  <h2 id="crafterLabel">Crafting timers</h2>
-  <p id="crafterEmpty">Connect to IdleTK to see your character’s timers.</p>
-  <ul id="crafterJobs" aria-label="Main character’s crafting, digging and XP timers"></ul>
-</section>
-<div class="huntDivider" aria-hidden="true"></div>
 <div id="huntDashboard" hidden>
 <div class="meterGroups" id="meterMetrics">
   <section class="primaryMetric" aria-labelledby="damageHeading" data-dashboard-screen="damage">
-    <h2 id="damageHeading">Party damage</h2>
+    <h3 id="damageHeading">Party damage</h3>
     <div class="metrics">
       <div title="Party damage across all rooms divided by captured hunt time, including idle time"><span>Total DPS</span><strong id="totalDps">—</strong></div>
       <div title="Party damage in confirmed Sentry Rooms divided by captured time in those rooms"><span id="dpsLabel">Sentry DPS</span><strong id="dps">—</strong></div>
@@ -47,21 +48,21 @@
     <p class="partyDamageTotal">Total damage <strong id="partyDamage">—</strong></p>
   </section>
   <section aria-labelledby="xpRateHeading" data-dashboard-screen="xp">
-    <h2 id="xpRateHeading">XP per hour</h2>
+    <h3 id="xpRateHeading">XP per hour</h3>
     <div class="metrics">
       <div title="Total kill XP per hour of captured hunt time"><span>With charms</span><strong id="xpPerHour">—</strong></div>
       <div title="Kill XP per captured hour after subtracting the recorded charm bonus. A dash means the rate is unavailable."><span>Without charms</span><strong id="xpPerHourWithoutCharms">—</strong></div>
     </div>
   </section>
   <section aria-labelledby="xpBarHeading" data-dashboard-screen="xp">
-    <h2 id="xpBarHeading">XP bar estimates</h2>
+    <h3 id="xpBarHeading">XP bar estimates</h3>
     <div class="metrics">
       <div title="Estimated time from current XP to a full bar at this hunt’s pace"><span>Time remaining</span><strong id="xpRemaining">—</strong></div>
       <div title="Estimated time from empty to full at this hunt’s pace"><span>Empty to full</span><strong id="xpFullTime">—</strong></div>
     </div>
   </section>
   <section aria-labelledby="huntTimeHeading" data-dashboard-screen="xp">
-    <h2 id="huntTimeHeading">Hunt time</h2>
+    <h3 id="huntTimeHeading">Hunt time</h3>
     <div class="metrics">
       <div><span>Capture time</span><strong id="elapsed">00:00</strong></div>
       <div title="Time spent in Sentry Rooms divided by total captured hunt time, including idle time"><span>In Sentry Rooms</span><strong id="sentryShare">—</strong></div>
@@ -160,6 +161,8 @@
     <div id="detail"><h3>Party hit statistics</h3><p id="hitStats"></p></div>
     <div id="advanced"><h3>Attribution, casts and weapon activations</h3><div class="tablewrap" id="advancedStats"></div></div>
   </div>
-</section><footer data-dashboard-screen="combat"><details class="metricGuide"><summary>How damage is counted</summary><p>DPS uses the same connected capture time for every character, including idle time. Estimated weapon support appears under the caster in the skill breakdown. Shared venom is counted once in its own row. Percentages use the selected damage basis.</p></details></footer></div><p id="journalStatus" role="status"></p></main></div>
+</section><footer data-dashboard-screen="combat"><details class="metricGuide"><summary>How damage is counted</summary><p>DPS uses the same connected capture time for every character, including idle time. Estimated weapon support appears under the caster in the skill breakdown. Shared venom is counted once in its own row. Percentages use the selected damage basis.</p></details></footer></div>
+</section>
+<p id="journalStatus" role="status"></p></main></div>
 <iframe id="archiveView" title="Hunt archive and research" hidden></iframe>
 <script src="mob-debuffs.js"></script><script src="support.js"></script><script src="client-builds.js"></script><script src="model.js"></script><script src="hunt-insights.js"></script><script src="power-board.js"></script><script src="power-board-store.js"></script><script src="meter.js"></script><script src="power-board-capture.js"></script><aside id="formulaTip" role="tooltip" hidden></aside><script src="weapon-data.js"></script><script src="formulas.js"></script><script src="table-sort.js"></script><script src="portrait-view.js"></script><script src="cave-catalog.js"></script><script src="cave-labels.js"></script><script src="database.js"></script><script src="hunt-summary.js"></script><script src="previous-hunt.js"></script><script src="hunt-lineups.js"></script><script src="hunt-simulator.js"></script><script src="simulator-check.js"></script><script src="performance.js"></script><script src="tier-catalog.js"></script><script src="hunt-rank-roster.js"></script><script src="damage-views.js"></script><script src="held-model.js"></script><script src="role-ratings.js"></script><script src="tier-model.js"></script><script src="poet-dps.js"></script><script src="tier-cycle.js"></script><script src="xp-progress.js"></script><script src="journal.js"></script><script src="supply-thresholds.js"></script><script src="exp-charms.js"></script><script src="cave-art.js"></script><script src="loadout-trials.js"></script><script src="hunt-capture.js"></script><script src="share-chart.js"></script><script src="roster-share.js"></script><script src="live-comparisons.js"></script><script src="research.js"></script><script src="portraits.js"></script><script src="ledger-navigation.js"></script><script src="crafter-timers.js"></script><script src="meter-views.js"></script></body></html>
