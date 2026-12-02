@@ -1,7 +1,7 @@
 // One archived row is a wielder's checkpoint for one segment. The runs store already
 // merges repeated saves of that checkpoint. Keep hunt identity until peaks are selected.
 const weaponRecordRoles = {
-  main: 'Poet main hand', bag: 'Poet offhand', recruit: 'Recruit weapons', unknown: 'Unresolved slot'
+  main: 'Poet main hand', bag: 'Poet bag relic', recruit: 'Recruit weapons', unknown: 'Unresolved slot'
 };
 const weaponTriggerNames={natural:'Natural',overcharge:'Overcharge',retribution:'Retribution',forced:'Unresolved forced'};
 const activationOrigins={'Natural':'natural','Bag natural':'natural','Overcharge':'overcharge','Retribution':'retribution'};
