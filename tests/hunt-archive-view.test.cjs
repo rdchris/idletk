@@ -39,7 +39,7 @@ function view(preferences = new Map()) {
     BroadcastChannel: class { constructor(name) { channels.set(name, this); } }
   });
   for (const name of ['weapon-data','tier-catalog','hunt-rank-roster','portrait-view','database', 'table-sort', 'cave-catalog', 'cave-labels', 'cave-art','previous-hunt','hunt-insights','hunt-summary',
-    'hunt-lineups', 'hunt-archive-ranks', 'hunt-celebration', 'hunt-search', 'hunt-history', 'hunt-leaderboard']) {
+    'hunt-lineups', 'hunt-archive-ranks', 'hunt-celebration', 'hunt-pair', 'hunt-pair-view', 'hunt-search', 'hunt-history', 'hunt-leaderboard']) {
     vm.runInContext(fs.readFileSync('IdleTK-Browser-Meter/' + name + '.js', 'utf8'), env);
   }
   env.memberAvatar=(member,profile,align,bag,frame)=>({portrait:member.portrait||profile?.portrait,align,bag,frame});
@@ -690,6 +690,36 @@ test('Recent Hunts compares tied records to a distinct hunt and explains a missi
   assert.equal(difference().children[2].textContent,'0');
   assert.equal(difference().children[2].dataset.direction,'even');
   assert.equal(recentHuntRows($).length,2);
+});
+
+test('paired hunts use one party clock and distinguish whole-hunt procs, Sentry skills and legacy readings',()=>{
+  const {env}=view();
+  const build=(id,ms,scale,legacy=false)=>{
+    const h=env.pairHuntEvidence(id);
+    const base={source:'Capture',hunt:id,archiveSentryOnly:true,room:'TK060255',cave:'Dragon 6',
+      date:900000,started:1,duration:ms,size:2,lineup:'Ari',huntComplete:true};
+    const p={damage:30*scale,casts:3*scale};
+    h.add({...base,segment:'s',actor:'Sonia',role:'Player',sentryRoom:true,xp:100,kills:5,damage:60*scale,
+      stats:{skills:{Strike:{damage:60*scale,hits:6*scale}},procs:legacy?{natural:p}:{natural:p,'natural|winter_scepter':p}}});
+    h.add({...base,segment:'s',actor:'Ari',role:'Mage',sentryRoom:true,xp:100,kills:5,damage:0,
+      stats:{skills:{},procs:{}}});
+    h.add({...base,segment:'o',actor:'Sonia',role:'Player',lineup:'',sentryRoom:false,xp:50,kills:2,
+      standardDamage:120*scale,damage:0,weaponStats:{procs:{'natural|winter_scepter':{damage:90*scale,casts:3*scale}}}});
+    return h.finish();
+  };
+  const a=build('a',60000,1),b=build('b',120000,2,true);
+  assert.equal(a.kills,7);assert.equal(a.hunt.xp,150);assert.equal(a.hunt.ms,120000);
+  assert.equal(a.members.get('Sonia').whole,180);assert.equal(a.hunt.standardDps,1.5);
+  const [proc]=env.pairSourceRows(a,b,'procs'),[all]=env.pairSourceRows(a,b,'wholeProcs');
+  assert.match(proc.label,/Sonia · All weapons · natural/);
+  assert.equal(proc.a.count,3);assert.equal(proc.b.count,6);assert.equal(proc.a.dps,.5);
+  assert.equal(proc.delta,0);assert.equal(proc.b.perMin,3);
+  assert.equal(all.a.dps,1);assert.equal(all.b.dps,1);assert.equal(all.a.count,6);
+  const [skill]=env.pairSourceRows(a,b,'skills');
+  assert.equal(skill.label,'Sonia · Strike');assert.equal(skill.a.dps,1);assert.equal(skill.delta,0);
+  b.members.get('Sonia').procs.known=false;
+  assert.equal(env.pairSourceRows(a,b,'procs')[0].b.count,null);
+  assert.equal(env.pairSourceRows(a,b,'procs')[0].delta,null);
 });
 
 test('Recent hunts compares each recruit’s Sentry DPS by position and compares Sonia with Sonia', async () => {

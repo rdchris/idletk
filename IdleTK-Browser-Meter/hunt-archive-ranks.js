@@ -163,5 +163,5 @@ function buildHuntArchive(entries, focusId) {
   const caves = [...groups.values()].sort((a, b) => ledgerCollator.compare(a.name, b.name) || a.key.localeCompare(b.key));
   const xpLeaders = sortHuntArchive(entries.filter(h =>
     h.complete && !h.excluded && h.ms > 0 && Number.isFinite(h.rate)), 'rate').slice(0, 5);
-  return {recentScopes, caves, latest, xpLeaders};
+  return {recentScopes, caves, latest, xpLeaders, finished};
 }

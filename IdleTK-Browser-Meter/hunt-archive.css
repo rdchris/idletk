@@ -70,6 +70,20 @@
 .recentDifference [data-direction=up] { color: #285734; }
 .recentDifference [data-direction=down] { color: #8c3629; }
 .recapRuns .archiveRankMethod,#recentRankStatus { margin: 8px 12px; }
+.recentPair { margin: 12px 0; border: 1px solid #a98c63; border-radius: 4px; background: #f9f2e2; }
+.recentPair summary { cursor: pointer; }
+.pairBody { padding: 12px; }
+.pairChoices { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,15rem),1fr)); gap: 10px; }
+.pairChoices label { display: grid; gap: 4px; font-weight: 650; }
+.pairChoices select { width: 100%; min-width: 0; }
+#pairVerdict { margin: 14px 0 6px; font: 700 18px/1.35 Georgia,serif; }
+#pairEvidence p { margin: 6px 0 10px; line-height: 1.45; }
+#pairEvidence details { margin: 8px 0 0; }
+#pairEvidence .tablewrap { margin: 0; }
+#pairEvidence table { min-width: 26rem; font-variant-numeric: tabular-nums; }
+#pairEvidence :is(th,td):not(:first-child) { text-align: right; }
+#pairEvidence td:first-child { text-align: left; white-space: normal; }
+#pairEvidence .pairNote { font-size: 12px; color: #604d39; }
 #recentRankStatus { color: #5c452f; font-size: 13px; }
 .recentRankLink { display: block; padding: 2px 0; min-height: 0; border: 0; color: #593a25; background: transparent; text-align: left; text-decoration: underline; }
 .recentRankLink:hover { background: #eedcb6; }

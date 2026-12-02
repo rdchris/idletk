@@ -459,6 +459,7 @@ function renderRecentComparison(){
   const {latest,recentScopes,leaders}=huntArchive, rows=$('recapRunRows');
   rows.replaceChildren();
   $('recapRuns').hidden=!latest;
+  refreshRecentPair();
   if(!latest){hideRecentPodium();return}
   const metric=$('recentMetric').value,weighted=$('recentBasis').value==='mana';
   const includeCharms=$('recentIncludeCharms').checked;
