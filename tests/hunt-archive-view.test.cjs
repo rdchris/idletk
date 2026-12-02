@@ -50,20 +50,41 @@ function view(preferences = new Map()) {
   return {env, $, channels, capture};
 }
 
-test('the loot display updates the visible type counts and clears them for the next hunt',()=>{
-  const {env,$,capture}=view(),root=$('loot');
+test('Loot keeps its toggle while quantities update and clears the breakdown for the next hunt',()=>{
+  const {env,capture}=view(),root=env.document.createElement('details');
   const hunt=capture('amber',30000,100,1e6,'Dragon 6');
   Object.assign(hunt.segments.get('amber'),{ambers:7,amberTypes:{dark_amber:3,white_amber:4}});
   const run=env.huntArchiveEntry(env.summarizeHunt(hunt),hunt.segments);
   env.renderHuntLoot(root,run);
-  assert.equal(root.children[0].lastElementChild.textContent,'7');
-  assert.equal(root.lastElementChild.textContent,'Dark × 3 · White × 4');
-  assert.equal(root.lastElementChild.hidden,false);
-  env.renderHuntLoot(root,{ambers:5});
-  assert.equal(root.lastElementChild.textContent,'Type unrecorded × 5');
+  const [heading,list]=root.children,[amber,gold]=list.children,types=amber.lastElementChild;
+  assert.equal(heading.tag,'summary');assert.equal(heading.textContent,'Loot');
+  assert.equal(amber.children[1].textContent,'7');
+  assert.equal(types.textContent,'Dark × 3 · White × 4');assert.equal(types.hidden,false);
+  root.open=true;
+  env.renderHuntLoot(root,{ambers:5,rawGold:1024});
+  assert.equal(root.open,true);assert.equal(root.children[0],heading);
+  assert.equal(types.textContent,'Type unrecorded × 5');assert.equal(gold.children[1].textContent,'1,024');
+  root.open=false;
   env.renderHuntLoot(root,{ambers:0,amberTypes:{}});
-  assert.equal(root.lastElementChild.textContent,'');
-  assert.equal(root.lastElementChild.hidden,true);
+  assert.equal(root.open,false);assert.equal(types.textContent,'');assert.equal(types.hidden,true);
+});
+
+test('Recent Hunts preserves each Loot section independently across archive refreshes',async()=>{
+  const {env,$,capture}=view(),hunt=capture('loot',30000,100,1e6,'Dragon 6');
+  env.visitHuntSummaries=async visit=>visit(env.summarizeHunt(hunt),hunt.segments);
+  $('recent-hunts').hidden=false;
+  const comparison=()=>$('recapRunRows').lastElementChild.children[0].lastElementChild;
+  const report=()=>$('archiveRecentHunts').children[0].children[0].children[0].lastElementChild;
+  await env.refreshHuntArchive();
+  for(const panel of [comparison(),report()]){
+    assert.equal(panel.tag,'details');assert.equal(panel.open,false);
+  }
+  comparison().open=true;comparison().ontoggle();
+  await env.refreshHuntArchive();
+  assert.equal(comparison().open,true);assert.equal(report().open,false);
+  comparison().open=false;comparison().ontoggle();
+  await env.refreshHuntArchive();
+  assert.equal(comparison().open,false);
 });
 
 test('Recent hunts shows the bag recorded for each party while the reports are collapsed', async()=>{

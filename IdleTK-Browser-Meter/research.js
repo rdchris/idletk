@@ -419,8 +419,7 @@ function draw(force=false){
   renderExpCharms(live.charmMeter,hunt.elapsed,live.manaFoods,live.mealSupply);
   const dps=hunt.sentryParty?.ms>0?rate(hunt.sentryParty.damage,hunt.sentryParty.ms):null;
   const share=renderMeterMetrics($,{dps,xp:hunt.xp,charmXp:hunt.charmXp,xpBar:hunt.xpBar,ms:hunt.elapsed,sentryMs:snapshotSentryMs(hunt)});
-  const loot=$('liveLoot');loot.hidden=hunt.ambers==null;
-  if(!loot.hidden)renderHuntLoot(loot,hunt);
+  renderHuntLoot($('liveLoot'),hunt);
   const prior=ref?sentryPercent(snapshotSentryMs(ref),ref.elapsed):null;
   const change=$('sentryChange');
   change.hidden=!ref;

@@ -77,24 +77,40 @@ function amberBreakdown({ambers,amberTypes}){
   if(unrecorded>0)parts.push('Type unrecorded × '+lootNumber.format(unrecorded));
   return parts.join(' · ');
 }
-function renderHuntLoot(root,hunt){
+const expandedHuntLoot=new Set();
+function renderHuntLoot(root,hunt,archiveKey){
   if(!root.children.length){
-    for(const [,label,icon,description] of lootMetrics){
-      const item=document.createElement('span'),image=document.createElement('img');
+    const heading=document.createElement('summary'),list=document.createElement('dl');
+    heading.textContent='Loot';root.append(heading,list);
+    for(const [key,label,icon,description] of lootMetrics){
+      const row=document.createElement('div'),term=document.createElement('dt'),amount=document.createElement('dd');
+      const image=document.createElement('img');
       image.src='icons/'+icon+'.png';image.alt='';
-      const amount=document.createElement('strong');
-      item.title=description;item.append(image,document.createTextNode(label+' '),amount);root.append(item);
+      term.title=description;term.append(image,document.createTextNode(label));
+      row.append(term,amount);list.append(row);
+      if(key==='ambers'){
+        const detail=document.createElement('dd');detail.className='amberBreakdown';row.append(detail);
+      }
     }
-    const detail=document.createElement('small');detail.className='amberBreakdown';root.append(detail);
+    // Archive refreshes recreate cards and comparison rows. Restore each disclosure independently.
+    if(archiveKey){
+      root.open=expandedHuntLoot.has(archiveKey);
+      root.ontoggle=()=>{
+        if(root.open)expandedHuntLoot.add(archiveKey);else expandedHuntLoot.delete(archiveKey);
+      };
+    }
   }
+  const list=root.lastElementChild;
   lootMetrics.forEach(([key],i)=>{
-    const amount=root.children[i].lastElementChild;
+    const row=list.children[i],amount=row.children[1];
     const text=Number.isFinite(hunt[key])?lootNumber.format(hunt[key]):'Not recorded';
     if(amount.textContent!==text)amount.textContent=text;
+    if(key==='ambers'){
+      const detail=row.lastElementChild,types=amberBreakdown(hunt);
+      detail.hidden=!types;
+      if(detail.textContent!==types)detail.textContent=types;
+    }
   });
-  const detail=root.lastElementChild,types=amberBreakdown(hunt);
-  detail.hidden=!types;
-  if(detail.textContent!==types)detail.textContent=types;
 }
 function newHuntSummary(id){
   return {id,targetReadings:new Map(),members:new Map(),models:new Map(),segments:new Map(),rooms:new Set(),roomKeys:new Set(),actors:new Map(),supportByActor:new Map(),caves:new Set(),complete:false,damage:0,ended:0,

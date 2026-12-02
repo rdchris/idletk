@@ -88,8 +88,8 @@ async function showHunt(id,{actor}={}){
   const mp=parts.length?'Sonia’s current mana '+format(avg)+' avg ('+format(Math.min(...parts.map(m=>m.min)))+'–'+format(Math.max(...parts.map(m=>m.max)))+'). Max mana '+format(Math.min(...parts.map(m=>m.capMin)))+'–'+format(Math.max(...parts.map(m=>m.capMax)))+'. Coverage '+format(time/1000)+' s.':'Sonia’s mana was unavailable for this hunt.';
   const xp=huntExperience(slices);
   const withCharms=killXpPerHour(xp,ms),withoutCharms=killXpPerHour(huntExperience(slices,true),ms);
-  const loot=document.createElement('div');loot.className='huntLoot';box.append(loot);
-  renderHuntLoot(loot,huntLootTotals(slices));
+  const loot=document.createElement('details');loot.className='huntLoot';box.append(loot);
+  renderHuntLoot(loot,huntLootTotals(slices),'detail:'+id);
   const damageMs=slices.reduce((n,s)=>n+s.damageMs,0),sentryMs=totalSentryMs(slices),sentry=formatSentryPercent(sentryPercent(sentryMs,ms));
   const pace=withCharms===null?'':' · '+format(withCharms)+' XP/hour with charms · '+(withoutCharms===null?'—':format(withoutCharms))+' XP/hour without charms';
   const head=document.createElement('p');head.textContent=(xp===null?'Kill XP unavailable':format(xp)+' kill XP')+pace+' · '+format(ms/1000)+' s captured · Sentry time '+sentry+(sentry==='—'?'':' ('+comparisonDuration(sentryMs)+')')+' · '+mp;box.append(head);
