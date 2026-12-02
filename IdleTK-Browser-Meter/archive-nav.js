@@ -155,7 +155,7 @@ $('refresh').addEventListener('click',refreshRecruitPowerRankings);
 archiveCheckpoints.addEventListener('message',({data})=>{
   if(data?.finished||(data?.changedHunts?.length&&!Object.hasOwn(data,'liveHunt')))refreshRecruitPowerRankings();
 });
-bindOverkillSwitch($('archiveOverkillToggle'),refreshArchiveDamage);
+bindOverkillSwitch($('archiveOverkillToggle'),refreshArchiveDamage,document.querySelectorAll('select[data-overkill-basis]'));
 window.addEventListener('hashchange',openArchivePage);
 setupXpProgress();
 setupWeaponHistory();

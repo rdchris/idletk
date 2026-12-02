@@ -215,7 +215,7 @@ function setupHuntPowerRankings() {
   }
 
   $('refresh').addEventListener('click', refresh);
-  $('huntRankSettings').addEventListener('change', render);
+  for (const id of ['huntMetric', 'huntBasis', 'rankIncludeCharms']) $(id).addEventListener('change', render);
   archiveCheckpoints.addEventListener('message', ({data}) => {
     if (data?.changedHunts?.length) refresh();
   });
