@@ -116,7 +116,7 @@ async function connect(){
   if(connected){await disconnect('Totals retained.');return}
   pending=true;controls();let token=++generation;
   try{
-    if(!chrome.debugger)throw Error('Reload POet companion in Chrome Extensions and approve its debugger permission.');
+    if(!chrome.debugger)throw Error('Reload Poet companion in Chrome Extensions and approve its debugger permission.');
     status('Connecting to the IdleTK tab…');
     const tab=await chrome.tabs.get(tabId);
     // Chrome can restore the meter after an extension reload without restoring activeTab's URL access.

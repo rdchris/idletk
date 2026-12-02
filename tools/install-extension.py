@@ -97,7 +97,7 @@ def install(package, folder, previous_package, resolutions):
     if version_key(release_version) < version_key(current_version):
         raise ValueError(f"Refusing to replace {current_version} with older release {release_version}.")
     if baseline.is_file() and previous == release:
-        print(f"POet companion {release_version} is already installed in {folder}")
+        print(f"Poet companion {release_version} is already installed in {folder}")
         return
 
     backup = folder.with_name(f".{folder.name}-previous")
@@ -119,7 +119,7 @@ def install(package, folder, previous_package, resolutions):
             raise
         shutil.rmtree(backup)
 
-    print(f"Installed POet companion {release_version} in {folder}")
+    print(f"Installed Poet companion {release_version} in {folder}")
 
 
 def main():

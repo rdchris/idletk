@@ -1,4 +1,4 @@
-# POet companion
+# Poet companion
 
 The Chrome extension records combat from an open IdleTK game tab and displays a live party damage ledger, hunt history, and weapon tier lists. This repository also includes the macOS meter app and packaged ZIPs.
 
@@ -6,9 +6,13 @@ The Chrome extension records combat from an open IdleTK game tab and displays a 
 
 1. Open `chrome://extensions` and enable **Developer mode**.
 2. Click **Load unpacked** and select `IdleTK-Browser-Meter/`, the folder containing `manifest.json`. If you downloaded the extension ZIP, extract it first.
-3. Open your game tab at `https://play.idletk.com`, click **POet companion** in Chrome’s Extensions menu, then click **Connect to IdleTK** in the meter window. The **Live** indicator confirms capture has started.
+3. Open your game tab at `https://play.idletk.com`, click **Poet companion** in Chrome’s Extensions menu, then click **Connect to IdleTK** in the meter window. The **Live** indicator confirms capture has started.
 
 See the [meter guide](IdleTK-Browser-Meter/README.txt) for debugger permissions, hunt controls, and damage attribution.
+
+## Hide the live recording banner on macOS
+
+When you finish recording, disconnect the meter and quit Chrome with **Command-Q**. Open `Open-IdleTK-Chrome.command` from the project folder, then connect the meter as usual. The launcher uses your existing Chrome profile and hides debugger banners for all extensions in that Chrome session. Use the launcher each time you want to record without the banner.
 
 ## Sync Sonia’s hunt archive across PCs
 
@@ -53,7 +57,7 @@ The job updates files in the installed checkout. After disconnecting from a hunt
 
 Run `python3 tools/package-extension.py` from the project folder to regenerate `IdleTK-Browser-Meter.zip` from the unpacked extension. Run `python3 tools/package-extension.py --check` to verify the ZIP’s version, file list, and contents against the source.
 
-For Chrome's existing unpacked folder on Chris's Mac, the release workflow installs the verified ZIP in place. The installer uses the previous published ZIP to retain local changes. Its first run takes that ZIP via `--previous-release`. Once a release is installed, click **Reload** on POet companion in `chrome://extensions`.
+For Chrome's existing unpacked folder on Chris's Mac, the release workflow installs the verified ZIP in place. The installer uses the previous published ZIP to retain local changes. Its first run takes that ZIP via `--previous-release`. Once a release is installed, click **Reload** on Poet companion in `chrome://extensions`.
 
 ## Enable automatic commits and pushes on macOS
 

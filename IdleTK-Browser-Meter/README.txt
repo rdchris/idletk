@@ -1,11 +1,11 @@
-POet companion • Chrome
+Poet companion • Chrome
 =======================
 
 1. Extract the ZIP. In Chrome, open chrome://extensions and enable Developer mode if needed.
 2. Choose Load unpacked and select the extracted IdleTK-Browser-Meter folder (the folder containing manifest.json).
-3. In your existing play.idletk.com game tab, open the Extensions menu and click POet companion.
+3. In your existing play.idletk.com game tab, open the Extensions menu and click Poet companion.
 4. In the separate meter window, click Connect to IdleTK. Chrome requires debugger permission when loading the extension.
-   The game tab can stay open throughout. Chrome displays its debugging banner while attached.
+   The game tab can stay open throughout. By default, Chrome displays its debugging banner while attached.
 5. Live Dashboard always returns to the meter. Open Hunts for recent hunts, comparisons, rankings and the hunt archive. Open Theory for weapon and skill tiers. The Live hunt clock measures observed time in the current cave across room changes. Connecting partway through a hunt starts timing from connection.
 
 On Live Dashboard, use Screens to choose which sections appear. Crafting timers appear below party damage, loot and consumables. Your selections are saved in this Chrome profile.
