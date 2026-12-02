@@ -35,6 +35,14 @@
 .recentLatestLabel,.recentWinnerLabel { display: table; margin-top: 3px; padding: 2px 5px; border-radius: 3px; font-size: 11px; }
 .recentLatestLabel { color: #183f35; background: #b5d4c5; }
 .recentWinnerLabel { color: #553608; background: #eccc7e; }
+.recapRuns .tablewrap tbody tr.recentDifference { background: #faecd3; box-shadow: inset 4px 0 #a46d3f; }
+.recentDifference th small { display: block; font-weight: normal; color: #664b31; }
+.recentDifference td { font-variant-numeric: tabular-nums; }
+.recentDeltaParty { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.recentDeltaParty>span { display: inline-flex; gap: 4px; align-items: baseline; font-size: 12px; }
+.recentDeltaParty>span>span { color: #59422d; }
+.recentDifference [data-direction=up] { color: #285734; }
+.recentDifference [data-direction=down] { color: #8c3629; }
 .recapRuns .archiveRankMethod,#recentRankStatus { margin: 8px 12px; }
 #recentRankStatus { color: #5c452f; font-size: 13px; }
 .recentRankLink { display: block; padding: 2px 0; min-height: 0; border: 0; color: #593a25; background: transparent; text-align: left; text-decoration: underline; }

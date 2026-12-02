@@ -234,7 +234,9 @@ The Caves selector filters the comparison, rankings and five recent hunt reports
 uses the selected hunt’s cave tier. Choose All caves to include other caves. The meter remembers your choice.
 Each sprite shows the member's Sentry DPS. Green means higher than the recruit at the same DPS rank in the current
 hunt and red means lower. Sonia is compared with Sonia. Equal or unmatched readings use the default color.
-The cave best for the selected metric comes first, followed by the latest hunt and then the other hunts newest to oldest.
+The latest hunt comes first. The Difference row subtracts the highest-ranked other hunt in the selected scope
+from the latest hunt. The all-time top three follow in rank order, then the cave best if it is outside that group,
+and then the remaining recent hunts from newest to oldest.
 The latest hunt is highlighted in green and all-time ranks in gold. Each hunt appears once and keeps all its labels.
 Recent hunts ranks by Kill XP/hour by default. You can also select Sentry DPS, Total DPS or Total kill XP. Choose overall or per million Sonia max mana.
 XP includes charm bonuses by default. Older hunts use their saved XP total when the charm breakdown is unavailable.

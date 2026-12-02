@@ -415,6 +415,35 @@ $('recentReports').ontoggle=renderRecentReports;
 
 const recentHuntDayFormat=new Intl.DateTimeFormat(undefined,{month:'short',day:'numeric',year:'numeric'});
 const recentHuntClockFormat=new Intl.DateTimeFormat(undefined,{hour:'numeric',minute:'2-digit'});
+function recentScores(run,includeCharms,weighted){
+  const hunt=huntBoardMeasurements(run);
+  return ['dps','totalDps',includeCharms?'xp':'rankXp','rate','rankRate'].map(key=>huntScore(hunt,key,weighted));
+}
+function showRecentDelta(cell,current,reference){
+  const delta=recapDifference(current,reference);
+  cell.textContent=(delta>0?'+':'')+archiveNumber(delta);
+  if(delta===null)return;
+  cell.dataset.direction=delta>0?'up':delta<0?'down':'even';
+  cell.title=signedHuntNumber(delta);
+}
+function renderRecentDifference(rows,currentParty,scores,benchmark,benchmarkRank,includeCharms,weighted){
+  const row=lineupElement(rows,'tr','recentDifference');
+  const heading=lineupElement(row,'th','','Difference');
+  heading.scope='row';
+  lineupElement(heading,'small','','This hunt − all-time #'+benchmarkRank);
+  const party=lineupElement(row,'td'),list=lineupElement(party,'div','recentDeltaParty');
+  const referenceParty=recentPartyPositions(benchmark.roster);
+  for(const [position,member] of currentParty.entries()){
+    if(!member)continue;
+    const reference=referenceParty[position],pair=lineupElement(list,'span');
+    pair.title=reference?member.name+' vs '+reference.name:'No matching party position';
+    lineupElement(pair,'span','',position?'#'+position+' '+member.name:member.name);
+    showRecentDelta(lineupElement(pair,'strong'),member.dps,reference?.dps);
+  }
+  if(!list.children.length)list.textContent='—';
+  const baseline=recentScores(benchmark,includeCharms,weighted);
+  scores.forEach((score,i)=>showRecentDelta(lineupElement(row,'td'),score,baseline[i]));
+}
 function renderRecentComparison(){
   if(!huntArchive?.leaders)return;
   const {latest,recentScopes,leaders}=huntArchive, rows=$('recapRunRows');
@@ -429,20 +458,16 @@ function renderRecentComparison(){
   const winners=ranked.slice(0,3);
   const caveBest=latest.caveKey && ranked.find(h=>h.run.caveKey===latest.caveKey);
   const ranks=huntPlacements(winners,metric,weighted);
-  $('recentRankStatus').hidden=!!winners.length;
-  const remaining=new Map(winners.map(({id,run})=>[id,run]));
-  for(const run of recentScopes[scope].prior)remaining.set(run.id,run);
-  remaining.delete(latest.id);
-  const ordered=[latest];
-  if(caveBest && caveBest.id!==latest.id){
-    ordered.unshift(remaining.get(caveBest.id) || caveBest.run);
-    remaining.delete(caveBest.id);
+  const benchmark=winners.find(h=>h.id!==latest.id);
+  $('recentRankStatus').hidden=!!benchmark;
+  $('recentRankStatus').textContent=winners.length?'This hunt is the only qualifying hunt in this ranking.':'No qualifying hunts for this ranking.';
+  const ordered=new Map([[latest.id,latest]]);
+  for(const run of [...winners.map(h=>h.run),caveBest?.run,...recentScopes[scope].prior]){
+    if(run&&!ordered.has(run.id))ordered.set(run.id,run);
   }
-  ordered.push(...sortHuntArchive([...remaining.values()],'date'));
   const currentParty=recentPartyPositions(latest.roster);
-  for(const run of ordered){
-    const measurements=huntBoardMeasurements(run);
-    const hunt=includeCharms?measurements:withoutRankCharms(measurements);
+  for(const run of ordered.values()){
+    const scores=recentScores(run,includeCharms,weighted);
     const current=run===latest,rank=ranks.get(run.id),best=run.id===caveBest?.id;
     const row=lineupElement(rows,'tr',((best||rank?'recentWinner ':'')+(current?'recentLatest':'')).trim());
     const heading=lineupElement(row,'th');
@@ -457,7 +482,7 @@ function renderRecentComparison(){
       lineupElement(time,'span','',recentHuntDayFormat.format(when));
       lineupElement(time,'span','',recentHuntClockFormat.format(when));
     }
-    open.onclick=()=>openArchivedHunt(hunt.id).catch(fail);
+    open.onclick=()=>openArchivedHunt(run.id).catch(fail);
     if(current)lineupElement(heading,'span','recentLatestLabel',recentHuntId===run.id?'This hunt':'Latest hunt');
     if(best)lineupElement(heading,'span','recentWinnerLabel','Cave best');
     if(rank)lineupElement(heading,'span','recentWinnerLabel','All-time #'+rank);
@@ -466,8 +491,7 @@ function renderRecentComparison(){
       members:current?currentParty:recentPartyPositions(run.roster),baseline:current?null:currentParty
     });
     renderArchiveBag(party,run.roster);
-    for(const key of ['dps','totalDps','xp','rate','rankRate']){
-      const score=huntScore(key==='xp'?hunt:measurements,key,weighted);
+    for(const score of scores){
       const cell=lineupElement(row,'td','',archiveNumber(score));
       if(Number.isFinite(score))cell.title=format(score);
     }
@@ -476,6 +500,7 @@ function renderRecentComparison(){
     detailCell.colSpan=row.children.length;
     renderMobDebuffs(detailCell,run);
     if(current)renderHuntLoot(lineupElement(detailCell,'details','huntLoot'),run,'comparison:'+run.id);
+    if(current&&benchmark)renderRecentDifference(rows,currentParty,scores,benchmark.run,ranks.get(benchmark.id),includeCharms,weighted);
   }
 }
 async function refreshHuntArchive(){

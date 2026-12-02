@@ -3,6 +3,8 @@ const fs = require('node:fs');
 const test = require('node:test');
 const vm = require('node:vm');
 
+const recentHuntRows=$=>$('recapRunRows').children.filter(row=>row.children[0].children[0]?.className==='recentRankLink');
+
 function view(preferences = new Map()) {
   const elements = new Map(), channels = new Map();
   const element = tag => ({
@@ -111,7 +113,7 @@ test('Recent hunts shows the bag recorded for each party while the reports are c
   $('recent-hunts').hidden=false;
   $('recentReports').open=false;
   await env.refreshHuntArchive();
-  const rows=$('recapRunRows').children.filter(row=>row.className!=='recentDebuffRow');
+  const rows=recentHuntRows($);
   const labels=rows.map(row=>{
     const bag=row.children[1].children[1];
     assert.equal(bag.children[0].textContent,'Sonia’s bag');
@@ -367,7 +369,7 @@ test('the cave selector switches both recent lists and remembers the choice when
     };
     $('history').hidden = true;
     $('recent-hunts').hidden = false;
-    const comparison = () => $('recapRunRows').children.filter(row => row.className !== 'recentDebuffRow')
+    const comparison = () => recentHuntRows($)
       .map(row => row.children[0].children[0].children[0].textContent);
     const reports = () => $('archiveRecentHunts').children.map(card => card.children[0].children[0].children[0].textContent);
     return {env,$,hunts,comparison,reports,reads:() => reads};
@@ -506,7 +508,8 @@ test('Recent hunts highlights the selected all-time ranks alongside the latest h
   assert.equal($('recentScopeCave').textContent,'Same cave · Dragon 6');
   $('recentScope').value='all';$('recentScope').onchange();
   env.openArchivedHunt=async id=>{env.opened=id};
-  const rows=()=>$('recapRunRows').children.filter(row=>row.className!=='recentDebuffRow');
+  const rows=()=>recentHuntRows($);
+  const difference=()=>$('recapRunRows').children.find(row=>row.className==='recentDifference');
   function huntId(row){
     row.children[0].children[0].onclick();
     return env.opened;
@@ -519,13 +522,17 @@ test('Recent hunts highlights the selected all-time ranks alongside the latest h
   assert.equal($('recapRuns').hidden,false);
   assert.equal($('recentMetric').value,'rate');
   assert.deepEqual(winners(),['legacy','charmed','other']);
-  assert.equal(huntId(rows()[0]),'legacy');
+  assert.equal(huntId(rows()[0]),'short');
+  const firstRows=$('recapRunRows').children.slice(0,4).map(row=>row.className);
+  assert.deepEqual(firstRows,['recentLatest','recentDebuffRow','recentDifference','recentWinner']);
+  assert.equal(difference().children[0].children[0].textContent,'This hunt − all-time #1');
+  assert.deepEqual(difference().children.slice(-3).map(cell=>cell.textContent),['+400','+400','—']);
   $('recentMetric').value='dps';$('recentMetric').onchange();
-  assert.equal(rows()[0].children[0].children[1].textContent,'Cave best');
-  assert.equal(rows()[1].children[0].children[1].textContent,'Latest hunt');
-  assert.deepEqual(rows().map(huntId),['old','short','tied','efficient','legacy','charmed',
-    'filler-8','filler-7','filler-6','filler-5','filler-4','other']);
-  const old=rows()[0],figures=old.children[1].children[0].children[0].children[0].children;
+  assert.equal(rows()[0].children[0].children[1].textContent,'Latest hunt');
+  assert.equal(rows()[1].children[0].children[1].textContent,'Cave best');
+  assert.deepEqual(rows().map(huntId),['short','old','other','charmed','tied','efficient','legacy',
+    'filler-8','filler-7','filler-6','filler-5','filler-4']);
+  const old=rows()[1],figures=old.children[1].children[0].children[0].children[0].children;
   assert.deepEqual(figures.map(figure=>[figure.children[1].textContent,figure.children[0].children[0].frame]),
     [['Sonia',56],['#1 Ari',56],['Mina',56]]);
   assert.equal(figures[2].children[0].children[0].portrait,'data:image/png;base64,Mina');
@@ -546,7 +553,7 @@ test('Recent hunts highlights the selected all-time ranks alongside the latest h
   for(const [basis,metric,expected] of rankings){
     $('recentBasis').value=basis;$('recentMetric').value=metric;$('recentMetric').onchange();
     assert.deepEqual(winners(),expected);
-    assert.deepEqual(rows().slice(0,2).map(huntId),[expected.find(id=>id!=='other'),'short']);
+    assert.deepEqual(rows().slice(0,4).map(huntId),['short',...expected]);
   }
   $('recentScope').value='cave';$('recentScope').onchange();
   const recent=$('archiveRecentHunts').children;
@@ -563,23 +570,44 @@ test('Recent hunts highlights the selected all-time ranks alongside the latest h
   assert.equal(rows()[0].className,'recentWinner recentLatest');
   assert.deepEqual(rows()[0].children[0].children.slice(1).map(label=>label.textContent),['Latest hunt','Cave best','All-time #1']);
   assert.equal(rows().filter(row=>huntId(row)==='latest-and-first').length,1);
+  assert.equal(difference().children[0].children[0].textContent,'This hunt − all-time #2');
+  assert.equal(difference().children[4].textContent,'+860');
 
-  // A cave record outside the global top three and the recent window still leads the table.
+  // Keep the cave record even when the global winners and recent window omit it.
   $('recentScope').value='all';$('recentScope').onchange();
   $('recentBasis').value='raw';$('recentMetric').value='dps';
   for(let i=1;i<=3;i++)add('global-'+i,16+i,'Dragon 5',2000+i,1,1,1e6);
   for(let i=20;i<=30;i++)add('new-'+i,i,'Dragon 6',1,1,1,1e6);
   await env.refreshHuntArchive();
   assert.deepEqual(winners(),['global-3','global-2','global-1']);
-  assert.deepEqual(rows().map(huntId),['latest-and-first','new-30','new-29','new-28','new-27','new-26','new-25',
-    'new-24','new-23','new-22','new-21','global-3','global-2','global-1']);
-  assert.equal(rows()[0].children[0].children.at(-1).textContent,'Cave best');
+  assert.deepEqual(rows().map(huntId),['new-30','global-3','global-2','global-1','latest-and-first','new-29','new-28','new-27','new-26','new-25',
+    'new-24','new-23','new-22','new-21']);
+  assert.equal(rows()[4].children[0].children.at(-1).textContent,'Cave best');
 
   add('first-in-cave',31,'Dragon 4',3000,1,1,1e6,{confirmedSentryMs:599999});
   await env.refreshHuntArchive();
-  assert.deepEqual(rows().map(huntId),['first-in-cave','new-30','new-29','new-28','new-27','new-26','new-25',
-    'new-24','new-23','new-22','global-3','global-2','global-1']);
+  assert.deepEqual(rows().map(huntId),['first-in-cave','global-3','global-2','global-1','new-30','new-29','new-28','new-27','new-26','new-25',
+    'new-24','new-23','new-22']);
   assert.ok(rows().every(row=>row.children[0].children.every(label=>label.textContent!=='Cave best')));
+});
+
+test('Recent Hunts compares tied records to a distinct hunt and explains a missing benchmark',async()=>{
+  const {env,$,capture}=view();
+  $('history').hidden=true;$('recent-hunts').hidden=false;$('recentMetric').value='dps';
+  const hunts=[capture('older',900000,60000,1e6,'Dragon 6',600000)];
+  env.visitHuntSummaries=async visit=>hunts.forEach(hunt=>visit(env.summarizeHunt(hunt),hunt.segments));
+  const difference=()=>$('recapRunRows').children.find(row=>row.className==='recentDifference');
+  await env.refreshHuntArchive();
+  assert.equal(difference(),undefined);
+  assert.equal($('recentRankStatus').hidden,false);
+  assert.match($('recentRankStatus').textContent,/only qualifying hunt/);
+  hunts.push(capture('latest',1800000,60000,1e6,'Dragon 6',600000));
+  await env.refreshHuntArchive();
+  assert.equal($('recentRankStatus').hidden,true);
+  assert.equal(difference().children[0].children[0].textContent,'This hunt − all-time #1');
+  assert.equal(difference().children[2].textContent,'0');
+  assert.equal(difference().children[2].dataset.direction,'even');
+  assert.equal(recentHuntRows($).length,2);
 });
 
 test('Recent hunts compares each recruit’s Sentry DPS by position and compares Sonia with Sonia', async () => {
@@ -608,7 +636,7 @@ test('Recent hunts compares each recruit’s Sentry DPS by position and compares
   env.visitHuntSummaries=async visit=>hunts.forEach(hunt=>visit(env.summarizeHunt(hunt),hunt.segments));
   env.loadLineupProfiles=async()=>{};
   await env.refreshHuntArchive();
-  const [prior,current,shorter]=$('recapRunRows').children.filter(row=>row.className!=='recentDebuffRow').map(row=>
+  const [current,prior,shorter]=recentHuntRows($).map(row=>
     row.children[1].children[0].children[0].children[0].children.map(figure=>figure.children[1]));
   function scores(captions){
     return captions.map(caption=>[caption.textContent,caption.children[0].textContent,caption.children[0].className]);
@@ -626,6 +654,9 @@ test('Recent hunts compares each recruit’s Sentry DPS by position and compares
   assert.match(prior[0].children[0].title,/Higher than Sonia in the current hunt \(10 DPS\)/);
   assert.match(prior[2].children[0].title,/Higher than Beck in the current hunt \(65 DPS\)/);
   assert.match(shorter[0].children[0].title,/Lower than Ari in the current hunt \(100 DPS\)/);
+  const memberDifferences=$('recapRunRows').children.find(row=>row.className==='recentDifference').children[1].children[0].children;
+  assert.deepEqual(memberDifferences.map(pair=>pair.children[1].textContent),['-10','-20','-10','0','-3']);
+  assert.equal(memberDifferences[1].title,'Ari vs Beck');
 });
 
 test('Sentry Room time ranks party visits once, includes timing-only hunts and sorts unknown clocks last', async () => {
