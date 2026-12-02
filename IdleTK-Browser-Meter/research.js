@@ -189,7 +189,7 @@ function chooseActor(name){
   }else trigger?.scrollIntoView({block:'nearest'});
 }
 $('backToParty').onclick=$('backToPartyEnd').onclick=()=>chooseActor(selected);
-function chooseSkill(name){skillFilter=skillFilter===name?'':name;if(selected)$('detail').open=true;updated=true;draw(true)}
+function chooseSkill(name){skillFilter=skillFilter===name?'':name;updated=true;draw(true)}
 // Compare two non-overlapping sets of complete buckets. A partial last bucket can inflate burst rates.
 function recentPace(hunt,side){
   const width=hunt.binSeconds;
@@ -467,16 +467,8 @@ function draw(force=false){
     drawTrend(hunt,selected||trendMember,side);
   }
   setText($('trendActor'),' · '+(selected||trendMember||'Entire party'));
-  setText($('logActor'),' · '+(selected?[selected,skillFilter].filter(Boolean).join(' · '):'Entire party'));
-
-  if($('detail').open&&!selected)setText($('hitStats'),partyHitStatistics(view));
-  if($('detail').open&&selected){
-    const subset=skillFilter?scopeRows.filter(r=>r.skill===skillFilter):scopeRows;
-    const targets=group(subset.map(r=>({...r,target:r.target||'Unreported target'})),'target');
-    const sum=subset.reduce((a,r)=>a+r.damage,0),hitsOnly=subset.filter(r=>r.hits>0),count=hitsOnly.reduce((a,r)=>a+r.hits,0);
-    const hitDamage=hitsOnly.reduce((a,r)=>a+r.damage,0);
-    setText($('hitStats'),count?fmt.format(count)+(count===1?' hit':' hits')+' · Average credited hit '+fmt.format(hitDamage/count)+' · Largest hit '+fmt.format(Math.max(...subset.map(r=>r.peak)))+' · '+targets.map(t=>t.name+' '+(100*t.damage/sum).toFixed(1)+'%').join(' / '):sum?'Support credit is included in damage. The original attack carries the hit count.':'No hits in this selection.');
-  }
+  $('detail').hidden=!!selected;
+  if(!selected&&$('detail').open)setText($('hitStats'),partyHitStatistics(view));
   if(outgoing&&$('advanced').open){
     const actors=Array.from(scopeAnalysis,([name,stats])=>[name,savedHunt?stats:freezeStats(stats,hunt.elapsed)]);
     const stats=selected?actors[0]?.[1]:partyAnalysis(actors);

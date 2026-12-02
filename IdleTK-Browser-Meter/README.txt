@@ -86,8 +86,8 @@ with its owner. The meter follows those credits and counts each forwarded hit on
 Party and hunt research (1.1.0)
 Party damage opens on the whole party. Scroll below the roster for combined skills, weapons, DPS over time,
 hit statistics and attribution. Select a character row or chart slice to expand that member's details under
-their row. Select the same row again or use Back to party to return. The party hit statistics count each
-original hit once. In the party's DPS over time chart, choose Entire party or a member and hover or tap
+their row. Select the same row again or use Back to party to return. Hit statistics appear in the party view and count
+each original hit once. In the party's DPS over time chart, choose Entire party or a member and hover or tap
 a column to inspect the recorded skills and effects. Keyboard users can focus the chart and use the
 arrow keys. Older snapshots keep their DPS columns but may lack skill timing. DPS uses connected time with idle
 time included; disconnecting pauses the clock. Outgoing, incoming and self-cost totals remain separate.
