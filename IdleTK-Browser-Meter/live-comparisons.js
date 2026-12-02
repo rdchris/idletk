@@ -32,7 +32,13 @@ async function readLiveReferences(current,id,start){
     if(meetsPartyRankMinimum(h.confirmedSentryMs)&&Number.isFinite(h.standardDps)&&
       (!best||h.standardDps>best.standardDps||(h.standardDps===best.standardDps&&newestHunt(h,best)<0)))best=h;
   },true,{includeExcluded:false});
-  return {last,best};
+  const withRoster=h=>h&&{...h,members:rankedHuntRoster(h)};
+  const profiles=new Map();
+  last=withRoster(last);
+  best=withRoster(best);
+  // Class sprites remain available if an older hunt has no portrait and its profile cannot be read.
+  await loadLineupProfiles([last?.members||[],best?.members||[]],profiles).catch(()=>{});
+  return {last,best,profiles};
 }
 
 function referenceReadings(hunt,bar){
@@ -103,9 +109,18 @@ function showLiveComparisons(readings,hunt){
     if(!status&&!ref)status=panel.key==='best'?'No completed hunt with recorded Total DPS and 10 minutes of confirmed Sentry time.':
       !party.gear.length&&!party.control?'Waiting for the current party setup.':'No earlier completed hunt with a confirmed different setup.';
     grid.hidden=!!status;
-    if(status){setText(note,status);continue}
-    const members=[...ref.members.keys()].sort().join(' / ');
-    const source=[huntDateFormat.format(ref.ended),ref.cave,members].filter(Boolean).join(' · ');
+    const partySlot=panel.root.querySelector('.comparisonParty');
+    if(status){
+      setText(note,status);
+      if(panel.reference){partySlot.replaceChildren();panel.reference=null}
+      continue;
+    }
+    if(panel.reference!==ref){
+      partySlot.replaceChildren();
+      renderHuntParty(partySlot,ref,liveReferenceRequest.result.profiles,undefined,{compact:true});
+      panel.reference=ref;
+    }
+    const source=[huntDateFormat.format(ref.ended),ref.cave].filter(Boolean).join(' · ');
     const reason=panel.key==='best'?'Highest Total DPS with 10+ minutes in Sentry Rooms':'Most recent completed hunt with a different setup';
     setText(note,reason+' · '+source+'. XP bar estimates use your current bar at each pace. Capture time shows duration only.');
     panel.cells??=createComparisonCells(grid);

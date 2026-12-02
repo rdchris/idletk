@@ -17,7 +17,7 @@ function meter(history=[]){
 
 function hunt(id,ended,score,controls,options={}){
   return [{id,ended,standardDps:score,ms:900000,confirmedSentryMs:600000,complete:true,
-    members:new Map([['Sonia',new Set(['staff'])]]),...options},
+    actors:new Map(),models:new Map(),members:new Map([['Sonia',new Set(['staff'])]]),...options},
     new Map(controls.map((control,i)=>[i,{duration:1000,control,size:1}]))];
 }
 
@@ -40,6 +40,24 @@ test('older captures need evidence of a party change when a full setup signature
   assert.equal(ctx.differentRecordedSetup(old,segments,{gear:[['Solace','staff']]}),true);
   segments.get(0).size=undefined;
   assert.equal(ctx.differentRecordedSetup(old,segments,{gear:[['Solace','staff']]}),false);
+});
+
+test('each reference keeps its own recorded members, portraits and weapon changes',async()=>{
+  const best=hunt('best',100,150,['A'],{
+    members:new Map([['Sonia',new Set(['dark staff'])]]),
+    models:new Map([['Sonia',{role:'Player',portrait:'saved Sonia'}]])
+  });
+  const last=hunt('last',200,90,['B'],{
+    members:new Map([['Kardov',new Set(['war axe','flameblade'])],['Issar',new Set(['Unknown weapon'])]]),
+    models:new Map([['Kardov',{role:'Warrior',portrait:'saved Kardov'}]])
+  });
+  const ctx=meter([best,last]),requests=[];
+  ctx.transact=async(store,mode,read)=>read({get(name){requests.push(name);return {}}});
+  const refs=await ctx.readLiveReferences({control:'C',gear:[]},'current',350);
+  const lineup=ref=>Array.from(ref.members,m=>[m.name,m.portrait,Array.from(m.items)]);
+  assert.deepEqual(lineup(refs.best),[['Sonia','saved Sonia',['dark staff']]]);
+  assert.deepEqual(lineup(refs.last),[['Issar',undefined,['Unknown weapon']],['Kardov','saved Kardov',['war axe','flameblade']]]);
+  assert.deepEqual(requests,['Issar']);
 });
 
 test('comparison deltas handle zero, missing readings, timer direction and percentage points',()=>{
