@@ -127,7 +127,6 @@ function pie(id,data,total,prefix,onSelect,formulaFor){
     paintedPies.set(el,drawing);
   }
   const {at}=drawing;
-  el.setAttribute('aria-label',id==='partyPie'?'Party damage. Values in adjacent character table.':'Skill damage. Values in adjacent skill table.');
   function showSlice(point){
     const slice=at(point);
     if(!slice){hideFormula();return}
@@ -264,7 +263,6 @@ function drawBreakdown(hunt,side,ref,charts,view,party,baseParty,actorDamage,ski
   $('shareOverview').hidden=!charts||!total;
   $('partyPie').hidden=!charts||!total;
   if(!$('partyPie').hidden)pie('partyPie',view.party,total,'actor',chooseActor);
-  setText($('skillTitle'),'Skills and effects');
   const meta=hunt.people[selected]||{},load=$('loadout');
   const hero=$('selectedHero');hero.hidden=!selected;
   if(selected){
@@ -354,8 +352,7 @@ function draw(force=false){
   if(ref)setText(change,prior===null||share===null?'Comparison unavailable':signedHuntNumber(share-prior)+' pp vs. snapshot');
   setText($('dpsLabel'),side==='Outgoing'?'Party Sentry DPS':side==='Incoming'?'Incoming DPS':'Self cost / sec');
   showMeterCaveHistory(hunt,side);
-  setText($('partyTitle'),side==='Outgoing'?'Party damage':side==='Incoming'?'Damage taken':'Self cost');
-  setText($('partySummary'),$('partyTitle').textContent);
+  setText($('partySummary'),side==='Outgoing'?'Party damage':side==='Incoming'?'Damage taken':'Self cost');
   $('damageViews').hidden=side!=='Outgoing';
   if(side==='Outgoing')drawSources(view.rows,hunt.elapsed,total,
     $('hunt').value?Object.entries(hunt.analysis||{}):huntAnalysis,$('hunt').value?hunt:revision,numberStyle.value);
