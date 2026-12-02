@@ -83,17 +83,19 @@ header h1 {font-size:clamp(19px,3.3vw,30px);letter-spacing:.02em;line-height:1.0
 .huntClock {grid-area:1/2;padding:0 12px;border-left:1px solid #775936}
 .huntClock strong {color:#ffe3a5}
 .panelhead button {background:#35291f;color:#f1dab1;border:1px solid #977247;border-radius:2px;font:inherit;min-height:34px;padding:7px 10px}
-.metrics {align-items:stretch;border:2px ridge #a47746;background:#6e4d2d;margin:9px 0}
+.meterGroups {display:grid;grid-template-columns:repeat(4,minmax(min-content,1fr));gap:5px;margin:9px 0}
+.meterGroups>section {margin:0;border:1px solid #987245;background:#211a13;box-shadow:none}
+.meterGroups h2 {padding:3px 8px;background:#3b2c1d;border-bottom:1px solid #745636;color:#f1ce91;font-family:inherit;font-size:12px;line-height:1.25}
+.metrics {align-items:stretch;border:0;background:#6e4d2d;margin:0}
 .metrics>div,.reportMetrics>div {background:linear-gradient(#2e2419,#211a13);color:#fff0cb;min-width:0}
 .metrics>div {padding:5px 8px}
 .metrics span {color:#dfc99d;white-space:nowrap}
-.metrics .dpsMetric {box-shadow:inset 0 3px #d0a355}
 .metrics strong {margin-top:2px;line-height:1.15;font-size:clamp(17px,2vw,24px);font-weight:700;white-space:nowrap}
-@media(min-width:1001px) {
-  .meter .metrics {grid-template-columns:repeat(8,minmax(min-content,1fr))}
+@media(max-width:1000px) {
+  .meterGroups {grid-template-columns:repeat(2,minmax(min-content,1fr))}
 }
-@media(max-width:310px) {
-  .meter .metrics {grid-template-columns:1fr}
+@media(max-width:540px) {
+  .meterGroups {grid-template-columns:minmax(0,1fr)}
 }
 section,details,.archive main>section,.archive main>details {
   border:2px solid #8e5c32;border-radius:1px;background:var(--paper-face);

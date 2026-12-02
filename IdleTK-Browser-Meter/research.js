@@ -338,15 +338,15 @@ function drawSkills(hunt,side,party,scopeDamage,skills){
 }
 
 const drawSources=mountDamageViews($('damageViews'),()=>draw(true),displayValue,{activeKind:()=>$('sourceKind').value});
-function renderMeterMetrics(field,{dps,xp,charmXp,xpBar,ms,sentryMs}){
+function renderMeterMetrics(field,{totalDamage,sentryDps,xp,charmXp,xpBar,ms,sentryMs}){
   const perHour=killXpPerHour(xp,ms);
   const estimate=amount=>perHour>0&&Number.isFinite(amount)?duration(Math.ceil(amount*3600/perHour)*1000):'—';
-  setNumber(field('dps'),dps);
+  setNumber(field('totalDps'),ms>0?rate(totalDamage,ms):null);
+  setNumber(field('dps'),sentryDps);
   setNumber(field('xpPerHour'),perHour);
   setNumber(field('xpPerHourWithoutCharms'),killXpPerHour(charmFreeXp({xp,charmXp}),ms));
   setText(field('xpRemaining'),xpBar?.remaining===0?'Full':estimate(xpBar?.remaining));
   setText(field('xpFullTime'),estimate(xpBar?.size));
-  setNumber(field('xp'),xp);
   setText(field('elapsed'),Number.isFinite(ms)?duration(ms):'—');
   const share=sentryPercent(sentryMs,ms);
   setText(field('sentryShare'),formatSentryPercent(share));
@@ -363,8 +363,9 @@ function draw(force=false){
   const party=absent.length?[...view.party,...absent.map(([name])=>({name,damage:0,supportDamage:0,hits:0,peak:0}))]:view.party;
   if(selected&&!party.some(p=>p.name===selected)){selected='';skillFilter=''}
   renderExpCharms(live.charmMeter,hunt.elapsed,live.manaFoods,live.mealSupply);
-  const dps=hunt.sentryParty?.ms>0?rate(hunt.sentryParty.damage,hunt.sentryParty.ms):null;
-  renderMeterMetrics($,{dps,xp:hunt.xp,charmXp:hunt.charmXp,xpBar:hunt.xpBar,ms:hunt.elapsed,sentryMs:snapshotSentryMs(hunt)});
+  const sentryDps=hunt.sentryParty?.ms>0?rate(hunt.sentryParty.damage,hunt.sentryParty.ms):null;
+  renderMeterMetrics($,{totalDamage:total,sentryDps,xp:hunt.xp,charmXp:hunt.charmXp,xpBar:hunt.xpBar,
+    ms:hunt.elapsed,sentryMs:snapshotSentryMs(hunt)});
   renderHuntLoot($('liveLoot'),hunt);
   syncCombatPanels(party);
   if(combatPanel==='partyPanel'){

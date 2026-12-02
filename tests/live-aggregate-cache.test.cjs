@@ -53,6 +53,24 @@ test('live XP/hour displays both measured rates for the same time and preserves 
   assert.deepEqual(rates(0,0,0),['—','—']);
 });
 
+test('live party DPS uses the full capture time independently of Sentry DPS', () => {
+  const ui = meter();
+  const readings = () => Array.from(ui.run(`(() => {
+    const hunt = snapshot(false);
+    const outgoing = damageView(hunt.rows,'Outgoing');
+    renderMeterMetrics($,{totalDamage:outgoing.total,sentryDps:hunt.elapsed ? 75 : null,ms:hunt.elapsed});
+    return [$('totalDps').textContent,$('dps').textContent];
+  })()`));
+  assert.deepEqual(readings(), ['—','—']);
+  ui.run('startTimer()');
+  ui.advance(1000);
+  assert.deepEqual(readings(), ['0','75']);
+  ui.run("remember({actor:'Sonia',side:'Outgoing',skill:'Swing',amount:200}); remember({actor:'Recruit',side:'Outgoing',skill:'Swing',amount:100})");
+  ui.run("remember({actor:'Sonia',side:'Incoming',skill:'Claw',amount:90})");
+  ui.advance(1000);
+  assert.deepEqual(readings(), ['150','75']);
+});
+
 test('clock ticks reuse live aggregates and share pies until another hit arrives', () => {
   const ui = meter();
   ui.run("startTimer(); selected='Sonia'; remember({actor:'Sonia',side:'Outgoing',skill:'Direct',amount:100})");

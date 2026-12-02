@@ -3,10 +3,35 @@
 <nav class="libraryBar" aria-label="Poet Combat Ledger views">
 <div class="huntClock" title="Elapsed since the meter started observing this hunt"><span>Live hunt</span><strong id="huntClock" role="timer">—</strong></div></nav>
 <div id="liveView"><main id="main" tabindex="-1">
-<div class="metrics" id="meterMetrics"><div class="dpsMetric"><span id="dpsLabel">Party Sentry DPS</span><strong id="dps">—</strong></div>
-<div title="Total kill XP per hour of captured hunt time"><span>XP/hour with charms</span><strong id="xpPerHour">—</strong></div>
-<div title="Kill XP per captured hour after subtracting the recorded charm bonus. A dash means the rate is unavailable."><span>XP/hour without charms</span><strong id="xpPerHourWithoutCharms">—</strong></div>
-<div title="Estimated time from current XP to a full bar at this hunt’s pace"><span>Time remaining</span><strong id="xpRemaining">—</strong></div><div title="Estimated time from empty to full at this hunt’s pace"><span>Full XP bar time</span><strong id="xpFullTime">—</strong></div><div><span>Kill XP</span><strong id="xp">0</strong></div><div><span>Capture time</span><strong id="elapsed">00:00</strong></div><div title="Time spent in Sentry Rooms divided by total captured hunt time, including idle time"><span>Sentry time</span><strong id="sentryShare">—</strong></div>
+<div class="meterGroups" id="meterMetrics">
+  <section aria-labelledby="damageHeading">
+    <h2 id="damageHeading">Party damage</h2>
+    <div class="metrics">
+      <div title="Party damage across all rooms divided by captured hunt time, including idle time"><span>Total DPS</span><strong id="totalDps">—</strong></div>
+      <div title="Party damage in confirmed Sentry Rooms divided by captured time in those rooms"><span id="dpsLabel">Party Sentry DPS</span><strong id="dps">—</strong></div>
+    </div>
+  </section>
+  <section aria-labelledby="xpRateHeading">
+    <h2 id="xpRateHeading">XP per hour</h2>
+    <div class="metrics">
+      <div title="Total kill XP per hour of captured hunt time"><span>With charms</span><strong id="xpPerHour">—</strong></div>
+      <div title="Kill XP per captured hour after subtracting the recorded charm bonus. A dash means the rate is unavailable."><span>Without charms</span><strong id="xpPerHourWithoutCharms">—</strong></div>
+    </div>
+  </section>
+  <section aria-labelledby="xpBarHeading">
+    <h2 id="xpBarHeading">XP bar estimates</h2>
+    <div class="metrics">
+      <div title="Estimated time from current XP to a full bar at this hunt’s pace"><span>Time remaining</span><strong id="xpRemaining">—</strong></div>
+      <div title="Estimated time from empty to full at this hunt’s pace"><span>Empty to full</span><strong id="xpFullTime">—</strong></div>
+    </div>
+  </section>
+  <section aria-labelledby="huntTimeHeading">
+    <h2 id="huntTimeHeading">Hunt time</h2>
+    <div class="metrics">
+      <div><span>Capture time</span><strong id="elapsed">00:00</strong></div>
+      <div title="Time spent in Sentry Rooms divided by total captured hunt time, including idle time"><span>In Sentry Rooms</span><strong id="sentryShare">—</strong></div>
+    </div>
+  </section>
 </div>
 <details id="liveLoot" class="huntLoot"></details>
 <details id="charmForecast" class="charmForecast" open hidden>
