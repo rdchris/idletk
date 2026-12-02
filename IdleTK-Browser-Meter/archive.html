@@ -186,9 +186,9 @@
 </section><section id="loadout-trials" aria-labelledby="trialHeading" hidden>
 <h2 id="trialHeading">Compare parties</h2>
 <div class="archiveHistoryBody">
-<p class="archiveRankMethod compositionIntro">Compare each setup’s five latest matching hunts in the same cave and mode. Each hunt counts once toward the average.</p>
+<p class="archiveRankMethod compositionIntro">Compare the five latest hunts per setup in the same cave tier. Setups match by party members, each member’s weapon, the Poet’s main hand, and active bagged relics.</p>
 <div id="compositionControls" class="archiveFilters" hidden>
-  <label>Hunt conditions<select id="compositionScope"></select></label>
+  <label>Cave and Poet<select id="compositionScope"></select></label>
   <label>Rank by<select id="compositionMetric"></select></label>
   <label>Sort order<select id="compositionOrder"><option value="desc">Descending</option><option value="asc">Ascending</option></select></label>
 </div>
@@ -199,11 +199,11 @@
     <article class="compositionCard"><label class="archiveHuntMeta" for="compositionB">Setup B<select id="compositionB"></select></label><div id="compositionCardB"></div></article>
   </div>
   <p id="compositionDifference" role="status" hidden></p>
-  <details id="compositionChanges" class="archivePastRuns" hidden><summary>Build differences</summary>
-    <div class="tablewrap"><table aria-label="Build differences"><thead><tr><th scope="col">Build detail</th><th scope="col">Setup A</th><th scope="col">Setup B</th></tr></thead><tbody></tbody></table></div>
+  <details id="compositionChanges" class="archivePastRuns" hidden><summary>Setup differences</summary>
+    <div class="tablewrap"><table aria-label="Setup differences"><thead><tr><th scope="col">Build detail</th><th scope="col">Setup A</th><th scope="col">Setup B</th></tr></thead><tbody></tbody></table></div>
   </details>
   <section class="recapRuns compositionRanking" aria-labelledby="compositionRankTitle">
-    <h3 id="compositionRankTitle">All compositions</h3>
+    <h3 id="compositionRankTitle">All setups</h3>
     <div class="tablewrap" role="region" aria-labelledby="compositionRankTitle" tabindex="0"><table id="compositionRankTable"><thead></thead><tbody></tbody></table></div>
   </section>
   <p class="archiveRankMethod">Sentry damage uses verified visits longer than one minute. XP, kills and loot use the full captured hunt. A dash means a reading is missing from the sample.</p>

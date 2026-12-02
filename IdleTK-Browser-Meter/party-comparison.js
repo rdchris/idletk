@@ -11,10 +11,10 @@ const compositionMetrics = [
 ];
 
 function compositionRoster(gear, models = new Map()) {
-  const leader = {name:gear.player, role:'Player', items:gear.equipped.filter(([slot]) => slot==='0').map(([,id]) => id),
+  const leader = {name:gear.player, role:'Player', items:gear.equipped.filter(([slot]) => String(slot)==='0').map(([,id]) => id),
     bagItems:gear.bag.map(([id]) => id)};
-  const builds = new Map(gear.build.at(-1).map(([actor,role]) => [actor,role]));
-  return [leader,...gear.recruits.map(([actor,weapon]) => ({name:actor,role:builds.get(actor),items:[weapon]}))]
+  const builds = new Map(gear.build?.at(-1)?.map(([actor,role]) => [actor,role]));
+  return [leader,...gear.recruits.map(([actor,weapon]) => ({name:actor,role:builds.get(actor) ?? models.get(actor)?.role,items:[weapon]}))]
     .map(member => ({...member,portrait:models.get(member.name)?.portrait}));
 }
 
@@ -25,16 +25,20 @@ function compositionReadings(hunt,segments) {
   const kills=Number.isFinite(killCount)&&hunt.ms>0?killCount*60000/hunt.ms:null;
   const partyDamage=Number.isFinite(hunt.standardDps)&&hunt.ms>0?hunt.standardDps*hunt.ms/1000:null;
   const debuffPct=hunt.mobDebuffs?.observedMs>0?100*hunt.mobDebuffs.anyMs/hunt.mobDebuffs.observedMs:null;
-  return {standardDps:hunt.standardDps,xp:hunt.xp,rate:hunt.rate,rankRate:hunt.rankRate,kills,killCount,partyDamage,debuffPct,
+  return {standardDps:hunt.standardDps,sentryCap:hunt.sentryCap,xp:hunt.xp,rate:hunt.rate,rankRate:hunt.rankRate,kills,killCount,partyDamage,debuffPct,
     ms:hunt.ms,sentryMs:hunt.sentryMs,sentryPct:hunt.sentryPct,gatheredGold:hunt.gatheredGold,ambers:hunt.ambers};
 }
 
 function compositionScores(group, hunts) {
-  const {mean,median,low,high,samples,ended,gear}=group;
+  const {mean,median,low,high,samples,ended}=group;
+  const readings=samples.map(s=>hunts.get(s.id));
+  const normalized=samples.map(({rate,mana},i)=>{
+    const cap=readings[i]?.sentryCap??mana;
+    return Number.isFinite(rate)&&cap>0?rate/60*1e6/cap:null;
+  });
   const result={mean,median,low,high,ended,count:group.matches,
     sentryDps:Number.isFinite(mean)?mean/60:null,
-    perMana:Number.isFinite(mean)&&gear.mana>0?mean/60*1e6/gear.mana:null};
-  const readings=samples.map(s=>hunts.get(s.id));
+    perMana:normalized.every(Number.isFinite)?normalized.reduce((sum,n)=>sum+n,0)/samples.length:null};
   for(const [,key] of compositionMetrics) {
     if(Object.hasOwn(result,key))continue;
     // Keep the same denominator for every comparable metric, and preserve a recorded zero.
@@ -42,6 +46,17 @@ function compositionScores(group, hunts) {
       readings.reduce((sum,h)=>sum+h[key],0)/readings.length:null;
   }
   return result;
+}
+
+function compositionBagLabel(items) {
+  return [...items].sort().map(id=>rankWeapon(id).label).join(' + ')||'No active relic';
+}
+
+function compositionSetupFields(roster) {
+  const [leader,...recruits]=roster;
+  return new Map([[leader.name+' · Main hand',rankWeapon(leader.items[0]||'Unarmed').label],
+    ['Active bag',compositionBagLabel(leader.bagItems)],
+    ...recruits.map(member=>[member.name+' · Weapon',rankWeapon(member.items[0]).label])]);
 }
 
 function createCompositionComparison() {
@@ -74,7 +89,8 @@ function createCompositionComparison() {
   }
   function reference(group){return group.samples.length===loadoutWindow && Number.isFinite(group.mean)}
   function setupLabel(entry){
-    return entry.roster.map(m=>m.name+' · '+rankWeapon(m.items[0]||'Unarmed').label).join(' / ');
+    const [leader,...recruits]=entry.roster.map(m=>m.name+' · '+rankWeapon(m.items[0]||'Unarmed').label);
+    return [leader+' · Bag: '+compositionBagLabel(entry.roster[0].bagItems),...recruits].join(' / ');
   }
   function addDetail(parent,term,value) {
     lineupElement(parent,'dt','',term);lineupElement(parent,'dd','',value);
@@ -86,18 +102,20 @@ function createCompositionComparison() {
   }
   function buildFields(gear){
     const fields=new Map();
+    if(!gear.build)return fields;
     const [,role,level,ascension,baseMana,baseVita,casts,rules,recruits]=gear.build;
-    fields.set(gear.player,role+' · Level '+level+' · Ascension '+ascension);
-    fields.set('Equipped pools',format(gear.mana)+' mana · '+format(gear.vita)+' vita');
+    if(role&&Number.isFinite(level)&&Number.isFinite(ascension))fields.set(gear.player,role+' · Level '+level+' · Ascension '+ascension);
+    if(gear.mode)fields.set('Hunt mode',gear.mode);
+    if(Number.isFinite(gear.mana)&&Number.isFinite(gear.vita))fields.set('Equipped pools',format(gear.mana)+' mana · '+format(gear.vita)+' vita');
     const itemText=(id,work)=>rankWeapon(id).label+(work&&Object.keys(work).length?' ('+describe(work)+')':'');
-    for(const [slot,id,work] of gear.equipped)fields.set(slot==='0'?'Main hand':'Gear slot '+slot,itemText(id,work));
+    for(const [slot,id,work] of gear.equipped)fields.set(String(slot)==='0'?'Main hand':'Gear slot '+slot,itemText(id,work));
     fields.set('Active bag',gear.bag.map(([id,work])=>itemText(id,work)).join(' · ')||'Empty');
-    fields.set('Base pools',format(baseMana)+' mana · '+format(baseVita)+' vita');
-    if(casts.length)fields.set('Autocasts',casts.map(([id,...settings])=>{
+    if(Number.isFinite(baseMana)&&Number.isFinite(baseVita))fields.set('Base pools',format(baseMana)+' mana · '+format(baseVita)+' vita');
+    if(casts?.length)fields.set('Autocasts',casts.map(([id,...settings])=>{
       const rank=settings.at(-1)??settings[0];
       return rankWeapon(id).label+(rank?' '+rank:'');
     }).join(' · '));
-    fields.set('Target priority',[...rules.map(id=>targetRuleLabels.get(id)||id),'Nearest'].join(' → '));
+    if(rules)fields.set('Target priority',[...rules.map(id=>targetRuleLabels.get(id)||id),'Nearest'].join(' → '));
     for(const [actor,actorRole,skills,training] of recruits) {
       const equipment=gear.recruits.find(([name])=>name===actor)?.[2]||{};
       const items=Object.entries(equipment).map(([slot,id])=>[slot,typeof id==='string'?id:id?.framePrefix??id?.family])
@@ -128,9 +146,12 @@ function createCompositionComparison() {
     lineupElement(values,'small','','Latest '+group.samples.length+' of '+group.matches+' matching hunts · '+dateFormat.format(group.ended));
     const details=lineupElement(root,'details','archivePastRuns compositionDetails');
     details.open=!!wasOpen;
-    lineupElement(details,'summary','','Build and sampled hunts');
-    const loadout=lineupElement(details,'dl');
-    for(const [term,value] of entry.fields)addDetail(loadout,term,value);
+    lineupElement(details,'summary','','Sampled hunts');
+    if(entry.fields.size){
+      lineupElement(details,'h4','','Latest sampled hunt build');
+      const loadout=lineupElement(details,'dl');
+      for(const [term,value] of entry.fields)addDetail(loadout,term,value);
+    }
     const list=lineupElement(details,'ol');
     for(const sample of group.samples){
       const item=lineupElement(list,'li'),link=lineupElement(item,'a','archiveXpLink',dateFormat.format(sample.ended));
@@ -158,12 +179,13 @@ function createCompositionComparison() {
     const changes=$('compositionChanges');
     changes.hidden=!b;
     if(b){
-      const terms=[...new Set([...a.fields.keys(),...b.fields.keys()])].filter(k=>a.fields.get(k)!==b.fields.get(k));
-      changes.querySelector('summary').textContent='Build differences ('+terms.length+')';
+      const left=compositionSetupFields(a.roster), right=compositionSetupFields(b.roster);
+      const terms=[...new Set([...left.keys(),...right.keys()])].filter(k=>left.get(k)!==right.get(k));
+      changes.querySelector('summary').textContent='Setup differences ('+terms.length+')';
       const rows=changes.querySelector('tbody');rows.replaceChildren();
       for(const term of terms){
         const row=rows.insertRow();lineupElement(row,'th','',term).scope='row';
-        row.insertCell().textContent=a.fields.get(term)??'—';row.insertCell().textContent=b.fields.get(term)??'—';
+        row.insertCell().textContent=left.get(term)??'—';row.insertCell().textContent=right.get(term)??'—';
       }
     }
     // Switching metric families changes the visible columns, while the primary score and baseline stay explicit.
@@ -276,7 +298,7 @@ function createCompositionComparison() {
       body.hidden=true;status.hidden=false;status.textContent='Waiting for the first completed hunt with a verified setup.';
       return;
     }
-    scope.replaceChildren(...Array.from(contexts,([key,[g]])=>new Option(g.cave+' · '+g.gear.mode+' · '+g.player,key)));
+    scope.replaceChildren(...Array.from(contexts,([key,[g]])=>new Option(g.cave+' · '+g.player,key)));
     if(!contexts.has(selectedScope))selectedScope=contexts.keys().next().value;
     scope.value=selectedScope;
     load();

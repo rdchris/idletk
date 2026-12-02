@@ -28,8 +28,9 @@ function checkEquippedWeapon(scene,actor,record,procFor,passiveFor,bladeFor,fami
   const player=scene.player;
   const instance=actor===player?player.equipment?.[0]:null;
   const held=instance?player.itemDefinitionForInstance?.(instance):null;
-  const item=actor===player?(instance?.identifier||held?.identifier):
-    record?.gearIds?.weapon||player.clanMembers?.find(member=>member.name===actor.name)?.equipment?.weapon||record?.legendaryId;
+  const id=piece=>typeof piece==='string'?piece:piece?.identifier;
+  const item=actor===player?(id(instance)||held?.identifier):
+    id(record?.gearIds?.weapon)||id(player.clanMembers?.find(member=>member.name===actor.name)?.equipment?.weapon)||record?.legendaryId;
   if(!item)return null;
   const def=held||scene.inventorySystem?.getByIdentifier?.(item);
   const proc=procFor(def),passive=passiveFor(def),blade=bladeFor(def);
@@ -139,18 +140,24 @@ function readHuntState(weaponInfo,xpBarFor,charmBalanceFor,mealSupplyFor,trialGe
   const slots=Array.isArray(p._procSlots)?p._procSlots.slice(1):null;
   const bags=(slots||[]).map(slot=>slot?.cfg?.key).filter(Boolean);
   const bagsKnown=slots!==null&&slots.every(slot=>!slot||typeof slot.cfg?.key==='string'&&slot.cfg.key.length>0);
-  const activeRelics=bagsKnown?p._bagBoonLegendaries?.():null;
-  const exactWeapons=activeRelics?.filter(relic=>relic.wproc);
-  const bagItems=exactWeapons?.length===bags.length&&exactWeapons.every((relic,index)=>
+  let activeRelics;
+  try{
+    const selected=p._bagBoonLegendaries?.();
+    if(Array.isArray(selected))activeRelics=selected;
+  }catch{/* Other capture readings are still available during an inventory refresh. */}
+  const exactWeapons=activeRelics?.filter(relic=>relic?.wproc);
+  const bagItems=bagsKnown&&exactWeapons?.length===bags.length&&exactWeapons.every((relic,index)=>
     relic.wproc.key===bags[index]&&typeof relic.def?.identifier==='string'&&relic.def.identifier.length>0)?
     exactWeapons.map(relic=>relic.def.identifier):null;
-  const exactRelics=activeRelics?.every(relic=>relic.def?.identifier)?activeRelics.map(relic=>relic.def.identifier):null;
+  const exactRelics=activeRelics?.every(relic=>typeof relic?.def?.identifier==='string'&&relic.def.identifier)?
+    activeRelics.map(relic=>relic.def.identifier):null;
   const bagInventory=bags.length&&Array.isArray(p.inventory)?
     [...new Set(p.inventory.map(item=>item?.identifier).filter(id=>typeof id==='string'))]:[];
   const roster=actors.map(a=>{
       const check=weaponInfo?.(scene,a);
+      const equipped=a===p?p.equipment?.[0]:p.clanMembers?.find(m=>m.name===a.name)?.equipment?.weapon;
       return {name:a.name,role:a===p?'Player':a.classId,kit:a===p?undefined:(a._kit||[]).filter(k=>!a._kitDisabled?.has(k.id)).map(k=>k.label).join(' / '),
-        item:check?.item||(a===p?p.equipment?.[0]?.identifier:p.clanMembers?.find(m=>m.name===a.name)?.equipment?.weapon),
+        item:check?.item||(typeof equipped==='string'?equipped:equipped?.identifier),
         weaponCheck:check,activeProc:a._weaponProc?.key||'',effect:a._weaponProc?.key||a._weaponPassive?.key||''};
   });
   const defensiveSlots={};
@@ -213,7 +220,7 @@ function readHuntState(weaponInfo,xpBarFor,charmBalanceFor,mealSupplyFor,trialGe
   }
   const targetRules=readTargetRules();
   let trialGear=null;
-  try{trialGear=trialGearFor?.(scene,actors,roster,autocasts,targetRules)??null}catch{/* Unread equipment excludes this hunt from exact matches. */}
+  try{trialGear=trialGearFor?.(scene,actors,roster,autocasts,targetRules,exactRelics)??null}catch{/* Unread equipment excludes this hunt from exact matches. */}
   for(const member of roster)if(member.weaponCheck)delete member.weaponCheck.trialRecruit;
   return {targetRules,trialGear,trialRemaining:scene.sentryTimeRemaining,...inventoryFoods(),mealSupply:mealSupplyFor?.(p),roster,bags,bagsKnown,bagInventory,bagItems,control,heldControl,targetFrame,rawWill:p._preCapStats?.will,maxVita:p.maxHp,expCharms:charmBalanceFor?.(p),xpBar:xpBarFor?.(p),name:p.name,level:p.level,ascension:p.ascensionCount,current:p.mana,max:p.maxMana,stamp:scene._sentryRoomTick?scene._sentryDeadlineWall||0:0,
     room:String(scene._mapId||'')+'|'+String(scene._sentryRoomTick?(scene._sentryReturnMapId||'Sentry'):'')};

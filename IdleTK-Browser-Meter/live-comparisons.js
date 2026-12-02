@@ -98,7 +98,8 @@ function renderComparisonReadings(panel,readings,reference,label){
 
 function showRollingSetup(readings,bar,waiting){
   const badge=$('matchingHunts');
-  const setup=liveTrial?.id===huntId?liveTrial.current:null;
+  const trial=liveTrial?.id===huntId?liveTrial:null;
+  const setup=trial?.current;
   const key=JSON.stringify([setup?.key,hideOverkill]);
   let status=waiting||(!setup?'Waiting for a verified setup.':'');
   if(!status&&setupRequest?.key!==key){
@@ -136,8 +137,9 @@ function showRollingSetup(readings,bar,waiting){
       average=meanSetupReadings(group,request.hunts,bar);
     }
   }
+  if(setup&&trial.mixed)status+=' This hunt has used multiple setups.';
   setText(rollingSetupPanel.querySelector('.comparisonSource'),status);
-  renderComparisonReadings(rollingSetupPanel,readings,average,'Avg');
+  renderComparisonReadings(rollingSetupPanel,trial?.mixed?{}:readings,average,'Avg');
 }
 
 function showBestHunt(readings,bar,waiting){
