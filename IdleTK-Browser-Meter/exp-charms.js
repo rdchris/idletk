@@ -94,6 +94,24 @@ async function readConsumableIcon(id){
   });
 }
 
+async function fetchGameInventoryIcon(id){
+  const expression='location.origin==='+JSON.stringify(GAME_ORIGIN)+'?('+readConsumableIcon.toString()+')('+JSON.stringify(id)+'):null';
+  const {result}=await cmd('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});
+  return result?.value;
+}
+async function readGameLootIcon(id){
+  if(!connected||!validLootItemId(id))return null;
+  const icon=await fetchGameInventoryIcon(id);
+  const base=id.replace(/_p{1,3}$/,'');
+  return icon??(base!==id?fetchGameInventoryIcon(base):null);
+}
+if(typeof chrome!=='undefined')chrome.runtime.onMessage.addListener((message,sender,reply)=>{
+  if(message?.type!=='loot-item-icon'||!connected||
+    sender.url?.split('#')[0]!==chrome.runtime.getURL('archive.html'))return;
+  readGameLootIcon(message.id).then(reply,()=>reply(null));
+  return true;
+});
+
 function renderConsumableIcon(image,id,fallback=null){
   let icon;
   if(typeof id==='string'&&/^[a-z0-9_]{1,64}$/.test(id)){
@@ -101,9 +119,8 @@ function renderConsumableIcon(image,id,fallback=null){
     if(!icon?.src&&Date.now()>=(icon?.retryAt??0)){
       icon={retryAt:Date.now()+60000};
       consumableIcons.set(id,icon);
-      const expression='location.origin==='+JSON.stringify(GAME_ORIGIN)+'?('+readConsumableIcon.toString()+')('+JSON.stringify(id)+'):null';
-      cmd('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true}).then(({result})=>{
-        if(typeof result?.value==='string'&&/^data:image\/png;base64,[A-Za-z0-9+/]+=*$/.test(result.value))icon.src=result.value;
+      fetchGameInventoryIcon(id).then(src=>{
+        if(typeof src==='string'&&/^data:image\/png;base64,[A-Za-z0-9+/]+=*$/.test(src))icon.src=src;
       }).catch(()=>{});
     }
   }

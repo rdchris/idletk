@@ -57,27 +57,46 @@ function view(preferences = new Map()) {
   return {env, $, channels, capture};
 }
 
-test('Loot shows the counts and distinct contents of each collapsible group',()=>{
+test('Loot shows the counts and game icons of each collapsible group',async()=>{
   const {env,capture}=view(),root=env.document.createElement('details');
+  const foodIcon='data:image/png;base64,YWJj',itemIcon='data:image/png;base64,ZGVm';
+  const cached=new Map([['loot-icon:fried_egg',foodIcon]]);
+  const requests=[];
+  env.chrome={
+    storage:{local:{
+      get:async key=>({[key]:cached.get(key)}),
+      set:async icons=>Object.entries(icons).forEach(([key,icon])=>cached.set(key,icon))
+    }},
+    runtime:{sendMessage:async message=>{
+      requests.push(message.id);
+      return message.id==='iron_ore'?itemIcon:null;
+    }}
+  };
   const hunt=capture('loot',30000,100,1e6,'Dragon 6');
   Object.assign(hunt.segments.get('loot'),{ambers:7,amberTypes:{dark_amber:3,white_amber:4},rawGold:1024,gatheredGold:7024,
     lootDrops:[{id:'fried_egg',name:'Fried egg',group:'food',amount:2},{id:'iron_ore',name:'Iron ore',group:'items',amount:4}]});
   const run=env.huntArchiveEntry(env.summarizeHunt(hunt),hunt.segments);
   env.renderHuntLoot(root,run);
+  await new Promise(resolve=>setImmediate(resolve));
   const [heading,grid]=root.children,[amber,gold,food,items]=grid.children;
-  const summary=panel=>panel.children[0].children[0].children.map(node=>node.textContent);
+  const summary=panel=>{
+    const [title,count]=panel.children[0].children[0].children;
+    return [...title.children.map(node=>node.src||node.textContent),count.textContent];
+  };
   const contents=panel=>panel.lastElementChild.children.map(({children:[name,quantity]})=>
     [...name.children.map(child=>child.src||child.textContent),...(quantity?[quantity.textContent]:[])]);
   assert.equal(heading.tag,'summary');assert.equal(heading.textContent,'Loot');
   assert.equal(root.open,true);assert.equal(amber.open,true);assert.equal(food.open,false);
-  assert.deepEqual(summary(amber),['Ambers','7']);
-  assert.deepEqual(summary(gold),['Gold','7,024']);
-  assert.deepEqual(summary(food),['Food','2']);
-  assert.deepEqual(summary(items),['Items','4']);
+  assert.deepEqual(summary(amber),['icons/amber.png','Ambers','7']);
+  assert.deepEqual(summary(gold),['icons/raw-gold.png','Gold','7,024']);
+  assert.deepEqual(summary(food),['icons/fried-egg.png','Food','2']);
+  assert.deepEqual(summary(items),['icons/relic-pouch.png','Items','4']);
   assert.deepEqual(contents(amber),[['icons/dark_amber.png','Dark amber','× 3'],['icons/white_amber.png','White amber','× 4']]);
-  assert.deepEqual(contents(gold),[['From kills','1,024'],['Chests and automatic sales','6,000']]);
-  assert.deepEqual(contents(food),[['Fried egg','× 2']]);
-  assert.deepEqual(contents(items),[['Iron ore','× 4']]);
+  assert.deepEqual(contents(gold),[['icons/raw-gold.png','From kills','1,024'],['icons/raw-gold.png','Chests and automatic sales','6,000']]);
+  assert.deepEqual(contents(food),[[foodIcon,'Fried egg','× 2']]);
+  assert.deepEqual(contents(items),[[itemIcon,'Iron ore','× 4']]);
+  assert.deepEqual(requests,['iron_ore']);
+  assert.equal(cached.get('loot-icon:iron_ore'),itemIcon);
   const original=amber.lastElementChild.children[0];
   food.open=true;
   env.renderHuntLoot(root,run);
@@ -86,7 +105,7 @@ test('Loot shows the counts and distinct contents of each collapsible group',()=
   root.open=false;
   env.renderHuntLoot(root,{ambers:5,rawGold:1024});
   assert.equal(root.open,false);assert.equal(root.children[0],heading);
-  assert.deepEqual(summary(gold),['Gold from kills','1,024']);
+  assert.deepEqual(summary(gold),['icons/raw-gold.png','Gold from kills','1,024']);
   assert.deepEqual(contents(amber),[['Type unrecorded','× 5']]);
   assert.deepEqual(contents(food),[['Not recorded']]);
   env.renderHuntLoot(root,{ambers:0,lootDrops:[]});

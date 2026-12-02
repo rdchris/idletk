@@ -244,9 +244,9 @@ td button.link:hover {text-decoration:underline}
 .lootList {list-style:none;margin:0;padding:3px 9px;font-variant-numeric:tabular-nums}
 .lootList li {display:flex;align-items:center;justify-content:space-between;gap:6px;padding:4px 0}
 .lootList li+li {border-top:1px solid var(--panel-line)}
-.lootList li>span {display:flex;align-items:center;gap:5px;overflow-wrap:anywhere}
+:is(.lootList li>span,.lootCategoryLabel) {display:flex;align-items:center;gap:5px;overflow-wrap:anywhere}
 .lootList strong {white-space:nowrap}
-.huntLoot img {width:20px;height:20px;object-fit:contain;image-rendering:pixelated}
+.huntLoot img {width:20px;height:20px;flex:none;object-fit:contain;image-rendering:pixelated}
 .archiveIdentity>.huntLoot {flex-basis:100%}
 .huntSupplies {display:grid;gap:8px;margin:8px 0;align-items:start}
 #meterMetrics:has(>[data-panel-minimized]) {grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr))}

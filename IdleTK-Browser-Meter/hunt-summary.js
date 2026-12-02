@@ -103,16 +103,44 @@ function restoreLootDisclosure(panel,key,open){
   panel.open=(key&&huntLootOpen.get(key))??open;
   if(key)panel.ontoggle=()=>{if(panel.isConnected)huntLootOpen.set(key,panel.open)};
 }
+const lootItemIcons=new Map();
+const validLootItemId=id=>typeof id==='string'&&/^[a-z0-9_]{1,64}$/.test(id);
+async function loadLootItemIcon(id){
+  const key='loot-icon:'+id;
+  const isIcon=value=>typeof value==='string'&&/^data:image\/png;base64,[A-Za-z0-9+/]+=*$/.test(value);
+  const stored=await chrome.storage.local.get(key).catch(()=>({}));
+  if(isIcon(stored[key]))return stored[key];
+  const icon=await (typeof readGameLootIcon==='function'?readGameLootIcon(id):
+    chrome.runtime.sendMessage({type:'loot-item-icon',id})).catch(()=>null);
+  if(!isIcon(icon))return null;
+  await chrome.storage.local.set({[key]:icon}).catch(()=>{});
+  return icon;
+}
+function lootIcon(icon,id){
+  const image=document.createElement('img');
+  image.alt='';
+  if(icon){image.src='icons/'+icon+'.png';return image}
+  image.hidden=true;
+  if(!validLootItemId(id))return image;
+  let cached=lootItemIcons.get(id);
+  if(!cached||(!cached.src&&Date.now()>=cached.retryAt)){
+    cached={retryAt:Date.now()+60000};
+    cached.result=loadLootItemIcon(id).then(src=>{cached.src=src;return src}).catch(()=>null);
+    lootItemIcons.set(id,cached);
+  }
+  image.onload=()=>{image.hidden=false};
+  cached.result.then(src=>{
+    image.src=src??'https://play.idletk.com/assets/inventory/items/icons/icon-'+id+'.png';
+  });
+  return image;
+}
 function renderLootList(list,drops,empty){
   const content=JSON.stringify([drops,empty]);
   if(list.dataset.content===content)return;
   list.dataset.content=content;
-  list.replaceChildren(...(drops.length?drops:[{label:empty}]).map(({icon,label,amount,multiplier})=>{
+  list.replaceChildren(...(drops.length?drops:[empty]).map(({icon,id,label,amount,multiplier})=>{
     const row=document.createElement('li'),name=document.createElement('span');
-    if(icon){
-      const image=document.createElement('img');image.src='icons/'+icon+'.png';image.alt='';
-      name.append(image);
-    }
+    if(icon||id)name.append(lootIcon(icon,id));
     name.append(document.createTextNode(label));row.append(name);
     if(Number.isFinite(amount)){
       const quantity=document.createElement('strong');
@@ -123,15 +151,17 @@ function renderLootList(list,drops,empty){
   }));
 }
 function renderHuntLoot(root,hunt,archiveKey){
-  const categories=['Ambers','Gold','Food','Items'];
+  const categories=[['Ambers','amber'],['Gold','raw-gold'],['Food','fried-egg'],['Items','relic-pouch']];
   if(!root.children.length){
     const heading=document.createElement('summary'),grid=document.createElement('div');
     heading.textContent='Loot';grid.className='huntCategoryGrid';root.append(heading,grid);
     restoreLootDisclosure(root,archiveKey,true);
-    for(const category of categories){
+    for(const [category,icon] of categories){
       const panel=document.createElement('details'),summary=document.createElement('summary'),label=document.createElement('span'),
-        caption=document.createElement('span'),count=document.createElement('strong'),list=document.createElement('ul');
-      label.append(caption,count);summary.append(label);panel.append(summary,list);grid.append(panel);
+        title=document.createElement('span'),caption=document.createElement('span'),count=document.createElement('strong'),list=document.createElement('ul');
+      title.className='lootCategoryLabel';
+      title.append(lootIcon(icon),caption);
+      label.append(title,count);summary.append(label);panel.append(summary,list);grid.append(panel);
       list.className='lootList';
       restoreLootDisclosure(panel,archiveKey&&archiveKey+':'+category,category==='Ambers');
     }
@@ -142,23 +172,26 @@ function renderHuntLoot(root,hunt,archiveKey){
   const food=itemsFor('food'),items=itemsFor('items');
   const hasKillGold=Number.isFinite(hunt.rawGold),hasGatheredGold=Number.isFinite(hunt.gatheredGold);
   const gold=hasGatheredGold?hunt.gatheredGold:hunt.rawGold;
-  const goldBreakdown=hasKillGold?[{label:'From kills',amount:hunt.rawGold}]:[];
-  if(hasGatheredGold&&hasKillGold)goldBreakdown.push({label:'Chests and automatic sales',amount:gold-hunt.rawGold});
+  const goldBreakdown=hasKillGold?[{icon:'raw-gold',label:'From kills',amount:hunt.rawGold}]:[];
+  if(hasGatheredGold&&hasKillGold)goldBreakdown.push({icon:'raw-gold',label:'Chests and automatic sales',amount:gold-hunt.rawGold});
   const quantity=rows=>rows.reduce((total,row)=>total+row.amount,0);
   const values=[hunt.ambers,gold,drops&&quantity(food),drops&&quantity(items)];
-  const asDrops=rows=>rows.map(({name,amount})=>({label:name,amount,multiplier:true}));
+  const asDrops=rows=>rows.map(({id,name,amount})=>({id,label:name,amount,multiplier:true}));
   const breakdowns=[
     amberDrops(hunt).map(({type,label,amount})=>({icon:type,label:type?label+' amber':label,amount,multiplier:true})),
     goldBreakdown,asDrops(food),asDrops(items)
   ];
   const grid=root.lastElementChild;
-  categories.forEach((category,i)=>{
-    const panel=grid.children[i],[caption,count]=panel.children[0].children[0].children;
+  categories.forEach(([category],i)=>{
+    const panel=grid.children[i],[title,count]=panel.children[0].children[0].children;
+    const caption=title.children[1];
     const label=category==='Gold'&&hasKillGold&&!hasGatheredGold?'Gold from kills':category;
     const observed=Number.isFinite(values[i]),value=observed?lootNumber.format(values[i]):'—';
     if(caption.textContent!==label)caption.textContent=label;
     if(count.textContent!==value){count.textContent=value;count.title=observed?'':'Not recorded'}
-    const empty=!observed?'Not recorded':category==='Gold'?'Gold gathered from kills, chests and automatic sales.':'No drops';
+    const empty=observed&&category==='Gold'?
+      {icon:'raw-gold',label:'Gold gathered from kills, chests and automatic sales.'}:
+      {label:observed?'No drops':'Not recorded'};
     renderLootList(panel.lastElementChild,breakdowns[i],empty);
   });
 }
