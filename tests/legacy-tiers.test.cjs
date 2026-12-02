@@ -94,6 +94,20 @@ test('the held weapon and active bag relic get only their own credited damage',(
   assert.equal(held.support,0);assert.equal(held.recorded.support,0);assert.equal(held.direct,300);
 });
 
+test('buff credit follows the provider and an unmeasured Vanish is distinct from a measured zero',()=>{
+  const row=hunt(1,{finished:true})[0];
+  row.damage+=50;row.stats.skills['Leaf charge']={damage:50};
+  const source=leaf(results([row])).recorded;
+  assert.equal(source.direct,100);assert.equal(source.support,850);
+  Object.assign(row,{weapon:'do',damage:1000,stats:{skills:{zap:{damage:1000}}}});
+  const get=()=>results([row]).catalog.get('["four","do"]');
+  assert.equal(get().recorded,undefined);assert.equal(get().unmeasuredBuff.hunts,1);
+  row.stats.skills['Weapon support · do']={damage:0};
+  assert.equal(get().recorded.support,0);
+  row.stats.skills['Weapon support · do'].damage=500;row.damage+=500;
+  assert.equal(get().recorded.support,500);assert.equal(get().recorded.direct,0);
+});
+
 test('overlapping named snapshot sightings stay separate from hunt credit and respect room filters',()=>{
   const rows=hunt(1).map(r=>({...r,source:'Legacy snapshot'}));
   const data=results([...rows,...rows]);

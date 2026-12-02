@@ -3,11 +3,10 @@ const poetDpsReference = {
   label: 'Scales 6 reference',
   setup: 'Nov 30, 2026 · Sonia and three recruits · 14.6M max mana · 11.47M max vita · 255 Will.',
   scope: 'Models natural procs, Sonia’s own overcharges and damage support. One active Restless Relic bag slot. Held swaps use base editions unless identified as a recording.',
-  mana: 14603735, vita: 11472167, currentManaShare: 10423286 / 14603735,
+  mana: 14603735, vita: 11472167,
   sentryVita: 62734650, rollsPerSecond: 3, roomTargets: 15.28, overchargeTargets: 8.27,
-  will: 2.28, overchargeDefenses: 0.46,
-  seconds: 1209.6866, ...tierPartyReference,
-  spellDps: 50000000
+  overchargeDefenses: 0.46,
+  seconds: 1209.6866, ...tierPartyReference
 };
 
 // Captured immediate hits before credit is moved to supporting effects. The bag
@@ -76,12 +75,9 @@ const poetForced = {
 };
 
 const poetSupport = {
-  do:(c,rate)=>poetDpsReference.spellDps*.60*Math.min(1,rate*3),
   ghalebs_sword:c=>poetDpsReference.poetSwingDps*.3*1.65*c.defenses,
   midnight_sword:(c,rate)=>heldWakeDps(poetDpsReference.poetSwingDps,c.targets,rate,poetDpsReference.rollsPerSecond),
-  spectral_leaf:(c,rate)=>rate*9*c.mana*.25*poetDpsReference.will*.25,
-  war_axe:c=>poetDpsReference.poetSwingDps*.15*.54*c.defenses,
-  wisdom_of_the_ages:(c,rate)=>poetDpsReference.spellDps*.1*Math.min(1,rate*10)
+  war_axe:c=>poetDpsReference.poetSwingDps*.15*.54*c.defenses
 };
 const poetConditionalNotes = {
   baekhos_fang:'Assumes a Rampage chain reaches the 16-death cap and splashes 2.75 surviving targets on average.',
@@ -122,8 +118,10 @@ function poetDpsFor(id,role){
   const natural=actual?actual.natural/reference.seconds:naturalHit*rate;
   const overcharge=actual?actual.overcharge/reference.seconds:canOvercharge?
     Math.max(forcedHit,poetProcHit(forcedContext,.75,.3,.08,'either'))*reference.overchargeTargets/(8+49/reference.rollsPerSecond):0;
+  const buffDps=tierBuffDps(family,{targets:context.targets,spellDps:reference.spellDps,
+    recruits:3,chargeHit:mana*.25*reference.will*.25},rate);
   const support=actual?actual.support/reference.seconds:
-    tierArmorDps(family,context,rate,reference.rollsPerSecond)+(poetSupport[family]?.(context,rate)??0);
+    tierArmorDps(family,context,rate,reference.rollsPerSecond)+(poetSupport[family]?.(context,rate)??0)+buffDps;
   const total=natural+overcharge+support+(gear?.gearDps??0);
   const incomplete=family==='life_lance';
   const delta=held&&!incomplete?total-(referenceEffects+gear.referenceGearDps):null;

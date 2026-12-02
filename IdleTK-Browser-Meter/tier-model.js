@@ -34,14 +34,17 @@ function tierWeaponBucket(label){
 }
 function weaponCredit(r,id){
   if(!r.stats?.skills||!Number.isFinite(archivedSupportDamage(r)))return null;
-  let direct=0,support=0;
+  let direct=0,support=0,hasSupportSource=false;
   for(const [label,row] of Object.entries(r.stats.skills)){
+    // The swing identifies the recipient. Only the source-tagged Leaf support bucket identifies the provider.
+    if(label==='Leaf charge')continue;
     const bucket=tierWeaponBucket(label);
     if(bucket?.id!==id)continue;
     if(!Number.isFinite(row.damage)||row.damage<0)return null;
-    if(bucket.support)support+=row.damage;else direct+=row.damage;
+    if(bucket.support){support+=row.damage;hasSupportSource=true}else direct+=row.damage;
   }
-  return {direct,support};
+  // A cast or a swing during Vanish alone cannot establish the damage added by the buff.
+  return {direct,support,...(id==='do'&&!hasSupportSource&&{missingBuff:true})};
 }
 // Compare only time shared by two different recruit weapons. A change in room,
 // wearer or loadout ends the segment. Each archive hunt gets one vote per family.
@@ -138,11 +141,11 @@ function makeTierStudy({room='',basis='actor',testGroup='all',heldSettings=heldD
         if(role&&!credit)return;
         if(role){
           const tracksSupport=Number.isFinite(r.rawDamage)||Number.isFinite(r.supportDamage)||Object.keys(skillRows).some(k=>/^(Weapon|Skill) support · /.test(k));
-          const coverage=tracksSupport?'recorded':'directOnly',obsKey=JSON.stringify([key,r.actor,coverage]);
+          const coverage=!tracksSupport?'directOnly':credit.missingBuff?'unmeasuredBuff':'recorded',obsKey=JSON.stringify([key,r.actor,coverage]);
           if(!observations.has(obsKey))observations.set(obsKey,{entry:e,coverage,ms:0,direct:0,support:0});
           const obs=observations.get(obsKey);
           obs.ms+=r.duration;obs.direct+=credit.direct;obs.support+=credit.support;
-          if(!tracksSupport)return;
+          if(!tracksSupport||(credit.missingBuff&&role!=='held'))return;
           if((role==='four'||role==='raid')&&r.room){
             if(!recruits.has(segment))recruits.set(segment,[]);
             recruits.get(segment).push({entry:e,ms:r.duration,room:r.room,lineup:r.lineup,size:r.size,...credit});

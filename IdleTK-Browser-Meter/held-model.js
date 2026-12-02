@@ -145,7 +145,7 @@ const heldItemPools = {
 };
 // Scales 6 reference, Sa San Dark Staff+++ with Immortality Charm++.
 const heldReference={mana:9403303,vita:6000000};
-const heldDefaults={group:'raid',manaShare:80,vitaShare:10,targets:20,fangHits:6};
+const heldDefaults={group:'raid',manaShare:80,vitaShare:10,targets:20,fangHits:6,buffRealized:100};
 // Exact Dark staff cards from the field guide. The family row represents Sonia's equipped Sa san+++.
 const darkStaffCards={
   dark_staff_p:[14950,4600],enchanted_dark_staff_p:[29900,9200],il_san_dark_staff_p:[47840,14720],
@@ -183,7 +183,18 @@ function heldGearDamage(pools,reference,otherDps,settings){
   return {soniaManaDps,otherPoolDps,gearDps,referenceGearDps,poolDelta:gearDps-referenceGearDps};
 }
 // Armor-sensitive party hits in Sonia's Nov 30 four-person Scales 6 reference.
-const tierPartyReference={partyDps:179657630,armorSensitiveDps:83243425,defenses:.47,poetSwingDps:21000000};
+const tierPartyReference={partyDps:179657630,armorSensitiveDps:83243425,defenses:.47,poetSwingDps:21000000,
+  spellDps:50000000,will:2.28,currentManaShare:10423286/14603735};
+// Extra damage over the same attacks without the weapon buff. Only ordinary activations grant it.
+const tierDamageBuffs={
+  do:{label:'Vanish',dps:(c,rate)=>c.spellDps*.60*Math.min(1,3*rate)},
+  spectral_leaf:{label:'Leaf charges',dps:(c,rate)=>3*c.recruits*c.chargeHit*rate},
+  wisdom_of_the_ages:{label:'Enlightened',dps:(c,rate)=>c.spellDps*.10*Math.min(1,10*rate)}
+};
+function tierBuffDps(id,context,naturalRate,realized=100){
+  if(!(context.targets>0)||!(naturalRate>0)||!tierDamageBuffs[id])return 0;
+  return tierDamageBuffs[id].dps(context,naturalRate)*realized/100;
+}
 // Available is the assumed share of hits with room for this channel's extra AC.
 // The reference includes Scourge and a recruit Winter scepter.
 const tierArmorEffects={
@@ -243,22 +254,25 @@ function heldProjection(id,settings=heldDefaults,actual){
     chung_ryong_scale:.6*mana*nearby,cimmerian_steel:1250+.2*vita,molten_blade:.155*vita*targets,
     midnight_cutlass:.22*vita*targets,baronial_kagum_xu:(.2*vita+.5*mana)*(.75+.25*targets),
     serpent_fan:.35*(mana+vita),might_spear:.75*vita*nearby,dark_scimitar:1.5*vita,
-    sevenleaf_sword:1.6*mana,spectral_leaf:mana*(1.8+.75*(clan?9:3)),
+    sevenleaf_sword:1.6*mana,spectral_leaf:1.8*mana,
+    wisdom_of_the_ages:mana*Math.max(0,tierPartyReference.currentManaShare-.5)*tierPartyReference.will,
     staff_of_elements:.75*mana,fates_blade:.6*mana
   };
   const baselineProc=.7*heldReference.mana*(targets/2)/interval(weaponData.dark_staff);
   const priced=Number.isFinite(damage[effect])&&proc?.chance>0;
   const naturalRate=proc?.chance>0?1/interval(proc):0;
-  const procDps=priced?damage[effect]/interval(proc):0;
+  const procDps=priced&&targets>0?damage[effect]/interval(proc):0;
   const partyScale=(otherDps+poolDelta)/tierPartyReference.partyDps;
   const armorSensitiveDps=partyScale*tierPartyReference.armorSensitiveDps;
   const armorDps=tierArmorDps(effect,{targets,armorSensitiveDps,defenses:tierPartyReference.defenses},naturalRate,1);
   const wakeDps=effect==='midnight_sword'?heldWakeDps(partyScale*tierPartyReference.poetSwingDps,targets,naturalRate,1):0;
   const debuffDps=armorDps+wakeDps;
-  const incomplete=!priced&&!tierDebuffLabel(effect)&&(!!proc||!!weaponJudgments[effect]);
-  const delta=poolDelta+procDps+debuffDps-baselineProc;
-  return {...pools,...gear,delta,procDps,debuffDps,baselineProc,incomplete,
-    contribution:gear.gearDps+procDps+debuffDps,
+  const buffDps=tierBuffDps(effect,{targets,spellDps:partyScale*tierPartyReference.spellDps,
+    recruits:clan?9:3,chargeHit:mana*.25*tierPartyReference.will},naturalRate,settings.buffRealized);
+  const incomplete=!priced&&!tierDebuffLabel(effect)&&!tierDamageBuffs[effect]&&(!!proc||!!weaponJudgments[effect]);
+  const delta=poolDelta+procDps+debuffDps+buffDps-baselineProc;
+  return {...pools,...gear,delta,procDps,debuffDps,buffDps,baselineProc,incomplete,
+    contribution:gear.gearDps+procDps+debuffDps+buffDps,
     score:1+delta/(otherDps+baselineProc)};
 }
 function heldVerdict(id,settings,actual){
@@ -268,7 +282,9 @@ function heldVerdict(id,settings,actual){
   const edition=actual?'Entered equipped totals':p.reference?'Sa San Dark Staff+++ reference':('Base edition, charm '+(p.twoHands?'removed':'kept'));
   const effect=tierFamily(id);
   const debuff=tierDebuffLabel(effect);
-  const support=debuff?' '+debuff+' adds '+Math.round(p.debuffDps).toLocaleString()+' party DPS.':'';
+  const buff=tierDamageBuffs[effect]?.label;
+  const support=debuff?' '+debuff+' adds '+Math.round(p.debuffDps).toLocaleString()+' party DPS.':
+    buff?' Added DPS from '+buff+' is '+Math.round(p.buffDps).toLocaleString()+'.':'';
   return {effect,grade:p.incomplete?null:tierLabel(p.score),projection:p,
     reason:edition+'. '+p.mana.toLocaleString()+' mana ('+signed(p.mana-heldReference.mana)+'), '+p.vita.toLocaleString()+' vita ('+signed(p.vita-heldReference.vita)+'). Pool change versus the reference staff: '+signed(p.poolDelta)+' party DPS.'+support+' '+(p.incomplete?'Weapon effect unpriced. It needs '+Math.max(0,Math.round(p.baselineProc-p.poolDelta)).toLocaleString()+' DPS from its effects to break even.':'Estimated net change including modeled weapon damage: '+signed(p.delta)+' DPS ('+(100*p.score).toFixed(1)+'% of reference).')};
 }

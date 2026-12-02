@@ -23,7 +23,10 @@ function editHeldPools(details,e){
 }
 function heldOptions(){
   return {group:$('heldGroup').value,otherDps:$('heldOtherDps').valueAsNumber*1e6,targets:$('heldTargets').valueAsNumber,fangHits:$('heldFangHits').valueAsNumber,
-    manaShare:$('heldManaShare').valueAsNumber,vitaShare:$('heldVitaShare').valueAsNumber};
+    manaShare:$('heldManaShare').valueAsNumber,vitaShare:$('heldVitaShare').valueAsNumber,buffRealized:$('heldBuffRealized').valueAsNumber};
+}
+function tierSupportLabel(id,fallback='Support'){
+  return tierDamageBuffs[id]?.label||tierDebuffLabel(id)||fallback;
 }
 function showTierHunts(details,samples,id){
   const panel=document.createElement('details'),title=document.createElement('summary');
@@ -31,7 +34,7 @@ function showTierHunts(details,samples,id){
   panel.ontoggle=()=>{
     if(!panel.open||panel.children.length>1)return;
     const table=document.createElement('table'),head=table.createTHead().insertRow(),body=table.createTBody();
-    for(const label of ['Hunt','Compared with','Shared min','Direct DPS',(tierDebuffLabel(id)||'Support')+' DPS','Total weapon DPS','Peer DPS']){
+    for(const label of ['Hunt','Compared with','Shared min','Direct DPS',tierSupportLabel(id)+' DPS','Total weapon DPS','Peer DPS']){
       const th=document.createElement('th');th.scope='col';th.textContent=label;head.append(th);
     }
     for(const s of [...samples].sort((a,b)=>(b.started||0)-(a.started||0))){
@@ -57,16 +60,18 @@ function tierRowReading(entry, theory) {
   if (theory || entry.decision?.source === 'Predicted') {
     if (projection && !projection.incomplete) {
       const signed = (projection.delta > 0 ? '+' : '') + tierNumber.format(projection.delta);
-      const label=tierDebuffLabel(prior.effect);
-      const debuff=label?' · includes '+tierNumber.format(projection.debuffDps)+' '+label.toLowerCase()+' DPS':'';
+      const buff=tierDamageBuffs[prior.effect],label=tierDebuffLabel(prior.effect);
+      const bonus=buff?' · includes '+tierNumber.format(projection.buffDps)+' '+buff.label+' DPS':
+        label?' · includes '+tierNumber.format(projection.debuffDps)+' '+label.toLowerCase()+' DPS':'';
       const swap=projection.reference?'reference loadout':signed+' party DPS vs. reference';
-      return tierNumber.format(projection.contribution)+' DPS from the main hand · '+tierNumber.format(projection.soniaManaDps)+' from mana on Sonia’s spells · '+swap+' · '+(100*projection.score).toFixed(1)+'% of reference'+debuff;
+      return tierNumber.format(projection.contribution)+' DPS from the main hand · '+tierNumber.format(projection.soniaManaDps)+' from mana on Sonia’s spells · '+swap+' · '+(100*projection.score).toFixed(1)+'% of reference'+bonus;
     }
     if (entry.decision?.qualitative) return weaponJudgments[prior.effect][1];
     if (projection?.incomplete) return tierNumber.format(Math.max(0, projection.baselineProc - projection.poolDelta)) + ' effect DPS needed to break even';
     if (prior?.reason) return prior.reason;
   }
   if (entry.recorded) return 'Awaiting comparable hunts';
+  if (entry.unmeasuredBuff) return tierDamageBuffs[entry.id].label+' DPS unmeasured in these hunts';
   if (entry.directOnly) return 'Direct damage recorded · support credit unavailable';
   if (entry.kind === 'Skill' && entry.ms) return tierNumber.format(1000 * entry.direct / entry.ms) + ' direct skill DPS · awaiting matched swaps';
   if (entry.hunts) return 'Seen in captures · awaiting qualifying comparisons';
@@ -104,7 +109,7 @@ function tierRowSummary(entry, theory, estimate) {
     const dps = damage => tierNumber.format(1000 * damage / ms);
     const recorded = document.createElement('span');
     recorded.className = 'tierEstimate';
-    recorded.textContent = (entry.role==='held'?'Recorded weapon effects':'Recorded weapon DPS')+' · '+dps(direct+support)+' total · '+dps(direct)+' direct · '+dps(support)+' '+(tierDebuffLabel(entry.id)||'Support').toLowerCase();
+    recorded.textContent = (entry.role==='held'?'Recorded weapon effects':'Recorded weapon DPS')+' · '+dps(direct+support)+' total · '+dps(direct)+' direct · '+dps(support)+' credited '+tierSupportLabel(entry.id).toLowerCase();
     reading.append(recorded);
   }
   if (estimate?.unavailable) {
@@ -119,7 +124,7 @@ function tierRowSummary(entry, theory, estimate) {
     const breakdown = document.createElement('span');
     breakdown.className = 'tierEstimateBreakdown';
     const trigger=entry.role==='four'?['Retribution',estimate.retribution]:['Poet overcharge',estimate.overcharge];
-    const components=[['Natural proc',estimate.natural],trigger,[(tierDebuffLabel(entry.id)||'Support / passive')+' DPS',estimate.support]];
+    const components=[['Natural proc',estimate.natural],trigger,[tierSupportLabel(entry.id,'Support / passive')+' DPS',estimate.support]];
     if(entry.role==='held')components.push(['Sonia’s mana-scaled spells',estimate.soniaManaDps],['Other mana / vita DPS',estimate.otherPoolDps]);
     for (const [label, value] of components) {
       const part = document.createElement('span');
@@ -278,6 +283,10 @@ function printTierList(){
         const {hunts,direct,ms}=e.directOnly;
         para(hunts+' older capture'+(hunts===1?'':'s')+' recorded '+fmt(direct)+' named direct damage over '+(ms/60000).toFixed(1)+' wearer-minutes. Support was unavailable in these captures, so they contribute no grade.');
       }
+      if(e.unmeasuredBuff){
+        const {hunts,ms}=e.unmeasuredBuff;
+        para(hunts+' hunt'+(hunts===1?'':'s')+' over '+(ms/60000).toFixed(1)+' wearer-minutes lacked a separate Vanish damage reading. Matched main-hand swaps can still measure its effect on whole-party DPS.');
+      }
       if(e.observedGrade){
         para('Median contribution was '+(100*e.score).toFixed(1)+'% of the leading weapon in shared combat time across '+comparisons+' hunts. Wearers and kits can differ.');
       }else if(!e.scores.length&&comparisons){
@@ -421,7 +430,7 @@ function refreshTierEvidence(){
 tierUpdates.onmessage=refreshTierEvidence;
 window.addEventListener('focus',refreshTierEvidence);
 if(location.hash==='#tiers')$('tiers').open=true;
-for(const id of ['heldGroup','heldOtherDps','heldTargets','heldFangHits','heldManaShare','heldVitaShare']){
+for(const id of ['heldGroup','heldOtherDps','heldTargets','heldFangHits','heldManaShare','heldVitaShare','heldBuffRealized']){
   $(id).onchange=()=>{
     if(id==='heldGroup')$('heldOtherDps').value=$('heldGroup').value==='raid'?150:45;
     const share=$('heldVitaShare');

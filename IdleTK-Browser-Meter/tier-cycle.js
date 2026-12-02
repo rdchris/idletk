@@ -1,6 +1,6 @@
 // Cross-window lock and a hunt-specific receipt keep retries and duplicate end events idempotent.
 const cycleKey='tier-cycle-v1';
-const tierReviewMetric='automatic-weapon-tiers-v4';
+const tierReviewMetric='automatic-weapon-tiers-v5';
 const tierReviewSize=10;
 async function tierRecord(id){
   let result;

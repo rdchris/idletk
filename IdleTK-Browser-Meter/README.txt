@@ -205,7 +205,8 @@ capture contributes one score relative to its strongest eligible peer, and the m
 the grade. Each row shows the basis for its grade. Predicted held swaps show estimated party DPS gained or lost against Sonia’s reference staff and charm. Expand a row for the assumptions, damage, recorded time and comparison counts. Search looks across the full catalog, including ungraded entries. Under Filters and sorting, choose Seen in my hunts to narrow the list to recorded loadouts, or Full catalog to browse every item. Matched swaps keep the recorded cave tier fixed when a physical Sentry map is shared.
 
 The held, bag, and four-person recruit views show Scales 6 reference DPS. Held and bag
-breakdowns use Sonia’s overcharges. The recruit breakdown uses Poet Retribution. Held details
+tiers name the damage added by Vanish, Enlightened and recruit Leaf charges. The held swap grade includes this damage alongside direct hits, debuffs and equipped stats. In Poet swap assumptions, reduce Buff value realized when charges expire, casts miss a window or another source already supplies the buff. A matched whole-party reading already includes the hits that benefited.
+Held and bag breakdowns use Sonia’s overcharges. The recruit breakdown uses Poet Retribution. Held details
 also show the DPS from Sonia’s mana-scaled spells, other pool-scaled damage and the net swap against Sa san Dark staff+++. The held contribution compares against an empty main hand with the charm equipped. Weapon hits already use the resulting equipped pools.
 Expand a weapon to compare the three roles and see its assumptions and evidence. The reference uses Sonia’s November 30, 2026
 setup with three recruits and 14.6M max mana. Full catalog includes weapons without a bag proc.

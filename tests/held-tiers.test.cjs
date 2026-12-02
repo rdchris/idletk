@@ -48,6 +48,32 @@ test('the weapon tier selector defaults to Recommended and also offers Tested an
   assert.deepEqual([...selector.matchAll(/<option value="([^"]+)"[^>]*>([^<]+)<\/option>/g)].map(m=>m.slice(1)),[['recommended','Recommended'],['confirmed','Tested'],['theory','Theory']]);
   assert.match(html,/<script src="poet-dps\.js"><\/script><script src="recruit-dps\.js"><\/script><script src="tiers\.js"><\/script>/);
 });
+test('held grades price only the additional damage enabled by a weapon buff',()=>{
+  const base=evaluate('({...heldDefaults})');
+  for(const id of ['wisdom_of_the_ages','spectral_leaf','do']){
+    const full=ctx.heldProjection(id,base),none=ctx.heldProjection(id,{...base,buffRealized:0});
+    assert.ok(full.buffDps>0);assert.equal(none.buffDps,0);assert.equal(full.incomplete,false);
+    assert.equal(full.procDps,none.procDps);
+    assert.ok(Math.abs(full.contribution-none.contribution-full.buffDps)<1e-6);
+    assert.ok(Math.abs(full.delta-none.delta-full.buffDps)<1e-6);
+    assert.equal(ctx.heldProjection(id,{...base,buffRealized:50}).buffDps,full.buffDps/2);
+    assert.equal(ctx.heldProjection(id,{...base,targets:0}).buffDps,0);
+  }
+  const leaf=ctx.heldProjection('spectral_leaf',base),group=ctx.heldProjection('spectral_leaf',{...base,group:'four'});
+  assert.equal(leaf.procDps,1.8*leaf.mana/17);
+  assert.ok(Math.abs(group.buffDps-9*.25*group.mana*2.28/17)<1e-6);
+  assert.ok(Math.abs(leaf.buffDps-3*group.buffDps)<1e-6);
+  assert.equal(ctx.heldProjection('legendary_season_spectral',base).buffDps,leaf.buffDps);
+  assert.equal(ctx.heldVerdict('do',base).grade,'S');
+  assert.equal(ctx.heldVerdict('do',{...base,buffRealized:0}).grade,'A');
+  assert.equal(ctx.heldProjection('swift_sword',base).buffDps,0);
+  assert.equal(ctx.heldProjection('winter_scepter',base).buffDps,0);
+  const context={spellDps:1000,targets:2};
+  assert.equal(ctx.tierBuffDps('wisdom_of_the_ages',context,0),0);
+  assert.equal(ctx.tierBuffDps('wisdom_of_the_ages',context,1),100);
+  assert.equal(ctx.poetDpsFor('wisdom_of_the_ages','bag').support,2000000);
+  assert.equal(ctx.recruitDpsFor('wisdom_of_the_ages').support,2025000);
+});
 test('the same catalog covers held swaps, Restless Relic and recruit weapon effects',()=>{
   assert.ok(evaluate(`tierCatalog.Weapon.every(([id])=>{
     const held=poetDpsFor(id,'held'),bag=poetDpsFor(id,'bag');

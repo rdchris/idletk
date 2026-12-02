@@ -30,7 +30,7 @@ const roleNotes = {
 const weaponJudgments = {
   corrupted_blade:['BABA','A 4% application raises neighboring enemy armor by 24 for ten seconds. Its damage depends on follow-up party hits and overlap with Scourge.'],
   forsaken_blade:['BABA','A 4% application raises neighboring enemy armor by 27 for ten seconds. Raid focus fire can exploit that window, while capped armor break removes the gain.'],
-  spectral_leaf:['SSSS','A player wielder gets three 60%-mana strikes. Natural procs on a recruit give the group three 25%-mana charges per recruit. Poet Retribution adds a separate 150%-mana hit to each eligible foe in range, so pack coverage matters.'],
+  spectral_leaf:['SSSS','An ordinary proc gives each recruit up to three 25%-mana charges for eight seconds. The weapon earns the damage from charges that land. Sonia can also strike up to three times. Poet Retribution adds a separate eruption.'],
   white_moon_axe:['BBSS','One 250%-mana hit favors a forced room-wide eruption. At 7M mana, that is 17.5M before defenses on one foe or 350M across 20 living foes. The natural proc hits one target and costs current vita.'],
   flameblade:['BBAA','At 7M mana Hellfire starts at 7M per target. Retribution can spread that single hit to a whole pack, while the natural hit and its six-second rest favor frequent bursts on one foe.'],
   zibong_staff:['ASSS','Annihilate already hits the room. At 7M mana and 20 targets it delivers 70M before defenses per activation, including natural activations between Retribution casts.'],
@@ -52,7 +52,7 @@ const weaponJudgments = {
   sevenleaf_sword:['AAAA','The 160%-mana fallback gives strong forced damage and the execute can finish ordinary enemies. Bosses remove the execute payoff.'],
   frost_sabre:['BBBB','The 221%-mana payload splits over two targets. One target receives 99%, so multiplying 221% by every target would inflate the estimate.'],
   fates_blade:['BBBB','Alternating outcomes make damage less reliable. Mana restoration helps when casts stall, while armor break needs subsequent hits.'],
-  wisdom_of_the_ages:['ABCC','Mana recovery and ten seconds of stronger spells benefit a busy Poet. Its long rest makes it a less direct source of recruit burst.'],
+  wisdom_of_the_ages:['ABCC','Enlightened adds 10% to eligible spell and proc damage for ten seconds after Invoke. The weapon earns that extra damage on party hits as well as any direct mana-overflow hit.'],
   faerie_light:['CCCC','A quick six-second rest favors repeated chances, but a 55%-mana single hit is modest. Blind pays off only if the target survives to attack.'],
   staff_of_elements:['BBBB','A 75%-mana initial hit is reliable once triggered. The random secondary element makes chain and armor-break gains variable.'],
   yongsang:['BBBB','Adjacent targets each take 45% mana. A distant caster or spread-out pack gives it less ordinary coverage than room-wide alternatives.'],
