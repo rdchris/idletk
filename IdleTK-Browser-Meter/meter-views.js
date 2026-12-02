@@ -1,25 +1,98 @@
 function redrawMeterPreferences(){
   updated=true;draw(true);
 }
-const portraitPreference='ledger-party-portraits',portraitOption=$('showPortraits');
-function syncPortraitPreference(){
-  portraitOption.checked=localStorage.getItem(portraitPreference)!=='false';
-  document.body.classList.toggle('hidePortraits',!portraitOption.checked);
-}
-portraitOption.addEventListener('change',()=>{
-  localStorage.setItem(portraitPreference,String(portraitOption.checked));
-  syncPortraitPreference();redrawMeterPreferences();
-});
-syncPortraitPreference();
-window.addEventListener('storage',event=>{
-  if(event.key===portraitPreference||event.key===null){
-    syncPortraitPreference();redrawMeterPreferences();
+
+function bindWidgetPreference(id,key,initial,apply){
+  const input=$(id),checkbox=input.type==='checkbox';
+  function sync(){
+    const saved=localStorage.getItem(key);
+    if(checkbox)input.checked=saved===null?initial:saved==='true';
+    else input.value=saved&&[...input.options].some(option=>option.value===saved)?saved:initial;
+    apply?.(checkbox?input.checked:input.value);
   }
-});
-bindSupplyThresholds(thresholds=>{
+  input.addEventListener('change',()=>{
+    localStorage.setItem(key,checkbox?String(input.checked):input.value);
+    sync();
+    redrawMeterPreferences();
+  });
+  window.addEventListener('storage',event=>{
+    if(event.key!==key&&event.key!==null)return;
+    sync();
+    redrawMeterPreferences();
+  });
+  sync();
+}
+bindWidgetPreference('showPortraits','ledger-party-portraits',true,
+  show=>document.body.classList.toggle('hidePortraits',!show));
+bindWidgetPreference('showHuntingPreview','ledger-hunting-preview',true,
+  show=>$('crafterTimers').toggleAttribute('data-hide-preview',!show));
+bindWidgetPreference('xpRateDisplay','ledger-xp-rate-display','both',value=>$('xpRatePanel').dataset.metricDisplay=value);
+bindWidgetPreference('xpBarDisplay','ledger-xp-bar-display','both',value=>$('xpBarPanel').dataset.metricDisplay=value);
+bindWidgetPreference('rosterUnit','ledger-roster-unit','dps');
+const refreshSupplyThresholdFields=bindSupplyThresholds(thresholds=>{
   supplyThresholds=thresholds;redrawMeterPreferences();
 });
-bindOverkillSwitch($('meterOverkillToggle'),redrawMeterPreferences);
+
+const widgetSettingsDialog=$('widgetSettings'),widgetOverkillToggle=$('widgetOverkillToggle');
+const widgetOverkillState=widgetOverkillToggle.labels[0].querySelector('.overkillState');
+const widgetOptionGroups=new Map([...widgetSettingsDialog.querySelectorAll('[data-settings-for]')]
+  .map(group=>[group.dataset.settingsFor,group]));
+const widgetDamageKeys=new Map(),widgetDamageModes=new Map();
+let configuredWidget='';
+function widgetExcludesOverkill(id){
+  return widgetDamageModes.get(id)===true;
+}
+function syncWidgetOverkill(){
+  widgetOverkillToggle.checked=!widgetExcludesOverkill(configuredWidget);
+  widgetOverkillState.textContent=widgetOverkillToggle.checked?'On':'Off';
+}
+widgetOverkillToggle.addEventListener('change',()=>{
+  const key=widgetDamageKeys.get(configuredWidget);
+  if(!key)return;
+  const effective=!widgetOverkillToggle.checked;
+  localStorage.setItem(key,String(effective));
+  widgetDamageModes.set(configuredWidget,effective);
+  syncWidgetOverkill();
+  redrawMeterPreferences();
+});
+window.addEventListener('storage',event=>{
+  let changed=false;
+  for(const [id,key] of widgetDamageKeys){
+    if(event.key!==key&&event.key!==null)continue;
+    widgetDamageModes.set(id,localStorage.getItem(key)==='true');
+    changed=true;
+  }
+  if(changed){syncWidgetOverkill();redrawMeterPreferences()}
+});
+function widgetConfigureButton(panel,label){
+  const usesDamage=panel.hasAttribute('data-widget-damage'),id=panel.id;
+  if(usesDamage){
+    const key='ledger-widget-hide-overkill-'+id;
+    widgetDamageKeys.set(id,key);
+    // Use the existing meter mode as the starting value for each new widget preference.
+    if(localStorage.getItem(key)===null)localStorage.setItem(key,String(hideOverkill));
+    widgetDamageModes.set(id,localStorage.getItem(key)==='true');
+  }
+  if(!usesDamage&&!widgetOptionGroups.has(id))return null;
+  panel.setAttribute('data-widget-settings','');
+  const button=document.createElement('button');
+  button.type='button';button.className='dashboardConfigure';
+  button.title='Configure '+label;
+  button.setAttribute('aria-label',button.title);
+  button.setAttribute('aria-haspopup','dialog');
+  button.setAttribute('aria-controls',widgetSettingsDialog.id);
+  button.textContent='⚙';
+  button.onclick=()=>{
+    configuredWidget=id;
+    setText($('widgetSettingsTitle'),label+' settings');
+    $('widgetDamageOptions').hidden=!usesDamage;
+    for(const [widget,group] of widgetOptionGroups)group.hidden=widget!==id;
+    if(id==='consumablesPanel')refreshSupplyThresholdFields();
+    syncWidgetOverkill();
+    widgetSettingsDialog.showModal();
+  };
+  return button;
+}
 
 const archiveFrame=$('archiveView');
 const libraryBar=document.querySelector('.libraryBar');
@@ -65,7 +138,12 @@ const panelControls=[...document.querySelectorAll('[data-dashboard-panel]')].map
     button.setAttribute('aria-controls',panel.id);
     button.setAttribute('aria-expanded',expanded);
   }
-  header.append(minimize);
+  const actions=document.createElement('div');
+  actions.className='dashboardPanelActions';
+  const configure=widgetConfigureButton(panel,label);
+  if(configure)actions.append(configure);
+  actions.append(minimize);
+  header.append(actions);
   minimizedRow.append(restore);
   minimize.onclick=()=>setDashboardPanelMinimized(panel.id,true,restore);
   restore.onclick=()=>setDashboardPanelMinimized(panel.id,false,minimize);
@@ -115,6 +193,7 @@ new ResizeObserver(([entry])=>{
   $('liveView').style.setProperty('--ledger-nav-height',entry.borderBoxSize[0].blockSize+'px');
   fitMinimizedRow();
 }).observe(libraryBar);
+bindOverkillSwitch($('meterOverkillToggle'),redrawMeterPreferences);
 new ResizeObserver(()=>draw(true)).observe($('partyPie'));
 
 function markView(view,board){
@@ -126,7 +205,7 @@ function markView(view,board){
     else screen.searchParams.set('view',view);
     history.replaceState(history.state,'',screen);
   }
-  $('meterOverkill').hidden=!viewUsesDamage(screen.searchParams.get('board')==='power'?'power-board':view);
+  $('meterOverkill').hidden=view==='live'||!viewUsesDamage(screen.searchParams.get('board')==='power'?'power-board':view);
   meterNavigation.mark(view);
 }
 function setArchiveRoute(hash){
@@ -196,3 +275,4 @@ if(Object.hasOwn(previousSimulatorTools,restoredView)){
   markView('leaderboard','power');selectView('leaderboard');
 }else if(restoredView==='options')selectView('history');
 else if(meterNavigation.views.has(restoredView))selectView(restoredView);
+else draw(true);

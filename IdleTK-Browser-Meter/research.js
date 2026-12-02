@@ -94,15 +94,15 @@ function group(rows,field){
   return [...map.values()].sort((a,b)=>b.damage-a.damage||a.name.localeCompare(b.name));
 }
 const damageViewsByRows=new WeakMap(),noDamageRows=[];
-function damageView(rows,side){
+function damageView(rows,side,effective=hideOverkill){
   let sides=damageViewsByRows.get(rows);
   if(!sides){sides=new Map();damageViewsByRows.set(rows,sides)}
-  const basis=side+(hideOverkill?'-effective':'');
+  const basis=side+(effective?'-effective':'');
   if(sides.has(basis))return sides.get(basis);
   const selectedRows=[],byActor=new Map(),skills=new Map();
   for(const source of rows){
     if(source.side!==side)continue;
-    const row=hideOverkill&&side==='Outgoing'?projectDamageEntry(source):source;
+    const row=effective&&side==='Outgoing'?projectDamageEntry(source):source;
     selectedRows.push(row);
     if(!byActor.has(row.actor))byActor.set(row.actor,[]);
     byActor.get(row.actor).push(row);
@@ -242,8 +242,6 @@ combatTabs.onkeydown=event=>{
 };
 $('combatScope').onchange=()=>{setCombatScope($('combatScope').value);draw(true);showCombatStart()};
 $('sourceKind').onchange=()=>draw(true);
-$('rosterUnit').onchange=()=>draw(true);
-
 function syncCombatPanels(party){
   if(!party.length)combatPanel='partyPanel';
   if(combatPanel==='partyPanel'&&selected)setCombatScope('');
@@ -256,8 +254,6 @@ function syncCombatPanels(party){
   }
   const roster=combatPanel==='partyPanel';
   $('scopeControl').hidden=roster;
-  $('rosterUnit').hidden=!roster;
-  $('portraitControl').hidden=!roster;
   if(roster)return;
   const picker=$('combatScope'),names=party.map(p=>p.name).sort((a,b)=>a.localeCompare(b));
   const key=JSON.stringify(names);
@@ -423,6 +419,15 @@ function renderMeterMetrics(field,{totalDamage,sentryDps,xp,charmXp,xpBar,ms,sen
   field('sentryShare').title=share===null?'Room timing unavailable':duration(sentryMs)+' in Sentry Rooms / '+duration(ms)+' captured';
   return readings;
 }
+function liveDamageReadings(hunt,effective){
+  const {total}=damageView(hunt.rows,'Outgoing',effective);
+  const sentry=effective?sentryPartyTotals(hunt.elapsed,true):hunt.sentryParty;
+  return {
+    totalDamage:total,
+    totalDps:hunt.elapsed>0?rate(total,hunt.elapsed):null,
+    dps:sentry?.ms>0?rate(sentry.damage,sentry.ms):null
+  };
+}
 function draw(force=false){
   if(document.hidden||$('liveView').hidden)return;
   const sec=Math.floor(elapsed()/1000);
@@ -441,19 +446,21 @@ function draw(force=false){
     renderIdleParty();
     return;
   }
-  const hunt=snapshot(false),side='Outgoing',view=damageView(hunt.rows,side);
-  const {total}=view;
+  const hunt=snapshot(false),side='Outgoing';
+  const partyEffective=widgetExcludesOverkill('damagePanel');
+  const partyDamage=liveDamageReadings(hunt,partyEffective),{totalDamage,dps}=partyDamage;
+  const damageReadings=effective=>effective===partyEffective?partyDamage:liveDamageReadings(hunt,effective);
+  renderLiveUptime(hunt.elapsed);
+  setNumber($('partyDamage'),totalDamage);
+  const readings=renderMeterMetrics($,{totalDamage,sentryDps:dps,xp:hunt.xp,charmXp:hunt.charmXp,xpBar:hunt.xpBar,
+    ms:hunt.elapsed,sentryMs:snapshotSentryMs(hunt)});
+  showLiveComparisons(readings,hunt,damageReadings);
+  renderHuntLoot($('liveLoot'),hunt);
+  const combatEffective=widgetExcludesOverkill('combatPanel');
+  const view=damageView(hunt.rows,side,combatEffective),{total}=view;
   const absent=Object.entries(hunt.people).filter(([name,meta])=>meta.roster&&!view.byActor.has(name));
   const party=absent.length?[...view.party,...absent.map(([name])=>({name,damage:0,supportDamage:0,hits:0,peak:0}))]:view.party;
   if(selected&&!party.some(p=>p.name===selected)){selected='';skillFilter=''}
-  renderLiveUptime(hunt.elapsed);
-  const sentry=hideOverkill?sentryPartyTotals(hunt.elapsed,true):hunt.sentryParty;
-  const sentryDps=sentry?.ms>0?rate(sentry.damage,sentry.ms):null;
-  setNumber($('partyDamage'),total);
-  const readings=renderMeterMetrics($,{totalDamage:total,sentryDps,xp:hunt.xp,charmXp:hunt.charmXp,xpBar:hunt.xpBar,
-    ms:hunt.elapsed,sentryMs:snapshotSentryMs(hunt)});
-  showLiveComparisons(readings,hunt);
-  renderHuntLoot($('liveLoot'),hunt);
   syncCombatPanels(party);
   if(combatPanel==='partyPanel'){
     drawRoster(hunt,side,view,party);
@@ -466,15 +473,15 @@ function draw(force=false){
     return;
   }
   if(combatPanel==='graph'){
-    drawTrend(hideOverkill?{...hunt,trend:hunt.effectiveTrend}:hunt,selected,side);
+    drawTrend(combatEffective?{...hunt,trend:hunt.effectiveTrend}:hunt,selected,side);
     return;
   }
   const memberStats=selected&&huntAnalysis.get(selected);
   const analysis=selected?(memberStats?[[selected,memberStats]]:[]):huntAnalysis;
-  const scopeAnalysis=hideOverkill?Array.from(analysis,([name,stats])=>[name,effectiveStats(stats)]):analysis;
+  const scopeAnalysis=combatEffective?Array.from(analysis,([name,stats])=>[name,effectiveStats(stats)]):analysis;
   if(combatPanel==='sourcesPanel'){
     const rows=selected?(view.byActor.get(selected)||noDamageRows):view.rows;
-    drawSources(rows,hunt.elapsed,scopeDamage,scopeAnalysis,revision,selected);
+    drawSources(rows,hunt.elapsed,scopeDamage,scopeAnalysis,`${revision}:${combatEffective}`,selected);
     return;
   }
   $('memberTotals').hidden=!actor;
@@ -596,4 +603,4 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)draw(true)
 for(const key of ['party','skills']){
   sortableTable($(key).closest('table'),{key,initial:{col:key==='party'?1:2,desc:true},descending:[1,2,3,4],refresh:()=>draw(true)});
 }
-draw(true);setInterval(draw,1000);
+setInterval(draw,1000);

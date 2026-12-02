@@ -4,7 +4,7 @@
 <div id="meterControls" data-navigation-controls>
 <button type="button" id="archiveRefresh" aria-label="Refresh archive" hidden disabled>Refresh</button>
 <button type="button" id="connect" class="needsConnection">Connect to IdleTK</button>
-<label id="meterOverkill" class="overkillSwitch" title="Off caps damage at the target’s remaining HP.">
+<label id="meterOverkill" class="overkillSwitch" hidden title="Off caps damage at the target’s remaining HP.">
   <span>Overkill</span><input id="meterOverkillToggle" type="checkbox" role="switch" aria-label="Include overkill" checked>
   <span class="overkillTrack" aria-hidden="true"></span><span class="overkillState" aria-hidden="true">On</span>
 </label>
@@ -49,7 +49,7 @@
 </section>
 <div id="huntDashboard" hidden>
 <div class="meterGroups" id="meterMetrics">
-  <section id="damagePanel" class="primaryMetric" aria-labelledby="damageHeading" data-dashboard-panel="Party damage" data-restore-label="Damage" data-compact-label="Dmg">
+  <section id="damagePanel" data-widget-damage class="primaryMetric" aria-labelledby="damageHeading" data-dashboard-panel="Party damage" data-restore-label="Damage" data-compact-label="Dmg">
     <h3 id="damageHeading">Party damage</h3>
     <div class="metrics">
       <div title="Party damage across all rooms divided by captured hunt time, including idle time"><span>Total DPS</span><strong id="totalDps">—</strong></div>
@@ -102,23 +102,11 @@
       <div id="mealSupplyDetails" title="Time left on the active meal plus bag servings of your standing meal. Manual supply includes all bag meals when no standing meal is selected."><img class="consumableIcon" id="mealSupplyIcon" alt="" hidden><strong id="mealEta"></strong><small id="mealStock"></small></div>
     </details>
   </div>
-  <details class="supplySettings">
-    <summary>Supply thresholds</summary>
-    <form id="supplyOptions">
-      <p>Set when EXP charms, mana food, and meals change status.</p>
-      <div class="supplyCutoffs">
-        <label><span>Low below</span><input id="supplyLowHours" type="number" min="0" step="any" required> hours</label>
-        <label><span>Good at or above</span><input id="supplyGoodHours" type="number" min="0" step="any" required> hours</label>
-      </div>
-      <p>Medium <span id="supplyMediumRange"></span></p>
-      <button type="submit">Save thresholds</button> <span id="supplySaveStatus" role="status"></span>
-    </form>
-  </details>
 </details>
 </div>
 </div>
 <div id="huntDetails" hidden>
-<div id="combatPanel" data-dashboard-panel="Combat breakdown" data-restore-label="Combat" data-compact-label="Fight">
+<div id="combatPanel" data-widget-damage data-dashboard-panel="Combat breakdown" data-restore-label="Combat" data-compact-label="Fight">
 <section id="combatBreakdown" class="combatPanels" aria-labelledby="combatTitle">
   <div class="combatBar">
     <h3 id="combatTitle">Combat breakdown</h3>
@@ -130,10 +118,6 @@
       <button type="button" role="tab" id="tab-statsPanel" aria-controls="statsPanel" aria-selected="false" tabindex="-1">Stats</button>
     </div>
     <label id="scopeControl" hidden>Details for <select id="combatScope"><option value="">Entire party</option></select></label>
-    <div class="combatActions">
-      <label id="portraitControl"><input type="checkbox" id="showPortraits" checked> Show party portraits</label>
-      <select id="rosterUnit" aria-label="Roster table units"><option value="dps">Damage per second</option><option value="damage">Damage totals</option></select>
-    </div>
   </div>
   <div id="partyPanel" role="tabpanel" aria-labelledby="tab-partyPanel">
     <div class="rosterBody">
@@ -190,7 +174,7 @@
 </details>
 </div>
 <div class="comparisonList">
-<div id="sameSetupPanel" class="dashboardDisclosure" data-dashboard-panel="Same setup in this cave" data-restore-label="Same setup" data-compact-label="Same">
+<div id="sameSetupPanel" data-widget-damage class="dashboardDisclosure" data-dashboard-panel="Same setup in this cave" data-restore-label="Same setup" data-compact-label="Same">
 <details class="meterComparison" id="rollingSetupComparison" open>
   <summary>Same setup in this cave <span id="matchingHunts" role="status" hidden></span></summary>
   <p class="comparisonSource"></p>
@@ -201,5 +185,50 @@
 </div>
 </section>
 <p id="journalStatus" role="status"></p></main></div>
+<dialog id="widgetSettings" aria-labelledby="widgetSettingsTitle">
+  <h2 id="widgetSettingsTitle"></h2>
+  <div id="widgetDamageOptions" hidden>
+    <label class="overkillSwitch">
+      <span>Include overkill</span><input id="widgetOverkillToggle" type="checkbox" role="switch" aria-describedby="widgetOverkillHelp">
+      <span class="overkillTrack" aria-hidden="true"></span><span class="overkillState" aria-hidden="true"></span>
+    </label>
+    <p id="widgetOverkillHelp">When off, damage is capped at the target’s remaining HP.</p>
+  </div>
+  <div data-settings-for="crafterTimers" hidden>
+    <label><input id="showHuntingPreview" type="checkbox" checked> Show party and cave preview</label>
+  </div>
+  <div data-settings-for="xpRatePanel" hidden>
+    <label for="xpRateDisplay">Rates to show</label>
+    <select id="xpRateDisplay">
+      <option value="both">Both rates</option>
+      <option value="with">With charms</option>
+      <option value="without">Without charms</option>
+    </select>
+  </div>
+  <div data-settings-for="xpBarPanel" hidden>
+    <label for="xpBarDisplay">Estimates to show</label>
+    <select id="xpBarDisplay">
+      <option value="both">Both estimates</option>
+      <option value="remaining">Time remaining</option>
+      <option value="full">Empty to full</option>
+    </select>
+  </div>
+  <div data-settings-for="combatPanel" hidden>
+    <label id="portraitControl"><input type="checkbox" id="showPortraits" checked> Show party portraits on the dashboard</label>
+    <label for="rosterUnit">Roster table units</label>
+    <select id="rosterUnit"><option value="dps">Damage per second</option><option value="damage">Damage totals</option></select>
+  </div>
+  <form id="supplyOptions" data-settings-for="consumablesPanel" hidden>
+    <h3>Supply thresholds</h3>
+    <p>Set when EXP charms, mana food, and meals change status.</p>
+    <div class="supplyCutoffs">
+      <label><span>Low below</span><input id="supplyLowHours" type="number" min="0" step="any" required> hours</label>
+      <label><span>Good at or above</span><input id="supplyGoodHours" type="number" min="0" step="any" required> hours</label>
+    </div>
+    <p>Medium <span id="supplyMediumRange"></span></p>
+    <button type="submit">Save thresholds</button> <span id="supplySaveStatus" role="status"></span>
+  </form>
+  <form method="dialog" class="widgetSettingsActions"><button>Done</button></form>
+</dialog>
 <iframe id="archiveView" title="Hunt archive and research" hidden></iframe>
 <script src="mob-debuffs.js"></script><script src="support.js"></script><script src="client-builds.js"></script><script src="model.js"></script><script src="hunt-insights.js"></script><script src="power-board.js"></script><script src="power-board-store.js"></script><script src="meter.js"></script><script src="power-board-capture.js"></script><aside id="formulaTip" role="tooltip" hidden></aside><script src="weapon-data.js"></script><script src="formulas.js"></script><script src="table-sort.js"></script><script src="portrait-view.js"></script><script src="cave-catalog.js"></script><script src="cave-labels.js"></script><script src="database.js"></script><script src="hunt-summary.js"></script><script src="previous-hunt.js"></script><script src="hunt-lineups.js"></script><script src="hunt-simulator.js"></script><script src="simulator-check.js"></script><script src="performance.js"></script><script src="tier-catalog.js"></script><script src="hunt-rank-roster.js"></script><script src="damage-views.js"></script><script src="held-model.js"></script><script src="role-ratings.js"></script><script src="tier-model.js"></script><script src="poet-dps.js"></script><script src="tier-cycle.js"></script><script src="xp-progress.js"></script><script src="journal.js"></script><script src="supply-thresholds.js"></script><script src="exp-charms.js"></script><script src="cave-art.js"></script><script src="loadout-trials.js"></script><script src="hunt-capture.js"></script><script src="share-chart.js"></script><script src="roster-share.js"></script><script src="live-comparisons.js"></script><script src="portraits.js"></script><script src="hunting-encounter.js"></script><script src="research.js"></script><script src="ledger-navigation.js"></script><script src="crafter-timers.js"></script><script src="damage-preference.js"></script><script src="meter-views.js"></script></body></html>

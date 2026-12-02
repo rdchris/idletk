@@ -116,8 +116,6 @@ h2,summary {font-family:var(--title)}
   .overkillSwitch input:checked+.overkillTrack {background:Highlight;border-color:Highlight;forced-color-adjust:none}
   .overkillSwitch input:checked+.overkillTrack::before {background:HighlightText}
 }
-#portraitControl {display:inline-flex;align-items:center;gap:5px;font-size:13px;min-height:34px}
-#portraitControl input {margin:0;accent-color:#98623d}
 #dashboardTools {display:flex;align-items:center;min-width:0}
 .minimizedPanels {
   display:flex;flex-wrap:nowrap;gap:5px;max-width:100%;overflow-x:auto;
@@ -133,17 +131,21 @@ h2,summary {font-family:var(--title)}
 .minimizedPanels[data-compact] button {min-width:22px;padding-inline:2px;font-size:10px}
 .minimizedPanels[data-compact] button::before,.minimizedPanels[data-compact] button>span {display:none}
 .minimizedPanels[data-compact] button::after {content:attr(data-compact-label)}
-.minimizedPanels button:hover,.dashboardMinimize:hover {background:#543b2b;color:#fff2d5}
-[data-dashboard-panel] {position:relative;min-width:0}
+.minimizedPanels button:hover,.dashboardPanelActions button:hover {background:#543b2b;color:#fff2d5}
+[data-dashboard-panel] {position:relative;min-width:0;--panel-control-space:36px}
+[data-widget-settings] {--panel-control-space:64px}
 [data-panel-minimized] {display:none!important}
-.dashboardMinimize {
-  position:absolute;inset-block-start:4px;inset-inline-end:5px;display:grid;place-items:center;
-  width:24px;height:24px;min-height:24px;padding:0;border:1px solid #8e6649;border-radius:4px;
-  background:#36251b;color:#f4dfbe;font:700 15px/1 var(--display);
+.dashboardPanelActions {
+  position:absolute;inset-block-start:4px;inset-inline-end:5px;display:flex;gap:4px;
 }
-.dashboardMinimize:focus-visible {outline:2px solid #ffe0a7;outline-offset:1px}
+.dashboardPanelActions button {
+  display:grid;place-items:center;
+  width:24px;height:24px;min-height:24px;padding:0;border:1px solid #8e6649;border-radius:4px;
+  background:#36251b;color:#f4dfbe;font:600 15px/1 system-ui,sans-serif;
+}
+.dashboardPanelActions button:focus-visible {outline:2px solid #ffe0a7;outline-offset:1px}
 @media(min-width:680px) and (min-height:401px){
-  .dashboardMinimize {scroll-margin-block-start:calc(var(--ledger-nav-height,0px) + 8px)}
+  .dashboardPanelActions button {scroll-margin-block-start:calc(var(--ledger-nav-height,0px) + 8px)}
 }
 .huntClock {margin-inline-start:8px;padding:0 6px 0 10px;border-inline-start:1px solid var(--hud-line)}
 .huntClock span {color:#ebd7ba}
@@ -154,6 +156,11 @@ h2,summary {font-family:var(--title)}
 #meterMetrics>section {display:flex;flex-direction:column;background:linear-gradient(145deg,#302319,var(--hud))}
 #meterMetrics .primaryMetric {border-color:#ad8050;background:linear-gradient(145deg,#422b1c,#2b1e15)}
 #meterMetrics .metrics {grid-template-columns:repeat(2,minmax(0,1fr));flex:1}
+#meterMetrics [data-metric-display]:not([data-metric-display=both]) .metrics {grid-template-columns:minmax(0,1fr)}
+[data-metric-display=with] .metrics > :has(#xpPerHourWithoutCharms),
+[data-metric-display=without] .metrics > :has(#xpPerHour),
+[data-metric-display=remaining] .metrics > :has(#xpFullTime),
+[data-metric-display=full] .metrics > :has(#xpRemaining) {display:none}
 #meterMetrics .metrics span {white-space:normal}
 #meterMetrics .metrics strong {overflow-wrap:anywhere;white-space:normal}
 .meterGroups :is(h2,h3) {
@@ -435,11 +442,7 @@ body.hidePortraits #combatBreakdown img.portrait {display:none}
 .combatBar :focus-visible {outline:2px solid #9edcff;outline-offset:-2px}
 #scopeControl,.sourceFilter {display:flex;align-items:center;gap:7px;font-size:13px;font-weight:600}
 #scopeControl {margin-left:auto;min-width:0}
-#scopeControl:not([hidden]) + .combatActions {margin-left:0}
 #combatScope {max-width:min(14rem,60vw)}
-.combatActions {display:flex;align-items:center;gap:5px;margin-left:auto}
-.combatActions:not(:has(:is(button,select):not([hidden]))) {display:none}
-.combatActions button {min-height:34px;padding:4px 9px;font-size:12px}
 #combatBreakdown [role=tabpanel] {min-width:0;padding:10px 12px}
 #combatBreakdown h3 {margin:3px 0 8px;color:#432d1a;font:700 15px var(--display)}
 .rosterBody,.skillScopeBody {display:flex;align-items:flex-start;gap:12px}
@@ -556,8 +559,6 @@ body.hidePortraits #combatBreakdown :is(#partyFaces,#partyShareLegend img) {visi
 @media(max-width:440px){
   #partyShareLegend {grid-template-columns:minmax(0,1fr)}
 }
-#rosterUnit {font-size:12px;min-height:34px}
-
 .previousHunt {margin:12px 0 16px;padding:0 14px 10px;border-top:3px solid #996534}
 .previousHunt>h2 {margin:0 -14px 8px}
 .previousHunt h3 {margin:12px 0 3px}
@@ -930,12 +931,26 @@ body.hidePortraits #combatBreakdown :is(#partyFaces,#partyShareLegend img) {visi
 .archiveDataTools>details {margin:0;max-width:38rem;border:1px solid var(--rule);border-radius:5px;background:#faebce;box-shadow:none}
 .archiveDataTools summary {padding:7px 10px;border:0;background:none;color:#573722;font:650 13px/1.35 system-ui,sans-serif}
 .archiveDataTools p {margin:0;padding:3px 10px 9px;line-height:1.5}
-.supplySettings {margin:6px;min-width:0;border:1px solid var(--hud-line);border-radius:4px;background:none;box-shadow:none;color:inherit}
-.supplySettings>summary {padding:7px 9px;border:0;background:none;color:#f2d9b3;font:600 13px/1.4 system-ui,sans-serif}
-.supplySettings>summary:hover {background:#ac7c4126}
-.supplySettings[open]>summary {border-bottom:1px solid var(--hud-line)}
-#supplyOptions {padding:0 9px 9px}
-#supplyOptions p {margin:8px 0;line-height:1.45}
+#widgetSettings {
+  box-sizing:border-box;width:min(100% - 24px,26rem);max-height:calc(100% - 24px);
+  padding:16px;border:1px solid #a57c55;border-radius:9px;
+  background:#2d2018;color:#f4dfbe;color-scheme:dark;box-shadow:0 8px 32px #100d0ba0;
+}
+#widgetSettings::backdrop {background:#100d0bb0}
+#widgetSettings h2 {margin:0 0 14px;color:#ffe5bb;font:600 20px/1.2 var(--title)}
+#widgetSettings h3 {margin:0 0 6px;color:#ffe5bb;font:600 16px/1.3 var(--title)}
+#widgetSettings p {margin:6px 0 12px;line-height:1.45}
+#widgetSettings [data-settings-for]:not(form):not([hidden]) {display:grid;justify-items:start;gap:8px}
+#widgetSettings label:has(input[type=checkbox]):not(.overkillSwitch) {
+  display:flex;align-items:center;gap:6px;min-height:28px;
+}
+#widgetSettings input[type=checkbox] {accent-color:#eec488}
+#widgetSettings :is(button,select) {
+  min-height:34px;padding:4px 8px;border:1px solid #a57c55;border-radius:4px;background:#39281e;color:#ffe5bb;
+}
+#widgetSettings button:hover {background:#543b2b}
+#widgetSettings :focus-visible {outline:2px solid #ffe0a7;outline-offset:1px}
+.widgetSettingsActions {display:flex;justify-content:end;margin-top:14px;padding-top:10px;border-top:1px solid var(--hud-line)}
 .supplyCutoffs {display:flex;flex-wrap:wrap;gap:8px 18px}
 .supplyCutoffs label {display:flex;align-items:center;flex-wrap:wrap;gap:5px}
 .supplyCutoffs input {width:5.5em;min-height:34px;padding:3px 5px;border:1px solid #987652;border-radius:4px;background:#302319;color:#f4dfbe}
@@ -984,7 +999,9 @@ body.hidePortraits #combatBreakdown :is(#partyFaces,#partyShareLegend img) {visi
   padding:0 0 9px;border:0;border-bottom:1px solid var(--hud-line);
   background:none;color:var(--amber);font:600 20px/1.2 var(--title);
 }
-:is(#crafterLabel,#meterMetrics>section>h3,.dashboardDisclosure>details>summary,.combatBar) {padding-inline-end:36px}
+:is(#crafterLabel,#meterMetrics>section>h3,.dashboardDisclosure>details>summary,#combatBreakdown #combatTitle) {
+  padding-inline-end:var(--panel-control-space);
+}
 #huntHeading {
   display:flex;align-items:center;gap:clamp(12px,1.6vw,20px);
   padding:0;border:0;background:none;color:#ffe5bb;
@@ -1013,12 +1030,14 @@ body.hidePortraits #combatBreakdown :is(#partyFaces,#partyShareLegend img) {visi
   background:radial-gradient(ellipse at 24% 68%,#4f6c563d,transparent 60%),
     radial-gradient(ellipse at 78% 68%,#b7633e44,transparent 60%),#291a16;
 }
-body:not(.hidePortraits) .huntingTimer:has(.huntingEncounter:not([data-in-cave],[hidden])) {
+body:not(.hidePortraits) .crafterTimers:not([data-hide-preview]) .huntingTimer:has(.huntingEncounter:not([data-in-cave],[hidden])) {
   grid-template:"title art" "label art" "value art" / max-content minmax(0,1fr);
 }
 .huntingEncounter:not([data-in-cave]) {
   justify-self:start;align-self:center;border:0;padding:0;background:none;
 }
+[data-hide-preview] .huntingTimer {grid-template-areas:"title" "label" "value"}
+[data-hide-preview] .huntingEncounter {display:none}
 .huntingEncounter:not([data-in-cave]),.huntingEncounter:not([data-has-party]),
 .hidePortraits .huntingEncounter {grid-template-columns:minmax(0,1fr)}
 .huntingEncounter:not([data-in-cave]) :is(.timerVersus,.timerBoss,figcaption),

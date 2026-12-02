@@ -89,6 +89,21 @@ test('clock ticks reuse live aggregates and share pies until another hit arrives
   assert.equal(ui.paints(), 2);
 });
 
+test('live widgets can read both damage modes from the same snapshot', () => {
+  const ui=meter();
+  ui.run(`
+    live.elapsed=2000;
+    sentryPartyTotals=(_,effective)=>({damage:effective?25:100,ms:1000});
+    remember({actor:'Sonia',side:'Outgoing',skill:'Swing',amount:200,effectiveAmount:50,effectiveRawAmount:50});
+    const hunt=snapshot(false);
+    const capped=damageView(hunt.rows,'Outgoing',true);
+  `);
+  assert.equal(ui.run('JSON.stringify(liveDamageReadings(hunt,true))'),'{"totalDamage":50,"totalDps":25,"dps":25}');
+  assert.equal(ui.run('JSON.stringify(liveDamageReadings(hunt,false))'),'{"totalDamage":200,"totalDps":100,"dps":100}');
+  assert.equal(ui.run("capped===damageView(hunt.rows,'Outgoing',true)"),true);
+  assert.equal(ui.run("damageView(hunt.rows,'Outgoing',false).skillsFor('Sonia')[0].damage"),200);
+});
+
 test('damage pie slices extend to the center and report the selected share', () => {
   const ui = meter();
   ui.run(`

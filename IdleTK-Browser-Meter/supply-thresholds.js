@@ -53,5 +53,7 @@ function bindSupplyThresholds(onSaved){
     const thresholds=readSupplyThresholds();
     show(thresholds);onSaved(thresholds);
   });
-  show(readSupplyThresholds());
+  const refresh=()=>show(readSupplyThresholds());
+  refresh();
+  return refresh;
 }

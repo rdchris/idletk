@@ -79,14 +79,14 @@ function renderComparisonReadings(readings,reference){
   }
 }
 
-function showRollingSetup(readings,bar,waiting){
+function showRollingSetup(readings,bar,waiting,effective){
   const badge=$('matchingHunts');
   const trial=liveTrial?.id===huntId?liveTrial:null;
   const setup=trial?.current;
-  const key=JSON.stringify([setup?.key,hideOverkill]);
+  const key=JSON.stringify([setup?.key,effective]);
   let status=waiting||(!setup?'Waiting for a verified setup.':'');
   if(!status&&setupRequest?.key!==key){
-    const effective=hideOverkill, request={key};
+    const request={key};
     setupRequest=request;
     const index=setupIndex??=readRollingLoadouts(false);
     index.then(async groups=>{
@@ -125,11 +125,12 @@ function showRollingSetup(readings,bar,waiting){
   renderComparisonReadings(trial?.mixed?{}:readings,average);
 }
 
-function showLiveComparisons(readings,hunt){
+function showLiveComparisons(readings,hunt,damageReadings){
   const waiting=!(hunt.elapsed>0)?'Waiting for this hunt to start.':
     isPalaceRun(hunt)?'Tiger Palace hunts are excluded from comparisons.':'';
   if(!rollingSetupPanel.parentElement.hasAttribute('data-panel-minimized')){
-    showRollingSetup(readings,hunt.xpBar,ready&&activeCave?waiting:'Waiting for an active hunt.');
+    const effective=widgetExcludesOverkill('sameSetupPanel');
+    showRollingSetup({...readings,...damageReadings(effective)},hunt.xpBar,ready&&activeCave?waiting:'Waiting for an active hunt.',effective);
   }
 }
 
