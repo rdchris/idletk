@@ -199,7 +199,9 @@ async function pollHunt(){
     const result=await cmd('Runtime.evaluate',{expression,returnByValue:true});
     const observation=result.result?.value;
     if(token!==generation)return;
-    crafterReading=observation?.[2]?{generation:token,frame:observation[2]}:null;
+    const [character,location,crafters]=observation || [];
+    crafterReading=character ? {generation:token,at:crafters?.at ?? Date.now(),jobs:crafters?.jobs,
+      name:character.name,xpBar:character.xpBar,cave:location?.cave} : null;
     if(!observation)return;
     if(sceneProbeId){
       const id=sceneProbeId;sceneProbeId='';
