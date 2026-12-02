@@ -62,7 +62,8 @@ function createComparisonCells(grid){
   const cells=new Map();
   for(const source of $('meterMetrics').children){
     const group=lineupElement(grid,'section');
-    lineupElement(group,'h3','',source.querySelector('h2').textContent);
+    const heading=$(source.getAttribute('aria-labelledby'));
+    lineupElement(group,'h3','',heading.textContent);
     const pair=lineupElement(group,'div','metrics');
     for(const metric of source.querySelectorAll('.metrics>div')){
       const cell=lineupElement(pair,'div'),key=metric.querySelector('strong').id;

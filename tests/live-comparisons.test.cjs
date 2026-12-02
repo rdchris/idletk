@@ -55,6 +55,28 @@ test('the rolling dashboard uses the selected window and gives each hunt equal w
   assert.equal(averaged.xpRemaining,22500);
 });
 
+test('comparison cards copy the accessible names of dashboard sections with h3 headings',()=>{
+  const ctx=meter();
+  const heading={tagName:'H3',textContent:'Party damage'};
+  const metric={querySelector:tag=>tag==='strong'?{id:'totalDps'}:{textContent:'Total DPS'}};
+  const source={
+    getAttribute:name=>name==='aria-labelledby'?'damageHeading':null,
+    querySelector:tag=>tag.toUpperCase()===heading.tagName?heading:null,
+    querySelectorAll:()=>[metric]
+  };
+  const elements={meterMetrics:{children:[source]},damageHeading:heading};
+  ctx.$=id=>elements[id];
+  ctx.lineupElement=(parent,tag,className,textContent)=>{
+    const node={tag,className,textContent,children:[]};
+    parent.children.push(node);
+    return node;
+  };
+  const grid={children:[]};
+  const cells=ctx.createComparisonCells(grid);
+  assert.equal(grid.children[0].children[0].textContent,'Party damage');
+  assert.equal(cells.get('totalDps').cell.children[0].textContent,'Total DPS');
+});
+
 test('comparison deltas handle zero, missing readings, timer direction and percentage points',()=>{
   const ctx=meter();
   vm.runInContext("function duration(ms){return String(ms/1000)+'s'}; function displayValue(n){return String(n)}",ctx);
