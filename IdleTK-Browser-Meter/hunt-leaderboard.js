@@ -138,7 +138,7 @@ function rankHuntCard(h,rank,metric,weighted){
   fact('Sentry time %',formatSentryPercent(h.sentryPct));
   fact('Avg max mana',huntNumber(h.cap));
   card.append(head,meta);
-  renderHuntParty(card,{members:h.roster},rankProfiles,'Sentry DPS');
+  renderHuntParty(card,{members:h.roster},rankProfiles,'Sentry DPS',{bagBelowWeapon:true});
   return card;
 }
 
