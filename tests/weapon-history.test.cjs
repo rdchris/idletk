@@ -4,7 +4,7 @@ const path=require('node:path');
 const vm=require('node:vm');
 const test=require('node:test');
 const env=vm.createContext({});
-for(const file of ['weapon-data','role-ratings','tier-model','cave-catalog','cave-labels','database','shared-store','evidence-pickers','weapon-history','weapon-history-view','weapon-records']){
+for(const file of ['weapon-data','role-ratings','tier-model','cave-catalog','cave-labels','database','shared-store','evidence-pickers','weapon-history','weapon-history-view','held-model','performance','weapon-mana','weapon-records']){
   vm.runInContext(fs.readFileSync(path.join(__dirname,'../IdleTK-Browser-Meter',file+'.js'),'utf8'),env);
 }
 function run(hunt,segment,actor,weapon,stats,extra={}){
@@ -12,6 +12,55 @@ function run(hunt,segment,actor,weapon,stats,extra={}){
     started:1,date:2,duration:60000,room:'test',cave:'Dragon 6',...extra};
 }
 const empty=()=>({skills:{},procs:{}});
+test('capture prices the worn card and only its effective socket bonus',()=>{
+  const probe=vm.createContext({setInterval(){}});
+  vm.runInContext(fs.readFileSync(path.join(__dirname,'../IdleTK-Browser-Meter/hunt-capture.js'),'utf8'),probe);
+  const staff={identifier:'sa_san_dark_staff_ppp',mana:499200,work:{sockets:['well_crafted_yellow_amber']}};
+  const player={equipment:[staff,{identifier:'helm',mana:800},{identifier:'charm',manaPct:7}],
+    baseStats:{maxMana:500000},_socketManaPctRaw:20,maxMana:1267875,itemDefinitionForInstance:p=>p,
+    level:1,classData:{levels:[{stats:{mana:600}}]}};
+  const no=()=>null,check=floor=>probe.checkEquippedWeapon({player},player,null,no,no,no,no,()=>floor);
+  // Other gear keeps 10% socket mana, 5% gear mana and the 5% meal.
+  assert.equal(check(0).equippedItemMana,Math.round(1267875-500800*1.05*1.10*1.05));
+  assert.equal(check(0).recruitManaFloor,1998);
+  assert.equal(check(900000).recruitManaFloor,900000);
+});
+test('equipped mana credit follows the item, other attacks and the shared segment clock',()=>{
+  const skills=(other,direct=0,support=0)=>({skills:{zap:{damage:other},'proc:dark_staff':{damage:direct},
+    'Weapon support · dark staff':{damage:support}}});
+  const cap={ms:60000,capMin:1000000,capMax:1000000},weapon='sa_san_dark_staff_ppp';
+  const leader=run('a','first','Sonia',weapon,skills(1000,100,20),{mana:cap,
+    weaponCheck:{item:weapon,key:'dark_staff',equippedItemMana:500000,recruitManaFloor:750000}});
+  const recruit=run('a','first','Mage','dark_staff',skills(2000,300));
+  const swap=run('a','second','Sonia','do',skills(1000),{mana:cap});
+  const records=rows=>env.collectWeaponRecords([env.summarizeWeaponRecordHunt(rows)]);
+  for(const rows of [[leader,recruit,swap],[recruit,leader,swap].map(r=>env.sentryArchiveRun({...r,archiveSentryOnly:true,sentryRoom:false}))]){
+    const groups=records(rows),w=groups.find(w=>w.slot==='main'&&w.family==='dark_staff');
+    assert.equal(w.manaDamage,800);
+    assert.equal(env.recordDamage(w),120);assert.equal(w.ratedDamage,920);
+    assert.equal(env.contributedDps(w),920/120);assert.equal(env.contributedDps(w.bestDps),920/120);
+    assert.equal(groups.find(w=>w.slot==='recruit').manaDamage,0);
+    assert.equal(groups.find(w=>w.family==='do').manaDamage,0);
+  }
+  assert.equal(env.archivedWeaponMana(weapon),499200);
+  assert.equal(env.archivedWeaponMana('dark_staff'),13000);
+  assert.equal(env.archivedWeaponMana('Sa san Dark staff++'),432640);
+  assert.equal(env.archivedWeaponMana('sa_san_unread_staff_ppp'),null);
+  const old={...leader,weaponCheck:undefined};
+  const main=rows=>records(rows).find(w=>w.slot==='main');
+  assert.equal(main([old]).manaDamage,399.36);
+  assert.equal(main([{...old,mana:null}]).manaDamage,null);
+  assert.equal(main([{...old,mana:null}]).ratedDamage,120);
+  const mixed=records([{...leader,bagReading:'["dark_staff"]'}]);
+  assert.equal(mixed.find(w=>w.slot==='main').manaDamage,400);
+  assert.equal(mixed.find(w=>w.slot==='bag').manaDamage,0);
+  assert.equal(mixed.find(w=>w.slot==='unknown').manaDamage,null);
+  assert.equal(mixed.reduce((n,w)=>n+(w.ratedDamage||0),0),520);
+  const missing={...old,stats:undefined,weaponStats:{skills:{'proc:dark_staff':{damage:100}}}};
+  const partial=main([old,{...missing,segment:'legacy'}]);
+  assert.equal(partial.manaDamage,399.36);assert.equal(partial.manaMissing,true);
+  assert.equal(main([{...leader,stats:empty()}]).manaDamage,0);
+});
 test('slot uptime pools sampled seconds and keeps missing, unresolved and sampled-zero records distinct',()=>{
   const sample=(effects,observedMs=40000)=>({observedMs,effects});
   const hunts=[

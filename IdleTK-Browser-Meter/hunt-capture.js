@@ -24,7 +24,7 @@ function gameRoomInfo(scene,rooms,caves,familyOf){
 }
 // Emit the boundary from scene setup itself, even if the player returns before the next poll.
 // These catalog lookups also resolve upgraded and rare equipment, independently of a recruit's armed proc slot.
-function checkEquippedWeapon(scene,actor,record,procFor,passiveFor,bladeFor,familyOf){
+function checkEquippedWeapon(scene,actor,record,procFor,passiveFor,bladeFor,familyOf,clanFloorFor,recruitBaseFor){
   const player=scene.player;
   const instance=actor===player?player.equipment?.[0]:null;
   const held=instance?player.itemDefinitionForInstance?.(instance):null;
@@ -34,10 +34,34 @@ function checkEquippedWeapon(scene,actor,record,procFor,passiveFor,bladeFor,fami
   const def=held||scene.inventorySystem?.getByIdentifier?.(item);
   const proc=procFor(def),passive=passiveFor(def),blade=bladeFor(def);
   const effect=proc||passive||blade;
-  return {item,rarity:def?.rarityClass||'',key:effect?.key||(blade?familyOf(def.identifier):''),
+  const check={item,rarity:def?.rarityClass||'',key:effect?.key||(blade?familyOf(def.identifier):''),
     label:effect?.label||'',passive:!!passive&&!proc};
+  if(!held)return check;
+  // Remove just this card and its sockets from the current pool, keeping the meal and other gear fixed.
+  const gear=Object.values(player.equipment).filter(Boolean).map(piece=>player.itemDefinitionForInstance(piece));
+  if(Number.isFinite(player.baseStats?.maxMana)&&player.maxMana>0&&gear.every(Boolean)){
+    const flat=gear.reduce((n,g)=>n+(g.mana||0),player.baseStats.maxMana);
+    const pct=gear.reduce((n,g)=>n+(g.manaPct||0),0);
+    const socketPct={crafted_white_amber:3,well_crafted_white_amber:6,crafted_yellow_amber:5,well_crafted_yellow_amber:10};
+    const sockets=(instance.work?.sockets||[]).reduce((n,gem)=>n+(socketPct[gem]||0),0);
+    const allSockets=player._socketManaPctRaw??0;
+    const factor=(n,cap)=>1+Math.max(0,Math.min(n,cap))/100;
+    if(flat>0&&allSockets>=sockets){
+      const retained=(flat-(held.mana||0))/flat*factor(pct-(held.manaPct||0),5)/factor(pct,5)*
+        factor(allSockets-sockets,15)/factor(allSockets,15);
+      check.equippedItemMana=Math.round(player.maxMana*(1-retained));
+    }
+  }
+  const levels=player.classData?.levels;
+  const natural=levels?.[Math.min(player.level,levels.length)-1]?.stats?.mana;
+  if(Number.isFinite(natural)&&clanFloorFor){
+    const base=Math.max(player.maxMana,natural*3.33);
+    const valor=base>0&&recruitBaseFor?recruitBaseFor(player)/base:1;
+    if(valor>0)check.recruitManaFloor=Math.max(natural*3.33,clanFloorFor(player,0)/valor);
+  }
+  return check;
 }
-const weaponReader='(scene,actor)=>('+checkEquippedWeapon.toString()+')(scene,actor,actor===scene.player?null:ou(actor.name),Fr,Bm,n7,ts)';
+const weaponReader='(scene,actor)=>('+checkEquippedWeapon.toString()+')(scene,actor,actor===scene.player?null:ou(actor.name),Fr,Bm,n7,ts,X7,D1)';
 function readXpBar(player,system){
   const level=player.level;
   if(!Number.isFinite(level)||level<1||!Number.isFinite(player.xp))return null;

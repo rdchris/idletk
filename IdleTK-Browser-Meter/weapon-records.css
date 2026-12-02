@@ -47,9 +47,18 @@
 .wrBoardHeading {padding:12px 14px 10px;border-left:4px solid var(--wr-accent);border-bottom:1px solid var(--wr-line);background:#ece6d6}
 .wrBoardHeading h3,.wrHuntHead h3 {margin:0;font:600 20px Georgia,serif;color:var(--wr-ink)}
 .wrBoardHeading span,.wrName small,.wrHuntName small {color:var(--wr-muted);font-size:12px;font-weight:400}
-.wrColumns,.wrRow {display:grid;grid-template-columns:minmax(145px,2.1fr) repeat(8,minmax(55px,1fr));gap:8px;align-items:center}
+.wrColumns,.wrRow {display:grid;grid-template-columns:minmax(145px,2.1fr) repeat(9,minmax(52px,1fr));gap:8px;align-items:center}
 .wrColumns {padding:7px 16px;background:#f5efdf;color:#6c6051;font-size:11px;font-weight:650;text-align:right}
-.wrColumns :first-child {text-align:left}
+.wrSortField {display:grid;gap:5px}
+.wrSortControl {display:flex;gap:4px}
+#wrDirection,.wrColumns button {color:var(--wr-green);background:transparent;cursor:pointer}
+#wrDirection {border:1px solid #ae9c7f;border-radius:4px;font-size:17px;padding:0 9px}
+.wrColumns button {border:0;border-radius:3px;box-shadow:none;padding:4px 0;font:inherit;line-height:1.25;text-align:right}
+.wrColumns button:first-child {text-align:left}
+.wrColumns button:hover {text-decoration:underline}
+.wrColumns button[aria-pressed=true] {color:#303d32}
+.wrColumns button[data-direction=ascending]::after {content:' ↑'}
+.wrColumns button[data-direction=descending]::after {content:' ↓'}
 .wrList {list-style:none;padding:0;margin:0}
 .wrList li+li {border-top:1px solid #ded5c2}
 .wrRow,.wrRow:hover {

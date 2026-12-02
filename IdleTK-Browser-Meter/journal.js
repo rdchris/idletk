@@ -184,6 +184,7 @@ function journalState(s){
   const changed=s.roster.some(p=>{
     const b=bench.get(p.name);
     return b&&((p.item&&b.weapon&&!b.weapon.startsWith('Effect · ')&&p.item!==b.weapon)||(p.weaponCheck===null&&b.weaponCheck)||
+      (b.weaponCheck&&p.weaponCheck&&['equippedItemMana','recruitManaFloor'].some(k=>b.weaponCheck[k]!==p.weaponCheck[k]))||
       (b.bagReading!==undefined&&b.bagReading!==p.bagReading)||
       (p.kit!==undefined&&b.kit&&b.kit!==p.kit)||(p.activeProc!==undefined&&b.activeProc!==undefined&&b.activeProc!==p.activeProc));
   });

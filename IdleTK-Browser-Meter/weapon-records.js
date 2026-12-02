@@ -59,7 +59,7 @@ function recordActivationSample(reading,origin,sample){
 }
 
 function emptyWeaponReading(){
-  return {direct:0,support:0,ratedDamage:null,hasDirect:false,hasSupport:false,partial:0,natural:0,forced:0,countMs:0,timedProcs:0,hasCounts:false,
+  return {direct:0,support:0,manaDamage:null,manaMissing:false,ratedDamage:null,hasDirect:false,hasSupport:false,partial:0,natural:0,forced:0,countMs:0,timedProcs:0,hasCounts:false,
     triggers:{},forcedMs:0,timedForced:0,unassignedTriggerDamage:null,bagRolls:null,bagSuccesses:0};
 }
 
@@ -127,6 +127,8 @@ function addWeaponReading(total,reading){
   total.hasCounts||=reading.hasCounts;
   total.hasDirect||=reading.hasDirect;
   total.hasSupport||=reading.hasSupport;
+  total.manaMissing||=reading.manaMissing;
+  if(reading.manaDamage!=null)total.manaDamage=(total.manaDamage??0)+reading.manaDamage;
   if(reading.ratedDamage!=null)total.ratedDamage=(total.ratedDamage??0)+reading.ratedDamage;
   if(reading.unassignedTriggerDamage!=null){
     total.unassignedTriggerDamage=(total.unassignedTriggerDamage??0)+reading.unassignedTriggerDamage;
@@ -167,9 +169,19 @@ function summarizeWeaponRecordHunt(rows){
     const start=row.started??row.date;
     if(Number.isFinite(start)&&(date===null||start<date))date=start;
     const id=segmentKey(row);
-    if(!segments.has(id))segments.set(id,{cave:caveLabel(row.room,row.cave,row.roomName),ms:row.duration,covered:true,sources:new Map()});
+    if(!segments.has(id))segments.set(id,{cave:caveLabel(row.room,row.cave,row.roomName),ms:row.duration,covered:true,sources:new Map(),
+      leaderOther:0,recruitOther:0,otherDamageMissing:false});
     const segment=segments.get(id);
     segment.covered&&=Number.isFinite(segment.ms)&&segment.ms>0&&hasWeaponDamage(row,segment.ms);
+  }
+  for(const row of captures){
+    if(!evidenceActor(row))continue;
+    const segment=segments.get(segmentKey(row));
+    const poet=players.has(row.actor)||(!players.size&&isSoniaName(row.actor));
+    if(!poet&&!recruits.has(row.actor)&&!row.role)continue;
+    const other=row.stats?.skills?otherAttackDamage(row.stats,row.damage):row.weaponStats?.otherDamage;
+    if(!Number.isFinite(other))segment.otherDamageMissing=true;
+    else segment[poet?'leaderOther':'recruitOther']+=other;
   }
   for(const row of captures){
     const segment=segments.get(segmentKey(row));
@@ -192,7 +204,16 @@ function summarizeWeaponRecordHunt(rows){
       function save(slot,items,reading,itemFamily=family){
         const key=JSON.stringify([itemFamily,slot,cave,row.actor,items,row.role||'']);
         if(!lines.has(key))lines.set(key,{family:itemFamily,slot,cave,actor:row.actor,items,role:row.role||'',...emptyWeaponReading()});
-        if(segment.covered)reading.ratedDamage=recordDamage(reading);
+        if(segment.covered){
+          reading.ratedDamage=recordDamage(reading);
+          if(slot==='main'&&!segment.manaAssigned&&itemFamily===historyWeaponKey(row.weaponCheck?.item||row.weapon)){
+            segment.manaAssigned=true;
+            reading.manaDamage=segmentWeaponManaDamage(row,segment);
+            reading.manaMissing=reading.manaDamage==null;
+            if(reading.manaDamage)reading.ratedDamage=(reading.ratedDamage??0)+reading.manaDamage;
+          }
+        }else if(slot==='main')reading.manaMissing=true;
+        if(slot==='bag'||slot==='recruit')reading.manaDamage=0;
         addWeaponReading(lines.get(key),reading);
       }
       const reading=emptyWeaponReading();

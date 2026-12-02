@@ -1,9 +1,13 @@
-const weaponRecordCache='weapon-slot-records-v4';
+const weaponRecordCache='weapon-slot-records-mana-v1';
 const weaponRecordOrders={
+  name:{label:'Weapon',value:w=>weaponHistoryName(w.family)},
   bestDps:{label:'Best contributed DPS',value:w=>w.bestDps?contributedDps(w.bestDps):null},
   dps:{label:'Pooled contributed DPS',value:contributedDps},
   bestPpm:{label:'Best PPM',value:w=>w.bestPpm?recordPpm(w.bestPpm):null},
   damage:{label:'Total damage',value:recordDamage},
+  support:{label:'Support damage',value:w=>w.hasSupport?w.support:null},
+  mana:{label:'Est. mana damage',value:w=>w.manaDamage},
+  slotForced:{label:'Forced PPM by slot',value:w=>w.slot==='unknown'?recordForcedPpm(w):triggerPpm(w,w.slot==='recruit'?'retribution':'overcharge')},
   ppm:{label:'Total PPM',value:recordPpm},
   buff:{label:'Buff uptime',value:w=>uptimePercent(w,'buff'),uptime:true},
   debuff:{label:'Debuff uptime',value:w=>uptimePercent(w,'debuff'),uptime:true}
@@ -15,6 +19,7 @@ for(const origin of ['natural','overcharge','retribution']){
 }
 let weaponRecordIndex=new Map(),weaponRecordGroups=[],weaponRecordRole='',weaponRecordSelection='';
 let weaponRecordsBusy=false,weaponRecordsChanged=false;
+let weaponRecordDescending=true,weaponRecordRateColumn='bestDps';
 
 async function refreshWeaponRecords(){
   if($('weapon-records').hidden)return;
@@ -84,11 +89,17 @@ function weaponValue(parent,label,value,format=archiveNumber){
 }
 function orderWeaponRecords(rows,order){
   const value=weaponRecordOrders[order].value;
-  return rows.sort((a,b)=>compareValues(value(a),value(b),true)||compareValues(recordDamage(a),recordDamage(b),true)||
+  return rows.sort((a,b)=>compareValues(value(a),value(b),weaponRecordDescending)||compareValues(recordDamage(a),recordDamage(b),true)||
     weaponHistoryName(a.family).localeCompare(weaponHistoryName(b.family))||a.slot.localeCompare(b.slot));
 }
 function showWeaponRecordBoards(){
   const root=$('wrBoards'),roleBar=$('wrRoles'),query=$('wrSearch').value.trim().toLowerCase(),order=$('wrSort').value;
+  const focusedHeader=document.activeElement.closest('.wrColumns button');
+  const focusSlot=focusedHeader?.closest('.wrBoard').dataset.slot;
+  const direction=weaponRecordDescending?'descending':'ascending';
+  $('wrDirection').textContent=weaponRecordDescending?'↓':'↑';
+  $('wrDirection').setAttribute('aria-label','Sorted '+direction+'. Reverse sort order');
+  $('wrDirection').title='Sorted '+direction+'. Reverse sort order';
   const matches=orderWeaponRecords(weaponRecordGroups.filter(w=>!query||
     [weaponHistoryName(w.family),...Array.from(w.items,i=>rankWeapon(i).label)].some(name=>name.toLowerCase().includes(query))),order);
   const roles=Object.entries(weaponRecordRoles).filter(([key])=>key!=='unknown'||weaponRecordGroups.some(w=>w.slot==='unknown'));
@@ -106,14 +117,15 @@ function showWeaponRecordBoards(){
   const selected=matches.filter(w=>!weaponRecordRole||weaponRecordRole===w.slot);
   const hero=$('wrRecord');
   hero.replaceChildren();
-  const high=selected[0],best=high&&weaponRecordOrders[order].value(high);
+  const high=order==='name'?null:weaponRecordDescending?selected[0]:selected.findLast(w=>weaponRecordOrders[order].value(w)!=null);
+  const best=high&&weaponRecordOrders[order].value(high);
   hero.hidden=best==null;
   if(best!=null){
     const b=lineupElement(hero,'button','wrChampion');weaponArt(b,high.family);
     const caption=lineupElement(b,'span');
     lineupElement(caption,'small','',highRecordLabel(order));
     lineupElement(caption,'strong','',weaponHistoryName(high.family));
-    const score=weaponRecordOrders[order].uptime?weaponPercent(best):['bestDps','dps'].includes(order)?archiveNumber(best)+' DPS':order==='damage'?archiveNumber(best)+' damage':weaponHistoryFormat(best)+' PPM';
+    const score=weaponRecordOrders[order].uptime?weaponPercent(best):['bestDps','dps'].includes(order)?archiveNumber(best)+' DPS':['damage','support','mana'].includes(order)?archiveNumber(best)+' damage':weaponHistoryFormat(best)+' PPM';
     lineupElement(caption,'span','',score+' · '+weaponRecordRoles[high.slot]);
     b.onclick=()=>openWeaponRecord(high);
   }
@@ -131,14 +143,23 @@ function showWeaponRecordBoards(){
     lineupElement(heading,'h3','',label);
     lineupElement(heading,'span','',countWeaponLabel(group.length,'weapon'));
     const head=lineupElement(board,'div','wrColumns');
-    head.setAttribute('aria-hidden','true');
-    const peakPpm=order==='bestPpm';
-    const origin=weaponRecordOrders[order].origin;
-    const peakOrder=origin?'peak-'+origin:peakPpm?'bestPpm':order==='dps'?'dps':'bestDps';
     const forced=slot==='recruit'?'retribution':slot==='unknown'?'forced':'overcharge';
-    const columns=['Weapon',peakPpm?'Best hunt PPM':weaponRecordOrders[peakOrder].label,'Total damage','Support damage',
-      'Natural PPM',forced==='forced'?'Forced PPM':weaponTriggerNames[forced]+' PPM','Total PPM','Buff uptime','Debuff uptime'];
-    for(const title of columns)lineupElement(head,'span','',title);
+    const columns=['name',weaponRecordRateColumn,'damage','support','mana','natural','slotForced','ppm','buff','debuff'];
+    for(const key of columns){
+      const label=key==='slotForced'?(forced==='forced'?'Forced':weaponTriggerNames[forced])+' PPM':weaponRecordOrders[key].label;
+      const active=key===order||(key==='slotForced'&&order===forced);
+      const button=lineupElement(head,'button','',label);
+      button.type='button';button.dataset.order=key;
+      button.setAttribute('aria-pressed',String(active));
+      button.setAttribute('aria-label','Sort by '+label+(active?', currently '+direction:''));
+      if(active)button.dataset.direction=direction;
+      button.onclick=()=>{
+        weaponRecordDescending=active?!weaponRecordDescending:key!=='name';
+        $('wrSort').value=key;
+        showWeaponRecordBoards();
+      };
+      if(key===focusedHeader?.dataset.order&&slot===focusSlot)button.focus({preventScroll:true});
+    }
     const ol=lineupElement(board,'ol','wrList');
     group.forEach((w,i)=>{
       const b=lineupElement(lineupElement(ol,'li'),'button','wrRow');b.type='button';b.dataset.record=w.id;
@@ -148,12 +169,12 @@ function showWeaponRecordBoards(){
       const title=lineupElement(identity,'span','wrName');
       lineupElement(title,'strong','',weaponHistoryName(w.family));
       lineupElement(title,'small','',countWeaponLabel(w.hunts.length,'hunt')+(w.partial?' · Partial data':''));
-      weaponValue(b,columns[1],weaponRecordOrders[peakOrder].value(w),origin||peakPpm?weaponHistoryFormat:archiveNumber);
-      weaponValue(b,columns[2],recordDamage(w));
-      weaponValue(b,columns[3],w.hasSupport?w.support:null);
-      weaponValue(b,columns[4],triggerPpm(w,'natural'),weaponHistoryFormat);
-      weaponValue(b,columns[5],forced==='forced'?recordForcedPpm(w):triggerPpm(w,forced),weaponHistoryFormat);
-      weaponValue(b,columns[6],recordPpm(w),weaponHistoryFormat);
+      for(const key of columns.slice(1,-2)){
+        const metric=weaponRecordOrders[key],ppm=metric.label.includes('PPM');
+        const label=key==='slotForced'?(forced==='forced'?'Forced':weaponTriggerNames[forced])+' PPM':metric.label;
+        const cell=weaponValue(b,label,metric.value(w),ppm?weaponHistoryFormat:archiveNumber);
+        if(key==='mana'&&w.manaMissing)markPartialMana(cell,w);
+      }
       for(const kind of ['buff','debuff']){
         const time=w.uptime?.[kind],label=weaponRecordOrders[kind].label;
         const cell=weaponValue(b,label,uptimePercent(w,kind),weaponPercent);
@@ -168,7 +189,13 @@ function highRecordLabel(order){
   const metric=weaponRecordOrders[order];
   if(metric.uptime)return 'Highest pooled '+metric.label.toLowerCase();
   if(metric.origin)return (order.startsWith('peak-')?'Highest single-hunt ':'Highest pooled ')+weaponTriggerNames[metric.origin]+' PPM';
-  return {bestDps:'Highest single-hunt contributed DPS',dps:'Highest pooled contributed DPS',bestPpm:'Highest hunt PPM',damage:'Most total damage',ppm:'Highest total PPM'}[order];
+  return {bestDps:'Highest single-hunt contributed DPS',dps:'Highest pooled contributed DPS',bestPpm:'Highest hunt PPM',damage:'Most total damage',support:'Most support damage',mana:'Most estimated mana damage',slotForced:'Highest forced PPM',ppm:'Highest total PPM'}[order];
+}
+
+function markPartialMana(cell,w){
+  const value=cell.lastElementChild;
+  if(w.manaDamage!=null)value.textContent+='*';
+  value.title=w.manaDamage==null?'Item mana or other attack damage unavailable':'Known mana damage only. Some segments lack a mana estimate.';
 }
 
 function uptimeDuration(ms){
@@ -277,7 +304,7 @@ function procStatsTable(root,headers,values){
 function openWeaponRecord(w){
   weaponRecordSelection=w.id;
   const order=$('wrSort').value;
-  $('wrHuntSort').value=weaponRecordOrders[order].origin||(weaponRecordOrders[order].uptime?order:['bestPpm','ppm'].includes(order)?'ppm':order==='damage'?'damage':'dps');
+  $('wrHuntSort').value=weaponRecordOrders[order].origin||(weaponRecordOrders[order].uptime?order:['bestPpm','ppm','slotForced'].includes(order)?'ppm':['mana','support','damage'].includes(order)?order:'dps');
   showWeaponRecordDetails(w);
   $('wrDialog').showModal();
   $('wrDialog').scrollTop=0;
@@ -297,8 +324,10 @@ function showWeaponRecordDetails(w){
     if(recordDamage(w)>0&&w.hasDirect&&w.hasSupport)lineupElement(bar,'span').style.width=(w.direct*100/recordDamage(w))+'%';
     else bar.hidden=true;
     lineupElement(split,'span','wrDirect','Direct '+weaponHistoryFormat(w.hasDirect?w.direct:null));
-    lineupElement(split,'span','wrSupport','Contributed '+weaponHistoryFormat(w.hasSupport?w.support:null));
+    lineupElement(split,'span','wrSupport','Support '+weaponHistoryFormat(w.hasSupport?w.support:null));
   }
+  const mana=weaponValue(split,'Est. mana damage',w.manaDamage);
+  if(w.manaMissing)markPartialMana(mana,w);
   if(w.partial)lineupElement(split,'p','','Partial damage coverage. Totals include the damage retained in these hunts.');
   if(contributedDps(w)!=null)lineupElement(split,'p','','Across these hunts, the weapon contributed '+archiveNumber(contributedDps(w))+' DPS over '+weaponHistoryFormat(w.dpsMs/60000)+' measured minutes.');
   if(w.countMs>0)lineupElement(split,'p','','Total PPM uses '+weaponHistoryFormat(w.timedProcs)+' timed procs in '+weaponHistoryFormat(w.countMs/60000)+' wielder-minutes.');
@@ -329,21 +358,21 @@ function renderWeaponRecordHunts(w){
     const date=h.date==null?'Date unavailable':huntDateFormat.format(h.date);
     lineupElement(name,'small','',date+(h.partial?' · Partial damage':''));
     if(weaponRecordOrders[order]?.uptime)weaponValue(summary,weaponRecordOrders[order].label,uptimePercent(h,order),weaponPercent);
-    else if(order==='damage')weaponValue(summary,'Total damage',recordDamage(h));
+    else if(['damage','support','mana'].includes(order))weaponValue(summary,weaponRecordOrders[order].label,rank(h));
     else weaponValue(summary,'Contributed DPS',contributedDps(h));
     const origin=weaponRecordOrders[order]?.origin;
     weaponValue(summary,origin?weaponRecordOrders[order].label:'Total PPM',origin?triggerPpm(h,origin):recordPpm(h),weaponHistoryFormat);
     const content=lineupElement(details,'div','wrEvidence');
     function fill(){
       if(content.childElementCount)return;
-      if(contributedDps(h)!=null)lineupElement(content,'p','wrRolls',weaponHistoryFormat(h.ratedDamage)+' credited damage over '+weaponHistoryFormat(h.dpsMs/1000)+' measured seconds.');
+      if(contributedDps(h)!=null)lineupElement(content,'p','wrRolls',weaponHistoryFormat(h.ratedDamage)+' contributed damage over '+weaponHistoryFormat(h.dpsMs/1000)+' measured seconds. Estimated mana damage: '+weaponHistoryFormat(h.manaDamage)+(h.manaMissing?' (incomplete coverage).':'.'));
       renderProcSection(content,h);
       renderWeaponUptime(content,h);
       for(const l of h.lines){
         const entry=lineupElement(content,'div','wrWielder');
         lineupElement(entry,'strong','',[l.actor,l.role&&l.role!=='Player'?l.role:null].filter(Boolean).join(' · '));
         lineupElement(entry,'span','',l.items.length?l.items.map(i=>rankWeapon(i).label).join(' / '):'Edition unrecorded');
-        lineupElement(entry,'span','','Direct '+weaponHistoryFormat(l.hasDirect?l.direct:null)+' · Contributed '+weaponHistoryFormat(l.hasSupport?l.support:null));
+        lineupElement(entry,'span','','Direct '+weaponHistoryFormat(l.hasDirect?l.direct:null)+' · Support '+weaponHistoryFormat(l.hasSupport?l.support:null)+' · Est. mana '+weaponHistoryFormat(l.manaDamage));
         const counts=Object.keys(weaponTriggerNames).filter(k=>l.triggers[k]?.count!=null).map(k=>
           weaponTriggerNames[k]+' '+weaponHistoryFormat(l.triggers[k].count)+' ('+weaponHistoryFormat(triggerPpm(l,k))+' PPM)');
         if(counts.length)lineupElement(entry,'span','wrActorProcs',counts.join(' · '));
@@ -359,7 +388,14 @@ function renderWeaponRecordHunts(w){
 function setupWeaponRecords(){
   $('wrSearch').oninput=showWeaponRecordBoards;
   $('wrCave').onchange=updateWeaponRecordScope;
-  $('wrSort').onchange=showWeaponRecordBoards;
+  $('wrSort').onchange=()=>{
+    const order=$('wrSort').value;
+    weaponRecordDescending=order!=='name';
+    if(order==='bestPpm'||order==='bestDps'||order==='dps'||order.startsWith('peak-'))weaponRecordRateColumn=order;
+    else if(weaponRecordOrders[order].origin)weaponRecordRateColumn='peak-'+order;
+    showWeaponRecordBoards();
+  };
+  $('wrDirection').onclick=()=>{weaponRecordDescending=!weaponRecordDescending;showWeaponRecordBoards()};
   $('wrHuntSort').onchange=()=>{
     const w=weaponRecordGroups.find(w=>w.id===weaponRecordSelection);
     if(w)renderWeaponRecordHunts(w);

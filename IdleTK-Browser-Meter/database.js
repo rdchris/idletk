@@ -90,7 +90,7 @@ function fullestDebuffCheckpoint(preferred,other){
 }
 function sameIntervalWeaponStats(kept,other){
   return kept.weaponStats??(!kept.stats&&kept.sentryRoom!==true&&kept.duration===other.duration?
-    other.weaponStats??weaponCheckpointStats(other.stats):undefined);
+    other.weaponStats??weaponCheckpointStats(other.stats,other.damage):undefined);
 }
 function mergeRunCheckpoint(old,row,restoring){
   if(!old)return row;
@@ -126,15 +126,25 @@ function sentryArchiveRun(row){
   if(row.archiveSentryOnly!==true||row.source!=='Capture')return null;
   if(row.sentryRoom===true)return row;
   const {stats,other,contributed,...timing}=row;
-  const weaponStats=timing.weaponStats??weaponCheckpointStats(stats);
+  const weaponStats=timing.weaponStats??weaponCheckpointStats(stats,row.damage);
   return {...timing,...(weaponStats&&{weaponStats}),damage:0,rawDamage:0,supportDamage:0,hits:0};
 }
 // Retain the weapon ledger outside Sentry without adding ordinary-room hits to Sentry reports.
-function weaponCheckpointStats(stats){
+const itemDamageLabel=label=>/^(?:Weapon (?:support )?· |proc:)/.test(label)||['Cleave','Radiance','Leaf charge'].includes(label);
+function otherAttackDamage(stats,damage){
+  if(!stats?.skills)return null;
+  let total=0,other=0;
+  for(const [label,skill] of Object.entries(stats.skills)){
+    if(!Number.isFinite(skill.damage)||skill.damage<0)return null;
+    total+=skill.damage;
+    if(!itemDamageLabel(label))other+=skill.damage;
+  }
+  return Number.isFinite(damage)&&Math.abs(total-damage)>Math.max(1,damage)*1e-9?null:other;
+}
+function weaponCheckpointStats(stats,damage){
   if(!stats)return;
-  return {procs:stats.procs,bags:stats.bags,activations:stats.activations,
-    skills:stats.skills&&Object.fromEntries(Object.entries(stats.skills).filter(([label])=>
-      /^(?:Weapon (?:support )?· |proc:)/.test(label)||['Cleave','Radiance','Leaf charge'].includes(label)))};
+  return {procs:stats.procs,bags:stats.bags,activations:stats.activations,otherDamage:otherAttackDamage(stats,damage),
+    skills:stats.skills&&Object.fromEntries(Object.entries(stats.skills).filter(([label])=>itemDamageLabel(label)))};
 }
 
 function weaponRiderFamily(name){
