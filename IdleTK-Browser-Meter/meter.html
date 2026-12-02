@@ -3,25 +3,17 @@
 <nav class="libraryBar" aria-label="Poet Combat Ledger views">
 <div class="huntClock" title="Elapsed since the meter started observing this hunt"><span>Live hunt</span><strong id="huntClock" role="timer">—</strong></div></nav>
 <div id="liveView"><main id="main" tabindex="-1">
-<div class="meterControls">
-  <div class="filters">
-    <label>Hunt<select id="hunt"><option value="">Current hunt</option></select></label>
-    <label>Damage<select id="direction"><option>Outgoing</option><option>Incoming</option><option>Self cost</option></select></label>
-    <label>Numbers<select id="numberStyle"><option value="compact">Compact</option><option value="exact">Exact</option></select></label>
-  </div>
-  <details id="snapshotTools"><summary>Hunt tools</summary><div class="filters">
+<details id="snapshotTools"><summary>Hunt tools</summary><div class="filters">
     <label>Compare with<select id="compare"><option value="">None</option></select></label>
     <button id="save">Save snapshot</button><button id="export">Export CSV</button>
     <button id="removeHunt" disabled>Delete saved hunt</button><button id="reset">New hunt</button>
   </div></details>
-</div>
 <div class="metrics" id="meterMetrics"><div class="dpsMetric"><span id="dpsLabel">Party Sentry DPS</span><strong id="dps">—</strong></div><div title="Kill XP earned per minute of captured hunt time"><span>XP/min</span><strong id="xpRate">—</strong></div><div title="Kill XP earned per hour of captured hunt time"><span>XP/hour</span><strong id="xpPerHour">—</strong></div><div title="Estimated time from current XP to a full bar at this hunt’s pace"><span>Time remaining</span><strong id="xpRemaining">—</strong></div><div title="Estimated time from empty to full at this hunt’s pace"><span>Full XP bar time</span><strong id="xpFullTime">—</strong></div><div><span>Kill XP</span><strong id="xp">0</strong></div><div><span>Capture time</span><strong id="elapsed">00:00</strong></div><div title="Time spent in Sentry Rooms divided by total captured hunt time, including idle time"><span>Sentry time</span><strong id="sentryShare">—</strong><small id="sentryChange" hidden></small></div></div>
 <section id="charmForecast" class="charmForecast" aria-label="Hunt supplies" hidden>
   <div><span>All EXP charms in the bag</span><strong id="allCharmsEta"></strong><small id="charmCount"></small></div>
   <div hidden title="Each estimate uses the observed use rate for that food."><span id="manaFoodLabel">Mana foods in bag</span><ul id="manaFoodList" aria-labelledby="manaFoodLabel"></ul></div>
   <div title="Time left on the active meal plus bag servings of your standing meal. Manual supply includes all bag meals when no standing meal is selected."><span>Meal supply</span><strong id="mealEta"></strong><small id="mealStock"></small></div>
 </section>
-<div id="pace" class="pace" hidden><span><strong id="paceLabel">Recent party DPS</strong> <b id="paceDps"></b></span><span id="paceChange"></span></div>
 <section id="combatBreakdown" class="combatPanels" aria-label="Combat breakdown">
   <div class="combatBar">
     <div id="combatTabs" role="tablist" aria-label="Combat breakdown">
@@ -70,4 +62,9 @@
 </section><p id="journalStatus" role="status"></p><footer>DPS uses the same connected capture time for every character, including idle time. Estimated weapon support appears under the caster in the skill breakdown. Shared venom is counted once in its own row. Percentages use credited damage, including any overkill the client credits.</footer></main></div>
 <iframe id="archiveView" title="Hunt archive and research" hidden></iframe>
 <dialog id="saveDialog" aria-labelledby="saveTitle"><form method="dialog"><h2 id="saveTitle">Name this snapshot</h2><label>Hunt or loadout name<input id="huntName" maxlength="100" required></label><div><button value="cancel" formnovalidate>Cancel</button> <button value="save">Save snapshot</button></div></form></dialog>
+<dialog id="deleteDialog" aria-labelledby="deleteTitle"><form method="dialog">
+  <h2 id="deleteTitle">Delete saved hunt</h2>
+  <label>Snapshot to delete<select id="deleteSnapshot" required></select></label>
+  <div><button value="cancel" formnovalidate>Cancel</button> <button value="delete">Delete snapshot</button></div>
+</form></dialog>
 <script src="mob-debuffs.js"></script><script src="support.js"></script><script src="client-builds.js"></script><script src="model.js"></script><script src="hunt-insights.js"></script><script src="power-board.js"></script><script src="power-board-store.js"></script><script src="meter.js"></script><script src="power-board-capture.js"></script><aside id="formulaTip" role="tooltip" hidden></aside><script src="weapon-data.js"></script><script src="formulas.js"></script><script src="table-sort.js"></script><script src="portrait-view.js"></script><script src="cave-catalog.js"></script><script src="cave-labels.js"></script><script src="database.js"></script><script src="hunt-summary.js"></script><script src="previous-hunt.js"></script><script src="hunt-lineups.js"></script><script src="hunt-simulator.js"></script><script src="simulator-check.js"></script><script src="performance.js"></script><script src="tier-catalog.js"></script><script src="hunt-rank-roster.js"></script><script src="damage-views.js"></script><script src="held-model.js"></script><script src="role-ratings.js"></script><script src="tier-model.js"></script><script src="tier-cycle.js"></script><script src="xp-progress.js"></script><script src="journal.js"></script><script src="exp-charms.js"></script><script src="cave-art.js"></script><script src="hunt-capture.js"></script><script src="share-chart.js"></script><script src="research.js"></script><script src="portraits.js"></script><script src="ledger-navigation.js"></script><script src="meter-views.js"></script></body></html>

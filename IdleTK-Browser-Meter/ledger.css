@@ -82,24 +82,17 @@ header h1 {font-size:clamp(19px,3.3vw,30px);letter-spacing:.02em;line-height:1.0
 :is(.libraryBar,#archiveNav) :focus-visible {outline:2px solid #9edcff;outline-offset:-2px}
 .huntClock {grid-area:1/2;padding:0 12px;border-left:1px solid #775936}
 .huntClock strong {color:#ffe3a5}
-.meterControls {display:flex;align-items:end;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:10px 0}
-.meterControls .filters {padding:0;gap:8px}
 .filters label {color:#eed6a5}
-#snapshotTools {position:relative;margin:0;border:0;background:none;box-shadow:none;}
+#snapshotTools {margin:10px 0;border:0;background:none;box-shadow:none}
 #snapshotTools summary,.panelhead button {background:#35291f;color:#f1dab1;border:1px solid #977247;border-radius:2px;font:inherit;min-height:34px;padding:7px 10px}
-#snapshotTools[open] {width:100%}
-#snapshotTools[open] summary {width:fit-content}
-#snapshotTools .filters {padding:10px;background:#292017;border:1px solid #74593c;margin-top:4px}
+#snapshotTools summary {width:fit-content}
+#snapshotTools .filters {gap:8px;padding:10px;background:#292017;border:1px solid #74593c;margin-top:4px}
 #export {margin:0}
 .metrics {border:2px ridge #a47746;background:#6e4d2d;margin:9px 0}
 .metrics>div,.reportMetrics>div {background:linear-gradient(#2e2419,#211a13);color:#fff0cb;min-width:0}
 .metrics span {color:#dfc99d}
 .metrics .dpsMetric {box-shadow:inset 0 3px #d0a355}
 .metrics strong {line-height:1.15;font-size:clamp(17px,2.6vw,24px);font-weight:700}
-.pace {display:flex;justify-content:space-between;flex-wrap:wrap;gap:5px;padding:8px 12px;background:#17140f;border:1px solid #694f32;color:#e2cea9;font-size:13px;font-variant-numeric:tabular-nums}
-.pace b {margin-left:6px;color:#ffe4a7}
-.pace [data-change=up] {color:#bce2a4}
-.pace [data-change=down] {color:#f4bca9}
 section,details,.archive main>section,.archive main>details {
   border:2px solid #8e5c32;border-radius:1px;background:var(--paper-face);
   color:var(--ink);box-shadow:var(--frame),0 2px 4px #100b0744;
@@ -183,7 +176,6 @@ td button.link:hover {text-decoration:underline}
 .embeddedArchive header {box-shadow:none}
 button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible {outline:3px solid #2375a5;outline-offset:2px}
 @media(max-width:600px){
-  .meterControls {align-items:end}
   .filters select {min-width:0;max-width:150px}
   .meter .metrics {grid-template-columns:repeat(3,minmax(0,1fr))}
   .metrics div {padding:7px 8px}
@@ -251,7 +243,6 @@ th[aria-sort=descending] .sortColumn::after {content:"▼";color:#713c13}
 @media(max-width:480px){.shareOverview{grid-template-columns:minmax(0,1fr)}.shareOverview canvas{width:min(250px,85%)}}
 #combatBreakdown button[aria-pressed=true] {color:#302014;background:#edca8c;box-shadow:inset 0 -2px #a9763b}
 
-#partyPanel:not(.outgoing) :is(.splitDps,.partyCreditNote){display:none}
 
 body.meter {max-width:1600px}
 .combatPanels .tablewrap {min-width:0}
@@ -260,8 +251,8 @@ body.meter {max-width:1600px}
 #portraits[aria-pressed=true] {background:#e9c793;color:#392414}
 #combatBreakdown:has(#portraits[aria-pressed=false]) img.portrait {display:none}
 #partyPanel .splitDps {font-variant-numeric:tabular-nums}
-#partyPanel.outgoing :is(td,th):nth-child(2),
-#partyPanel.outgoing :is(td,th):nth-child(5) {background-color:#a76c1814}
+#partyPanel :is(td,th):nth-child(2),
+#partyPanel :is(td,th):nth-child(5) {background-color:#a76c1814}
 
 #combatBreakdown {--combat-inset:0px;margin:10px 0;padding:0;min-width:0;scroll-margin-top:var(--combat-inset)}
 @media(min-width:680px) and (min-height:401px){

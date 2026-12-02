@@ -1,10 +1,8 @@
 const fmt=new Intl.NumberFormat(undefined,{maximumFractionDigits:0});
 const shortNumber=new Intl.NumberFormat(undefined,{notation:'compact',maximumFractionDigits:1});
-const numberStyle=$('numberStyle');
-numberStyle.value=localStorage.getItem('ledger-numbers')==='exact'?'exact':'compact';
 
 function displayValue(n){
-  return numberStyle.value==='compact'&&Math.abs(n)>=10000?shortNumber.format(n):fmt.format(n);
+  return Math.abs(n)>=10000?shortNumber.format(n):fmt.format(n);
 }
 function setText(node,text){
   if(node.textContent!==text)node.textContent=text;
@@ -33,9 +31,7 @@ function readSnapshots(){
 }
 try{saved=readSnapshots()}catch{status('Saved hunt history could not be read.')}
 function refreshSnapshots(items){
-  const hunt=$('hunt').value;
   saved=items;updateMenus();
-  if($('hunt').value!==hunt){selected='';skillFilter=''}
   updated=true;draw(true);
 }
 window.addEventListener('storage',event=>{
@@ -132,11 +128,15 @@ function damageView(rows,side){
   sides.set(side,view);
   return view;
 }
-function current(){return saved.find(s=>s.id===$('hunt').value)||snapshot(false)}
 function updateMenus(){
-  for(const id of ['hunt','compare']){const el=$(id),old=el.value;
-    el.replaceChildren(new Option(id==='hunt'?'Current hunt':'None',''),...saved.filter(s=>id==='hunt'||!isPalaceRun(s)).map(s=>new Option(s.name,s.id)));
-    el.value=[...el.options].some(o=>o.value===old)?old:''}
+  function fill(id,placeholder,items){
+    const menu=$(id),previous=menu.value;
+    menu.replaceChildren(new Option(placeholder,''),...items.map(item=>new Option(item.name,item.id)));
+    menu.value=items.some(item=>item.id===previous)?previous:'';
+  }
+  fill('compare','None',saved.filter(item=>!isPalaceRun(item)));
+  fill('deleteSnapshot','Choose a snapshot',saved);
+  $('removeHunt').disabled=!saved.length;
 }
 function rate(d,ms){return ms>0?d*1000/ms:0}
 function duration(ms){const s=Math.floor(ms/1000);return [Math.floor(s/3600),Math.floor(s/60)%60,s%60].map(v=>String(v).padStart(2,'0')).slice(s>=3600?0:1).join(':')}
@@ -216,9 +216,8 @@ combatTabs.onkeydown=event=>{
 $('combatScope').onchange=()=>{setCombatScope($('combatScope').value);draw(true);showCombatStart()};
 $('sourceKind').onchange=()=>draw(true);
 
-function syncCombatPanels(party,outgoing){
-  $('tab-sourcesPanel').hidden=!outgoing;
-  if(!party.length||(!outgoing&&combatPanel==='sourcesPanel'))combatPanel='partyPanel';
+function syncCombatPanels(party){
+  if(!party.length)combatPanel='partyPanel';
   if(combatPanel==='partyPanel'&&selected)setCombatScope('');
   for(const tab of combatTabs.children){
     const id=tab.getAttribute('aria-controls'),active=id===combatPanel;
@@ -240,45 +239,6 @@ function syncCombatPanels(party,outgoing){
   if(picker.value!==selected)picker.value=selected;
 }
 function chooseSkill(name){skillFilter=skillFilter===name?'':name;updated=true;draw(true)}
-// Compare two non-overlapping sets of complete buckets. A partial last bucket can inflate burst rates.
-function recentPace(hunt,side){
-  const width=hunt.binSeconds;
-  if(!(width>0)||!hunt.trend)return null;
-  const count=Math.ceil(60/width),end=Math.floor(hunt.elapsed/(width*1000));
-  if(end<count)return null;
-  const seconds=count*width;
-  let recent=0,prior=0,found=false;
-  for(const [key,bins] of Object.entries(hunt.trend)){
-    if(JSON.parse(key)[0]!==side)continue;
-    found=true;
-    for(let i=end-count;i<end;i++){
-      recent+=bins[i]||0;
-      if(end>=2*count)prior+=bins[i-count]||0;
-    }
-  }
-  if(!found)return null;
-  return {seconds,dps:recent/seconds,previous:end>=2*count?prior/seconds:null};
-}
-
-function showPace(hunt,side){
-  const pace=side==='Outgoing'?null:recentPace(hunt,side);
-  $('pace').hidden=!pace;
-  if(!pace)return;
-  setText($('paceLabel'),'Last '+pace.seconds+'s DPS');
-  setNumber($('paceDps'),pace.dps);
-  const delta=pace.dps-pace.previous;
-  const change=$('paceChange');
-  if(pace.previous===null){
-    setText(change,'Waiting for a second full interval');
-    change.dataset.change='';
-  }else{
-    const sign=delta>0?'+':'';
-    const amount=pace.previous>0?sign+(100*delta/pace.previous).toFixed(1)+'%':sign+displayValue(delta)+' DPS';
-    setText(change,amount+' vs previous '+pace.seconds+'s');
-    change.dataset.change=delta>0?'up':delta<0?'down':'';
-  }
-}
-
 // Keep controls and portraits mounted while values change during capture.
 function rankTable(body,entries,{prefix,total,ms,meta,selectedName,base,ref,action,side}){
   const party=prefix==='actor';
@@ -357,7 +317,7 @@ function rankTable(body,entries,{prefix,total,ms,meta,selectedName,base,ref,acti
   for(const tr of old.values())tr.remove();
 }
 
-function renderDamageTotals(list,total,support,ms,outgoing){
+function renderDamageTotals(list,total,support,ms){
   if(!list.children.length){
     for(const label of damageMetricHeaders){
       const pair=document.createElement('div'),term=document.createElement('dt');
@@ -365,15 +325,14 @@ function renderDamageTotals(list,total,support,ms,outgoing){
     }
   }
   damageMetrics(total,support,ms).forEach((value,i)=>{
-    const pair=list.children[i];pair.hidden=!outgoing&&i%3!==0;
-    setNumber(pair.lastElementChild,value);
+    setNumber(list.children[i].lastElementChild,value);
   });
 }
 
 function drawRoster(hunt,side,ref,view,party,baseParty){
   const body=$('party'),total=view.total;
   rankTable(body,party,{prefix:'actor',total,ms:hunt.elapsed,meta:hunt.people,base:baseParty,ref,action:chooseActor,side});
-  if(!party.length)empty(body,side==='Outgoing'?'Party members appear here when a hunt is captured.':'No '+side.toLowerCase()+' damage recorded.');
+  if(!party.length)empty(body,'Party members appear here when a hunt is captured.');
   $('shareOverview').hidden=!total;
   if(!$('shareOverview').hidden)pie('partyPie',view.party,total,'actor',chooseActor);
 }
@@ -391,7 +350,7 @@ function drawSkills(hunt,side,ref,party,scopeDamage,skills,baseSkills){
     const procLine=$('selectedProc'),observed=!!meta.weaponCheck||typeof meta.activeProc==='string';
     procLine.hidden=!observed;
     if(meta.weaponCheck){
-      const stats=$('hunt').value?hunt.analysis?.[selected]:huntAnalysis.get(selected);
+      const stats=huntAnalysis.get(selected);
       let slot='';
       if(meta.activeProc&&meta.activeProc!==meta.weaponCheck.key)slot=' · Active proc · '+(weaponData[meta.activeProc]?.label||readableItem(meta.activeProc));
       else if(meta.activeProc===''&&meta.role!=='Player'&&meta.weaponCheck.key&&!meta.weaponCheck.passive)slot=' · Proc slot empty';
@@ -412,7 +371,7 @@ function drawSkills(hunt,side,ref,party,scopeDamage,skills,baseSkills){
       bindFormula(chip,name,formula(name,meta,type,side));load.append(chip);
     }
   }
-  const supportDamage=side==='Outgoing'?party.find(p=>p.name===selected)?.supportDamage:0;
+  const supportDamage=party.find(p=>p.name===selected)?.supportDamage;
   const insight=$('skillInsight');insight.hidden=!supportDamage;
   if(supportDamage){
     const dps=hunt.elapsed?displayValue(rate(supportDamage,hunt.elapsed))+' Support DPS · ':'';
@@ -446,32 +405,26 @@ function renderMeterMetrics(field,{dps,xp,xpBar,ms,sentryMs}){
 function draw(force=false){
   if(document.hidden||$('liveView').hidden)return;
   const sec=Math.floor(elapsed()/1000);
-  if(!force&&($('hunt').value||(!updated&&sec===sampleSecond)))return;
+  if(!force&&!updated&&sec===sampleSecond)return;
   updated=false;sampleSecond=sec;
-  const hunt=current(),side=$('direction').value,ref=!isPalaceRun(hunt)&&saved.find(s=>s.id===$('compare').value&&!isPalaceRun(s));
+  const hunt=snapshot(false),side='Outgoing',ref=!isPalaceRun(hunt)&&saved.find(s=>s.id===$('compare').value&&!isPalaceRun(s));
   $('compare').disabled=isPalaceRun(hunt);
   document.body.classList.toggle('comparing',!!ref);
   setText($('snapshotTools').querySelector('summary'),ref?'Comparing with '+ref.name:'Hunt tools');
-  $('partyPanel').classList.toggle('outgoing',side==='Outgoing');
   const view=damageView(hunt.rows,side),base=damageView(ref?.rows||noDamageRows,side);
   const {total}=view;
-  const absent=side==='Outgoing'?Object.entries(hunt.people).filter(([name,meta])=>meta.roster&&!view.byActor.has(name)):[];
+  const absent=Object.entries(hunt.people).filter(([name,meta])=>meta.roster&&!view.byActor.has(name));
   const party=absent.length?[...view.party,...absent.map(([name])=>({name,damage:0,supportDamage:0,hits:0,peak:0}))]:view.party;
   if(selected&&!party.some(p=>p.name===selected)){selected='';skillFilter=''}
   renderExpCharms(live.charmMeter,hunt.elapsed,live.manaFoods,live.mealSupply);
-  const partyDps=hunt.sentryParty?.ms>0?rate(hunt.sentryParty.damage,hunt.sentryParty.ms):null;
-  const dps=side==='Outgoing'?partyDps:hunt.elapsed?rate(total,hunt.elapsed):null;
+  const dps=hunt.sentryParty?.ms>0?rate(hunt.sentryParty.damage,hunt.sentryParty.ms):null;
   const share=renderMeterMetrics($,{dps,xp:hunt.xp,xpBar:hunt.xpBar,ms:hunt.elapsed,sentryMs:snapshotSentryMs(hunt)});
   const prior=ref?sentryPercent(snapshotSentryMs(ref),ref.elapsed):null;
   const change=$('sentryChange');
   change.hidden=!ref;
   if(ref)setText(change,prior===null||share===null?'Comparison unavailable':signedHuntNumber(share-prior)+' pp vs. snapshot');
-  setText($('dpsLabel'),side==='Outgoing'?'Party Sentry DPS':side==='Incoming'?'Incoming DPS':'Self cost / sec');
-  showPace(hunt,side);
-  $('removeHunt').disabled=!$('hunt').value;
-  $('export').disabled=!hunt.rows.length;$('save').disabled=!live.rows.size||!!$('hunt').value;
-  const outgoing=side==='Outgoing';
-  syncCombatPanels(party,outgoing);
+  $('export').disabled=!hunt.rows.length;$('save').disabled=!live.rows.size;
+  syncCombatPanels(party);
   if(combatPanel==='partyPanel'){
     drawRoster(hunt,side,ref,view,party,base.party);
     return;
@@ -486,36 +439,28 @@ function draw(force=false){
     drawTrend(hunt,selected,side);
     return;
   }
-  const savedHunt=!!$('hunt').value;
-  const analysis=savedHunt?Object.entries(hunt.analysis||{}):huntAnalysis;
-  const memberStats=selected&&(savedHunt?hunt.analysis?.[selected]:huntAnalysis.get(selected));
-  const scopeAnalysis=selected?(memberStats?[[selected,memberStats]]:[]):analysis;
+  const memberStats=selected&&huntAnalysis.get(selected);
+  const scopeAnalysis=selected?(memberStats?[[selected,memberStats]]:[]):huntAnalysis;
   if(combatPanel==='sourcesPanel'){
     const rows=selected?(view.byActor.get(selected)||noDamageRows):view.rows;
-    drawSources(rows,hunt.elapsed,scopeDamage,scopeAnalysis,savedHunt?hunt:revision,numberStyle.value,selected);
+    drawSources(rows,hunt.elapsed,scopeDamage,scopeAnalysis,revision,selected);
     return;
   }
   $('memberTotals').hidden=!actor;
-  if(actor)renderDamageTotals($('memberTotals'),scopeDamage,actor.supportDamage,hunt.elapsed,outgoing);
+  if(actor)renderDamageTotals($('memberTotals'),scopeDamage,actor.supportDamage,hunt.elapsed);
   $('detail').hidden=!!actor;
   if(!actor)setText($('hitStats'),partyHitStatistics(view));
-  $('advanced').hidden=!outgoing;
-  if(outgoing){
-    const focused=document.activeElement,header=focused?.closest('#advancedStats th');
-    const sortKey=header?.closest('table').dataset.sortKey;
-    const actors=Array.from(scopeAnalysis,([name,stats])=>[name,savedHunt?stats:freezeStats(stats,hunt.elapsed)]);
-    const stats=selected?actors[0]?.[1]:partyAnalysis(actors);
-    renderAnalysis($('advancedStats'),stats,selected||'Party',hunt.elapsed,actors);
-    if(sortKey&&!focused.isConnected){
-      const table=[...$('advancedStats').querySelectorAll('table')].find(t=>t.dataset.sortKey===sortKey);
-      table?.tHead.rows[0].cells[header.cellIndex]?.querySelector('button')?.focus({preventScroll:true});
-    }
+  const focused=document.activeElement,header=focused?.closest('#advancedStats th');
+  const sortKey=header?.closest('table').dataset.sortKey;
+  const actors=Array.from(scopeAnalysis,([name,stats])=>[name,freezeStats(stats,hunt.elapsed)]);
+  const stats=selected?actors[0]?.[1]:partyAnalysis(actors);
+  renderAnalysis($('advancedStats'),stats,selected||'Party',hunt.elapsed,actors);
+  if(sortKey&&!focused.isConnected){
+    const table=[...$('advancedStats').querySelectorAll('table')].find(t=>t.dataset.sortKey===sortKey);
+    table?.tHead.rows[0].cells[header.cellIndex]?.querySelector('button')?.focus({preventScroll:true});
   }
 }
-for(const id of ['direction','hunt','compare'])$(id).onchange=()=>{
-  if(id!=='compare')setCombatScope('');
-  updated=true;draw(true);
-};
+$('compare').onchange=()=>draw(true);
 $('save').onclick=()=>{$('saveDialog').returnValue='';$('huntName').value='Hunt '+new Date().toLocaleString();$('saveDialog').showModal();$('huntName').select()};
 $('saveDialog').onclose=async()=>{
   if($('saveDialog').returnValue!=='save')return;
@@ -524,22 +469,27 @@ $('saveDialog').onclose=async()=>{
   try{
     await editSnapshots(items=>{
       const next=[item,...items];
-      if(next.length>LIMIT.hunts||new Blob([JSON.stringify(next)]).size>LIMIT.saveBytes)throw Error('Saved hunt storage is full. Select an older snapshot and use Delete saved hunt to free space.');
+      if(next.length>LIMIT.hunts||new Blob([JSON.stringify(next)]).size>LIMIT.saveBytes)throw Error('Saved hunt storage is full. Use Delete saved hunt to choose a snapshot to remove.');
       return next;
     });
     $('journalStatus').textContent='Saved snapshot · '+name;if(ready)flushJournal().catch(journalError);
   }catch(error){alert('Hunt could not be saved. '+error.message)}
 };
-$('removeHunt').onclick=async()=>{
-  const item=saved.find(h=>h.id===$('hunt').value);if(!item||!confirm('Delete saved hunt “'+item.name+'”?'))return;
-  try{await editSnapshots(items=>items.filter(h=>h.id!==item.id))}
+$('removeHunt').onclick=()=>{
+  $('deleteSnapshot').value='';
+  $('deleteDialog').showModal();
+};
+$('deleteDialog').onsubmit=async event=>{
+  const id=$('deleteSnapshot').value;
+  if(event.submitter?.value!=='delete'||!id)return;
+  try{await editSnapshots(items=>items.filter(h=>h.id!==id))}
   catch(error){alert('Snapshot could not be deleted. '+error.message)}
 };
-$('reset').onclick=()=>{if(live.rows.size&&!confirm('Start a new hunt? The archive keeps your measurements. Save a named snapshot first if you also want to revisit these live charts.'))return;
-  journalReset();$('hunt').value='';resetLiveHunt();draw();if(ready)pollHunt()};
+$('reset').onclick=()=>{if(live.rows.size&&!confirm('Start a new hunt? The archive keeps your measurements. Save a named snapshot first to compare these totals later.'))return;
+  journalReset();resetLiveHunt();draw();if(ready)pollHunt()};
 function resetLiveHunt(){
   live=blank();since=ready?performance.now():null;state={};huntAnalysis.clear();
-  if(!$('hunt').value){selected='';skillFilter='';trendIndex=null;trendPoint=null}
+  selected='';skillFilter='';trendIndex=null;trendPoint=null;
   $('artStatus').textContent='';updated=true;
 }
 function syncLiveRoster(roster){
@@ -557,7 +507,7 @@ function syncLiveRoster(roster){
   updated=true;if(needsArt)refreshPortraits();
 }
 $('export').onclick=()=>{
-  const h=current(),heads=['hunt','direction','actor','skill','target','damage','hits','DPS','party_percent','actor_percent','average_hit','largest_hit','capture_seconds','class','weapon_proc','enabled_skills',...damageMetricHeaders.map(label=>label.toLowerCase().replace(' ','_').replace('dps','DPS')),'sentry_seconds','sentry_percent'];
+  const h=snapshot(false),heads=['hunt','direction','actor','skill','target','damage','hits','DPS','party_percent','actor_percent','average_hit','largest_hit','capture_seconds','class','weapon_proc','enabled_skills',...damageMetricHeaders.map(label=>label.toLowerCase().replace(' ','_').replace('dps','DPS')),'sentry_seconds','sentry_percent'];
   const sides=new Map(),actors=new Map();for(const r of h.rows){sides.set(r.side,(sides.get(r.side)||0)+r.damage);const k=JSON.stringify([r.side,r.actor]);actors.set(k,(actors.get(k)||0)+r.damage)}
   const values=h.rows.map(r=>{
     const metrics=damageMetrics(r.damage,r.side==='Outgoing'?supportDamageForRow(r):null,h.elapsed);
@@ -646,7 +596,6 @@ function drawTrend(hunt,actor,side){
   setText($('trendCaption'),duration(0)+'–'+duration(hunt.elapsed)+' · '+width+'s intervals · Peak '+fmt.format(peak)+' DPS');
   paint();
 }
-numberStyle.onchange=()=>{localStorage.setItem('ledger-numbers',numberStyle.value);draw(true)};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)draw(true)});
 for(const key of ['party','skills']){
   sortableTable($(key).closest('table'),{key,initial:{col:key==='party'?1:2,desc:true},descending:key==='party'?[1,2,3,4,5,6,7,8]:[1,2,3,4,5],refresh:()=>draw(true)});

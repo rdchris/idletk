@@ -7,7 +7,7 @@ Poet Combat Ledger • Chrome
 4. In the separate meter window, click Connect to IdleTK. Chrome requires debugger permission when loading the extension.
    The game tab can stay open throughout. Chrome displays its debugging banner while attached.
 5. Switch between Live meter, Hunt archive and Tier lists in the meter window. The Live hunt clock measures observed time in the current cave across room changes. Connecting partway through a hunt starts timing from connection.
-6. Select a combatant or damage direction. Click Disconnect or close the meter to stop.
+6. Select a combatant to see their outgoing damage for the current hunt. Click Disconnect or close the meter to stop.
    New hunt starts fresh live totals. Disconnect to checkpoint your measurements before closing.
 
 Reloading the extension at chrome://extensions refreshes open meter and archive windows in place.
@@ -29,8 +29,8 @@ midnight are split proportionally across the affected days and marked Estimated.
 
 Combat ledger 1.15.0
 Select a party member to inspect their skills and the portion of credited damage supplied by their
-weapon support. Open Compare recruits and expand Buff contribution by cast for individual spell casts. Compact numbers are the default.
-Choose Exact to see full live totals, or hover a number for its exact value. The Roster and Skills tabs show
+weapon support. Open Compare recruits and expand Buff contribution by cast for individual spell casts.
+The live meter uses compact numbers. Hover a total for its exact value. The Roster and Skills tabs show
 pie charts for their damage shares. Click a chart slice or character name to select
 the character, see their portrait and inspect their skills. Click a column heading to sort.
 Archived hunt details also show both charts and the selected character’s portrait.
@@ -53,9 +53,6 @@ Mana foods in bag lists each mana consumable you currently carry. Stacks of the 
 Meal time includes the active portion and bag servings of your standing meal at your farming rank. With no standing meal selected, it shows the time available from eating your bag meals manually. A supply turns red and shows “Low” when its estimated time drops below 10 hours.
 Both leaderboards show character models alongside each score. Under Party Leaderboards, expand Top 10 characters to see average Sentry DPS from each character’s ten most recent completed Dragon 6 or Hill Ogres 6 hunts.
 
-Last-interval DPS uses complete timeline buckets in the selected damage direction. A new hunt
-needs one full interval for the rate and two for a change. The usual interval is 60 seconds.
-When a long hunt coarsens its timeline, the label shows the actual interval being compared.
 Open Room performance in a final report or archived hunt for time-weighted room DPS, kill XP
 and XP/hour, including repeat visits. Each segment contributes time and XP once across the party.
 Sentry time counts time on the cave’s designated Sentry map, including idle time and short visits, divided by all captured hunt time. In Dragon 6, only Scales 6 counts. Archived damage and DPS use confirmed Sentry Room visits.
@@ -78,7 +75,7 @@ version. You can remove it in chrome://extensions after use.
 Outgoing shares use the client’s credited damage, including overkill if the game credits it. Recruit skill
 labels come from the executing combat code. The client can combine venom sources and some weapon effects.
 The meter preserves those shared or unresolved categories. Incoming tracks the main player's damage taken.
-Percentages are within the selected direction and combatant. Only aggregate statistics are retained during capture. If DevTools or another debugger takes over, reconnect in the meter.
+Live damage shares use the party or selected combatant’s outgoing total. Only aggregate statistics are retained during capture. If DevTools or another debugger takes over, reconnect in the meter.
 New game builds automatically use the damage trace locations from c316a79ef396. The meter checks those locations in the loaded client when it connects. Builds 722672a1fed8 and 00dd2ff6f25e use their original mappings.
 In 00dd2ff6f25e the client credits Wind Master hits to the Poet and groups a recruit’s leashed troop
 with its owner. The meter follows those credits and counts each forwarded hit once.
@@ -91,8 +88,8 @@ Party hit statistics count each original hit once. Open Hunts > Hunt archive for
 In Timeline, hover or tap a column to inspect the recorded skills and effects. Keyboard users can focus the chart and use the
 arrow keys. Older snapshots keep their DPS columns but may lack skill timing. DPS uses connected time with idle
 time included; disconnecting pauses the clock. Outgoing, incoming and self-cost totals remain separate.
-Save hunt stores a named snapshot in this extension window's local browser storage. New hunt restarts
-the live totals. Choose any saved hunt to review it and a second one under Compare with for DPS changes.
+Save snapshot stores the current totals in this extension window's local browser storage. New hunt restarts
+the live totals. Under Hunt tools, use Compare with to see DPS changes against a saved snapshot.
 Personal damage includes your attacks, skills and direct weapon procs after tracked support is credited.
 Support damage is the extra damage credited to your tracked buffs, debuffs and support effects. Total damage adds both.
 All three DPS columns divide by the same captured time. A dash means the capture lacks enough detail to calculate the split.

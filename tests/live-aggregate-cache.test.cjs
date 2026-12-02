@@ -131,19 +131,20 @@ test('detail panes retain member scope across live rankings and reset when a pan
     $('combatScope').dataset={};
     const members=[{name:'Sonia'},{name:'Kardov'}];
     function hideFormula(){}
-    combatPanel='skillPanel';selected='Kardov';syncCombatPanels(members,true);
+    combatPanel='skillPanel';selected='Kardov';syncCombatPanels(members);
     const originalOptions=$('combatScope').options;
-    combatPanel='graph';syncCombatPanels([...members].reverse(),true);
+    combatPanel='graph';syncCombatPanels([...members].reverse());
   `);
   assert.equal(ui.run("$('combatScope').options===originalOptions"),true);
   assert.equal(ui.run("$('combatScope').value"),'Kardov');
   assert.equal(ui.run("tabs.filter(tab=>tab.tabIndex===0).length"),1);
   assert.equal(ui.run("$('graph').hidden||!$('skillPanel').hidden"),false);
-  ui.run("combatPanel='sourcesPanel';syncCombatPanels(members,false)");
+  ui.run("combatPanel='sourcesPanel';syncCombatPanels(members)");
+  assert.equal(ui.run("combatPanel"),'sourcesPanel');
+  ui.run("syncCombatPanels([])");
   assert.equal(ui.run("combatPanel"),'partyPanel');
   assert.equal(ui.run("selected"),'');
-  assert.equal(ui.run("$('tab-sourcesPanel').hidden&&$('scopeControl').hidden"),true);
-  ui.run("combatPanel='statsPanel';syncCombatPanels([],true)");
+  assert.equal(ui.run("$('tab-sourcesPanel').disabled&&$('scopeControl').hidden"),true);
   assert.equal(ui.run("tabs.filter(tab=>!tab.disabled).length"),1);
   assert.equal(ui.run("$('tab-partyPanel').tabIndex"),0);
 });

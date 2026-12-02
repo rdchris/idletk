@@ -80,5 +80,5 @@ portraitButton.onclick=()=>{
   const show=portraitButton.getAttribute('aria-pressed')!=='true';
   portraitButton.setAttribute('aria-pressed',String(show));
   localStorage.setItem('ledger-party-portraits',String(show));
-  if(show&&!$('hunt').value)refreshPortraits();
+  if(show)refreshPortraits();
 };

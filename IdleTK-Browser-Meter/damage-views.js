@@ -58,7 +58,7 @@ function mountDamageViews(host, refresh, formatNumber, {activeKind}={}) {
     const columns = [[kind, 'name'], ['DPS', 'dps'], ...(weapon ? [['Direct', 'direct'], ['Est. added', 'support']] : []),
       ['Damage', 'damage'], ['Party share', 'share'], ['Hits', 'hits']];
     let sort = 'damage', direction = -1;
-    let lastRows, lastSort, lastDirection, lastAnalysis, lastFormat, lastActor, dpsCells=[];
+    let lastRows, lastSort, lastDirection, lastAnalysis, lastActor, dpsCells=[];
     for (const [title, key] of columns) {
       const th = document.createElement('th'), button = document.createElement('button');
       th.scope = 'col';
@@ -77,7 +77,7 @@ function mountDamageViews(host, refresh, formatNumber, {activeKind}={}) {
     const activations=document.createElement('div');
     if(weapon){activations.className='tablewrap';panel.append(activations)}
     host.append(panel);
-    return (rows, ms, total, analysis, analysisRevision, numberStyle, actor) => {
+    return (rows, ms, total, analysis, analysisRevision, actor) => {
       if (activeKind) panel.hidden = activeKind() !== kind;
       if (activeKind ? panel.hidden : !panel.open) return;
       const scopeChanged=lastActor!==actor;
@@ -98,11 +98,11 @@ function mountDamageViews(host, refresh, formatNumber, {activeKind}={}) {
         if(node.textContent!==label)node.textContent=label;
         if(node.title!==title)node.title=title;
       };
-      if(!scopeChanged && lastRows===rows && lastSort===sort && lastDirection===direction && lastFormat===numberStyle){
+      if(!scopeChanged && lastRows===rows && lastSort===sort && lastDirection===direction){
         for(const [cell,damage] of dpsCells)showDps(cell,damage);
         return;
       }
-      lastRows=rows;lastSort=sort;lastDirection=direction;lastFormat=numberStyle;dpsCells=[];
+      lastRows=rows;lastSort=sort;lastDirection=direction;dpsCells=[];
       const entries = summarizeSources(rows, kind);
       for (const entry of entries) {
         entry.share = total > 0 ? 100 * entry.damage / total : 0;
@@ -136,7 +136,7 @@ function mountDamageViews(host, refresh, formatNumber, {activeKind}={}) {
       body.replaceChildren(content);
     };
   });
-  return (rows, ms, total, analysis, revision, numberStyle, actor='') => {
-    for(const render of panels)render(rows,ms,total,analysis,revision,numberStyle,actor);
+  return (rows, ms, total, analysis, revision, actor='') => {
+    for(const render of panels)render(rows,ms,total,analysis,revision,actor);
   };
 }

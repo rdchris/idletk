@@ -129,7 +129,7 @@ function readMealSupply(player,durationFor,now){
 
 function renderExpCharms(meter,time,manaFoods,meal){
   const panel=$('charmForecast');
-  panel.hidden=!!$('hunt').value||!ready||!activeCave;
+  panel.hidden=!ready||!activeCave;
   if(panel.hidden)return;
   const {all,sample}=charmForecast(meter,time);
   function label(value){
