@@ -67,7 +67,7 @@ chrome.debugger?.onEvent.addListener((t,method,p)=>{
     return;
   }
   if(values[1]==='kill-count'||values[1]==='amber-drops'||values[1]==='raw-gold'){
-    recordKillEvent(values[1],values[2],values[3]);
+    recordKillEvent(...values.slice(1));
     return;
   }
   if(['activation-sample','bag-roll','bag-overcharge'].includes(values[1])){observeActivation(values.slice(1));return}
@@ -129,14 +129,15 @@ async function connect(){
     const boardBinding=PowerBoard.readerBinding(scriptSource);
     const mealBinding=mealReaderBinding(scriptSource);
     const trackerKey=JSON.stringify(tag);
-    await cmd('Runtime.evaluate',{expression:'globalThis['+trackerKey+']=('+buildSupportTracker.toString()+')((actor,key)=>console.debug('+trackerKey+',"buff-cast",actor,key),('+createMobDebuffReader.toString()+')());globalThis['+trackerKey+'].activations=('+makeActivationObserver.toString()+')((...args)=>console.debug('+trackerKey+',...args));void 0'});
+    const tracker='globalThis['+trackerKey+']';
+    await cmd('Runtime.evaluate',{expression:tracker+'=('+buildSupportTracker.toString()+')((actor,key)=>console.debug('+trackerKey+',"buff-cast",actor,key),('+createMobDebuffReader.toString()+')());'+
+      tracker+'.emit=(...args)=>console.debug('+trackerKey+',...args);'+tracker+'.activations=('+makeActivationObserver.toString()+')('+tracker+'.emit);void 0'});
 
     for(const p of plan.sites){
       const start={scriptId,...p.location};
       const end={...start,columnNumber:start.columnNumber+p.anchor.length};
       const {locations}=await cmd('Debugger.getPossibleBreakpoints',{start,end,restrictToFunction:true});
       if(!locations.length)throw Error('No matching trace location for '+p.kind);
-      const tracker='globalThis['+trackerKey+']';
       const args=p.kind==='kit'?p.args+',tracker.consume(e,o)':p.args;
       let trace=p.action||('if('+p.when+')console.debug('+trackerKey+','+JSON.stringify(p.kind)+','+args+')');
       if(['spell-credit','spite-credit','wind-credit','chorus-credit','swing-credit','charge-credit','physical-credit'].includes(p.kind)){

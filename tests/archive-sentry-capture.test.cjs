@@ -221,13 +221,13 @@ test('loot totals survive room changes and checkpoints without multiplying by pa
     function elapsed(){return now}
     tracksRawGold=true;newHuntIdentity();busy=true;
     activeCave='Rat';context='ordinary|';benchActor('Sonia');benchActor('Recruit');
-    recordKillEvent('amber-drops',context,3);
+    recordKillEvent('amber-drops',context,3,'dark_amber');
     recordKillEvent('raw-gold',context,14000);
     const early=segmentRecords(1000);
-    recordKillEvent('amber-drops',context,2);now=2000;rotateSegment(now);
+    recordKillEvent('amber-drops',context,2,'white_amber');now=2000;rotateSegment(now);
     const first=[...pendingSegments.values()][0];
     context='sentry|ordinary';benchActor('Sonia');benchActor('Recruit');
-    recordKillEvent('amber-drops',context,4);now=3000;
+    recordKillEvent('amber-drops',context,4,'dark_amber');now=3000;
     const last=segmentRecords(now);
     const h=newHuntSummary('hunt'), reportSegments=new Map();
     for(const r of [...first,...early,...last]){
@@ -236,18 +236,32 @@ test('loot totals survive room changes and checkpoints without multiplying by pa
       addReportSegment(reportSegments,r.segment,r);
     }
     const archive=huntLootTotals(h.segments.values()), detail=huntLootTotals(reportSegments.values());
-    const liveTotals=[huntAmbers,huntRawGold];
+    const liveTotals=[huntAmbers,huntRawGold], liveTypes={...huntAmberTypes};
+    const rooms=roomYields(reportSegments.values()).map(r=>[r.key,amberBreakdown(r)]);
     activeCave='';caveMaps.set('outside','');recordKillEvent('raw-gold','outside|',30);
     const afterExit=huntRawGold;
     rotateSegment(now);newHuntIdentity();
-    ({archive,detail,liveTotals,afterExit,reset:[huntAmbers,huntRawGold],lastGold:last[0].rawGold})
+    ({archive,detail,rooms,liveTotals,liveTypes,afterExit,reset:[huntAmbers,huntRawGold],resetTypes:huntAmberTypes,lastGold:last[0].rawGold})
   `,env);
-  for(const view of [result.archive,result.detail])assert.deepEqual({...view},{ambers:9,rawGold:14000});
+  for(const view of [result.archive,result.detail]){
+    assert.deepEqual({...view,amberTypes:{...view.amberTypes}},{ambers:9,amberTypes:{dark_amber:7,white_amber:2},rawGold:14000});
+    assert.equal(env.amberBreakdown(view),'Dark × 7 · White × 2');
+  }
+  assert.deepEqual(Object.fromEntries(result.rooms),{'ordinary|':'Dark × 3 · White × 2','sentry|ordinary':'Dark × 4'});
+  assert.deepEqual({...result.liveTypes},{dark_amber:7,white_amber:2});
+  assert.deepEqual({...result.resetTypes},{});
   assert.deepEqual([...result.liveTotals],[9,14000]);
   assert.deepEqual([...result.reset],[0,0]);
   assert.equal(result.afterExit,14000);
   assert.equal(result.lastGold,0);
-  assert.deepEqual({...env.huntLootTotals([{ambers:35},{ambers:328},{ambers:15}])},{ambers:378,rawGold:null});
-  assert.deepEqual({...env.huntLootTotals([{ambers:0,rawGold:0},{rawGold:0}])},{ambers:null,rawGold:0});
-  assert.deepEqual({...env.huntLootTotals([])},{ambers:null,rawGold:null});
+  const legacy=env.huntLootTotals([{ambers:35},{ambers:328},{ambers:15}]);
+  assert.equal(legacy.ambers,378);assert.equal(legacy.rawGold,null);
+  assert.equal(env.amberBreakdown(legacy),'Type unrecorded × 378');
+  const mixed=env.huntLootTotals([{ambers:3},{ambers:4,amberTypes:{amber:4}},{}]);
+  assert.equal(mixed.ambers,null);
+  assert.equal(env.amberBreakdown(mixed),'Plain × 4 · Type unrecorded × 3');
+  for(const rows of [[],[{ambers:0,rawGold:0},{rawGold:0}]]){
+    const loot=env.huntLootTotals(rows);
+    assert.equal(loot.ambers,null);assert.equal(loot.rawGold,rows.length?0:null);assert.equal(env.amberBreakdown(loot),'');
+  }
 });

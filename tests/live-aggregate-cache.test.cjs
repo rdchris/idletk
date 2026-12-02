@@ -27,7 +27,7 @@ function meter() {
     performance: {now: () => now},
     Option: class { constructor(_, value) { this.value = value; } },
     setInterval() {}, mountDamageViews() {}, sortableTable() {},
-    context: '', currentCaveTitle: () => 'Dragon 6', huntKills: 0, huntXp: 0, huntCharmXp: 0, huntAmbers: 0, huntRawGold: 0,
+    context: '', currentCaveTitle: () => 'Dragon 6', huntKills: 0, huntXp: 0, huntCharmXp: 0, huntAmbers: 0, huntAmberTypes: {}, huntRawGold: 0,
     liveSentryMs: time => time, sentryPartyTotals: time => ({damage:0,ms:time})
   });
   for (const file of ['database.js', 'share-chart.js', 'research.js']) {

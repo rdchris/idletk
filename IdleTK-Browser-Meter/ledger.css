@@ -128,6 +128,7 @@ td button.link:hover {text-decoration:underline}
 .huntLoot {display:flex;flex-wrap:wrap;align-items:center;gap:4px 18px;margin:6px 0;font-size:13px;font-variant-numeric:tabular-nums}
 .huntLoot[hidden] {display:none}
 .huntLoot>span {display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.huntLoot>.amberBreakdown {flex-basis:100%;font-size:inherit}
 .huntLoot img {width:auto;height:auto;max-width:24px;max-height:24px;image-rendering:pixelated}
 #liveLoot {color:#f5dfac}
 .reportMetrics dd {font-size:clamp(14px,2vw,18px);overflow-wrap:anywhere}

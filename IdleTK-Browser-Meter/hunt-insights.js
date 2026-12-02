@@ -20,6 +20,7 @@ function makeActivationObserver(emit){
 const wayfareProbe={kind:'wayfare-cast',prefix:',',
   anchor:'t.showFloatingText?.(n.container.x,n.container.y-48,"WAYFARE",10092526)',
   when:'n===t.player',args:'n.name,!!t._castViaAuto'};
+const rawAmberLabels={amber:'Plain',dark_amber:'Dark',white_amber:'White',yellow_amber:'Yellow',green_amber:'Green',tarnished_amber:'Tarnished'};
 function insightSites(source=''){
   const anchor=wayfareProbe.prefix+wayfareProbe.anchor;
   const wayfare=source.includes(anchor)&&source.indexOf(anchor)===source.lastIndexOf(anchor);
@@ -31,7 +32,8 @@ function insightSites(source=''){
     when:gold[1]+'>0',args:roomFor('this')+','+gold[1]}]:[]),
   ...(wayfare?[wayfareProbe]:[]),
   {kind:'kill-count',prefix:'this._recordBossKillIfCapped(e),',anchor:'this.player.totalKills++',when:'true',args:roomFor('this')},
-  {kind:'amber-drops',prefix:'',anchor:'this.noteKeyGrants(O),R&&this.addChatMessage',when:'I.some(x=>/^(?:(?:white|yellow|dark|green|tarnished)_)?amber$/.test(x.item?.identifier))',args:roomFor('this')+',I.reduce((n,x)=>n+(/^(?:(?:white|yellow|dark|green|tarnished)_)?amber$/.test(x.item?.identifier)?x.amount:0),0)'},
+  {kind:'amber-drops',prefix:'',anchor:'this.noteKeyGrants(O),R&&this.addChatMessage',
+    action:`for(const drop of I){if(${JSON.stringify(Object.keys(rawAmberLabels))}.includes(drop.item?.identifier))tracker.emit('amber-drops',${roomFor('this')},drop.amount,drop.item.identifier)}`},
   {kind:'recruit-proc-start',prefix:'?!1:',anchor:'s.run({player:this._procActor',action:"tracker.activations.begin(this._procActor,'Natural',s.key)"},
   {kind:'forced-proc-end',prefix:'',anchor:'os(e,t.sfxId,`Your weapon OVERCHARGES:',action:'tracker.activations.finish(n)'},
   {kind:'bag-roll',prefix:'return}if(',anchor:'t<e.readyAt||Math.random()>=o.chance',when:'t>=e.readyAt&&this._procSlots[0]!==e',args:'this.name,o.key'},

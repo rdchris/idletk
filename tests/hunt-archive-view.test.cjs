@@ -31,7 +31,7 @@ function view(preferences = new Map()) {
     setTimeout: callback => setImmediate(callback), clearTimeout: clearImmediate,
     BroadcastChannel: class { constructor(name) { channels.set(name, this); } }
   });
-  for (const name of ['weapon-data','tier-catalog','hunt-rank-roster','portrait-view','database', 'table-sort', 'cave-catalog', 'cave-labels', 'cave-art','previous-hunt','hunt-summary',
+  for (const name of ['weapon-data','tier-catalog','hunt-rank-roster','portrait-view','database', 'table-sort', 'cave-catalog', 'cave-labels', 'cave-art','previous-hunt','hunt-insights','hunt-summary',
     'hunt-lineups', 'hunt-archive-ranks', 'hunt-search', 'hunt-history', 'hunt-leaderboard']) {
     vm.runInContext(fs.readFileSync('IdleTK-Browser-Meter/' + name + '.js', 'utf8'), env);
   }
@@ -49,6 +49,22 @@ function view(preferences = new Map()) {
   }
   return {env, $, channels, capture};
 }
+
+test('the loot display updates the visible type counts and clears them for the next hunt',()=>{
+  const {env,$,capture}=view(),root=$('loot');
+  const hunt=capture('amber',30000,100,1e6,'Dragon 6');
+  Object.assign(hunt.segments.get('amber'),{ambers:7,amberTypes:{dark_amber:3,white_amber:4}});
+  const run=env.huntArchiveEntry(env.summarizeHunt(hunt),hunt.segments);
+  env.renderHuntLoot(root,run);
+  assert.equal(root.children[0].lastElementChild.textContent,'7');
+  assert.equal(root.lastElementChild.textContent,'Dark × 3 · White × 4');
+  assert.equal(root.lastElementChild.hidden,false);
+  env.renderHuntLoot(root,{ambers:5});
+  assert.equal(root.lastElementChild.textContent,'Type unrecorded × 5');
+  env.renderHuntLoot(root,{ambers:0,amberTypes:{}});
+  assert.equal(root.lastElementChild.textContent,'');
+  assert.equal(root.lastElementChild.hidden,true);
+});
 
 test('Recent hunts shows the bag recorded for each party while the reports are collapsed', async()=>{
   const {env,$,capture}=view();

@@ -34,7 +34,7 @@ function huntArchiveEntry(hunt, segments) {
   return {id, date, ended, cave, excluded, complete, ms, sentryPct, sentryDps, sentryDpsPerMana,
     ...huntArchiveContext(hunt, segments),
     mobDebuffs: hunt.mobDebuffs, targeting: hunt.targeting, standardDps: hunt.standardDps,
-    ambers: hunt.ambers, rawGold: hunt.rawGold,
+    ambers: hunt.ambers, amberTypes: hunt.amberTypes, rawGold: hunt.rawGold,
     xp: hunt.xp, rate: hunt.rate, rankXp: hunt.rankXp, rankRate: hunt.rankRate, cap: hunt.cap,
     sentryCap: hunt.sentryCap, sentryDamage: hunt.sentryDamage, confirmedSentryMs: hunt.confirmedSentryMs,
     roster: rankedHuntRoster(hunt)};

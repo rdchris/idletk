@@ -168,14 +168,14 @@ function compactEvidenceRow(source){
   const row=archiveEvidenceRun(source),stats=row.stats;
   const {id,hunt,source:kind,actor,role,portrait,weapon,kit,room,roomName,lineup,size,segment,offsetMs,cave,
     duration,archiveSentryOnly,sentryRoom,sentryMs,sentryDamageUnavailable,started,date,mana,lfg,lfgObserved,standardDamage,damage,rawDamage,supportDamage,
-    hits,control,heldControl,maxVita,kills,xp,charmXp,ambers,rawGold,combatMs,other,finished,huntComplete,palace}=row;
+    hits,control,heldControl,maxVita,kills,xp,charmXp,ambers,amberTypes,rawGold,combatMs,other,finished,huntComplete,palace}=row;
   let healing=stats?.healing;
   if(stats?.buffCasts)for(const cast of Object.values(stats.buffCasts)){
     if(Number.isFinite(cast.healing))healing=(healing??0)+cast.healing;
   }
   return {id,hunt,source:kind,actor,role,player:row.player,portrait,weapon,bagReading:row.bagReading,kit,room,roomName,lineup,size,segment,offsetMs,cave,
     duration,archiveSentryOnly,sentryRoom,sentryMs,sentryDamageUnavailable,started,date,mana,lfg,lfgObserved,standardDamage,damage,rawDamage,supportDamage,
-    hits,control,heldControl,maxVita,kills,xp,charmXp,ambers,rawGold,combatMs,other,finished,huntComplete,palace,...(row.endXpBar&&{endXpBar:row.endXpBar}),
+    hits,control,heldControl,maxVita,kills,xp,charmXp,ambers,amberTypes,rawGold,combatMs,other,finished,huntComplete,palace,...(row.endXpBar&&{endXpBar:row.endXpBar}),
     ...(row.mobDebuffs&&{mobDebuffs:row.mobDebuffs}),
     ...(row.targetRules&&{targetRules:row.targetRules}),...(row.targetingNote&&{targetingNote:row.targetingNote}),
     ...(row.xpProgress&&{xpProgress:row.xpProgress}),

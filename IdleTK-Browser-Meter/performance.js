@@ -19,14 +19,15 @@ function addReportSegment(segments,key,row){
   const damage=(existing?.damage||0)+(row.damage||0);
   if(existing&&existing.ms>row.duration){existing.damage=damage;return}
   segments.set(key,{
-    damage,damageMs:archiveDamageMs(row),kills:row.kills,ambers:row.ambers,rawGold:row.rawGold,combatMs:row.combatMs,control:row.control,ms:row.duration||0,sentryMs:recordedSentryMs(row),xp:row.xp,charmXp:row.charmXp,room:row.room,roomName:row.roomName,offset:row.offsetMs,
+    damage,damageMs:archiveDamageMs(row),kills:row.kills,ambers:row.ambers,amberTypes:row.amberTypes,rawGold:row.rawGold,combatMs:row.combatMs,control:row.control,ms:row.duration||0,sentryMs:recordedSentryMs(row),xp:row.xp,charmXp:row.charmXp,room:row.room,roomName:row.roomName,offset:row.offsetMs,
     cave:row.cave,mana:row.mana,size:row.size,cap:stableMana(row),start:row.started,lfg:row.lfg
   });
 }
 function roomYields(segments){
   const rooms=new Map();
   for(const segment of segments){
-    const key=segment.room||'',group=JSON.stringify([key,segment.cave]),room=rooms.get(group)||{key,cave:segment.cave,roomName:segment.roomName,ms:0,damageMs:0,damage:0,xp:0,kills:0,ambers:0,combatMs:0};
+    const key=segment.room||'',group=JSON.stringify([key,segment.cave]),room=rooms.get(group)||{key,cave:segment.cave,roomName:segment.roomName,ms:0,damageMs:0,damage:0,xp:0,kills:0,ambers:0,amberTypes:{},combatMs:0};
+    addSegmentAmberTypes(room.amberTypes,segment);
     for(const field of ['kills','ambers','combatMs'])room[field]=Number.isFinite(room[field])&&Number.isFinite(segment[field])?room[field]+segment[field]:null;
     room.ms+=segment.ms;room.damageMs+=segment.damageMs;room.damage+=segment.damage;
     if(!room.roomName)room.roomName=segment.roomName;
@@ -56,12 +57,12 @@ function renderRoomYields(root,rooms){
   summary.textContent+=' Combat time estimates the three seconds following each incoming or outgoing hit. Amber counts include observed raw amber drops of every color.';
   table.className='tablewrap';panel.append(summary,table);root.append(panel);
   const total=rooms.reduce((n,room)=>n+room.ms,0);
-  metricTable(table,['Room','Captured','Hunt time','Party DPS','Kill XP','XP/hour','Kills/min','Amber drops/hr','Combat time','Between fights','Combat DPS'],rooms.map(r=>{
+  metricTable(table,['Room','Captured','Hunt time','Party DPS','Kill XP','XP/hour','Kills/min','Amber drops/hr','Amber drops by type','Combat time','Between fights','Combat DPS'],rooms.map(r=>{
     const seconds=Math.floor(r.ms/1000);
     return [reportRoomLabel(r),Math.floor(seconds/60)+'m '+seconds%60+'s',total?(100*r.ms/total).toFixed(1)+'%':'—',
       r.damageMs?f(r.damage*1000/r.damageMs):'—',Number.isFinite(r.xp)?f(r.xp):'—',Number.isFinite(r.xp)&&r.ms?f(r.xp*3600000/r.ms):'—',
       r.ms&&Number.isFinite(r.kills)?(r.kills*60000/r.ms).toFixed(1):'—',
-      r.ms&&Number.isFinite(r.ambers)?f(r.ambers*3600000/r.ms):'—',
+      r.ms&&Number.isFinite(r.ambers)?f(r.ambers*3600000/r.ms):'—',amberBreakdown(r)||(r.ambers===0?'0':'—'),
       r.ms&&Number.isFinite(r.combatMs)?(100*r.combatMs/r.ms).toFixed(1)+'%':'—',
       Number.isFinite(r.combatMs)?f((r.ms-r.combatMs)/1000)+'s':'—',r.damageMs&&r.combatMs?f(r.damage*1000/r.combatMs):'—'];
   }));

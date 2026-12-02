@@ -5,7 +5,7 @@ const test = require('node:test');
 const vm = require('node:vm');
 
 const meter = vm.createContext({});
-for (const file of ['client-builds.js', 'model.js', 'support.js']) {
+for (const file of ['client-builds.js', 'model.js', 'support.js', 'hunt-insights.js']) {
   vm.runInContext(readFileSync(path.join(__dirname, '..', 'IdleTK-Browser-Meter', file), 'utf8'), meter);
 }
 
@@ -75,7 +75,6 @@ test('a recruit summon owns one forwarded hit even when a free troop deals ident
 });
 
 test('raw gold observes only direct kill credits and requires a unique award site', () => {
-  vm.runInContext(readFileSync(path.join(__dirname,'..','IdleTK-Browser-Meter','hunt-insights.js'),'utf8'),meter);
   const kill='n>0&&(this.player.gold+=n,r||this.addChatMessage(`You receive ${n} gold.`,"#ffe566"))';
   const other='this.player.gold+=s,stats.recordGoldGain(s,"chest")';
   function site(source){return meter.insightSites(source).find(p=>p.kind==='raw-gold')}
@@ -86,4 +85,18 @@ test('raw gold observes only direct kill credits and requires a unique award sit
   assert.equal(vm.runInNewContext('(function(n){return ['+gold.args+']}).call({_mapId:"sentry"},37)')[1],37);
   assert.equal(site(other),undefined);
   assert.equal(site(kill+';'+kill),undefined);
+});
+
+test('amber capture emits the raw item and stack quantity across client builds', () => {
+  const probe=meter.insightSites().find(p=>p.kind==='amber-drops');
+  const raw=['amber','dark_amber','white_amber','yellow_amber','green_amber','tarnished_amber','dark_amber'];
+  const items=[...raw,'crafted_white_amber','amber_bracelet','well_crafted_amber','tarnished_dark_amber']
+    .map((identifier,i)=>({item:{identifier},amount:i+1}));
+  items.push({item:null,amount:1});
+  for(const [build,loot] of [['722672a1fed8','I'],['00dd2ff6f25e','I'],['c316a79ef396','C'],['90eec88e5d79','I']]){
+    const site=meter.clientProfile(build).site(probe),events=[];
+    vm.runInNewContext('(function(){'+site.action+'}).call({_mapId:"room"})',
+      {[loot]:items,tracker:{emit:(...args)=>events.push(args)}});
+    assert.deepEqual(events,raw.map((type,i)=>['amber-drops','room|',i+1,type]));
+  }
 });
