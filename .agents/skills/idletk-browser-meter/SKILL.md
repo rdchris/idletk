@@ -28,6 +28,10 @@ Use the implemented order for overlapping armor breaks, sleep, Enlighten and cha
 - Keep **Theory** and **Tested** boards separate. Combine San editions under one weapon family. Rank tested weapons by attributable direct plus credited support damage. Prefer matched same-wearer swaps. For recruit peer evidence require three distinct eligible group or raid captures and at least a minute of shared time per comparison. Use older checkpoints when a later hunt establishes completion. Label pre-support damage as partial evidence. Leave unsupported grades unconfirmed. Main-hand Poet and bag comparisons require appropriate swaps. Inspect `tiers.js`, `tier-cycle.js` and legacy-tier tests for exact eligibility.
 - Exclude the entire hunt from analytical decisions when any segment was in Tiger Palace. Retain it for historical inspection. Review tiers after each eligible completed timed hunt. Publish the role-specific mechanics prediction until measured evidence qualifies. Report promotions, demotions and same-grade confirmations for that hunt. A room change or checkpoint cannot trigger a review. For a post-hunt report, explain what the measured contribution supports, what moved, why, and which controlled swap to try next.
 
+## UI/UX preferences
+
+Chris prefers large, easy-to-recognize character sprites. Preserve their established rendered size and integer scaling during UI/UX changes, including in compact windows. Reflow cards, wrap labels, or let tables scroll to make room for the artwork. Reduce character sprites only when Chris explicitly asks. During visual QA, compare the rendered sprite sizes before and after the change at desktop and compact widths.
+
 ## Change and verify the extension
 
 Keep live and archived totals consistent. Use expandable party, weapon, skill and cast views. Place readable share charts above sortable tables, with labeled slices and selection linked to character details. Sort the eligible data before limiting rows. Preserve integer scaling for portraits and complete weapon sprites. Check both the meter and offline archive when they share a component.
