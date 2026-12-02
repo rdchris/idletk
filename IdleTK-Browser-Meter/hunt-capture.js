@@ -224,7 +224,8 @@ async function pollHunt(){
     const observation=result.result?.value;
     if(token!==generation)return;
     const [character,location,crafters]=observation || [];
-    crafterReading=crafters ? {...crafters,generation:token} : null;
+    timerReading=character ? {generation:token,at:crafters?.at ?? Date.now(),jobs:crafters?.jobs,
+      xpBar:character.xpBar,cave:location?.cave} : null;
     if(!observation)return;
     if(sceneProbeId){
       const id=sceneProbeId;sceneProbeId='';

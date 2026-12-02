@@ -83,7 +83,7 @@ function readCrafterJobs(scene, orderTime, paceFor, now=Date.now()) {
   return {at:now,jobs};
 }
 
-let crafterReading=null;
+let timerReading=null;
 function crafterCountdown(ms) {
   const total=Math.ceil(ms/1000);
   const hours=Math.floor(total/3600), minutes=Math.floor(total/60)%60, seconds=total%60;
@@ -92,25 +92,46 @@ function crafterCountdown(ms) {
   return parts.join(' ');
 }
 
-function renderCrafterTimers() {
+function huntingTimerValue(reading) {
+  if (!ready) return 'Connect to IdleTK';
+  const bar=reading?.xpBar;
+  if (!bar) return 'Awaiting XP bar';
+  const hunting=!!activeCave && reading.cave===activeCave;
+  const perHour=hunting ? killXpPerHour(huntXp,elapsed()) : null;
+  const {xpRemaining}=meterBarEstimates(bar,perHour);
+  if (xpRemaining===0) return 'Full';
+  if (Number.isFinite(xpRemaining)) return crafterCountdown(xpRemaining);
+  return hunting ? 'Measuring XP rate' : 'Awaiting hunt';
+}
+
+function orderCrafterJobs(jobs,age) {
+  const finished=[],working=[];
+  for (const job of jobs) {
+    const complete=job.status==='Ready to collect' || job.status==='Report ready';
+    const paused=job.status==='Paused';
+    const remaining=job.remaining===null ? null : Math.max(0,job.remaining-(paused ? 0 : age));
+    (complete ? finished : working).push({...job,complete,paused,remaining});
+  }
+  working.sort((a,b)=>Number(a.paused)-Number(b.paused) ||
+    (a.remaining ?? Number.MAX_VALUE)-(b.remaining ?? Number.MAX_VALUE));
+  const next=working[0];
+  if (next && !next.paused && next.remaining!==null) {
+    return [next,...finished,...working.slice(1)];
+  }
+  return [...finished,...working];
+}
+
+function renderTimers() {
   if ($('liveView').hidden || $('crafterTimers').hasAttribute('data-screen-hidden')) return;
   const list=$('crafterJobs'), empty=$('crafterEmpty');
   const now=Date.now();
-  const reading=ready && crafterReading?.generation===generation && now-crafterReading.at<=8000 ? crafterReading : null;
+  const reading=ready && timerReading?.generation===generation && now-timerReading.at<=8000 ? timerReading : null;
   const jobs=reading?.jobs;
-  function remaining(job) {
-    if (job.remaining===null) return null;
-    return Math.max(0,job.remaining-(job.status==='Paused'?0:Math.max(0,now-reading.at)));
-  }
+  setText($('huntingTimerValue'),huntingTimerValue(reading));
   empty.hidden=!!jobs?.length;
-  if (!empty.hidden) setText(empty,!ready?'Connect to IdleTK to see your character’s timers.':
+  if (!empty.hidden) setText(empty,!ready?'Connect to IdleTK to see your character’s crafting and digging jobs.':
     !jobs?'Waiting for the game to report your character’s jobs.':'No crafting or digging jobs for this character.');
-  const rows=(jobs || []).map(job=>{
-    const ms=remaining(job);
-    return {worker:job.worker,task:job.task,detail:job.detail,src:job.sprite && 'crafter-sprites/'+job.sprite+'.png',
-      value:ms===null ? job.status : ms>0 ? crafterCountdown(ms) : 'Finishing…',
-      complete:job.status==='Ready to collect' || job.status==='Report ready'};
-  });
+  const rows=orderCrafterJobs(jobs || [],Math.max(0,now-(reading?.at ?? now)));
   for (const [index,item] of rows.entries()) {
     let row=list.children[index];
     if (!row) {
@@ -122,12 +143,15 @@ function renderCrafterTimers() {
       list.append(row);
     }
     const [image,labels,timer]=row.children;
-    image.hidden=!item.src;
-    if (item.src && image.getAttribute('src')!==item.src) image.src=item.src;
+    image.hidden=!item.sprite;
+    if (item.sprite) {
+      const src='crafter-sprites/'+item.sprite+'.png';
+      if (image.getAttribute('src')!==src) image.src=src;
+    }
     setText(labels.children[0],item.worker);
     setText(labels.children[1],item.task);
     setText(labels.children[2],item.detail);
-    setText(timer,item.value);
+    setText(timer,item.remaining===null ? item.status : item.remaining>0 ? crafterCountdown(item.remaining) : 'Finishing…');
     timer.classList.toggle('jobReady',item.complete);
   }
   while (list.children.length>rows.length) list.lastElementChild.remove();

@@ -7,7 +7,7 @@
   <details id="screenPicker">
     <summary>Screens</summary>
     <div class="screenChoices" role="group" aria-label="Visible dashboard sections">
-      <label><input type="checkbox" value="crafting"> Crafting timers</label>
+      <label><input type="checkbox" value="crafting"> Timers</label>
       <label><input type="checkbox" value="damage" checked> Party damage and DPS</label>
       <label><input type="checkbox" value="xp" checked> XP and hunt time</label>
       <label><input type="checkbox" value="loot" checked> Loot</label>
@@ -21,9 +21,18 @@
 </div></div></nav>
 <div id="liveView"><main id="main" tabindex="-1">
 <section id="crafterTimers" class="crafterTimers" data-dashboard-screen="crafting" data-screen-hidden aria-labelledby="crafterLabel">
-  <h2 id="crafterLabel">Crafting timers</h2>
-  <p id="crafterEmpty">Connect to IdleTK to see your character’s timers.</p>
-  <ul id="crafterJobs" aria-label="Main character’s crafting and digging timers"></ul>
+  <h2 id="crafterLabel">Timers</h2>
+  <div class="timerPanels">
+    <div class="huntingTimer">
+      <h3>Hunting</h3>
+      <span>Time to full XP</span>
+      <strong id="huntingTimerValue">Connect to IdleTK</strong>
+    </div>
+    <div class="craftingJobs">
+      <p id="crafterEmpty">Connect to IdleTK to see your character’s crafting and digging jobs.</p>
+      <ul id="crafterJobs" aria-label="Main character’s crafting and digging timers"></ul>
+    </div>
+  </div>
 </section>
 <section class="huntSection" aria-labelledby="huntHeading">
 <h2 id="huntHeading">Hunting</h2>

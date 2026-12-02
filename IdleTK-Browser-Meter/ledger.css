@@ -931,23 +931,41 @@ body.hidePortraits #combatBreakdown :is(#partyFaces,#partyShareLegend img) {visi
   padding:0 0 9px;border:0;border-bottom:1px solid var(--hud-line);
   background:none;color:var(--amber);font:600 20px/1.2 var(--title);
 }
-.crafterTimers p {margin:10px 0 0;color:#e0ceb0}
+.timerPanels {
+  display:grid;grid-template-columns:clamp(105px,18%,190px) minmax(0,1fr);
+  gap:clamp(9px,1.4vw,16px);margin-top:10px;
+}
+.huntingTimer {
+  display:flex;flex-direction:column;gap:4px;padding:6px 8px 6px 0;
+  border-inline-end:1px solid var(--hud-line);
+}
+.huntingTimer h3 {margin:0;color:#ffe5bb;font:600 16px/1.2 var(--title)}
+.huntingTimer span,.crafterTimers p {color:#e0ceb0}
+.huntingTimer span {font-size:12px}
+.huntingTimer strong {color:var(--amber);font:600 13px/1.4 var(--display)}
+.craftingJobs {align-self:start;min-width:0;container-type:inline-size}
+.crafterTimers p {margin:6px 0}
 .crafterTimers ul {
   display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr));
-  gap:8px; margin:0; padding:10px 0 0; list-style:none;
+  gap:8px; margin:0; padding:0; list-style:none;
 }
 .crafterTimers ul:empty {display:none}
 .crafterTimers li {
-  display:grid; grid-template-columns:48px minmax(0,1fr) auto; align-items:center; gap:9px;
+  display:grid; grid-template-columns:42px minmax(0,1fr) auto; align-items:center; gap:8px;
   min-width:0; padding:8px; border:1px solid #5d4230; border-radius:4px; background:#302118;
 }
-.crafterTimers li img {width:48px; height:46px; object-fit:contain; image-rendering:pixelated}
+.crafterTimers li img {width:42px; height:46px; object-fit:contain; image-rendering:pixelated}
 .crafterTimers li div {grid-column:2; display:grid; gap:2px; overflow-wrap:anywhere}
 .crafterTimers li small,.crafterTimers li span {color:#dbc7a8; font-size:12px}
 .crafterTimers li span:empty {display:none}
 .crafterTimers li strong {font-size:14px; color:#fff0d2}
-.crafterTimers li b {max-width:12ch; text-align:right; color:var(--amber); font:600 13px/1.4 var(--display)}
+.crafterTimers li b {max-width:11ch; text-align:right; color:var(--amber); font:600 13px/1.4 var(--display)}
 .crafterTimers li b.jobReady {color:#b8e7ab}
+@container (max-width:250px) {
+  .crafterTimers li {grid-template-columns:34px minmax(0,1fr);gap:3px 8px}
+  .crafterTimers li img {grid-row:1 / span 2;width:34px;height:34px}
+  .crafterTimers li b {grid-column:2;max-width:none;text-align:start}
+}
 .damageBasis {margin:.3rem 0 .6rem;font-size:.85rem;font-weight:600}
 .archivePartyStage > .partyDamageCaption {margin:.4rem auto 0;padding:2px 6px;border-radius:3px;background:#251c15ed;text-align:center}
 .archivePartyMember > .partyDamageCaption {background:#251c15ed;border-radius:3px;color:#fff4d6}
