@@ -202,7 +202,7 @@ function addHuntRow(h,r){
   }
   // Discard the heavy combat stats as soon as the cursor advances.
   if(segment.duration==null||r.duration>=segment.duration)Object.assign(segment,{
-    room:r.room,cave:r.cave,duration:r.duration,sentryMs,ambers:r.ambers,amberTypes:r.amberTypes,rawGold:r.rawGold,gatheredGold:r.gatheredGold,xp:r.xp,charmXp:r.charmXp,mana:r.mana,started:r.started,date:r.date
+    room:r.room,cave:r.cave,duration:r.duration,sentryMs,kills:r.kills,ambers:r.ambers,amberTypes:r.amberTypes,rawGold:r.rawGold,gatheredGold:r.gatheredGold,xp:r.xp,charmXp:r.charmXp,mana:r.mana,started:r.started,date:r.date
   });
   segment.hasDamage||=r.damage>0;
   if(r.control)segment.control=r.control;

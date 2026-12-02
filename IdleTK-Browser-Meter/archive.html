@@ -178,14 +178,34 @@
 <p class="archiveRankMethod">Both XP/hour rates use the full captured hunt. Only the charm bonus is subtracted from XP/hour without charms. Cave ranks use DPS in confirmed Sentry Rooms. DPS per 1M Sonia max mana uses her time-weighted maximum mana in those rooms and requires 95% mana coverage.</p>
 </div>
 </section><section id="loadout-trials" aria-labelledby="trialHeading" hidden>
-<h2 id="trialHeading">Loadout trials</h2>
-<div class="archiveHistoryBody"><p>Each setup keeps its five latest matching hunts. The mean, median and range use one party Sentry DMG/min reading per hunt.</p>
-<p>Hunts match on cave, mode, party and skills. Each needs a stable setup and more than one observed minute in a Sentry Room. The most recent setup with five readings is the baseline.</p>
-<div id="trialResults"></div></div>
+<h2 id="trialHeading">Party composition comparison</h2>
+<div class="archiveHistoryBody">
+<p class="archiveRankMethod compositionIntro">Compare each setup’s five latest matching hunts in the same cave and mode. Each hunt counts once toward the average.</p>
+<div id="compositionControls" class="archiveFilters" hidden>
+  <label>Hunt conditions<select id="compositionScope"></select></label>
+  <label>Rank by<select id="compositionMetric"></select></label>
+  <label>Sort order<select id="compositionOrder"><option value="desc">Descending</option><option value="asc">Ascending</option></select></label>
+</div>
+<p id="compositionStatus" role="status">Reading compositions…</p>
+<div id="compositionBody" hidden>
+  <div class="compositionPair">
+    <article class="compositionCard"><label class="archiveHuntMeta" for="compositionA">Setup A · Baseline<select id="compositionA"></select></label><div id="compositionCardA"></div></article>
+    <article class="compositionCard"><label class="archiveHuntMeta" for="compositionB">Setup B<select id="compositionB"></select></label><div id="compositionCardB"></div></article>
+  </div>
+  <p id="compositionDifference" role="status" hidden></p>
+  <details id="compositionChanges" class="archivePastRuns" hidden><summary>Build differences</summary>
+    <div class="tablewrap"><table aria-label="Build differences"><thead><tr><th scope="col">Build detail</th><th scope="col">Setup A</th><th scope="col">Setup B</th></tr></thead><tbody></tbody></table></div>
+  </details>
+  <section class="recapRuns compositionRanking" aria-labelledby="compositionRankTitle">
+    <h3 id="compositionRankTitle">All compositions</h3>
+    <div class="tablewrap" role="region" aria-labelledby="compositionRankTitle" tabindex="0"><table id="compositionRankTable"><thead></thead><tbody></tbody></table></div>
+  </section>
+  <p class="archiveRankMethod">Sentry damage uses verified visits longer than one minute. XP, kills and loot use the full captured hunt. A dash means a reading is missing from the sample.</p>
+</div></div>
 </section><section id="recent-hunts" hidden aria-labelledby="recentTitle">
 <h2 id="recentTitle">Recent hunts</h2>
 <div class="archiveHistoryBody">
-<section id="trialRecap" class="trialRecap" hidden><h3>Loadout trial</h3><p></p><a href="#loadout-trials">Compare loadouts</a></section>
+<section id="trialRecap" class="trialRecap" hidden><h3>Party composition comparison</h3><p></p><a href="#loadout-trials">Compare party setups</a></section>
 <p id="recentStatus" role="status">Reading completed hunts…</p>
 <section id="recapRuns" class="recapRuns" aria-labelledby="recapRunsTitle" hidden><h3 id="recapRunsTitle">Compare hunts</h3>
 <div class="archiveFilters">
@@ -245,4 +265,4 @@
 <form id="shareConnect" class="archiveFilters" hidden><label>GitLab project ID<input id="shareProject" inputmode="numeric" pattern="[1-9][0-9]*" required></label><label>GitLab personal access token<input id="shareToken" type="password" autocomplete="off" spellcheck="false" required></label><button id="shareSubmit">Connect and sync</button></form>
 <p id="shareResult" role="status"></p><div id="shareActions" hidden><button id="shareNow" type="button">Sync now</button> <button id="shareOff" type="button">Disconnect this profile</button></div>
 <h2>Local backup</h2><div class="archiveFilters"><button id="backup">Export backup</button><label>Restore backup <input id="restore" type="file" accept=".ndjson"></label></div></details></main>
-<script src="weapon-data.js"></script><script src="table-sort.js"></script><script src="hunt-insights.js"></script><script src="portrait-view.js"></script><script src="cave-catalog.js"></script><script src="cave-labels.js"></script><script src="cave-art.js"></script><script src="database.js"></script><script src="catalog.js"></script><script src="backup.js"></script><script src="evidence-pickers.js"></script><script src="archive.js"></script><script src="hunt-summary.js"></script><script src="previous-hunt.js"></script><script src="hunt-lineups.js"></script><script src="performance.js"></script><script src="records.js"></script><script src="hunt-archive-ranks.js"></script><script src="hunt-search.js"></script><script src="share-chart.js"></script><script src="wayfare.js"></script><script src="member-rankings.js"></script><script src="hunt-history.js"></script><script src="tier-catalog.js"></script><script src="hunt-rank-roster.js"></script><script src="damage-views.js"></script><script src="held-model.js"></script><script src="role-ratings.js"></script><script src="tier-model.js"></script><script src="tier-cycle.js"></script><script src="poet-dps.js"></script><script src="recruit-dps.js"></script><script src="tiers.js"></script><script src="simulator-check.js"></script><script src="hunt-simulator.js"></script><script src="build-explorer.js"></script><script src="hunt-leaderboard.js"></script><script src="simulator-records.js"></script><script src="simulator-evidence.js"></script><script src="power-board.js"></script><script src="power-board-store.js"></script><script src="power-board-view.js"></script><script src="cave-rankings.js"></script><script src="xp-progress.js"></script><script src="xp-progress-view.js"></script><script src="xp-progress-chart.js"></script><script src="weapon-history.js"></script><script src="weapon-history-view.js"></script><script src="weapon-mana.js"></script><script src="weapon-records.js"></script><script src="weapon-records-view.js"></script><script src="ledger-navigation.js"></script><script src="archive-nav.js"></script><script src="supply-thresholds.js"></script><script src="options.js"></script><script src="shared-store.js"></script><script src="shared-panel.js"></script><script src="loadout-trials.js"></script><script src="loadout-trial-view.js"></script></body></html>
+<script src="weapon-data.js"></script><script src="table-sort.js"></script><script src="hunt-insights.js"></script><script src="portrait-view.js"></script><script src="cave-catalog.js"></script><script src="cave-labels.js"></script><script src="cave-art.js"></script><script src="database.js"></script><script src="catalog.js"></script><script src="backup.js"></script><script src="evidence-pickers.js"></script><script src="archive.js"></script><script src="hunt-summary.js"></script><script src="previous-hunt.js"></script><script src="hunt-lineups.js"></script><script src="performance.js"></script><script src="records.js"></script><script src="hunt-archive-ranks.js"></script><script src="hunt-search.js"></script><script src="share-chart.js"></script><script src="wayfare.js"></script><script src="member-rankings.js"></script><script src="hunt-history.js"></script><script src="tier-catalog.js"></script><script src="hunt-rank-roster.js"></script><script src="damage-views.js"></script><script src="held-model.js"></script><script src="role-ratings.js"></script><script src="tier-model.js"></script><script src="tier-cycle.js"></script><script src="poet-dps.js"></script><script src="recruit-dps.js"></script><script src="tiers.js"></script><script src="simulator-check.js"></script><script src="hunt-simulator.js"></script><script src="build-explorer.js"></script><script src="hunt-leaderboard.js"></script><script src="simulator-records.js"></script><script src="simulator-evidence.js"></script><script src="power-board.js"></script><script src="power-board-store.js"></script><script src="power-board-view.js"></script><script src="cave-rankings.js"></script><script src="xp-progress.js"></script><script src="xp-progress-view.js"></script><script src="xp-progress-chart.js"></script><script src="weapon-history.js"></script><script src="weapon-history-view.js"></script><script src="weapon-mana.js"></script><script src="weapon-records.js"></script><script src="weapon-records-view.js"></script><script src="ledger-navigation.js"></script><script src="archive-nav.js"></script><script src="supply-thresholds.js"></script><script src="options.js"></script><script src="shared-store.js"></script><script src="shared-panel.js"></script><script src="loadout-trials.js"></script><script src="party-comparison.js"></script><script src="loadout-trial-view.js"></script></body></html>

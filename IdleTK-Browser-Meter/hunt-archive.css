@@ -216,3 +216,47 @@
   .archiveHistoryScores, .archiveBenchmarks, .archiveContributions { padding: 10px; }
   .archiveGauge { grid-template-columns: auto minmax(12px,1fr) auto; }
 }
+
+.compositionIntro {margin:0 0 10px}
+#compositionControls.archiveFilters {padding:0 0 14px}
+#compositionControls select {max-width:100%}
+.compositionPair {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.compositionCard {min-width:0;overflow:hidden;border:1px solid #a38354;border-radius:5px;background:#f6e9ca}
+.compositionCard>.archiveHuntMeta {display:grid;gap:5px;margin:0;border-left:4px solid #366e60;background:#d3e6db;font-weight:700;color:#244338}
+.compositionCard:nth-child(2)>.archiveHuntMeta {border-left-color:#9c671e;background:#f1d99f;color:#60451b}
+.compositionCard select {width:100%;min-width:0;text-overflow:ellipsis;min-height:32px}
+.compositionStage {padding:7px 4px}
+.compositionStage .huntParty {align-items:end;justify-content:space-evenly;gap:6px;padding:0;background:transparent}
+.compositionStage .huntMember {flex:1 1 72px;max-width:100px}
+.compositionStage .huntModel {min-height:48px}
+.compositionStage figcaption {padding:3px;border-radius:3px;background:#281d16dc}
+.compositionStage .huntWeapon {font-size:11px}
+.compositionStage .huntWeapon img {width:16px;height:18px}
+.compositionCardScore {display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px;padding:10px 12px 2px}
+.compositionCardScore strong {font:700 25px Georgia,serif;color:#3f2c1d}
+.compositionCardScore small {flex-basis:100%;color:#624b35}
+.compositionDetails {margin:0;padding:6px 12px 10px}
+.compositionDetails dl {display:grid;grid-template-columns:auto 1fr;gap:5px 10px;font-size:12px}
+.compositionDetails dd {margin:0;overflow-wrap:anywhere}
+.compositionDetails ol {padding-inline-start:18px}
+#compositionDifference {display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;padding:9px 12px;margin:8px 0 14px;border-left:4px solid #a46d3f;background:#faecd3}
+#compositionDifference b[data-direction=up] {color:#285734}
+#compositionDifference b[data-direction=down] {color:#8c3629}
+.compositionRanking {margin-top:14px}
+.compositionRanking table {width:100%;font-variant-numeric:tabular-nums}
+.compositionRanking thead th:not(:first-child),.compositionRanking tbody td {text-align:right}
+.compositionRanking tbody th {text-align:left;min-width:12rem}
+.compositionRanking .archiveHuntActions {margin:5px 0 0;gap:4px}
+.compositionRanking .archiveHuntActions button:disabled {opacity:.8}
+@media(max-width:680px){.compositionPair {grid-template-columns:minmax(0,1fr)}.compositionRanking .tablewrap {max-width:100%}}
+
+
+.compositionBag {display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px;margin-top:5px;font-size:11px}
+.compositionBag .soniaBag {display:inline-flex;align-items:center;flex-wrap:wrap;max-width:100%}
+.compositionStage .huntParty {align-items:flex-start}
+#compositionRankTable tbody th {min-width:12rem;width:15rem}
+.compositionRecruit {display:block;margin-top:2px;font-size:11px;font-weight:normal}
+
+#compositionChanges {margin:0 0 16px}
+#compositionChanges :is(th,td) {text-align:left;white-space:normal}
+#compositionChanges table {width:100%}

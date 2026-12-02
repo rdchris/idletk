@@ -49,6 +49,11 @@ function readTrialGear(scene, actors, roster, autocasts, rules) {
     mana:player.maxMana, vita:player.maxHp};
 }
 
+// Comparison allows different party members and builds. Each rolling window still uses the exact capture key.
+function compositionScope(group) {
+  return JSON.stringify([group.player, group.cave, group.gear.mode]);
+}
+
 function trialKey(value) {
   return JSON.stringify(value, (_, part) => {
     if (!part || typeof part !== 'object' || Array.isArray(part)) return part;

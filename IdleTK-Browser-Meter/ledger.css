@@ -906,13 +906,6 @@ body.hidePortraits #combatBreakdown :is(#partyFaces,#partyShareLegend img) {visi
 #trialRibbon:hover {background:#4b311f}
 #trialRibbon span {font:inherit;color:#efdab6}
 #trialNotice {font-size:11px;color:#b1edc0}
-#trialResults h3 {margin:16px 0 6px}
-#trialResults table {width:100%;font-variant-numeric:tabular-nums}
-#trialResults td {vertical-align:top}
-#trialResults summary {cursor:pointer;font:inherit;min-width:12rem}
-#trialResults ul,#trialResults ol {padding-left:1.3rem}
-#trialResults section {margin-block:12px}
-
 .trialRecap {padding:10px 12px;border-left:3px solid var(--bronze)}
 .trialRecap h3,.trialRecap p {margin:0 0 4px}
 @media (max-width:679px) {
@@ -920,7 +913,4 @@ body.hidePortraits #combatBreakdown :is(#partyFaces,#partyShareLegend img) {visi
   #trialNotice {max-width:16ch}
 }
 
-#trialResults section {padding:8px 10px}
-#trialResults h3 {margin:0 0 6px}
-#trialResults td details {border:0;margin:0;background:none;box-shadow:none;text-align:left}
-#trialResults td summary {background:transparent;color:var(--ink);padding:3px 0;box-shadow:none}
+
