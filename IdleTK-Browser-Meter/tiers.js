@@ -48,19 +48,19 @@ function showTierHunts(details,samples,id){
 function tierRowReading(entry, theory) {
   if (!theory && entry.scores.length) {
     const count = entry.scores.length;
-    return (100 * entry.score).toFixed(1) + '% of the best matched option · ' + count + ' matched setup' + (count === 1 ? '' : 's');
+    return (100 * entry.score).toFixed(1) + (entry.role==='held'?'% of the best matched party DPS · ':'% of the best matched option · ') + count + ' matched setup' + (count === 1 ? '' : 's');
   }
   if (!theory && entry.observedGrade) {
     return (100 * entry.score).toFixed(1) + '% of the leading recruit weapon · ' + entry.fieldSamples.length + ' same-hunt comparisons';
   }
   const prior = entry.prior, projection = prior?.projection;
   if (theory || entry.decision?.source === 'Predicted') {
-    if (projection?.reference) return 'Reference loadout · 100% of baseline party DPS';
     if (projection && !projection.incomplete) {
       const signed = (projection.delta > 0 ? '+' : '') + tierNumber.format(projection.delta);
       const label=tierDebuffLabel(prior.effect);
       const debuff=label?' · includes '+tierNumber.format(projection.debuffDps)+' '+label.toLowerCase()+' DPS':'';
-      return signed + ' party DPS · ' + (100 * projection.score).toFixed(1) + '% of reference'+debuff;
+      const swap=projection.reference?'reference loadout':signed+' party DPS vs. reference';
+      return tierNumber.format(projection.contribution)+' DPS from the main hand · '+tierNumber.format(projection.soniaManaDps)+' from mana on Sonia’s spells · '+swap+' · '+(100*projection.score).toFixed(1)+'% of reference'+debuff;
     }
     if (entry.decision?.qualitative) return weaponJudgments[prior.effect][1];
     if (projection?.incomplete) return tierNumber.format(Math.max(0, projection.baselineProc - projection.poolDelta)) + ' effect DPS needed to break even';
@@ -104,7 +104,7 @@ function tierRowSummary(entry, theory, estimate) {
     const dps = damage => tierNumber.format(1000 * damage / ms);
     const recorded = document.createElement('span');
     recorded.className = 'tierEstimate';
-    recorded.textContent = 'Recorded weapon DPS · '+dps(direct+support)+' total · '+dps(direct)+' direct · '+dps(support)+' '+(tierDebuffLabel(entry.id)||'Support').toLowerCase();
+    recorded.textContent = (entry.role==='held'?'Recorded weapon effects':'Recorded weapon DPS')+' · '+dps(direct+support)+' total · '+dps(direct)+' direct · '+dps(support)+' '+(tierDebuffLabel(entry.id)||'Support').toLowerCase();
     reading.append(recorded);
   }
   if (estimate?.unavailable) {
@@ -119,7 +119,9 @@ function tierRowSummary(entry, theory, estimate) {
     const breakdown = document.createElement('span');
     breakdown.className = 'tierEstimateBreakdown';
     const trigger=entry.role==='four'?['Retribution',estimate.retribution]:['Poet overcharge',estimate.overcharge];
-    for (const [label, value] of [['Natural proc', estimate.natural], trigger, [(tierDebuffLabel(entry.id)||'Support / passive')+' DPS', estimate.support]]) {
+    const components=[['Natural proc',estimate.natural],trigger,[(tierDebuffLabel(entry.id)||'Support / passive')+' DPS',estimate.support]];
+    if(entry.role==='held')components.push(['Sonia’s mana-scaled spells',estimate.soniaManaDps],['Other mana / vita DPS',estimate.otherPoolDps]);
+    for (const [label, value] of components) {
       const part = document.createElement('span');
       part.textContent = label + ' ' + tierNumber.format(value);
       breakdown.append(part);
@@ -210,6 +212,7 @@ function printTierList(){
     const scenario=theory&&$('heldGroup').value==='four'?'four-person party':'raid';
     context='Predicted swaps use Sonia’s Sa San Dark Staff+++ and Immortality Charm++ as the '+scenario+' reference. An S starts at 95% of its party DPS.';
   }else if(recommended||theory)context=roleNotes[role];
+  else if(weapon&&role==='held')context='Matched main-hand grades compare whole-party Sentry DPS with the same party, other gear and build. This includes changes to Sonia’s spells and allies’ damage from her equipped stats.';
   else if(weapon)context='Hunts measure the weapon’s direct damage and credited support per second in Sentry rooms.';
   else context='Matched skill swaps compare '+$('tierBasis').selectedOptions[0].textContent+' in the same setup.';
   if(reference)context+=' Scales 6 reference DPS uses a fixed four-person setup. Expand a weapon for its assumptions and evidence.';
@@ -236,7 +239,7 @@ function printTierList(){
       para(reference.setup+' '+reference.scope);
       if(role==='held'){
         const signed=n=>(n>0?'+':'')+tierNumber.format(n);
-        para(tierNumber.format(estimate.mana)+' max mana and '+tierNumber.format(estimate.vita)+' max vita after the swap. Gear pool change '+signed(estimate.poolDelta)+' party DPS.'+
+        para((e.id==='dark_staff'?'Sa san Dark staff+++. ':'')+fmt(estimate.flatMana)+' flat item mana. Equipped pools are '+fmt(estimate.mana)+' mana and '+fmt(estimate.vita)+' vita. Compared with an empty main hand and the charm equipped, pool changes add '+signed(estimate.gearDps)+' DPS across the party, including '+signed(estimate.soniaManaDps)+' from Sonia’s mana-scaled spells.'+
           (estimate.delta===null?' Net swap DPS needs the remaining effect estimate.':' Net swap '+signed(estimate.delta)+' party DPS against Sa San Dark Staff+++.'));
       }
       if(estimate.note)para(estimate.note);
@@ -296,7 +299,7 @@ function printTierList(){
     if(tested&&e.scores.length){
       const {v,peer}=e.scores[0];
       for(const sample of [v,peer]){
-        para(readableItem(sample.id)+' · '+fmt(sample.direct)+' direct + '+fmt(sample.support)+' support = '+fmt(sample.damage)+' contributed damage over '+(sample.ms/60000).toFixed(1)+' minutes. Whole-party DPS: '+fmt(sample.partyDamage*1000/sample.ms)+'.');
+        para(readableItem(sample.id)+' · '+fmt(sample.direct)+' direct + '+fmt(sample.support)+' support = '+fmt(sample.direct+sample.support)+' credited weapon damage over '+(sample.ms/60000).toFixed(1)+' minutes. Whole-party DPS: '+fmt(sample.partyDamage*1000/sample.ms)+'.');
       }
     }
     }

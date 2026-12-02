@@ -8,8 +8,8 @@ for(const name of ['database','weapon-data','tier-catalog','held-model','role-ra
 const evaluate=code=>vm.runInContext(code,ctx);
 test('held suggestions compare both pools and price the off-hand against the reference',()=>{
   assert.equal(evaluate("heldProjection('dark_staff').delta"),0);
-  assert.equal(evaluate("heldProjection('destiny_spear').mana"),8279534);
-  assert.equal(evaluate("heldProjection('zibong_blade').mana"),8869159);
+  assert.equal(evaluate("heldProjection('destiny_spear').mana"),Math.round((9403303-499200*1.05)/1.05-10400+1000));
+  assert.equal(evaluate("heldProjection('zibong_blade').mana"),9403303-499200*1.05);
   assert.ok(evaluate("heldProjection('zibong_blade').poolDelta < 0"));
   assert.ok(evaluate("heldProjection('winter_scepter',heldDefaults,{mana:10e6,vita:7e6}).poolDelta > 0"));
   assert.ok(evaluate("heldProjection('baekhos_fang',{...heldDefaults,fangHits:0}).delta < heldProjection('baekhos_fang').delta"));
@@ -17,10 +17,11 @@ test('held suggestions compare both pools and price the off-hand against the ref
   assert.equal(evaluate("heldVerdict('life_lance').grade"),null);
 });
 test('held tiers count the incremental party damage from armor break once, including curse-only weapons',()=>{
-  const winter=ctx.heldProjection('winter_scepter');
+  const settings=evaluate('({...heldDefaults,otherDps:120e6})');
+  const winter=ctx.heldProjection('winter_scepter',settings);
   assert.equal(winter.delta,winter.poolDelta+winter.procDps+winter.debuffDps-winter.baselineProc);
-  assert.equal(ctx.tierLabel(winter.score-winter.debuffDps/(150e6+winter.baselineProc)),'A');
-  assert.equal(ctx.heldVerdict('winter_scepter').grade,'S');
+  assert.equal(ctx.tierLabel(winter.score-winter.debuffDps/(settings.otherDps+winter.baselineProc)),'A');
+  assert.equal(ctx.heldVerdict('winter_scepter',settings).grade,'S');
   assert.ok(ctx.heldProjection('corrupted_staff').debuffDps>0);
   for(const id of ['crystal_staff','corrupted_blade','forsaken_blade']){
     const p=ctx.heldProjection(id);
@@ -50,7 +51,7 @@ test('the weapon tier selector defaults to Recommended and also offers Tested an
 test('the same catalog covers held swaps, Restless Relic and recruit weapon effects',()=>{
   assert.ok(evaluate(`tierCatalog.Weapon.every(([id])=>{
     const held=poetDpsFor(id,'held'),bag=poetDpsFor(id,'bag');
-    return held.total===held.natural+held.overcharge+held.support &&
+    return held.total===held.natural+held.overcharge+held.support+held.gearDps &&
       (bag.unavailable||bag.total===bag.natural+bag.overcharge+bag.support);
   })`));
   assert.equal(evaluate("poetDpsFor('sa_san_dark_staff_ppp','held').delta"),0);
@@ -62,6 +63,25 @@ test('the same catalog covers held swaps, Restless Relic and recruit weapon effe
   assert.ok(evaluate("poetDpsFor('wisdom_of_the_ages','bag').natural > 0 && poetDpsFor('wisdom_of_the_ages','bag').support > 0"));
   assert.equal(evaluate("poetDpsFor('wisdom_of_the_ages','bag').overcharge"),0);
   assert.ok(evaluate("poetDpsFor('legendary_season_spectral','held').natural > 0 && recruitDpsFor('legendary_season_spectral').natural === 0"));
+});
+test('the equipped staff counts its full mana card on Sonia once, even when it is the swap reference',()=>{
+  const held=ctx.poetDpsFor('dark_staff','held'),less=ctx.poetDpsFor('sa_san_dark_staff_pp','held');
+  assert.equal(held.flatMana,499200);
+  assert.equal(held.delta,0);
+  assert.ok(Math.abs(held.soniaManaDps-499200*1.05*2.28*(.83/1.2+1.45/20))<1e-6);
+  assert.equal(held.gearDps,held.soniaManaDps+held.otherPoolDps);
+  assert.equal(Math.round(held.total),10946739);
+  assert.equal(less.flatMana,432640);
+  assert.ok(less.soniaManaDps<held.soniaManaDps);
+  assert.ok(less.mana<held.mana);
+  assert.ok(ctx.poetDpsFor('charm','held').total>0);
+  assert.equal(ctx.poetDpsFor('dark_staff','bag').gearDps,undefined);
+  const ref={mana:10e6,vita:30e6},pools={mana:9e6,vita:30e6,emptyMana:8e6,emptyVita:30e6};
+  const raid=ctx.heldGearDamage(pools,ref,100e6,{group:'raid',manaShare:80,vitaShare:10});
+  assert.ok(raid.soniaManaDps>0);assert.equal(raid.otherPoolDps,0);
+  const zero=ctx.heldGearDamage(pools,ref,100e6,{group:'raid',manaShare:0,vitaShare:0});
+  assert.equal(zero.gearDps,0);
+  assert.equal(evaluate("heldProjection('dark_staff',{...heldDefaults,targets:0}).contribution"),0);
 });
 test('the recruit reference covers catalog editions and preserves the DPS breakdown',()=>{
   assert.ok(evaluate("tierCatalog.Weapon.every(([id])=>recruitDpsFor(id))"));
@@ -97,7 +117,8 @@ test('matched held swaps include changes in pools for otherwise matching builds'
     for(let i=0;i<3;i++){
       const hunt=weapon+i,shared={hunt,room:'sentry',segment:hunt,source:'Capture',finished:true,lfg:6,size:2,
         duration:60000,date:1,lineup:'Ally',kit:'',mana:{capMax:cap},heldControl:'fixed equipment'};
-      const wearer={...shared,id:hunt+'|Sonia',role:'Player',actor:'Sonia',weapon,damage,supportDamage:100,stats:{skills:{['proc:'+weapon]:{damage:damage-100},['Weapon support · '+weapon]:{damage:100}}}};
+      const spells=weapon==='dark_staff'?800:0;
+      const wearer={...shared,id:hunt+'|Sonia',role:'Player',actor:'Sonia',weapon,damage,supportDamage:100,stats:{skills:{zap:{damage:spells},['proc:'+weapon]:{damage:damage-100-spells},['Weapon support · '+weapon]:{damage:100}}}};
       const ally={...shared,id:hunt+'|Ally',role:'mage',actor:'Ally',weapon:'winter_scepter',damage:100};
       for(const member of [wearer,ally]){
         model.add({...member,cave:weapon==='dark_staff'?'DRAGON_6':'Dragon6'});
@@ -109,6 +130,9 @@ test('matched held swaps include changes in pools for otherwise matching builds'
   assert.equal(result.scores.length,1);
   assert.equal(result.scores[0].v.cap,8e6);assert.equal(result.scores[0].peer.cap,9e6);
   assert.equal(result.tier,'B');
+  const swap=result.scores[0];
+  assert.ok(swap.v.direct+swap.v.support>swap.peer.direct+swap.peer.support);
+  assert.equal(swap.peer.dps,1300/60);assert.equal(swap.v.dps,1000/60);
   assert.equal(otherTier.finish().catalog.get('["held","zibong_blade"]').tier,undefined);
 });
 test('mechanics alone never confirm a weapon and legacy weapon credit can be recovered',()=>{

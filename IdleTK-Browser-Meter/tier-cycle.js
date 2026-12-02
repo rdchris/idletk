@@ -1,6 +1,6 @@
 // Cross-window lock and a hunt-specific receipt keep retries and duplicate end events idempotent.
 const cycleKey='tier-cycle-v1';
-const tierReviewMetric='automatic-weapon-tiers-v3';
+const tierReviewMetric='automatic-weapon-tiers-v4';
 const tierReviewSize=10;
 async function tierRecord(id){
   let result;
@@ -17,7 +17,7 @@ function compareTierRatings(before,after,huntId){
     const confirmed=entry.role&&old.source==='Predicted'&&!!entry.tier;
     if(previous===next&&!confirmed)continue;
     const match=entry.scores?.[Math.floor(entry.scores.length/2)];
-    const metric=entry.role?'weapon contribution DPS':'wearer DPS';
+    const metric=entry.role==='held'?'party DPS with this main hand':entry.role?'weapon contribution DPS':'wearer DPS';
     const f=n=>Math.round(n).toLocaleString();
     let reason='';
     if(match){

@@ -144,10 +144,44 @@ const heldItemPools = {
   "zinte_club": [6500, 1500, 0],
 };
 // Scales 6 reference, Sa San Dark Staff+++ with Immortality Charm++.
-// Reference staff adds 13,000 mana and 4,000 vita × 25.6 × 1.5.
-// Unarmed mana intercepts include the archived charm and its pool multiplier.
 const heldReference={mana:9403303,vita:6000000};
 const heldDefaults={group:'raid',manaShare:80,vitaShare:10,targets:20,fangHits:6};
+// Exact Dark staff cards from the field guide. The family row represents Sonia's equipped Sa san+++.
+const darkStaffCards={
+  dark_staff_p:[14950,4600],enchanted_dark_staff_p:[29900,9200],il_san_dark_staff_p:[47840,14720],
+  ee_san_dark_staff_p:[95680,29440],sam_san_dark_staff_p:[191360,58880],sa_san_dark_staff_p:[382720,117760],
+  sa_san_dark_staff_pp:[432640,133120],sa_san_dark_staff_ppp:[499200,153600]
+};
+function heldGearPools(id,reference,actual){
+  const key=id.toLowerCase().replace(/[ -]+/g,'_').replace(/\++$/,plus=>'_'+'p'.repeat(plus.length));
+  const family=tierFamily(key),stats=heldItemPools[key]||heldItemPools[family];
+  if(!stats)return null;
+  const [staffMana,staffVita]=darkStaffCards.sa_san_dark_staff_ppp;
+  const staffReference=key==='dark_staff'||key==='sa_san_dark_staff_ppp';
+  if(family==='dark_staff'&&!staffReference&&!darkStaffCards[key]&&!actual)return null;
+  const [flatMana,flatVita]=staffReference?darkStaffCards.sa_san_dark_staff_ppp:darkStaffCards[key]||stats;
+  const twoHands=stats[2],emptyMana=reference.mana-Math.round(staffMana*1.05),emptyVita=reference.vita-staffVita;
+  // Empty main hand retains Immortality charm++. Its +7% item bonus hits the +5% gear cap.
+  const mana=actual?.mana??Math.round(twoHands?emptyMana/1.05-10400+flatMana:emptyMana+1.05*flatMana);
+  const vita=actual?.vita??(emptyVita+flatVita-(twoHands?5200:0));
+  return {mana,vita,emptyMana,emptyVita,twoHands,flatMana,flatVita,reference:staffReference&&!actual};
+}
+function heldGearDamage(pools,reference,otherDps,settings){
+  const {mana,vita,emptyMana,emptyVita}=pools,raid=settings.group==='raid';
+  // Partition the selected non-weapon mana-sensitive DPS. Sonia's own spells use her actual mana.
+  const activeDps=settings.targets===0?0:otherDps;
+  const manaSlope=activeDps*settings.manaShare/100/reference.mana;
+  const ownSlope=Math.min(manaSlope,2.28*(.83/1.2+1.45/20));
+  const sharedMana=(m,v)=>raid?Math.max(m,v/2):m;
+  const otherManaSlope=(manaSlope-ownSlope)*reference.mana/sharedMana(reference.mana,reference.vita);
+  const vitaSlope=activeDps*settings.vitaShare/100/reference.vita;
+  const soniaManaDps=(mana-emptyMana)*ownSlope;
+  const sharedGain=(m,v)=>otherManaSlope*(sharedMana(m,v)-sharedMana(emptyMana,emptyVita))+vitaSlope*(v-emptyVita);
+  const otherPoolDps=sharedGain(mana,vita);
+  const gearDps=soniaManaDps+otherPoolDps;
+  const referenceGearDps=(reference.mana-emptyMana)*ownSlope+sharedGain(reference.mana,reference.vita);
+  return {soniaManaDps,otherPoolDps,gearDps,referenceGearDps,poolDelta:gearDps-referenceGearDps};
+}
 // Armor-sensitive party hits in Sonia's Nov 30 four-person Scales 6 reference.
 const tierPartyReference={partyDps:179657630,armorSensitiveDps:83243425,defenses:.47,poetSwingDps:21000000};
 // Available is the assumed share of hits with room for this channel's extra AC.
@@ -185,19 +219,15 @@ function heldWakeDps(swingDps,targets,naturalRate,rollsPerSecond){
   return swingDps*.15+naturalRate*Math.min(6,targets)*(swingDps/rollsPerSecond)*.35;
 }
 function heldProjection(id,settings=heldDefaults,actual){
-  const stats=heldItemPools[id];
-  if(!stats)return null;
-  const [flatMana,flatVita,twoHands]=stats;
-  const reference=id==='dark_staff'&&!actual;
-  const mana=actual?.mana??(reference?heldReference.mana:Math.round(twoHands?8278534+flatMana:8869159+1.07*flatMana));
-  const vita=actual?.vita??(reference?heldReference.vita:heldReference.vita-153600+flatVita-(twoHands?5200:0));
+  const pools=heldGearPools(id,heldReference,actual);
+  if(!pools)return null;
+  const {mana,vita}=pools;
   const clan=settings.group==='raid',targets=settings.targets;
-  const effectiveMana=clan?Math.max(mana,vita/2):mana;
-  const manaRatio=effectiveMana/heldReference.mana, vitaRatio=vita/heldReference.vita;
   // Scenario values for party output other than the held weapon's proc.
   const otherDps=settings.otherDps??(clan?150e6:45e6);
-  const poolDelta=otherDps*(settings.manaShare/100*(manaRatio-1)+settings.vitaShare/100*(vitaRatio-1));
-  const effect=weaponAliases[id]||id,proc=weaponData[effect];
+  const gear=heldGearDamage(pools,heldReference,otherDps,settings);
+  const {poolDelta}=gear;
+  const effect=tierFamily(id),proc=weaponData[effect];
   // Expected seconds between natural procs with one eligible roll per second.
   const interval=p=>p.icdMs/1000+1/p.chance-1;
   const nearby=Math.min(targets,4);
@@ -227,7 +257,8 @@ function heldProjection(id,settings=heldDefaults,actual){
   const debuffDps=armorDps+wakeDps;
   const incomplete=!priced&&!tierDebuffLabel(effect)&&(!!proc||!!weaponJudgments[effect]);
   const delta=poolDelta+procDps+debuffDps-baselineProc;
-  return {mana,vita,twoHands,reference,delta,poolDelta,procDps,debuffDps,baselineProc,incomplete,
+  return {...pools,...gear,delta,procDps,debuffDps,baselineProc,incomplete,
+    contribution:gear.gearDps+procDps+debuffDps,
     score:1+delta/(otherDps+baselineProc)};
 }
 function heldVerdict(id,settings,actual){
@@ -235,9 +266,9 @@ function heldVerdict(id,settings,actual){
   if(!p)return {effect:id,grade:null,reason:'No catalog pool values for this edition.'};
   const signed=n=>(n>=0?'+':'')+Math.round(n).toLocaleString();
   const edition=actual?'Entered equipped totals':p.reference?'Sa San Dark Staff+++ reference':('Base edition, charm '+(p.twoHands?'removed':'kept'));
-  const effect=weaponAliases[id]||id;
+  const effect=tierFamily(id);
   const debuff=tierDebuffLabel(effect);
   const support=debuff?' '+debuff+' adds '+Math.round(p.debuffDps).toLocaleString()+' party DPS.':'';
   return {effect,grade:p.incomplete?null:tierLabel(p.score),projection:p,
-    reason:edition+'. '+p.mana.toLocaleString()+' mana ('+signed(p.mana-heldReference.mana)+'), '+p.vita.toLocaleString()+' vita ('+signed(p.vita-heldReference.vita)+'). Pool change alone: '+signed(p.poolDelta)+' party DPS.'+support+' '+(p.incomplete?'Weapon effect unpriced. It needs '+Math.max(0,Math.round(p.baselineProc-p.poolDelta)).toLocaleString()+' DPS from its effects to break even.':'Estimated net change including modeled weapon damage: '+signed(p.delta)+' DPS ('+(100*p.score).toFixed(1)+'% of reference).')};
+    reason:edition+'. '+p.mana.toLocaleString()+' mana ('+signed(p.mana-heldReference.mana)+'), '+p.vita.toLocaleString()+' vita ('+signed(p.vita-heldReference.vita)+'). Pool change versus the reference staff: '+signed(p.poolDelta)+' party DPS.'+support+' '+(p.incomplete?'Weapon effect unpriced. It needs '+Math.max(0,Math.round(p.baselineProc-p.poolDelta)).toLocaleString()+' DPS from its effects to break even.':'Estimated net change including modeled weapon damage: '+signed(p.delta)+' DPS ('+(100*p.score).toFixed(1)+'% of reference).')};
 }

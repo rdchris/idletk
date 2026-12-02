@@ -101,14 +101,16 @@ const poetConditionalNotes = {
 function poetDpsFor(id,role){
   const family=tierFamily(id),stats=heldItemPools[family],effect=weaponData[family];
   if(!stats)return;
-  const held=role==='held',reference=poetDpsReference,actual=poetDpsRecorded[role]?.[family];
+  const held=role==='held',reference=poetDpsReference;
+  const pools=held?heldGearPools(id,reference):reference;
+  if(!pools)return;
+  const actual=(!held||pools.reference)?poetDpsRecorded[role]?.[family]:null;
   if(!held&&family==='midnight_sword')return {unavailable:true,basis:'Midnight sword’s bag wake effect is unverified'};
   if(!held&&!effect?.chance)return {unavailable:true,basis:'No weapon proc in a Restless Relic slot'};
-  const old=held?heldProjection(family,{...heldDefaults,group:'four'}):null;
-  const mana=reference.mana+(held?old.mana-heldReference.mana:0);
-  const vita=reference.vita+(held?old.vita-heldReference.vita:0);
-  const poolDelta=held?(reference.partyDps-(poetDpsRecorded.held.dark_staff.natural+poetDpsRecorded.held.dark_staff.overcharge)/reference.seconds)*
-    (.8*(mana/reference.mana-1)+.1*(vita/reference.vita-1)):0;
+  const {mana,vita}=pools;
+  const staff=poetDpsRecorded.held.dark_staff;
+  const referenceEffects=(staff.natural+staff.overcharge+staff.support)/reference.seconds;
+  const gear=held?heldGearDamage(pools,reference,reference.partyDps-referenceEffects,{...heldDefaults,group:'four'}):null;
   const context={mana,vita,defenses:reference.defenses,targets:reference.roomTargets,armorSensitiveDps:reference.armorSensitiveDps};
   const spec=poetProcHitSpecs[family];
   const canOvercharge=!!spec||Object.hasOwn(poetForced,family);
@@ -122,10 +124,9 @@ function poetDpsFor(id,role){
     Math.max(forcedHit,poetProcHit(forcedContext,.75,.3,.08,'either'))*reference.overchargeTargets/(8+49/reference.rollsPerSecond):0;
   const support=actual?actual.support/reference.seconds:
     tierArmorDps(family,context,rate,reference.rollsPerSecond)+(poetSupport[family]?.(context,rate)??0);
-  const total=natural+overcharge+support;
+  const total=natural+overcharge+support+(gear?.gearDps??0);
   const incomplete=family==='life_lance';
-  const baseline=poetDpsRecorded.held.dark_staff;
-  const delta=held&&!incomplete?total+poolDelta-(baseline.natural+baseline.overcharge)/reference.seconds:null;
-  const basis=actual?'Recorded in the reference hunt':incomplete?'Partial estimate':effect||poetSupport[family]||tierArmorEffects[family]?'Modeled':'Gear only';
-  return {natural,overcharge,support,total,poolDelta,delta,basis,incomplete,mana,vita,note:poetConditionalNotes[family]};
+  const delta=held&&!incomplete?total-(referenceEffects+gear.referenceGearDps):null;
+  const basis=actual?(held?'Recorded weapon hits and modeled gear DPS':'Recorded in the reference hunt'):incomplete?'Partial estimate':effect||poetSupport[family]||tierArmorEffects[family]?'Modeled':'Gear only';
+  return {natural,overcharge,support,total,...gear,delta,basis,incomplete,mana,vita,flatMana:pools.flatMana,note:poetConditionalNotes[family]};
 }

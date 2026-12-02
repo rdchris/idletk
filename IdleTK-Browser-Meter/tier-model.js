@@ -149,6 +149,9 @@ function makeTierStudy({room='',basis='actor',testGroup='all',heldSettings=heldD
           }
         }
         if(!eligible||!(cap>0)||!r.room||!r.size||r.lfg!==6)return;
+        // Held stats also change ordinary hits. A controlled swap keeps progression, other gear,
+        // bag and autocasts fixed while allowing the weapon to change equipped mana and vita.
+        if(role==='held'&&!r.heldControl)return;
         let peerDamage=0,peerSetup='';
         const metric=role?'weapon':basis;
         if(role||metric==='allies'){
@@ -168,7 +171,10 @@ function makeTierStudy({room='',basis='actor',testGroup='all',heldSettings=heldD
         const token=JSON.stringify([context,id]);let v=perHunt.get(token);
         if(!v){v={context,id,kind,role,ms:0,damage:0,direct:0,support:0,partyDamage:0,actor:r.actor,room:r.room,cave:r.cave,cap};perHunt.set(token,v)}
         if(credit){v.direct+=credit.direct;v.support+=credit.support;v.partyDamage+=totals.get(segment)}
-        v.ms+=r.duration;v.damage+=credit?credit.direct+credit.support:metric==='allies'?peerDamage:metric==='party'?totals.get(segment):metric==='direct'?(skillRows[id]?.damage||0):r.damage;
+        v.ms+=r.duration;
+        if(role==='held'||metric==='party')v.damage+=totals.get(segment);
+        else if(credit)v.damage+=credit.direct+credit.support;
+        else v.damage+=metric==='allies'?peerDamage:metric==='direct'?(skillRows[id]?.damage||0):r.damage;
       }
       const role=ratingRole(r);
       const bags=Object.keys(r.stats?.bags||{}).map(tierFamily);

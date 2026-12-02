@@ -198,8 +198,7 @@ Recommended opens automatically with a role-specific prediction for each weapon 
 The board derives its ratings from saved local hunts when opened and refreshes an open board after
 a hunt review saves. The seed catalog includes the client weapon items, four classes' spell IDs and
 recruit kit skills. Newly recorded item variants and credited skill names are added automatically.
-Weapon editions share a family entry. The Tested board uses direct weapon damage plus credited
-support. Matched swaps on the same wearer take priority. Recruit weapons can also earn an
+Weapon editions share a family entry. Tested main-hand swaps compare full party Sentry DPS with the same wearer, progression, other equipment, bag and build. This includes changes to Sonia’s ordinary damage from the held stats. Bag and recruit grades use direct weapon damage plus credited support. Matched swaps on the same wearer take priority. Recruit weapons can also earn an
 observed grade after three distinct group or raid captures with a minute of shared time against
 another weapon. The comparison uses only segments in which both recruits fought together. Each
 capture contributes one score relative to its strongest eligible peer, and the median determines
@@ -207,7 +206,7 @@ the grade. Each row shows the basis for its grade. Predicted held swaps show est
 
 The held, bag, and four-person recruit views show Scales 6 reference DPS. Held and bag
 breakdowns use Sonia’s overcharges. The recruit breakdown uses Poet Retribution. Held details
-also show the estimated gear pool change and net party DPS against Sa San Dark Staff+++.
+also show the DPS from Sonia’s mana-scaled spells, other pool-scaled damage and the net swap against Sa san Dark staff+++. The held contribution compares against an empty main hand with the charm equipped. Weapon hits already use the resulting equipped pools.
 Expand a weapon to compare the three roles and see its assumptions and evidence. The reference uses Sonia’s November 30, 2026
 setup with three recruits and 14.6M max mana. Full catalog includes weapons without a bag proc.
 
