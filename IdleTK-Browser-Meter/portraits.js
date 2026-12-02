@@ -38,9 +38,15 @@ function readRosterArt(weaponInfo){
     const art={portrait:out.toDataURL('image/png')};
     const head=parts.find(part=>part.layer==='head');
     if(head){
+      const {cutWidth:w,cutHeight:h}=head.f;
+      const size=Math.max(1,Math.round(Math.min(w,h)*.8));
+      // Use the actor's centerline when it crosses the middle of the head.
+      // Eyes and cheeks are below the center of the head frame, which includes hair.
+      const middle=head.x+w/2,x=Math.abs(middle)<=w/4?0:middle;
+      const y=head.y+h*.7;
       const face=document.createElement('canvas');
-      face.width=head.f.cutWidth;face.height=head.f.cutHeight;
-      face.getContext('2d').drawImage(out,head.x-left,head.y-top,face.width,face.height,0,0,face.width,face.height);
+      face.width=face.height=size;
+      face.getContext('2d').drawImage(out,left-Math.round(x-size/2),top-Math.round(y-size/2));
       art.face=face.toDataURL('image/png');
     }
     return art;

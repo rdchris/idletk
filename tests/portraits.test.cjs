@@ -8,12 +8,12 @@ const read = name => readFileSync(path.join(__dirname, '..', 'IdleTK-Browser-Met
 
 test('front-facing atlas layers retain their native pixels and full equipment bounds', () => {
   const draws = [];
-  const ctx = {drawImage: (...args) => draws.push(args)};
-  const canvases=[];
-  const env = vm.createContext({document: {createElement: () => {
-    const label=canvases.length?'face':'portrait';
-    const canvas={getContext:()=>ctx,toDataURL:()=>label};canvases.push(canvas);return canvas;
-  }},
+  const canvases = ['portrait', 'face'].map(png => {
+    const ctx = {drawImage: (...args) => draws.push(args)};
+    return {getContext: () => ctx, toDataURL: () => png};
+  });
+  const [standing, face] = canvases;
+  const env = vm.createContext({document: {createElement: () => canvases.shift()},
     $: () => ({setAttribute() {}}), localStorage: {getItem: () => null}});
   vm.runInContext(read('portraits.js'), env);
   function sprite(name, x, y, w, h) {
@@ -22,16 +22,17 @@ test('front-facing atlas layers retain their native pixels and full equipment bo
     return {texture: {frames: {[name + '_WALK_DOWN_0']: frame}}};
   }
   const doll = {_appearance: {body: {framePrefix: 'body'}, head: {framePrefix: 'head'}},
-    _body: sprite('body', 0, 10, 38, 55), _head: sprite('head', -3, 4, 21, 18)};
+    _body: sprite('body', 13, 10, 38, 55), _head: sprite('head', 19, 4, 21, 18)};
   const [person] = env.readRosterArt.call({player: {name: 'Sonia', paperDoll: doll}});
   assert.equal(person.portrait, 'portrait');
-  assert.equal(person.face,'face');
-  assert.deepEqual(canvases.map(c=>[c.width,c.height]),[[41,61],[21,18]]);
-  assert.equal(ctx.imageSmoothingEnabled, false);
+  assert.equal(person.face, 'face');
+  assert.deepEqual([standing.width, standing.height], [38, 61]);
+  assert.deepEqual([face.width, face.height], [14, 14]);
+  assert.equal(standing.getContext().imageSmoothingEnabled, false);
   assert.deepEqual(draws, [
-    ['body', 3, 5, 38, 55, 3, 6, 38, 55],
-    ['head', 3, 5, 21, 18, 0, 0, 21, 18],
-    [canvases[0],0,0,21,18,0,0,21,18]
+    ['body', 3, 5, 38, 55, 0, 6, 38, 55],
+    ['head', 3, 5, 21, 18, 6, 0, 21, 18],
+    [standing, -12, -6]
   ]);
 });
 

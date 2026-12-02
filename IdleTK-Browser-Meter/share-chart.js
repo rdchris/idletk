@@ -6,33 +6,33 @@ function sharePieLabel(focus,total){
   return focus?focus.name+' · '+(100*focus.damage/total).toFixed(1)+'%':'Whole party · 100%';
 }
 
-// Coordinates are percentages of the square plot. The canvas occupies its middle 74%.
-function partyFacePositions(rows,total){
-  const positions=new Map(),sides=[[],[]],radius=37*.944;
-  let start=-Math.PI/2;
+// The roster sets the portrait centers while the slices track measured damage.
+function partyFacePositions(rows,total,party){
+  const positions=new Map();
+  if(!total)return positions;
+  const slots=party.map(row=>row.name).sort().slice(0,8);
+  const count=slots.length,distance=count===1?0:24;
+  const largest=count<2?26:Math.min(26,2*distance*Math.sin(Math.PI/count)-2);
+  const smallest=Math.min(13,largest*.65);
+  const angleAt=turn=>2*Math.PI*turn-Math.PI/2;
+  let start=0;
   for(const row of rows){
-    if(!(row.damage>0&&total>0))continue;
-    const fraction=row.damage/total,half=Math.PI*fraction,angle=start+half;
-    start+=2*half;
-    const x=Math.cos(angle),y=Math.sin(angle),distance=fraction===1?0:radius*.61;
-    const size=Math.min(19,2*distance*Math.sin(Math.min(half,Math.PI/2))*.91);
-    if(fraction===1||size>=11){
-      positions.set(row.name,{x:50+x*distance,y:50+y*distance,size:fraction===1?22:size});
-    }else{
-      sides[Number(x>=0)].push({name:row.name,fromX:50+x*radius,fromY:50+y*radius});
+    if(!(row.damage>0))continue;
+    const share=row.damage/total,end=start+share;
+    const slot=slots.indexOf(row.name);
+    if(slot>=0){
+      const turn=(slot+.5)/count,angle=angleAt(turn);
+      const position={x:50+distance*Math.cos(angle),y:50+distance*Math.sin(angle),
+        size:smallest+(largest-smallest)*Math.sqrt(share)};
+      if(count>1&&(turn<start||turn>end)){
+        const sliceAngle=angleAt(start+share/2);
+        position.fromX=50+34*Math.cos(sliceAngle);
+        position.fromY=50+34*Math.sin(sliceAngle);
+      }
+      positions.set(row.name,position);
     }
+    start=end;
   }
-  sides.forEach((calls,side)=>{
-    calls.sort((a,b)=>a.fromY-b.fromY);
-    // Dense clusters share the keyed legend once the outside rail is full.
-    const visible=calls.slice(0,7);
-    let last=0;
-    for(const [i,p] of visible.entries()){
-      const y=Math.min(93-14*(visible.length-1-i),Math.max(i?last+14:7,p.fromY));
-      positions.set(p.name,{...p,x:side?93:7,y,size:12});
-      last=y;
-    }
-  });
   return positions;
 }
 

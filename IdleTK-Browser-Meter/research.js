@@ -358,7 +358,7 @@ function drawRoster(hunt,side,view,party){
   rankTable(body,party,{prefix:'actor',total,ms:hunt.elapsed,meta:hunt.people,action:chooseActor,side});
   if(!party.length)empty(body,'Party members appear here when a hunt is captured.');
   $('shareOverview').hidden=!total;
-  if(total)drawPartyShare(view,hunt.people);
+  if(total)drawPartyShare(view,hunt.people,party);
 }
 
 function drawSkills(hunt,side,party,scopeDamage,skills){

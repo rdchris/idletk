@@ -13,20 +13,23 @@ function partyShareReading(view,mode){
   const rows=mode==='total'?view.party:view.party.map(member=>({name:member.name,
     damage:measured?(mode==='support'?member.supportDamage:member.damage-member.supportDamage):null}));
   const total=measured?rows.reduce((sum,row)=>sum+row.damage,0):null;
-  const reading={rows,total,positions:partyFacePositions(rows,total)};
+  const slices=[...rows].sort((a,b)=>a.name<b.name?-1:a.name>b.name?1:0);
+  const reading={rows,total,slices};
   cached.set(mode,reading);
   return reading;
 }
 function createShareMember(name){
   const item=document.createElement('li'),button=document.createElement('button');
   button.type='button';button.onclick=()=>chooseActor(name);item.append(button);
-  item.style.setProperty('--slice',color('actor'+name));
+  const sliceColor=color('actor'+name);
+  item.style.setProperty('--slice',sliceColor);
   const label=document.createElement('span');label.textContent=name;
   const amount=document.createElement('strong');
   const bar=document.createElement('i');bar.setAttribute('aria-hidden','true');
   button.append(label,amount,bar);
   const face=document.createElement('button');face.type='button';face.tabIndex=-1;face.className='partyFace';
   face.onclick=button.onclick;
+  face.style.setProperty('--slice',sliceColor);
   const image=document.createElement('img');image.alt='';face.append(image);
   const line=document.createElement('i');line.className='partyFaceLine';
   $('partyFaces').append(line,face);
@@ -45,14 +48,15 @@ function positionShareFace(member,position){
     line.style.transform='rotate('+Math.atan2(y-fromY,x-fromX)+'rad)';
   }
 }
-function drawPartyShare(view,people){
-  const {rows,total,positions}=partyShareReading(view,partyShareMode);
+function drawPartyShare(view,people,party){
+  const {rows,total,slices}=partyShareReading(view,partyShareMode);
+  const positions=partyFacePositions(slices,total,party);
   const legend=$('partyShareLegend');
   const unit=partyShareMode==='total'?'damage':partyShareMode+' damage';
   legend.setAttribute('aria-label','Party '+unit+' shares');
   $('shareOverview').classList.toggle('emptyShare',!total);
   const reading=$('partyPieLabel');
-  if(total)pie('partyPie',rows,total,'actor',chooseActor,null,unit);
+  if(total)pie('partyPie',slices,total,'actor',chooseActor,null,unit);
   else setText(reading,total===null?'The personal and support split is unavailable for this hunt.':'No '+unit+' recorded yet.');
   const present=new Set(rows.map(r=>r.name));
   for(const [name,member] of partyShareMembers){
@@ -86,7 +90,7 @@ function drawPartyShare(view,people){
       member.image.src=source;
     }
     const position=positions.get(name);
-    // For a crowded rail, keep its remaining faces beside the matching legend entries.
+    // Larger rosters keep additional portraits beside their legend entries.
     const inLegend=!!row.damage&&!position&&!!total;
     if(inLegend){
       if(member.image.parentNode!==member.button)member.button.prepend(member.image);
