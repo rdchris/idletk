@@ -138,11 +138,11 @@ function drawEffectGroup(kind,clock,ends,now){
   });
 }
 function renderLiveUptime(time){
+  if(!$('liveUptime').open)return;
   const summary=$('uptimeSummary');
   summary.hidden=!(huntBuffUptime.observedMs||huntDebuffUptime.observedMs);
   if(!summary.hidden)setText(summary,'Buffs '+effectShare(huntBuffUptime.anyMs,huntBuffUptime.observedMs)+
     ' · Debuffs '+effectShare(huntDebuffUptime.anyMs,huntDebuffUptime.observedMs));
-  if(!$('liveUptime').open)return;
   const frame=previousDebuffFrame;
   const age=frame?time-frame.time:Infinity;
   const fresh=ready&&activeCave&&frame?.room===context&&frame.epoch===roomEpoch&&age>=0&&age<=1500;
