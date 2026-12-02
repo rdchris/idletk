@@ -56,6 +56,13 @@ function weaponActorEvidence(row){
     const family=historyWeaponKey(key);if(!family)continue;
     const e=entry(family);e.bag=true;e.bagStats=b;addHistoryLabel(e.slots,'Bag');
   }
+  // A tagged activation can identify the relic even on rows without a bag inventory.
+  for(const key of Object.keys(stats?.activations||{})){
+    const [origin,item]=key.split('|');
+    if(origin==='Bag natural'&&historyWeaponKey(item)){
+      const e=entry(historyWeaponKey(item));e.bag=true;addHistoryLabel(e.slots,'Bag');
+    }
+  }
   for(const [label,skill] of Object.entries(stats?.skills||{})){
     // A recipient's Leaf swing cannot identify the provider. Use the named support bucket.
     if(label==='Leaf charge')continue;
@@ -69,13 +76,18 @@ function weaponActorEvidence(row){
     if(!item||!['natural','forced'].includes(origin))continue;
     const e=entry(familyOf(item));
     if(Number.isFinite(p.casts))e[origin]+=p.casts;
-    if(Number.isFinite(p.damage))e.procDamage=(e.procDamage||0)+p.damage;
+    else e[origin+'CountMissing']=true;
+    if(Number.isFinite(p.damage)){
+      e.procDamage=(e.procDamage||0)+p.damage;
+      e[origin+'Damage']=(e[origin+'Damage']||0)+p.damage;
+    }
   }
   for(const [key,sample] of Object.entries(stats?.activations||{})){
     const [origin,item]=key.split('|');if(!item)continue;
+    if(!['Natural','Bag natural','Overcharge','Retribution'].includes(origin))continue;
     const e=entry(familyOf(item)),field=['Overcharge','Retribution'].includes(origin)?'sampleForced':'sampleNatural';
     e[field]=(e[field]||0)+(sample.count||0);
-    if(origin==='Bag natural'){e.bag=true;addHistoryLabel(e.slots,'Bag')}
+    (e.triggerSamples??=[]).push([origin,sample]);
   }
   const unnamed=stats?.procs&&!Object.keys(stats.procs).some(k=>k.includes('|'))&&
     (stats.procs.natural||stats.procs.forced);
@@ -84,7 +96,15 @@ function weaponActorEvidence(row){
     e.sharedEffect=family===proc&&proc!==held&&!!held&&e.bag;
     e.sharedHeld=family===held&&proc!==held&&families.get(proc)?.bag;
     const unambiguous=unnamed&&family===held&&families.size===1&&row.role!=='Player'&&row.actor!==row.player&&!isSoniaName(row.actor);
-    if(unambiguous)e.procDamage=(stats.procs.natural?.damage||0)+(stats.procs.forced?.damage||0);
+    if(unambiguous){
+      for(const origin of ['natural','forced']){
+        const p=stats.procs[origin];
+        if(Number.isFinite(p?.damage)){
+          e[origin+'Damage']=p.damage;e.procDamage=(e.procDamage||0)+p.damage;
+        }
+        if(p&&!Number.isFinite(p.casts))e[origin+'CountMissing']=true;
+      }
+    }
     e.natural=Math.max(e.natural,e.sampleNatural||0,b?.natural||0,unambiguous?unnamedCount('natural'):0);
     e.forced=Math.max(e.forced,e.sampleForced||0,b?.overcharges||0,unambiguous?unnamedCount('forced'):0);
     e.counted=!!(stats?.procs&&(!unnamed||unambiguous));

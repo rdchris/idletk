@@ -47,7 +47,7 @@
 .wrBoardHeading {padding:12px 14px 10px;border-left:4px solid var(--wr-accent);border-bottom:1px solid var(--wr-line);background:#ece6d6}
 .wrBoardHeading h3,.wrHuntHead h3 {margin:0;font:600 20px Georgia,serif;color:var(--wr-ink)}
 .wrBoardHeading span,.wrName small,.wrHuntName small {color:var(--wr-muted);font-size:12px;font-weight:400}
-.wrColumns,.wrRow {display:grid;grid-template-columns:minmax(175px,2.1fr) repeat(3,minmax(83px,1fr)) minmax(70px,.7fr);gap:10px;align-items:center}
+.wrColumns,.wrRow {display:grid;grid-template-columns:minmax(145px,2.1fr) repeat(6,minmax(60px,1fr));gap:9px;align-items:center}
 .wrColumns {padding:7px 16px;background:#f5efdf;color:#6c6051;font-size:11px;font-weight:650;text-align:right}
 .wrColumns :first-child {text-align:left}
 .wrList {list-style:none;padding:0;margin:0}
@@ -95,19 +95,32 @@
 .wrHuntHead label {display:flex;align-items:center}
 .wrHuntHead select {width:auto}
 .wrHunt {margin:7px 0}
-.wrHunt summary {display:grid;grid-template-columns:12px minmax(95px,1fr) minmax(60px,.4fr) minmax(40px,.32fr);align-items:center;gap:9px;padding:10px 12px;font:inherit}
-.wrHunt summary::before {content:'▸';color:var(--wr-muted)}
-.wrHunt[open] summary::before {content:'▾'}
-.wrHunt[open] summary {border-bottom:1px solid var(--wr-line)}
-.wrHunt summary:hover {background:#f2ecd9}
-.wrHunt summary::-webkit-details-marker {display:none}
+.wrHunt>summary {display:grid;grid-template-columns:12px minmax(95px,1fr) minmax(60px,.4fr) minmax(40px,.32fr);align-items:center;gap:9px;padding:10px 12px;font:inherit}
+.wrHunt>summary::before {content:'▸';color:var(--wr-muted)}
+.wrHunt[open]>summary::before {content:'▾'}
+.wrHunt[open]>summary {border-bottom:1px solid var(--wr-line)}
+.wrHunt>summary:hover {background:#f2ecd9}
+.wrHunt>summary::-webkit-details-marker {display:none}
 .wrEvidence {padding:4px 14px 12px}
 .wrWielder {display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;padding:9px 0;border-bottom:1px solid #ded5c2;font-size:12px}
 .wrWielder span {color:var(--wr-muted)}
 .wrEvidence a {display:inline-block;margin-top:10px;font-size:13px}
+.wrProcSection {margin:14px 0 18px}
+.wrProcSection h3 {margin:0 0 7px;font:600 18px Georgia,serif}
+.wrStatsTable {width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+.wrStatsTable :is(th,td) {padding:7px 5px;text-align:right;white-space:normal;border-bottom:1px solid var(--wr-line)}
+.wrStatsTable th:first-child {text-align:left}
+.wrStatsTable thead th {font-size:11px;font-weight:600;color:var(--wr-muted)}
+.wrStatsTable tbody th {color:var(--wr-green)}
+.wrSampleStats {margin:8px 0;border:0;box-shadow:none;background:transparent}
+.wrSampleStats>summary {padding:7px 8px;border:1px solid #c6c9b4;border-radius:3px;background:#e5e8d9;font:inherit;font-size:13px;font-weight:600;color:var(--wr-green);cursor:pointer}
+.wrPeak {min-height:24px;border:0;padding:2px 1px;color:var(--wr-green);background:transparent;font:inherit;text-decoration:underline;text-underline-offset:3px}
+.wrPeak:hover,.wrPeak:focus-visible {background:#dde7db;color:#214e45}
+.wrSampleStats p,.wrRolls {font-size:12px;color:var(--wr-muted);margin:7px 0}
+.wrWielder .wrActorProcs {grid-column:1/-1}
 @media(max-width:740px){
   .wrColumns {display:none}
-  .wrRow {grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;padding:11px 13px}
+  .wrRow {grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;padding:11px 13px}
   .wrIdentity {grid-column:1/-1}
   .wrArt {width:35px;height:35px}
   .wrRow .wrValue {text-align:left}
@@ -127,4 +140,9 @@
   .wrDialogHead {padding:10px}.wrDialogHead h2 {font-size:22px}
   .wrWielder {grid-template-columns:1fr}
   .wrHuntName small {font-size:11px}
+  .wrStatsTable thead {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  .wrStatsTable tbody tr {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:8px 0;border-top:1px solid var(--wr-line)}
+  .wrStatsTable tbody :is(th,td) {padding:0;border:0;text-align:left}
+  .wrStatsTable tbody th {grid-column:1/-1}
+  .wrStatsTable td::before {content:attr(data-label);display:block;color:var(--wr-muted);font-size:10px}
 }

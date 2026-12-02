@@ -129,3 +129,64 @@ test('one effect in both Poet slots credits shared damage once and keeps indepen
     assert.equal(env.recordDamage(unknown),250);assert.equal(env.recordPpm(unknown),null);
   }
 });
+
+test('trigger rates pool only timed counts and preserve distinct best hunts and bag roll denominators',()=>{
+  const bagRow=(hunt,ms,casts,forced,rolls)=>run(hunt,hunt,'Sonia','dark_staff',{
+    skills:{'proc:winter_scepter':{damage:1000}},bags:{winter_scepter:{ms,natural:casts,overcharges:forced,rolls}},
+    procs:{'natural|winter_scepter':{casts,damage:700},'forced|winter_scepter':{casts:forced,damage:300}}
+  });
+  const hunts=[bagRow('a',120000,8,2,20),bagRow('b',30000,1,3,10),bagRow('c',0,4,1,5)];
+  const w=env.collectWeaponRecords(hunts.map(row=>env.summarizeWeaponRecordHunt([row]))).find(w=>w.slot==='bag');
+  assert.equal(w.triggers.natural.count,13);assert.equal(env.triggerPpm(w,'natural'),9/2.5);
+  assert.equal(w.triggers.overcharge.count,6);assert.equal(env.triggerPpm(w,'overcharge'),5/2.5);
+  assert.equal(env.triggerPpm(w,'retribution'),null);assert.equal(env.recordPpm(w),14/2.5);
+  assert.equal(w.bestTrigger.natural.hunt,'a');assert.equal(w.bestTrigger.overcharge.hunt,'b');
+  assert.equal(w.bagSuccesses,13);assert.equal(w.bagRolls,35);
+  assert.equal(w.triggers.overcharge.pairedDamage,900);assert.equal(w.triggers.overcharge.pairedCasts,6);
+  assert.equal(env.recordDamage(w),3000);
+});
+
+test('Retribution merges overlapping counters and weights linked target and damage samples by segment',()=>{
+  const recruit=(segment,count,linked,point,damage)=>run('h',segment,'One','winter_scepter',{
+    skills:{'proc:winter_scepter':{damage}},
+    procs:{forced:{casts:count,damage},'forced|winter_scepter':{casts:count,damage}},
+    activations:{'Retribution|winter_scepter':{count,linked,points:[point]}}
+  });
+  const hunt=env.summarizeWeaponRecordHunt([recruit('a',4,3,[2,100],200),recruit('b',2,1,[6,300],100),
+    run('h','c','One','winter_scepter',{procs:{'forced|winter_scepter':{casts:1}}})]);
+  const [w]=env.collectWeaponRecords([hunt]);const t=w.triggers.retribution;
+  assert.equal(t.count,7);assert.equal(env.triggerPpm(w,'retribution'),7/3);assert.equal(env.triggerPpm(w,'overcharge'),null);
+  assert.equal(t.damage,300);assert.equal(t.pairedDamage/t.pairedCasts,50);
+  assert.equal(t.points,2);assert.equal(t.linked,4);assert.equal(t.observed,6);
+  assert.equal(t.targets/t.represented,3);assert.equal(t.immediateDamage/t.represented,150);
+});
+
+test('source-only records preserve unknown counts and named samples on unresolved forced activations',()=>{
+  const rows=[run('a','t','Unidentified','winter_scepter',{procs:{'forced|winter_scepter':{casts:4,damage:200}},
+    activations:{'Retribution|winter_scepter':{count:1,linked:0,points:[]}}},{role:''}),
+    run('b','s','Mage','dark_staff',{activations:{'Natural|dark_staff':{count:2,linked:0,points:[]}}}),
+    run('c','s','Mage','ice_sabre',{procs:{'forced|ice_sabre':{damage:200}}})];
+  const groups=env.collectWeaponRecords(rows.map(r=>env.summarizeWeaponRecordHunt([r])));
+  const unknown=groups.find(w=>w.slot==='unknown'),natural=groups.find(w=>w.family==='dark_staff'),damage=groups.find(w=>w.family==='ice_sabre');
+  assert.equal(unknown.triggers.retribution.count,1);assert.equal(unknown.triggers.forced.count,3);
+  assert.equal(unknown.triggers.retribution.damage,null);assert.equal(unknown.triggers.forced.damage,null);
+  assert.equal(unknown.unassignedTriggerDamage,200);
+  assert.equal(env.recordForcedPpm(unknown),4);
+  assert.equal(env.triggerPpm(natural,'natural'),2);assert.equal(natural.triggers.retribution,undefined);
+  assert.equal(damage.triggers.retribution.count,null);assert.equal(env.triggerPpm(damage,'retribution'),null);
+});
+
+test('shared Poet effects keep natural samples in their own slots and unlocated eruption damage and samples together',()=>{
+  const samples={'Natural|winter_scepter':{count:4,linked:1,points:[[2,10]]},
+    'Bag natural|winter_scepter':{count:2,linked:1,points:[[3,20]]},'Overcharge|winter_scepter':{count:3,linked:2,points:[[7,80],[9,100]]}};
+  const row=run('h','s','Sonia','winter_scepter',{procs:{'natural|winter_scepter':{casts:6,damage:500},
+    'forced|winter_scepter':{casts:3,damage:300}},activations:samples,bags:{winter_scepter:{ms:30000,natural:2,overcharges:1,rolls:8}}});
+  const groups=env.collectWeaponRecords([env.summarizeWeaponRecordHunt([row])]);
+  const main=groups.find(w=>w.slot==='main'),bag=groups.find(w=>w.slot==='bag'),unknown=groups.find(w=>w.slot==='unknown');
+  assert.equal(env.triggerPpm(main,'natural'),4);assert.equal(env.triggerPpm(main,'overcharge'),2);
+  assert.equal(env.triggerPpm(bag,'natural'),4);assert.equal(env.triggerPpm(bag,'overcharge'),2);
+  assert.equal(main.triggers.natural.targets,2);assert.equal(bag.triggers.natural.targets,3);
+  assert.equal(unknown.triggers.overcharge.damage,300);assert.equal(unknown.triggers.overcharge.observed,3);
+  assert.equal(main.triggers.overcharge.damage,null);assert.equal(bag.triggers.overcharge.observed,null);
+  assert.equal(unknown.triggers.overcharge.count,null);assert.equal(bag.bagRolls,8);
+});

@@ -7,19 +7,21 @@
 <div class="wrBody">
 <div class="wrControls"><label>Find a weapon<input id="wrSearch" type="search" placeholder="Weapon or edition" autocomplete="off"></label>
 <label>Cave<select id="wrCave"><option value="">All caves</option></select></label>
-<label>Rank by<select id="wrSort"><option value="bestDamage">Best hunt damage</option><option value="bestPpm">Best hunt PPM</option><option value="damage">Total damage</option><option value="ppm">Total PPM</option></select></label></div>
+<label>Rank by<select id="wrSort"><optgroup label="Best single hunt"><option value="bestDamage">Best hunt damage</option><option value="bestPpm">Best hunt PPM</option><option value="peak-natural">Best natural PPM</option><option value="peak-overcharge">Best Overcharge PPM</option><option value="peak-retribution">Best Retribution PPM</option></optgroup><optgroup label="Across hunts"><option value="damage">Total damage</option><option value="ppm">Total PPM</option><option value="natural">Natural PPM</option><option value="overcharge">Overcharge PPM</option><option value="retribution">Retribution PPM</option></optgroup></select></label></div>
 <div id="wrRoles" class="wrRoles" role="group" aria-label="Weapon slot"></div>
 <p id="wrStatus" role="status"></p><div id="wrBoards"></div>
 <details class="wrGuide"><summary>How to read these records</summary>
 <p>Best hunt damage is the most direct damage plus credited contribution recorded for the weapon in one hunt and slot. Total damage adds those readings across hunts. Contributed damage is the extra damage credited to the weapon on other attacks and is already included in the total.</p>
 <p>Total PPM is natural and forced procs divided by measured wielder-minutes across hunts. Two recruits using the same weapon each contribute their own time. Best hunt PPM uses the same calculation within one hunt. Editions share a family ranking and are listed in each hunt.</p>
+<p>Natural PPM counts ordinary activations. Overcharge PPM counts the Poet’s forced eruptions. Retribution PPM counts recruit weapon eruptions triggered by Retribution. An ordinary proc after a cooldown reset counts as natural. Each source rate uses the time with a reading for that source.</p>
+<p>Trigger damage is damage directly attributed to that trigger and is already part of the weapon’s recorded damage. Damage per proc uses readings with both attributed damage and a positive proc count. Relic success uses eligible natural rolls.</p>
 <p>Poet offhand tracks the active Restless Relic bag weapon. Unresolved slot holds evidence the archive could not assign to one slot. A dash marks a missing measurement. Partial damage includes only the amount the archive retained.</p>
 <a href="#weapon-data">Explore cave measurements and trigger samples</a></details>
 </div></section>
 <dialog id="wrDialog" aria-labelledby="wrDetailTitle">
 <div class="wrDialogHead"><div id="wrDetailArt"></div><div><p id="wrDetailSlot"></p><h2 id="wrDetailTitle"></h2></div><form method="dialog"><button aria-label="Close weapon details" autofocus>Close</button></form></div>
-<div class="wrDetailBody"><div id="wrDetailMetrics"></div><div id="wrDamageSplit"></div>
-<div class="wrHuntHead"><h3>Hunt records</h3><label>Order <select id="wrHuntSort"><option value="damage">Highest damage</option><option value="ppm">Highest PPM</option><option value="recent">Most recent</option></select></label></div>
+<div class="wrDetailBody"><div id="wrDetailMetrics"></div><div id="wrDamageSplit"></div><div id="wrProcDetails"></div>
+<div class="wrHuntHead"><h3>Hunt records</h3><label>Order <select id="wrHuntSort"><option value="damage">Highest damage</option><option value="ppm">Total PPM</option><option value="natural">Natural PPM</option><option value="overcharge">Overcharge PPM</option><option value="retribution">Retribution PPM</option><option value="recent">Most recent</option></select></label></div>
 <div id="wrHunts"></div></div></dialog>
 <section id="weapon-data" hidden aria-labelledby="weaponTitle"><h2 id="weaponTitle">Weapon data</h2>
 <div class="archiveHistoryBody">

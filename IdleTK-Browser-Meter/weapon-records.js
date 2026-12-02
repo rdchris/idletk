@@ -3,18 +3,83 @@
 const weaponRecordRoles = {
   main: 'Poet main hand', bag: 'Poet offhand', recruit: 'Recruit weapons', unknown: 'Unresolved slot'
 };
+const weaponTriggerNames={natural:'Natural',overcharge:'Overcharge',retribution:'Retribution',forced:'Unresolved forced'};
+const activationOrigins={'Natural':'natural','Bag natural':'natural','Overcharge':'overcharge','Retribution':'retribution'};
+
+function weaponTrigger(reading,origin){
+  return reading.triggers[origin]??={count:null,ms:0,timed:0,damage:null,pairedDamage:0,pairedCasts:0,
+    observed:null,linked:0,points:0,represented:0,targets:0,immediateDamage:0};
+}
+
+function triggerPpm(reading,origin){
+  const t=reading.triggers[origin];
+  return t?.ms>0?t.timed*60000/t.ms:null;
+}
+
+function addTriggerCounts(reading,origin,count,ms){
+  if(!Number.isFinite(count))return;
+  const t=weaponTrigger(reading,origin);
+  t.count=(t.count??0)+count;
+  if(ms>0){t.ms+=ms;t.timed+=count}
+}
+
+function recordTriggerCounts(reading,natural,forced,ms,forcedOrigin,tagged={}){
+  if(natural==null&&forced==null)return;
+  reading.natural=natural??0;reading.forced=forced??0;reading.hasCounts=true;
+  if(ms>0){reading.countMs=ms;reading.timedProcs=reading.natural+reading.forced}
+  addTriggerCounts(reading,'natural',natural,ms);
+  if(forced==null)return;
+  if(ms>0){reading.forcedMs=ms;reading.timedForced=forced}
+  // A named sample and the historical forced counter may describe the same activation.
+  const counts={...tagged};
+  const remainder=forced-(counts.overcharge||0)-(counts.retribution||0);
+  if(remainder>0||forcedOrigin!=='forced'||!Object.keys(counts).length){
+    counts[forcedOrigin]=(counts[forcedOrigin]||0)+Math.max(0,remainder);
+  }
+  for(const [origin,count] of Object.entries(counts))addTriggerCounts(reading,origin,count,ms);
+}
+
+function recordTriggerDamage(reading,origin,damage,casts){
+  if(!Number.isFinite(damage))return;
+  const t=weaponTrigger(reading,origin);
+  t.damage=(t.damage??0)+damage;
+  if(casts>0){t.pairedDamage+=damage;t.pairedCasts+=casts}
+}
+
+function recordActivationSample(reading,origin,sample){
+  const t=weaponTrigger(reading,activationOrigins[origin]);
+  if(!Number.isFinite(sample.count)||!Number.isFinite(sample.linked)||sample.linked>sample.count)return;
+  t.observed=(t.observed??0)+sample.count;t.linked+=sample.linked;
+  const points=(sample.points||[]).filter(p=>Array.isArray(p)&&p[0]>0&&Number.isFinite(p[0])&&Number.isFinite(p[1]));
+  if(!points.length||!(sample.linked>0))return;
+  // Each retained point represents its share of the linked casts in this segment.
+  const weight=sample.linked/points.length;
+  for(const [targets,damage] of points){t.targets+=targets*weight;t.immediateDamage+=damage*weight}
+  t.represented+=sample.linked;t.points+=points.length;
+}
 
 function emptyWeaponReading(){
-  return {direct:0,support:0,hasDirect:false,hasSupport:false,partial:0,natural:0,forced:0,countMs:0,timedProcs:0,hasCounts:false};
+  return {direct:0,support:0,hasDirect:false,hasSupport:false,partial:0,natural:0,forced:0,countMs:0,timedProcs:0,hasCounts:false,
+    triggers:{},forcedMs:0,timedForced:0,unassignedTriggerDamage:null,bagRolls:null,bagSuccesses:0};
 }
 
 function addWeaponReading(total,reading){
-  for(const field of ['direct','support','partial','natural','forced','countMs','timedProcs']){
+  for(const field of ['direct','support','partial','natural','forced','countMs','timedProcs','forcedMs','timedForced']){
     total[field]+=reading[field];
   }
   total.hasCounts||=reading.hasCounts;
   total.hasDirect||=reading.hasDirect;
   total.hasSupport||=reading.hasSupport;
+  if(reading.unassignedTriggerDamage!=null){
+    total.unassignedTriggerDamage=(total.unassignedTriggerDamage??0)+reading.unassignedTriggerDamage;
+  }
+  if(reading.bagRolls!==null){
+    total.bagRolls=(total.bagRolls??0)+reading.bagRolls;total.bagSuccesses+=reading.bagSuccesses;
+  }
+  for(const [origin,source] of Object.entries(reading.triggers)){
+    const t=weaponTrigger(total,origin);
+    for(const [field,value] of Object.entries(source))if(value!==null)t[field]=(t[field]??0)+value;
+  }
 }
 
 function recordDamage(reading){
@@ -23,6 +88,9 @@ function recordDamage(reading){
 
 function recordPpm(reading){
   return reading.countMs>0?reading.timedProcs*60000/reading.countMs:null;
+}
+function recordForcedPpm(reading){
+  return reading.forcedMs>0?reading.timedForced*60000/reading.forcedMs:null;
 }
 
 function summarizeWeaponRecordHunt(rows){
@@ -66,12 +134,16 @@ function summarizeWeaponRecordHunt(rows){
       reading.hasDirect=complete||direct!=null;
       reading.hasSupport=complete||e.support!=null;
       reading.partial=Number(!complete);
-      function counts(target,natural,forced,ms){
-        target.natural=natural;
-        target.forced=forced;
-        target.hasCounts=true;
-        if(ms>0){target.countMs=ms;target.timedProcs=natural+forced}
+      const forcedOrigin=poet||e.bag?'overcharge':recruit?'retribution':'forced';
+      const samples=e.triggerSamples||[],tagged={};
+      for(const [name,s] of samples){
+        const origin=activationOrigins[name];
+        if(origin!=='natural'&&Number.isFinite(s.count))tagged[origin]=(tagged[origin]||0)+s.count;
       }
+      const bag=e.bagStats;
+      const natural=(e.counted&&!e.naturalCountMissing)||e.sampleNatural!=null||Number.isFinite(bag?.natural)?e.natural:null;
+      const forced=(e.counted&&!e.forcedCountMissing)||e.sampleForced!=null||Number.isFinite(bag?.overcharges)?e.forced:null;
+      let bagReading=reading;
       if(poet&&e.sharedHeld){
         // The separately keyed effect owns all shared hits and triggers.
         if(e.direct!=null||e.support!=null)save(slot,itemList,reading);
@@ -79,17 +151,41 @@ function summarizeWeaponRecordHunt(rows){
       }else if(mixed){
         // Damage is stored by actor and family. Only separately counted activations
         // can be divided when the main hand and relic have the same effect.
-        const bag=e.bagStats,bagReading=emptyWeaponReading(),heldReading=emptyWeaponReading();
-        const split=Number.isFinite(bag?.natural)&&Number.isFinite(bag?.overcharges);
-        if(split){
-          counts(bagReading,bag.natural,bag.overcharges,bag.ms);
-          if(e.counted)counts(heldReading,e.natural-bag.natural,e.forced-bag.overcharges,row.duration);
-        }else if(e.timed)counts(reading,e.natural,e.forced,0);
+        const heldReading=emptyWeaponReading();
+        bagReading=emptyWeaponReading();
+        const sampleCount=name=>{
+          const rows=samples.filter(([origin,s])=>origin===name&&Number.isFinite(s.count));
+          return rows.length?rows.reduce((sum,[,s])=>sum+s.count,0):null;
+        };
+        const bagNatural=bag?.natural??sampleCount('Bag natural'),bagForced=bag?.overcharges??null;
+        const mainNatural=e.counted&&natural!=null&&bagNatural!=null?natural-bagNatural:sampleCount('Natural');
+        const mainForced=e.counted&&forced!=null&&bagForced!=null?forced-bagForced:null;
+        recordTriggerCounts(bagReading,bagNatural,bagForced,bag?.ms??row.duration,'overcharge');
+        recordTriggerCounts(heldReading,mainNatural,mainForced,row.duration,'overcharge');
+        const remainingNatural=(natural??0)-(mainNatural??0)-(bagNatural??0);
+        const remainingForced=(forced??0)-(mainForced??0)-(bagForced??0);
+        recordTriggerCounts(reading,remainingNatural>0?remainingNatural:null,remainingForced>0?remainingForced:null,0,'overcharge');
+        for(const [origin,s] of samples){
+          const target=origin==='Bag natural'?bagReading:origin==='Natural'?heldReading:reading;
+          recordActivationSample(target,origin,s);
+        }
+        recordTriggerDamage(reading,'natural',e.naturalDamage,natural);
+        recordTriggerDamage(reading,'overcharge',e.forcedDamage,forced);
         const heldItem=row.weaponCheck?.item||row.weapon;
         heldReading.partial=bagReading.partial=1;
         save('main',[heldItem],heldReading,historyWeaponKey(heldItem));
-        save('bag',(recordedBagItems(row,true)||[]).filter(item=>historyWeaponKey(item)===family),bagReading);
-      }else if(e.timed)counts(reading,e.natural,e.forced,e.ms);
+      }else{
+        recordTriggerCounts(reading,natural,forced,e.ms,forcedOrigin,tagged);
+        for(const [origin,s] of samples)recordActivationSample(reading,origin,s);
+        recordTriggerDamage(reading,'natural',e.naturalDamage,natural);
+        const sources=Object.keys(reading.triggers).filter(k=>k!=='natural'&&reading.triggers[k].count>0);
+        if(sources.length>1)reading.unassignedTriggerDamage=e.forcedDamage??null;
+        else recordTriggerDamage(reading,sources[0]||forcedOrigin,e.forcedDamage,forced);
+      }
+      if(Number.isFinite(bag?.rolls)&&Number.isFinite(bag.natural)){
+        bagReading.bagRolls=bag.rolls;bagReading.bagSuccesses=bag.natural;
+      }
+      if(mixed)save('bag',(recordedBagItems(row,true)||[]).filter(item=>historyWeaponKey(item)===family),bagReading);
       save(slot,itemList,reading);
     }
   }
@@ -125,11 +221,16 @@ function collectWeaponRecords(records,cave=''){
     }
   }
   for(const group of groups.values()){
+    group.bestTrigger={};
     group.hunts=[...group.hunts.values()].sort((a,b)=>(b.date??0)-(a.date??0)||a.id.localeCompare(b.id));
     for(const hunt of group.hunts){
       const damage=recordDamage(hunt),ppm=recordPpm(hunt);
       if(damage!==null&&(!group.bestDamage||damage>recordDamage(group.bestDamage)))group.bestDamage=hunt;
       if(ppm!==null&&(!group.bestPpm||ppm>recordPpm(group.bestPpm)))group.bestPpm=hunt;
+      for(const origin of Object.keys(hunt.triggers)){
+        const rate=triggerPpm(hunt,origin);
+        if(rate!==null&&rate>(group.bestTrigger[origin]?.rate??-1))group.bestTrigger[origin]={rate,hunt:hunt.id};
+      }
     }
   }
   return [...groups.values()];

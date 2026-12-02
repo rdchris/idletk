@@ -1,10 +1,15 @@
-const weaponRecordCache='weapon-slot-records-v1';
+const weaponRecordCache='weapon-slot-records-v2';
 const weaponRecordOrders={
   bestDamage:{label:'Best hunt',value:w=>w.bestDamage?recordDamage(w.bestDamage):null},
   bestPpm:{label:'Best PPM',value:w=>w.bestPpm?recordPpm(w.bestPpm):null},
   damage:{label:'Total damage',value:recordDamage},
   ppm:{label:'Total PPM',value:recordPpm}
 };
+for(const origin of ['natural','overcharge','retribution']){
+  const label=weaponTriggerNames[origin]+' PPM';
+  weaponRecordOrders[origin]={label,value:w=>triggerPpm(w,origin),origin};
+  weaponRecordOrders['peak-'+origin]={label:'Best '+label,value:w=>w.bestTrigger[origin]?.rate??null,origin};
+}
 let weaponRecordIndex=new Map(),weaponRecordGroups=[],weaponRecordRole='',weaponRecordSelection='';
 let weaponRecordsBusy=false,weaponRecordsChanged=false;
 
@@ -103,9 +108,10 @@ function showWeaponRecordBoards(){
   if(best!=null){
     const b=lineupElement(hero,'button','wrChampion');weaponArt(b,high.family);
     const caption=lineupElement(b,'span');
-    lineupElement(caption,'small','',{bestDamage:'Highest hunt damage',bestPpm:'Highest hunt PPM',damage:'Most total damage',ppm:'Highest total PPM'}[order]);
+    lineupElement(caption,'small','',highRecordLabel(order));
     lineupElement(caption,'strong','',weaponHistoryName(high.family));
-    lineupElement(caption,'span','',(order==='ppm'||order==='bestPpm'?weaponHistoryFormat(best)+' PPM':archiveNumber(best)+' damage')+' · '+weaponRecordRoles[high.slot]);
+    const score=['damage','bestDamage'].includes(order)?archiveNumber(best)+' damage':weaponHistoryFormat(best)+' PPM';
+    lineupElement(caption,'span','',score+' · '+weaponRecordRoles[high.slot]);
     b.onclick=()=>openWeaponRecord(high);
   }
   root.replaceChildren();
@@ -124,7 +130,11 @@ function showWeaponRecordBoards(){
     const head=lineupElement(board,'div','wrColumns');
     head.setAttribute('aria-hidden','true');
     const peakPpm=order==='bestPpm';
-    const columns=['Weapon',peakPpm?'Best hunt PPM':'Best hunt damage','Total damage','Contributed','Total PPM'];
+    const origin=weaponRecordOrders[order].origin;
+    const peakOrder=origin?'peak-'+origin:peakPpm?'bestPpm':'bestDamage';
+    const forced=slot==='recruit'?'retribution':slot==='unknown'?'forced':'overcharge';
+    const columns=['Weapon',origin?weaponRecordOrders[peakOrder].label:peakPpm?'Best hunt PPM':'Best hunt damage','Total damage','Contributed',
+      'Natural PPM',forced==='forced'?'Forced PPM':weaponTriggerNames[forced]+' PPM','Total PPM'];
     for(const title of columns)lineupElement(head,'span','',title);
     const ol=lineupElement(board,'ol','wrList');
     group.forEach((w,i)=>{
@@ -135,18 +145,85 @@ function showWeaponRecordBoards(){
       const title=lineupElement(identity,'span','wrName');
       lineupElement(title,'strong','',weaponHistoryName(w.family));
       lineupElement(title,'small','',countWeaponLabel(w.hunts.length,'hunt')+(w.partial?' · Partial data':''));
-      weaponValue(b,columns[1],peakPpm?weaponRecordOrders.bestPpm.value(w):weaponRecordOrders.bestDamage.value(w),peakPpm?weaponHistoryFormat:archiveNumber);
+      weaponValue(b,columns[1],weaponRecordOrders[peakOrder].value(w),peakOrder==='bestDamage'?archiveNumber:weaponHistoryFormat);
       weaponValue(b,columns[2],recordDamage(w));
       weaponValue(b,columns[3],w.hasSupport?w.support:null);
-      weaponValue(b,columns[4],recordPpm(w),weaponHistoryFormat);
+      weaponValue(b,columns[4],triggerPpm(w,'natural'),weaponHistoryFormat);
+      weaponValue(b,columns[5],forced==='forced'?recordForcedPpm(w):triggerPpm(w,forced),weaponHistoryFormat);
+      weaponValue(b,columns[6],recordPpm(w),weaponHistoryFormat);
       b.onclick=()=>openWeaponRecord(w);
+    });
+  }
+}
+
+function highRecordLabel(order){
+  const metric=weaponRecordOrders[order];
+  if(metric.origin)return (order.startsWith('peak-')?'Highest single-hunt ':'Highest pooled ')+weaponTriggerNames[metric.origin]+' PPM';
+  return {bestDamage:'Highest hunt damage',bestPpm:'Highest hunt PPM',damage:'Most total damage',ppm:'Highest total PPM'}[order];
+}
+
+function renderProcSection(root,reading,group){
+  const origins=Object.keys(weaponTriggerNames).filter(k=>reading.triggers[k]);
+  if(!origins.length&&reading.bagRolls===null)return;
+  const section=lineupElement(root,'div','wrProcSection');
+  if(origins.length){
+    lineupElement(section,'h3','','Proc breakdown');
+    const headers=['Source','Procs','PPM',...(group?['Best hunt PPM']:[]),'Timed min','Trigger damage','Damage / proc'];
+    const values=origins.map(origin=>{
+      const t=reading.triggers[origin];
+      return [weaponTriggerNames[origin],weaponHistoryFormat(t.count),weaponHistoryFormat(triggerPpm(reading,origin)),
+        ...(group?[group.bestTrigger[origin]??'—']:[]),weaponHistoryFormat(t.ms>0?t.ms/60000:null),
+        archiveNumber(t.damage),archiveNumber(t.pairedCasts>0?t.pairedDamage/t.pairedCasts:null)];
+    });
+    procStatsTable(section,headers,values);
+  }
+  if(reading.unassignedTriggerDamage!=null){
+    lineupElement(section,'p','wrRolls','The archive recorded '+weaponHistoryFormat(reading.unassignedTriggerDamage)+' forced damage across multiple sources without a damage split.');
+  }
+  if(reading.bagRolls!==null){
+    const chance=reading.bagRolls>0?' · '+weaponHistoryFormat(100*reading.bagSuccesses/reading.bagRolls)+'% success':'';
+    lineupElement(section,'p','wrRolls',weaponHistoryFormat(reading.bagSuccesses)+' natural relic procs from '+
+      countWeaponLabel(reading.bagRolls,'eligible roll')+chance);
+  }
+  const sampled=origins.filter(origin=>reading.triggers[origin].observed!=null);
+  if(!sampled.length)return;
+  const detail=lineupElement(section,'details','wrSampleStats');
+  lineupElement(detail,'summary','','Activation samples');
+  procStatsTable(detail,['Source','Linked / observed','Retained samples','Avg targets','Avg immediate damage'],sampled.map(origin=>{
+    const t=reading.triggers[origin];
+    return [weaponTriggerNames[origin],weaponHistoryFormat(t.linked)+' / '+weaponHistoryFormat(t.observed),
+      weaponHistoryFormat(t.points),weaponHistoryFormat(t.represented?t.targets/t.represented:null),
+      archiveNumber(t.represented?t.immediateDamage/t.represented:null)];
+  }));
+  lineupElement(detail,'p','','A linked activation has an immediate hit. Averages weight each segment by its linked activations.');
+}
+
+function procStatsTable(root,headers,values){
+  const table=lineupElement(root,'table','wrStatsTable');
+  const head=table.createTHead().insertRow(),body=table.createTBody();
+  for(const label of headers)lineupElement(head,'th','',label).scope='col';
+  for(const row of values){
+    const tr=body.insertRow();
+    row.forEach((value,i)=>{
+      const cell=lineupElement(tr,i?'td':'th');
+      if(typeof value==='object'){
+        const button=lineupElement(cell,'button','wrPeak',weaponHistoryFormat(value.rate));
+        button.type='button';
+        button.setAttribute('aria-label','Open best '+row[0]+' hunt at '+button.textContent+' PPM');
+        button.onclick=()=>{
+          const hunt=[...$('wrHunts').children].find(el=>el.dataset.hunt===value.hunt);
+          if(hunt){hunt.open=true;hunt.querySelector('summary').focus();hunt.scrollIntoView({block:'center'})}
+        };
+      }else cell.textContent=value;
+      if(i)cell.dataset.label=headers[i];else cell.scope='row';
     });
   }
 }
 
 function openWeaponRecord(w){
   weaponRecordSelection=w.id;
-  $('wrHuntSort').value=$('wrSort').value==='bestPpm'||$('wrSort').value==='ppm'?'ppm':'damage';
+  const order=$('wrSort').value;
+  $('wrHuntSort').value=weaponRecordOrders[order].origin||(['bestPpm','ppm'].includes(order)?'ppm':'damage');
   showWeaponRecordDetails(w);
   $('wrDialog').showModal();
   $('wrDialog').scrollTop=0;
@@ -169,10 +246,10 @@ function showWeaponRecordDetails(w){
     lineupElement(split,'span','wrSupport','Contributed '+weaponHistoryFormat(w.hasSupport?w.support:null));
   }
   if(w.partial)lineupElement(split,'p','','Partial damage coverage. Totals include the damage retained in these hunts.');
-  if(w.hasCounts){
-    lineupElement(split,'p','',weaponHistoryFormat(w.natural)+' natural + '+weaponHistoryFormat(w.forced)+' forced procs'+
-      (w.countMs>0?' · PPM uses '+weaponHistoryFormat(w.timedProcs)+' timed procs in '+weaponHistoryFormat(w.countMs/60000)+' wielder-minutes.':' · Timing unavailable.'));
-  }
+  if(w.countMs>0)lineupElement(split,'p','','Total PPM uses '+weaponHistoryFormat(w.timedProcs)+' timed procs in '+weaponHistoryFormat(w.countMs/60000)+' wielder-minutes.');
+  const procs=$('wrProcDetails'),samplesOpen=procs.dataset.record===w.id&&!!procs.querySelector('details[open]');
+  procs.dataset.record=w.id;procs.replaceChildren();renderProcSection(procs,w,w);
+  if(samplesOpen&&procs.querySelector('details'))procs.querySelector('details').open=true;
   renderWeaponRecordHunts(w);
 }
 
@@ -180,7 +257,7 @@ function renderWeaponRecordHunts(w){
   const root=$('wrHunts'),open=new Set([...root.querySelectorAll('details[open]')].filter(d=>d.dataset.record===w.id).map(d=>d.dataset.hunt));
   root.replaceChildren();
   const order=$('wrHuntSort').value;
-  const rank=order==='damage'?recordDamage:order==='ppm'?recordPpm:h=>h.date;
+  const rank=order==='recent'?h=>h.date:weaponRecordOrders[order].value;
   for(const h of [...w.hunts].sort((a,b)=>compareValues(rank(a),rank(b),true)||(b.date??0)-(a.date??0))){
     const details=lineupElement(root,'details','wrHunt');details.dataset.hunt=h.id;details.dataset.record=w.id;
     const summary=lineupElement(details,'summary');
@@ -188,16 +265,21 @@ function renderWeaponRecordHunts(w){
     lineupElement(name,'strong','',[...h.caves].join(' / '));
     const date=h.date==null?'Date unavailable':huntDateFormat.format(h.date);
     lineupElement(name,'small','',date+(h.partial?' · Partial damage':''));
-    weaponValue(summary,'Damage',recordDamage(h));weaponValue(summary,'PPM',recordPpm(h),weaponHistoryFormat);
+    weaponValue(summary,'Damage',recordDamage(h));
+    const origin=weaponRecordOrders[order]?.origin;
+    weaponValue(summary,origin?weaponRecordOrders[order].label:'Total PPM',origin?triggerPpm(h,origin):recordPpm(h),weaponHistoryFormat);
     const content=lineupElement(details,'div','wrEvidence');
     function fill(){
       if(content.childElementCount)return;
+      renderProcSection(content,h);
       for(const l of h.lines){
         const entry=lineupElement(content,'div','wrWielder');
         lineupElement(entry,'strong','',[l.actor,l.role&&l.role!=='Player'?l.role:null].filter(Boolean).join(' · '));
         lineupElement(entry,'span','',l.items.length?l.items.map(i=>rankWeapon(i).label).join(' / '):'Edition unrecorded');
         lineupElement(entry,'span','','Direct '+weaponHistoryFormat(l.hasDirect?l.direct:null)+' · Contributed '+weaponHistoryFormat(l.hasSupport?l.support:null));
-        lineupElement(entry,'span','','Natural '+weaponHistoryFormat(l.hasCounts?l.natural:null)+' · Forced '+weaponHistoryFormat(l.hasCounts?l.forced:null)+' · '+(l.countMs>0?weaponHistoryFormat(l.countMs/60000)+' measured min':'Timing unavailable'));
+        const counts=Object.keys(weaponTriggerNames).filter(k=>l.triggers[k]?.count!=null).map(k=>
+          weaponTriggerNames[k]+' '+weaponHistoryFormat(l.triggers[k].count)+' ('+weaponHistoryFormat(triggerPpm(l,k))+' PPM)');
+        if(counts.length)lineupElement(entry,'span','wrActorProcs',counts.join(' · '));
       }
       const link=lineupElement(content,'a','','Open full hunt →');
       link.href='#history/hunt/'+encodeURIComponent(h.id);

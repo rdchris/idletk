@@ -1,5 +1,5 @@
 const weaponHistoryName=key=>damageItemNames.get(key)||readableItem(key);
-const weaponHistoryCache='weapon-history-v2';
+const weaponHistoryCache='weapon-history-v3';
 let weaponHistoryRecords=[],weaponHistoryLoading=false,weaponHistoryDirty=false,weaponSelection='',weaponDetailRequest=0;
 
 function weaponArchiveValues(store,index,range){
@@ -63,7 +63,7 @@ const weaponHistoryColumns=[
   ['Recorded DPS',w=>weaponRate(w.direct+w.support,w.covered,1000),weaponDps],
   ['Damage coverage',w=>weaponRate(w.covered,w.ms,100),weaponPercent],
   ['Observed min',w=>w.observed/60000],['Natural',w=>w.hasCounts?w.natural:null],
-  ['Overcharges',w=>w.hasCounts?w.forced:null],['Activations/min',w=>weaponRate(w.natural+w.forced,w.countMs,60000)],
+  ['Forced eruptions',w=>w.hasCounts?w.forced:null],['Activations/min',w=>weaponRate(w.natural+w.forced,w.countMs,60000)],
   ['Eligible bag rolls',w=>w.bagReadings?w.rolls:null],['Bag natural success',w=>weaponRate(w.bagNatural,w.rolls,100),weaponPercent],
   ['Debuff uptime',w=>weaponRate(w.up,w.polled,100),weaponPercent]
 ];
@@ -162,7 +162,9 @@ async function showWeaponDetails(w,records){
         }
         for(const [key,p] of Object.entries(stats?.procs||{})){
           const [origin,item]=key.split('|');if(!item)continue;
-          const t=trigger(procs,origin==='forced'?'Overcharge':'Natural',item);
+          const isPoet=row.role==='Player'||row.player===row.actor||(!row.player&&isSoniaName(row.actor));
+          const forcedName=isPoet?'Overcharge':row.role||(row.lineup||'').split(' / ').includes(row.actor)?'Retribution':'Forced eruption';
+          const t=trigger(procs,origin==='forced'?forcedName:'Natural',item);
           if(!t)continue;
           if(Number.isFinite(p.damage)){t.damage+=p.damage;t.hasDamage=true}
           if(Number.isFinite(p.casts)){t.count+=p.casts;t.hasCasts=true}
