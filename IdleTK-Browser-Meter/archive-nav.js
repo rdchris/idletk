@@ -27,6 +27,7 @@ function openArchivePage(){
   const [key,tool,hunt,actor]=location.hash.slice(1).split('/');
   if(key==='options'){location.replace('#history');return}
   if(key==='power-board'){location.replace('#leaderboard/power');return}
+  if(key==='loadout-trials'){location.replace('#hunt-power-rankings/groups');return}
   const legacy={ 'compare-builds':'builds', buffs:'buffs', explorer:'explorer', characters:'characters' };
   if(Object.hasOwn(legacy,key)){location.replace('#simulator/'+legacy[key]);return}
   const active=archivePages.includes(key)?key:'history';
@@ -127,7 +128,6 @@ function refreshArchiveDamage(){
     if(castPanelActive)showCastSource().catch(castFailure);
     if($('explorer').open)refreshBuilds();
   }
-  window.dispatchEvent(new Event('damage-basis-change'));
 }
 async function showDamageCoverage(){
   if(!$('damageCoverage').open||$('history').hidden)return;

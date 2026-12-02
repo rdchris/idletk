@@ -31,10 +31,6 @@ function readTrialGear(scene, actors, roster, autocasts, rules, exactRelics) {
     recruits:recruits.map(r => [r.name,r.weapon,r.gear]), mana:player.maxMana, vita:player.maxHp};
 }
 
-function compositionScope(group) {
-  return JSON.stringify([group.player, group.cave]);
-}
-
 function trialSetupKey(cave, gear) {
   if (!cave || !gear?.player || !Array.isArray(gear.equipped) || !Array.isArray(gear.recruits) ||
       !Array.isArray(gear.bag)) return null;

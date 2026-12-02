@@ -1,7 +1,6 @@
 const ledgerSections = {
   Hunts: [
     ['recent-hunts', 'Recent hunts'],
-    ['loadout-trials', 'Compare parties'],
     ['history', 'Hunt archive'],
     ['weapon-records', 'Weapon database'],
     ['leaderboard', 'Leaderboard'],

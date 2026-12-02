@@ -10,7 +10,7 @@ Poet companion • Chrome
 
 Live Dashboard panels start visible. Use the minus button on a panel to minimize it. Click its name in the row at the top to restore it. Your layout is saved in this Chrome profile. In Timers, Hunting’s XP countdown stays on the left. To its right, the job closest to finishing comes first, followed by jobs ready to collect and the remaining work in order of time left.
 
-Same setup in this cave averages the five latest completed hunts with the same party members, each member’s weapon, the Poet’s main hand, and active bagged relics in that cave tier. Compare parties uses the same setups for side-by-side comparisons and rankings. Both use all matching hunts when fewer than five are available. The badge counts all verified matching hunts. It is red below five, yellow at five, green above five when all five sampled hunts finished within 24 hours, and yellow when any of those five is older.
+Same setup in this cave averages the five latest completed hunts with the same party members, each member’s weapon, the Poet’s main hand, and active bagged relics in that cave tier. It uses all matching hunts when fewer than five are available. The badge counts all verified matching hunts. It is red below five, yellow at five, green above five when all five sampled hunts finished within 24 hours, and yellow when any of those five is older.
 6. Select a combatant to see their outgoing damage for the current hunt. Click Disconnect or close the meter to stop.
    Disconnect to checkpoint your measurements before closing.
 

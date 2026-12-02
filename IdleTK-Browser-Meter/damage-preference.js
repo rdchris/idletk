@@ -1,4 +1,4 @@
-const damagePages=new Set(['live','history','recent-hunts','loadout-trials','leaderboard','cave-rankings',
+const damagePages=new Set(['live','history','recent-hunts','leaderboard','cave-rankings',
   'weapon-records','weapon-data','simulator','records','recruit-power-rankings','hunt-power-rankings','tiers']);
 const viewUsesDamage=view=>damagePages.has(view);
 

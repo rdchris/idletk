@@ -273,6 +273,8 @@ if(Object.hasOwn(previousSimulatorTools,restoredView)){
   selectView('simulator');setArchiveRoute('#simulator/'+previousSimulatorTools[restoredView]);
 }else if(restoredView==='power-board'){
   markView('leaderboard','power');selectView('leaderboard');
+}else if(restoredView==='loadout-trials'){
+  selectView('hunt-power-rankings');setArchiveRoute('#hunt-power-rankings/groups');
 }else if(restoredView==='options')selectView('history');
 else if(meterNavigation.views.has(restoredView))selectView(restoredView);
 else draw(true);
