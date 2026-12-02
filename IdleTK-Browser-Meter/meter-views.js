@@ -37,39 +37,73 @@ $('idleArchive').addEventListener('click',event=>{
   else archiveFrame.addEventListener('load',focusArchive,{once:true});
 });
 const meterNavigation=createLedgerNavigation(libraryBar,{meter:true,openView:selectView});
-const screenPicker=$('screenPicker'),screenPreference='ledger-dashboard-screens';
-const screenControls=[...screenPicker.querySelectorAll('input')];
-const dashboardScreens=[...document.querySelectorAll('[data-dashboard-screen]')];
-function showDashboardScreens(){
-  let saved;
-  try{saved=JSON.parse(localStorage.getItem(screenPreference))}catch{}
-  const visible=new Map(screenControls.map(input=>{
-    input.checked=saved?.[input.value]??input.defaultChecked;
-    return [input.value,input.checked];
-  }));
-  for(const screen of dashboardScreens)screen.toggleAttribute('data-screen-hidden',!visible.get(screen.dataset.dashboardScreen));
-  $('dashboardEmpty').hidden=screenControls.some(input=>input.checked);
+const minimizedPreference='ledger-minimized-panels',minimizedRow=$('minimizedPanels');
+let minimizedPanels=new Set();
+const panelControls=[...document.querySelectorAll('[data-dashboard-panel]')].map(panel=>{
+  const label=panel.dataset.dashboardPanel, header=panel.querySelector('.combatBar')||panel;
+  const minimize=document.createElement('button'),restore=document.createElement('button');
+  minimize.type=restore.type='button';
+  minimize.className='dashboardMinimize';
+  minimize.textContent='−';
+  const restoreLabel=document.createElement('span');
+  restoreLabel.textContent=panel.dataset.restoreLabel||label;
+  restore.dataset.compactLabel=panel.dataset.compactLabel||restoreLabel.textContent;
+  restore.append(restoreLabel);
+  for(const [button,action,expanded] of [[minimize,'Minimize','true'],[restore,'Restore','false']]){
+    button.title=action+' '+label;
+    button.setAttribute('aria-label',button.title);
+    button.setAttribute('aria-controls',panel.id);
+    button.setAttribute('aria-expanded',expanded);
+  }
+  header.append(minimize);
+  minimizedRow.append(restore);
+  minimize.onclick=()=>setDashboardPanelMinimized(panel.id,true,restore);
+  restore.onclick=()=>setDashboardPanelMinimized(panel.id,false,minimize);
+  return {panel,restore};
+});
+function readMinimizedPanels(){
+  try{
+    const saved=JSON.parse(localStorage.getItem(minimizedPreference));
+    minimizedPanels=new Set(Array.isArray(saved)?saved:[]);
+  }catch{}
+}
+function fitMinimizedRow(){
+  if(minimizedRow.hidden)return;
+  minimizedRow.removeAttribute('data-compact');
+  minimizedRow.toggleAttribute('data-compact',minimizedRow.scrollWidth>minimizedRow.clientWidth);
+}
+function updateDashboardPanels(){
+  let hasMinimized=false;
+  for(const {panel,restore} of panelControls){
+    const minimized=minimizedPanels.has(panel.id);
+    panel.toggleAttribute('data-panel-minimized',minimized);
+    restore.hidden=!minimized;
+    hasMinimized||=minimized;
+  }
+  minimizedRow.hidden=$('liveView').hidden||!hasMinimized;
+  fitMinimizedRow();
+}
+function setDashboardPanelMinimized(id,minimized,focus){
+  readMinimizedPanels();
+  if(minimized)minimizedPanels.add(id);else minimizedPanels.delete(id);
+  try{localStorage.setItem(minimizedPreference,JSON.stringify([...minimizedPanels]))}catch{}
+  updateDashboardPanels();
   renderTimers();
   draw(true);
+  focus.focus();
 }
-screenPicker.addEventListener('change',()=>{
-  localStorage.setItem(screenPreference,JSON.stringify(Object.fromEntries(screenControls.map(input=>[input.value,input.checked]))));
-  showDashboardScreens();
-});
-screenPicker.addEventListener('keydown',event=>{
-  if(event.key!=='Escape'||!screenPicker.open)return;
-  screenPicker.open=false;
-  screenPicker.querySelector('summary').focus();
-});
-document.addEventListener('click',event=>{
-  if(screenPicker.open&&!screenPicker.contains(event.target))screenPicker.open=false;
-});
 window.addEventListener('storage',event=>{
-  if(event.key===screenPreference||event.key===null)showDashboardScreens();
+  if(event.key!==minimizedPreference&&event.key!==null)return;
+  readMinimizedPanels();
+  updateDashboardPanels();
+  renderTimers();
+  draw(true);
 });
-showDashboardScreens();
+readMinimizedPanels();
+updateDashboardPanels();
 new ResizeObserver(([entry])=>{
-  $('combatBreakdown').style.setProperty('--ledger-nav-height',entry.borderBoxSize[0].blockSize+'px');
+  $('liveView').style.setProperty('--ledger-nav-height',entry.borderBoxSize[0].blockSize+'px');
+  fitMinimizedRow();
 }).observe(libraryBar);
 new ResizeObserver(()=>draw(true)).observe($('partyPie'));
 
@@ -89,7 +123,7 @@ function selectView(view,huntId){
   const live=view==='live';
   $('liveView').hidden=!live;
   $('dashboardTools').hidden=!live;
-  if(!live)screenPicker.open=false;
+  updateDashboardPanels();
   archiveFrame.hidden=live;
   archiveRefresh.hidden=live;
   skip.href=live?'#main':'#archiveView';

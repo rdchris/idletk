@@ -172,11 +172,12 @@ function showBestHunt(readings,bar,waiting){
 }
 
 function showLiveComparisons(readings,hunt){
-  if(rollingSetupPanel.parentElement.hasAttribute('data-screen-hidden'))return;
   const waiting=!(hunt.elapsed>0)?'Waiting for this hunt to start.':
     isPalaceRun(hunt)?'Tiger Palace hunts are excluded from comparisons.':'';
-  showRollingSetup(readings,hunt.xpBar,ready&&activeCave?waiting:'Waiting for an active hunt.');
-  showBestHunt(readings,hunt.xpBar,waiting);
+  if(!rollingSetupPanel.parentElement.hasAttribute('data-panel-minimized')){
+    showRollingSetup(readings,hunt.xpBar,ready&&activeCave?waiting:'Waiting for an active hunt.');
+  }
+  if(!bestHuntPanel.parentElement.hasAttribute('data-panel-minimized'))showBestHunt(readings,hunt.xpBar,waiting);
 }
 
 rollingSetupPanel.addEventListener('toggle',()=>{

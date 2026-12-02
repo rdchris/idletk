@@ -4,23 +4,12 @@
 <div id="meterControls">
 <button type="button" id="connect" class="needsConnection">Connect to IdleTK</button>
 <div id="dashboardTools">
-  <details id="screenPicker">
-    <summary>Screens</summary>
-    <div class="screenChoices" role="group" aria-label="Visible dashboard sections">
-      <label><input type="checkbox" value="crafting"> Timers</label>
-      <label><input type="checkbox" value="damage" checked> Party damage and DPS</label>
-      <label><input type="checkbox" value="xp" checked> XP and hunt time</label>
-      <label><input type="checkbox" value="loot" checked> Loot</label>
-      <label><input type="checkbox" value="consumables" checked> Consumables</label>
-      <label><input type="checkbox" value="uptime" checked> Buff and debuff uptime</label>
-      <label><input type="checkbox" value="comparisons" checked> Hunt comparisons</label>
-      <label><input type="checkbox" value="combat" checked> Combat breakdown</label>
-    </div>
-  </details>
   <div class="huntClock" hidden title="Elapsed since the meter started observing this hunt"><span>Live hunt</span><strong id="huntClock" role="timer">—</strong></div>
-</div></div></nav>
+</div></div>
+<div id="minimizedPanels" class="minimizedPanels" role="group" aria-label="Minimized dashboard panels" hidden></div>
+</nav>
 <div id="liveView"><main id="main" tabindex="-1">
-<section id="crafterTimers" class="crafterTimers" data-dashboard-screen="crafting" data-screen-hidden aria-labelledby="crafterLabel">
+<section id="crafterTimers" class="crafterTimers" data-dashboard-panel="Timers" data-compact-label="Tmr" aria-labelledby="crafterLabel">
   <h2 id="crafterLabel">Timers</h2>
   <div class="timerPanels">
     <div class="huntingTimer">
@@ -57,7 +46,7 @@
 </section>
 <div id="huntDashboard" hidden>
 <div class="meterGroups" id="meterMetrics">
-  <section class="primaryMetric" aria-labelledby="damageHeading" data-dashboard-screen="damage">
+  <section id="damagePanel" class="primaryMetric" aria-labelledby="damageHeading" data-dashboard-panel="Party damage" data-restore-label="Damage" data-compact-label="Dmg">
     <h3 id="damageHeading">Party damage</h3>
     <div class="metrics">
       <div title="Party damage across all rooms divided by captured hunt time, including idle time"><span>Total DPS</span><strong id="totalDps">—</strong></div>
@@ -65,21 +54,21 @@
     </div>
     <p class="partyDamageTotal">Total damage <strong id="partyDamage">—</strong></p>
   </section>
-  <section aria-labelledby="xpRateHeading" data-dashboard-screen="xp">
+  <section id="xpRatePanel" aria-labelledby="xpRateHeading" data-dashboard-panel="XP per hour" data-restore-label="XP/hr" data-compact-label="XP/h">
     <h3 id="xpRateHeading">XP per hour</h3>
     <div class="metrics">
       <div title="Total kill XP per hour of captured hunt time"><span>With charms</span><strong id="xpPerHour">—</strong></div>
       <div title="Kill XP per captured hour after subtracting the recorded charm bonus. A dash means the rate is unavailable."><span>Without charms</span><strong id="xpPerHourWithoutCharms">—</strong></div>
     </div>
   </section>
-  <section aria-labelledby="xpBarHeading" data-dashboard-screen="xp">
+  <section id="xpBarPanel" aria-labelledby="xpBarHeading" data-dashboard-panel="XP bar estimates" data-restore-label="XP bar" data-compact-label="Bar">
     <h3 id="xpBarHeading">XP bar estimates</h3>
     <div class="metrics">
       <div title="Estimated time from current XP to a full bar at this hunt’s pace"><span>Time remaining</span><strong id="xpRemaining">—</strong></div>
       <div title="Estimated time from empty to full at this hunt’s pace"><span>Empty to full</span><strong id="xpFullTime">—</strong></div>
     </div>
   </section>
-  <section aria-labelledby="huntTimeHeading" data-dashboard-screen="xp">
+  <section id="huntTimePanel" aria-labelledby="huntTimeHeading" data-dashboard-panel="Hunt time" data-compact-label="Time">
     <h3 id="huntTimeHeading">Hunt time</h3>
     <div class="metrics">
       <div><span>Capture time</span><strong id="elapsed">00:00</strong></div>
@@ -88,8 +77,11 @@
   </section>
 </div>
 <div class="huntSupplies">
-<details id="liveLoot" class="huntLoot" data-dashboard-screen="loot"></details>
-<details id="charmForecast" class="charmForecast" data-dashboard-screen="consumables" open hidden>
+<div id="lootPanel" class="dashboardDisclosure" data-dashboard-panel="Loot">
+<details id="liveLoot" class="huntLoot"></details>
+</div>
+<div id="consumablesPanel" class="dashboardDisclosure" data-dashboard-panel="Consumables" data-compact-label="Bag" hidden>
+<details id="charmForecast" class="charmForecast" open>
   <summary>Consumables <span class="supplyAlert" id="supplySummary"></span></summary>
   <div class="huntCategoryGrid supplyGrid">
     <details open><summary>EXP charms</summary>
@@ -109,9 +101,10 @@
 </details>
 </div>
 </div>
+</div>
 <div id="huntDetails" hidden>
-<p id="dashboardEmpty" role="status" hidden>All dashboard sections are hidden. Open Screens to choose what to show.</p>
-<details id="liveUptime" class="huntUptime" data-dashboard-screen="uptime">
+<div id="uptimePanel" class="dashboardDisclosure" data-dashboard-panel="Buff and debuff uptime" data-restore-label="Uptime" data-compact-label="Up">
+<details id="liveUptime" class="huntUptime">
   <summary>Buff and debuff uptime <span id="uptimeSummary" hidden></span></summary>
   <div class="uptimeGroups">
     <section aria-labelledby="buffUptimeHeading"><h3 id="buffUptimeHeading">Party buffs</h3>
@@ -120,12 +113,16 @@
       <p id="debuffCoverage"></p><ul id="debuffUptimeList"></ul></section>
   </div>
 </details>
-<div class="comparisonList" data-dashboard-screen="comparisons">
+</div>
+<div class="comparisonList">
+<div id="sameSetupPanel" class="dashboardDisclosure" data-dashboard-panel="Same setup in this cave" data-restore-label="Same setup" data-compact-label="Same">
 <details class="meterComparison" id="rollingSetupComparison" open>
   <summary>Same setup in this cave <span id="matchingHunts" role="status" hidden></span></summary>
   <p class="comparisonSource"></p>
   <div class="meterGroups" hidden></div>
 </details>
+</div>
+<div id="bestHuntPanel" class="dashboardDisclosure" data-dashboard-panel="Compare with all-time best hunt" data-restore-label="Best hunt" data-compact-label="Best">
 <details class="meterComparison" id="bestHuntComparison">
   <summary>Compare with all-time best hunt</summary>
   <p class="comparisonSource"></p>
@@ -133,7 +130,9 @@
   <div class="meterGroups" hidden></div>
 </details>
 </div>
-<section id="combatBreakdown" class="combatPanels" data-dashboard-screen="combat" aria-label="Combat breakdown">
+</div>
+<div id="combatPanel" data-dashboard-panel="Combat breakdown" data-restore-label="Combat" data-compact-label="Fight">
+<section id="combatBreakdown" class="combatPanels" aria-label="Combat breakdown">
   <div class="combatBar">
     <div id="combatTabs" role="tablist" aria-label="Combat breakdown">
       <button type="button" role="tab" id="tab-partyPanel" aria-controls="partyPanel" aria-selected="true">Roster</button>
@@ -189,7 +188,8 @@
     <div id="detail"><h3>Party hit statistics</h3><p id="hitStats"></p></div>
     <div id="advanced"><h3>Attribution, casts and weapon activations</h3><div class="tablewrap" id="advancedStats"></div></div>
   </div>
-</section><footer data-dashboard-screen="combat"><details class="metricGuide"><summary>How damage is counted</summary><p>DPS uses the same connected capture time for every character, including idle time. Estimated weapon support appears under the caster in the skill breakdown. Shared venom is counted once in its own row. Percentages use the selected damage basis.</p></details></footer></div>
+</section><footer><details class="metricGuide"><summary>How damage is counted</summary><p>DPS uses the same connected capture time for every character, including idle time. Estimated weapon support appears under the caster in the skill breakdown. Shared venom is counted once in its own row. Percentages use the selected damage basis.</p></details></footer></div>
+</div>
 </section>
 <p id="journalStatus" role="status"></p></main></div>
 <iframe id="archiveView" title="Hunt archive and research" hidden></iframe>

@@ -122,7 +122,7 @@ function orderCrafterJobs(jobs,age) {
 }
 
 function renderTimers() {
-  if ($('liveView').hidden || $('crafterTimers').hasAttribute('data-screen-hidden')) return;
+  if ($('liveView').hidden || $('crafterTimers').hasAttribute('data-panel-minimized')) return;
   const list=$('crafterJobs'), empty=$('crafterEmpty');
   const now=Date.now();
   const reading=ready && timerReading?.generation===generation && now-timerReading.at<=8000 ? timerReading : null;

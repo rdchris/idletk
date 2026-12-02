@@ -202,9 +202,10 @@ function readMealSupply(player,durationFor,now){
 }
 
 function renderExpCharms(meter,time,manaFoods,meal,vitaFoods,vitaFoodUsed,tracksVitaFood){
+  const container=$('consumablesPanel');
+  container.hidden=!ready||!activeCave;
+  if(container.hidden)return;
   const panel=$('charmForecast');
-  panel.hidden=!ready||!activeCave;
-  if(panel.hidden)return;
   const {all,sample}=charmForecast(meter,time);
   function label(value){
     if(value<60000)return '<1 min';

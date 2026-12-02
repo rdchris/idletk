@@ -8,7 +8,7 @@ Poet companion • Chrome
    The game tab can stay open throughout. By default, Chrome displays its debugging banner while attached.
 5. Live Dashboard always returns to the meter. Open Hunts for recent hunts, comparisons, rankings and the hunt archive. Open Theory for weapon and skill tiers. The Live hunt clock measures observed time in the current cave across room changes. Connecting partway through a hunt starts timing from connection.
 
-On Live Dashboard, enable Timers in Screens. Hunting’s XP countdown stays on the left. To its right, the job closest to finishing comes first, followed by jobs ready to collect and the remaining work in order of time left. Your selections are saved in this Chrome profile.
+Live Dashboard panels start visible. Use the minus button on a panel to minimize it. Click its name in the row at the top to restore it. Your layout is saved in this Chrome profile. In Timers, Hunting’s XP countdown stays on the left. To its right, the job closest to finishing comes first, followed by jobs ready to collect and the remaining work in order of time left.
 
 Same setup in this cave averages the five latest completed hunts with the exact build in that cave tier, or all matching hunts when fewer than five are available. The badge counts all verified matching hunts. It is red below five, yellow at five, green above five when all five sampled hunts finished within 24 hours, and yellow when any of those five is older.
 6. Select a combatant to see their outgoing damage for the current hunt. Click Disconnect or close the meter to stop.
