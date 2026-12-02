@@ -349,16 +349,16 @@ test('Recent hunts highlights the selected all-time ranks alongside the latest h
     return env.opened;
   }
   function winners(){
-    return rows().filter(row=>row.className?.includes('recentWinner'))
+    return rows().filter(row=>row.children[0].children.at(-1).textContent.startsWith('All-time #'))
       .sort((a,b)=>a.children[0].children.at(-1).textContent.localeCompare(b.children[0].children.at(-1).textContent))
       .map(huntId);
   }
   assert.equal($('recapRuns').hidden,false);
-  assert.equal(rows()[0].className,'recentLatest');
-  assert.equal(rows()[0].children[0].children[1].textContent,'Latest hunt');
-  assert.deepEqual(rows().map(huntId),['short','tied','efficient','legacy','charmed',
-    'filler-8','filler-7','filler-6','filler-5','filler-4','old','other']);
-  const old=rows()[10],figures=old.children[1].children[0].children[0].children[0].children;
+  assert.equal(rows()[0].children[0].children[1].textContent,'Cave best');
+  assert.equal(rows()[1].children[0].children[1].textContent,'Latest hunt');
+  assert.deepEqual(rows().map(huntId),['old','short','tied','efficient','legacy','charmed',
+    'filler-8','filler-7','filler-6','filler-5','filler-4','other']);
+  const old=rows()[0],figures=old.children[1].children[0].children[0].children[0].children;
   assert.deepEqual(figures.map(figure=>[figure.children[1].textContent,figure.children[0].children[0].frame]),
     [['Sonia',56],['#1 Ari',56],['Mina',56]]);
   assert.equal(figures[2].children[0].children[0].portrait,'data:image/png;base64,Mina');
@@ -378,6 +378,7 @@ test('Recent hunts highlights the selected all-time ranks alongside the latest h
   for(const [basis,metric,expected] of rankings){
     $('recentBasis').value=basis;$('recentMetric').value=metric;$('recentMetric').onchange();
     assert.deepEqual(winners(),expected);
+    assert.deepEqual(rows().slice(0,2).map(huntId),[expected.find(id=>id!=='other'),'short']);
   }
   $('recentScope').value='cave';$('recentScope').onchange();
   $('recentBasis').value='raw';$('recentMetric').value='dps';$('recentBasis').onchange();
@@ -391,7 +392,23 @@ test('Recent hunts highlights the selected all-time ranks alongside the latest h
   add('latest-and-first',16,'Dragon 6',1000,1000,1000,1e6);
   await env.refreshHuntArchive();
   assert.equal(rows()[0].className,'recentWinner recentLatest');
+  assert.deepEqual(rows()[0].children[0].children.slice(1).map(label=>label.textContent),['Latest hunt','Cave best','All-time #1']);
   assert.equal(rows().filter(row=>huntId(row)==='latest-and-first').length,1);
+
+  // A cave record outside the global top three and the recent window still leads the table.
+  $('recentScope').value='all';$('recentBasis').value='raw';$('recentMetric').value='dps';
+  for(let i=1;i<=3;i++)add('global-'+i,16+i,'Dragon 5',2000+i,1,1,1e6);
+  for(let i=20;i<=30;i++)add('new-'+i,i,'Dragon 6',1,1,1,1e6);
+  await env.refreshHuntArchive();
+  assert.deepEqual(winners(),['global-3','global-2','global-1']);
+  assert.deepEqual(rows().map(huntId),['latest-and-first','new-30','new-29','new-28','new-27','new-26','new-25',
+    'new-24','new-23','new-22','new-21','global-3','global-2','global-1']);
+  assert.equal(rows()[0].children[0].children.at(-1).textContent,'Cave best');
+
+  add('first-in-cave',31,'Dragon 4',3000,1,1,1e6,{confirmedSentryMs:599999});
+  await env.refreshHuntArchive();
+  assert.deepEqual(rows().map(huntId),['first-in-cave','global-3','global-2','global-1']);
+  assert.ok(rows().every(row=>row.children[0].children.every(label=>label.textContent!=='Cave best')));
 });
 
 test('Recent hunts compares each recruit’s Sentry DPS by position and compares Sonia with Sonia', async () => {
@@ -419,7 +436,7 @@ test('Recent hunts compares each recruit’s Sentry DPS by position and compares
   env.visitHuntSummaries=async visit=>hunts.forEach(hunt=>visit(env.summarizeHunt(hunt),hunt.segments));
   env.loadLineupProfiles=async()=>{};
   await env.refreshHuntArchive();
-  const [current,prior,shorter]=$('recapRunRows').children.filter(row=>row.className!=='recentDebuffRow').map(row=>
+  const [prior,current,shorter]=$('recapRunRows').children.filter(row=>row.className!=='recentDebuffRow').map(row=>
     row.children[1].children[0].children[0].children[0].children.map(figure=>figure.children[1]));
   function scores(captions){
     return captions.map(caption=>[caption.textContent,caption.children[0].textContent,caption.children[0].className]);

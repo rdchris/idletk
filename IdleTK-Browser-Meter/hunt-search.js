@@ -414,16 +414,26 @@ function renderRecentComparison(){
   const metric=$('recentMetric').value,weighted=$('recentBasis').value==='mana';
   const includeCharms=$('recentIncludeCharms').checked;
   const pool=$('recentScope').value==='cave'?leaders.filter(h=>h.run.caveKey===latest.caveKey):leaders;
-  const winners=rankHuntScores(huntBoardXp(pool,includeCharms),metric,weighted).slice(0,3);
+  const ranked=rankHuntScores(huntBoardXp(pool,includeCharms),metric,weighted);
+  const winners=ranked.slice(0,3);
+  const caveBest=latest.caveKey && ranked.find(h=>h.run.caveKey===latest.caveKey);
   const ranks=new Map(winners.map((h,i)=>[h.id,i+1]));
   $('recentRankStatus').hidden=!!winners.length;
-  const runs=new Map([latest,...prior].map(run=>[run.id,run]));
-  for(const {run} of winners)if(!runs.has(run.id))runs.set(run.id,run);
-  const scores=huntBoardXp([...runs.values()].map(huntBoardMeasurements),includeCharms);
+  const remaining=new Map(winners.map(({id,run})=>[id,run]));
+  for(const run of prior)remaining.set(run.id,run);
+  remaining.delete(latest.id);
+  const ordered=[latest];
+  if(caveBest && caveBest.id!==latest.id){
+    ordered.unshift(remaining.get(caveBest.id) || caveBest.run);
+    remaining.delete(caveBest.id);
+  }
+  ordered.push(...sortHuntArchive([...remaining.values()],'date'));
   const currentParty=recentPartyPositions(latest.roster);
-  for(const hunt of scores){
-    const run=runs.get(hunt.id),current=run===latest,rank=ranks.get(hunt.id);
-    const row=lineupElement(rows,'tr',((rank?'recentWinner ':'')+(current?'recentLatest':'')).trim());
+  for(const run of ordered){
+    const measurements=huntBoardMeasurements(run);
+    const hunt=includeCharms?measurements:withoutRankCharms(measurements);
+    const current=run===latest,rank=ranks.get(run.id),best=run.id===caveBest?.id;
+    const row=lineupElement(rows,'tr',((best||rank?'recentWinner ':'')+(current?'recentLatest':'')).trim());
     const heading=lineupElement(row,'th');
     heading.setAttribute('scope','row');
     const open=lineupElement(heading,'button','recentRankLink');
@@ -438,6 +448,7 @@ function renderRecentComparison(){
     }
     open.onclick=()=>openArchivedHunt(hunt.id).catch(fail);
     if(current)lineupElement(heading,'span','recentLatestLabel',recentHuntId===run.id?'This hunt':'Latest hunt');
+    if(best)lineupElement(heading,'span','recentWinnerLabel','Cave best');
     if(rank)lineupElement(heading,'span','recentWinnerLabel','All-time #'+rank);
     const party=lineupElement(row,'td');
     renderArchiveParty(lineupElement(party,'div','archivePartyStage recentPartyStage'),run,{
