@@ -34,6 +34,26 @@ header h1 {font-size:clamp(19px,3.3vw,30px);letter-spacing:.02em;line-height:1.0
 #connect,button,select {border-radius:2px}
 #connect {color:#321d0d;background:linear-gradient(#f7d28c,#d3a363);border:2px ridge #d6a966;box-shadow:0 1px 0 #130e08;min-height:38px}
 #connect:hover {background:#ffe1a6}
+#connect.needsConnection {
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  padding-block:2px;background:#153d3c;color:#edfffa;border-color:#8fe8ce;
+  box-shadow:0 0 6px #73e8c55c;
+}
+#connect.needsConnection:hover {background:#1d504d}
+/* The client's spell atlases effect-57 (sparkle ring) and effect-10 (starburst), in 20 frames. */
+#connect.needsConnection::before {
+  content:"";flex:none;width:32px;height:32px;image-rendering:pixelated;
+  background:url("icons/connect-spell.png") -224px 0 / auto 32px no-repeat;
+}
+@media (prefers-reduced-motion:no-preference) {
+  #connect.needsConnection {animation:connectGlow 2.8s ease-in-out infinite}
+  #connect.needsConnection::before {animation:connectSpell 2.8s steps(20,end) infinite}
+  @keyframes connectSpell {from {background-position-x:0} to {background-position-x:-640px}}
+  @keyframes connectGlow {
+    0%,75%,100% {box-shadow:0 0 6px #73e8c55c}
+    35% {box-shadow:0 0 0 1px #a6ffe3,0 0 14px #72e5c1ad}
+  }
+}
 :is(.libraryBar,#archiveNav) {
   display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;
   border:1px solid #71502d;border-top:0;background:#241b14;box-shadow:0 3px 6px #130e0944
@@ -189,6 +209,8 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible,su
 @media(max-width:410px){
   header {padding:9px;gap:7px}
   header img {width:29px;height:29px}
+  .meter > header {display:grid;grid-template-columns:auto minmax(0,1fr)}
+  .meter > header #connect {grid-column:1/-1}
   .meter header h1 {font-size:18px}
   #connect {padding:5px 7px;font-size:12px}
   .breakdown {padding:6px}

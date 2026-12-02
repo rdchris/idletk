@@ -3,19 +3,41 @@ const target={tabId}, tag='IdleTK meter '+crypto.randomUUID(), $=id=>document.ge
 const cmd=(method,params={})=>chrome.debugger.sendCommand(target,method,params);
 let connected=false,ready=false,pending=false,scriptId='',plan=null,state={},generation=0,updated=true;
 let found=null;
-function status(message){const el=$('status');if(el.textContent!==message)el.textContent=message;el.dataset.live=String(ready)}
-function controls(){$('connect').textContent=connected?'Disconnect':'Connect to IdleTK';$('connect').disabled=pending}
+function status(message){
+  const el=$('status');
+  const text=ready||pending?message:'Not recording · '+message;
+  if(el.textContent!==text)el.textContent=text;
+  el.dataset.live=String(ready);
+}
+function controls(pendingLabel='Connecting…'){
+  const button=$('connect');
+  button.classList.toggle('needsConnection',!ready&&!pending);
+  button.textContent=pending?pendingLabel:ready?'Disconnect':'Connect to IdleTK';
+  button.disabled=pending;
+}
 function clearSession(){
   if(ready){
     live.lastLocation={room:context,cave:currentCaveTitle()};
     stopTimer();journalStop();
   }
   sceneProbeId='';caveMaps.clear();roomNames.clear();caveTitles.clear();sentryMaps.clear();stopTimer();
-  ready=false;connected=false;pending=false;found=null;state={};generation++;controls();
+  ready=false;connected=false;pending=false;found=null;state={};generation++;
 }
-async function disconnect(reason){const attached=connected;clearSession();if(attached)try{await cmd('Runtime.evaluate',{expression:'delete globalThis['+JSON.stringify(tag)+']'}).catch(()=>{});await chrome.debugger.detach(target)}catch{}status(reason)}
+async function disconnect(reason){
+  const attached=connected;
+  clearSession();
+  if(attached){
+    pending=true;controls('Disconnecting…');status('Disconnecting from the IdleTK tab…');
+    try{
+      await cmd('Runtime.evaluate',{expression:'delete globalThis['+JSON.stringify(tag)+']'}).catch(()=>{});
+      await chrome.debugger.detach(target);
+    }catch{}
+    pending=false;
+  }
+  controls();status(reason);
+}
 const scripts=url=>{try{const u=new URL(url);return u.origin===GAME_ORIGIN&&u.pathname==='/app.min.js'}catch{return false}};
-chrome.debugger?.onDetach.addListener((t,reason)=>{if(t.tabId===tabId&&connected){clearSession();status('Disconnected · '+reason+'. Totals retained.')}});
+chrome.debugger?.onDetach.addListener((t,reason)=>{if(t.tabId===tabId&&connected){clearSession();controls();status('Disconnected · '+reason+'. Totals retained.')}});
 chrome.debugger?.onEvent.addListener((t,method,p)=>{
   if(t.tabId!==tabId||!connected)return;
   if(method==='Page.frameNavigated'&&!p.frame.parentId){disconnect('Page navigated. Reconnect to start observing this page.');return}
@@ -90,7 +112,7 @@ chrome.debugger?.onEvent.addListener((t,method,p)=>{
   }
 });
 async function connect(){
-  if(connected){await disconnect('Disconnected. Totals retained.');return}
+  if(connected){await disconnect('Totals retained.');return}
   pending=true;controls();let token=++generation;
   try{
     if(!chrome.debugger)throw Error('Reload Poet Combat Ledger in Chrome Extensions and approve its debugger permission.');

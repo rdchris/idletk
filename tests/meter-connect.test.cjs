@@ -8,7 +8,9 @@ const source = readFileSync(path.join(__dirname, '../IdleTK-Browser-Meter/meter.
 const game = 'https://play.idletk.com';
 
 async function tryConnection(url, targets) {
-  const attempts = [], elements = {connect: {}, status: {dataset: {}}};
+  const attempts = [];
+  const connect = {classList: {toggle(name, value) { assert.equal(name, 'needsConnection'); connect.prompt = value; }}};
+  const elements = {connect, status: {dataset: {}}};
   const event = {addListener() {}};
   const context = vm.createContext({
     URL, URLSearchParams, crypto, GAME_ORIGIN: game, location: {search: '?tab=17'},
@@ -23,7 +25,15 @@ async function tryConnection(url, targets) {
     }
   });
   vm.runInContext(source, context);
-  await elements.connect.onclick();
+  const attempt = connect.onclick();
+  assert.equal(connect.prompt, false);
+  assert.equal(connect.disabled, true);
+  assert.equal(connect.textContent, 'Connecting…');
+  await attempt;
+  assert.equal(connect.prompt, true);
+  assert.equal(connect.disabled, false);
+  assert.equal(connect.textContent, 'Connect to IdleTK');
+  assert.match(elements.status.textContent, /^Not recording · Connection stopped · /);
   return attempts;
 }
 
