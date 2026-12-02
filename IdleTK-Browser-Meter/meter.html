@@ -83,7 +83,6 @@
 </section>
 <div id="huntDetails" hidden>
 <p id="dashboardEmpty" role="status" hidden>All dashboard sections are hidden. Open Screens to choose what to show.</p>
-<a class="combatJump" href="#combatBreakdown" data-dashboard-screen="combat">Jump to combat breakdown <span aria-hidden="true">↓</span></a>
 <details id="liveUptime" class="huntUptime" data-dashboard-screen="uptime">
   <summary>Buff and debuff uptime <span id="uptimeSummary" hidden></span></summary>
   <div class="uptimeGroups">
@@ -106,7 +105,7 @@
   <div class="meterGroups" hidden></div>
 </details>
 </div>
-<section id="combatBreakdown" class="combatPanels" tabindex="-1" data-dashboard-screen="combat" aria-label="Combat breakdown">
+<section id="combatBreakdown" class="combatPanels" data-dashboard-screen="combat" aria-label="Combat breakdown">
   <div class="combatBar">
     <div id="combatTabs" role="tablist" aria-label="Combat breakdown">
       <button type="button" role="tab" id="tab-partyPanel" aria-controls="partyPanel" aria-selected="true">Roster</button>

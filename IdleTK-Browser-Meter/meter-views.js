@@ -33,12 +33,6 @@ skip.addEventListener('click',event=>{
   else if(archiveFrame.contentDocument?.getElementById('main'))focusArchive();
   else archiveFrame.addEventListener('load',focusArchive,{once:true});
 });
-document.querySelector('.combatJump').addEventListener('click',event=>{
-  event.preventDefault();
-  const breakdown=$('combatBreakdown');
-  breakdown.focus({preventScroll:true});
-  breakdown.scrollIntoView({block:'start'});
-});
 $('idleConnect').onclick=()=>$('connect').click();
 $('idleArchive').addEventListener('click',event=>{
   if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;

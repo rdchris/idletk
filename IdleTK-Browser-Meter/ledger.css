@@ -852,10 +852,10 @@ body.hidePortraits #combatBreakdown :is(#partyFaces,#partyShareLegend img) {visi
   background:#efd09b;color:#332318;font-weight:750;
 }
 #idleConnect:hover {background:#ffe4b5}
-#idleArchive,.combatJump {display:inline-flex;align-items:center;gap:5px;color:#ffdda3;font-weight:650;text-underline-offset:4px}
+#idleArchive {display:inline-flex;align-items:center;gap:5px;color:#ffdda3;font-weight:650;text-underline-offset:4px}
 #idleArchive {min-height:38px}
-#idleArchive:hover,.combatJump:hover {color:#fff2cb}
-:is(#idleArchive,.combatJump):focus-visible {outline:2px solid #ffdda3;outline-offset:3px;border-radius:2px}
+#idleArchive:hover {color:#fff2cb}
+#idleArchive:focus-visible {outline:2px solid #ffdda3;outline-offset:3px;border-radius:2px}
 .idleParty {
   display:flex;align-items:end;justify-content:center;gap:4px;
   padding:12px 15px;border-bottom:1px solid #b48756;border-radius:10px;
@@ -920,7 +920,6 @@ body.hidePortraits #combatBreakdown :is(#partyFaces,#partyShareLegend img) {visi
   border-top:1px solid #8b603d;color:#efdab6;font-size:12px;
 }
 .partyDamageTotal strong {color:#ffe2a8;font:700 13px var(--display);font-variant-numeric:tabular-nums}
-.combatJump {min-height:32px;margin:2px 0;font-size:12px}
 #dashboardEmpty {padding:12px 14px;border:1px solid var(--hud-line);border-radius:8px;color:#efdab6;background:var(--hud)}
 @media(max-width:540px){
   .partyDamageTotal {padding-inline:8px}
