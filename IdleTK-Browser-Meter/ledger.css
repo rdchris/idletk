@@ -724,6 +724,9 @@ body.hidePortraits #combatBreakdown :is(#partyFaces,#partyShareLegend img) {visi
 .supplyGrid {display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:1px;background:var(--hud-line)}
 .supplyGrid>div {display:grid;align-content:start;gap:4px;padding:9px 11px;background:var(--hud);overflow-wrap:anywhere}
 .supplyGrid>div>span {color:#efdab6;font-weight:600}
+.consumableLabel {display:flex;align-items:center;gap:6px}
+.consumableLabel>span {min-width:0}
+.consumableIcon {width:24px;height:24px;flex:none;object-fit:contain;image-rendering:pixelated}
 #manaFoodList {display:grid;gap:6px;list-style:none;margin:0;padding:0}
 #manaFoodList li {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:2px 12px}
 #manaFoodList li+li {border-top:1px solid #493825;padding-top:6px}
@@ -734,9 +737,9 @@ body.hidePortraits #combatBreakdown :is(#partyFaces,#partyShareLegend img) {visi
 [data-supply-level="Medium"] {--supply-color:#f6d365}
 [data-supply-level="Low"] {--supply-color:#ff9595}
 .supplyGrid [data-supply-level]:not([data-supply-level=""]) > :is(span,strong,small) {color:var(--supply-color)}
-.supplyGrid [data-supply-level="Good"] > span::after {content:" · Good"}
-.supplyGrid [data-supply-level="Medium"] > span::after {content:" · Medium"}
-.supplyGrid [data-supply-level="Low"] > span::after {content:" · Low"}
+.supplyGrid [data-supply-level="Good"] > .consumableLabel > span::after {content:" · Good"}
+.supplyGrid [data-supply-level="Medium"] > .consumableLabel > span::after {content:" · Medium"}
+.supplyGrid [data-supply-level="Low"] > .consumableLabel > span::after {content:" · Low"}
 @media (max-width:700px) {
   .supplyGrid {grid-auto-flow:row}
 }

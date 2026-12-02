@@ -147,12 +147,15 @@ test('meal supply combines active time with standing meal stacks or manually ava
   const durationFor=(id,p)=>(durations[id]??0)*p.farmingBonus;
   const read=changes=>ctx.readMealSupply({...player,...changes},durationFor,now);
   const standing=read({});
+  assert.equal(standing.activeId,'noodles');
   assert.equal(standing.activeMs,7*minute);
   assert.equal(standing.count,3);
   assert.equal(standing.stockMs,3*36*minute);
+  assert.equal(standing.stockId,'fried_egg');
   const manual=read({standingMeal:null});
   assert.equal(manual.count,7);
   assert.equal(manual.stockMs,(3*36+4*72)*minute);
+  assert.equal(manual.stockId,'');
   const expired=read({meal:{id:'noodles',until:now-1},inventory:[]});
   assert.equal(expired.activeMs+expired.stockMs,0);
   assert.equal(read({meal:null,standingMeal:'warm_cake'}).stockMs,4*72*minute);
@@ -174,10 +177,13 @@ test('the meal reader uses the game clock and keeps an unavailable meal reading 
   assert.equal(ctx.mealReaderBinding('unknown game build'),'');
 });
 
-function supplyPage(stored=null){
+function supplyPage(stored=null,cmd=async()=>({})){
   const elements=new Map();
   function element(){
     const node={children:[],dataset:{},
+      getAttribute(name){return node[name]??null},
+      get textContent(){return node.text??node.children.map(child=>child.textContent).join('')},
+      set textContent(value){node.text=value},
       append(...children){for(const child of children){child.parentElement=node;node.children.push(child)}},
       get lastElementChild(){return node.children.at(-1)},
       remove(){const siblings=node.parentElement.children;siblings.splice(siblings.indexOf(node),1)}};
@@ -191,11 +197,45 @@ function supplyPage(stored=null){
     }
     return elements.get(id);
   };
-  const page=vm.createContext({$,localStorage:{getItem:()=>stored},document:{createElement:element},ready:true,activeCave:'dragon',fmt:new Intl.NumberFormat('en-US'),
+  const page=vm.createContext({$,cmd,GAME_ORIGIN:'https://play.idletk.com',localStorage:{getItem:()=>stored},document:{createElement:element},ready:true,activeCave:'dragon',fmt:new Intl.NumberFormat('en-US'),
     setText(el,value){el.textContent=value}});
   for(const name of ['supply-thresholds','exp-charms'])vm.runInContext(fs.readFileSync('IdleTK-Browser-Meter/'+name+'.js','utf8'),page);
   return {$,elements,render:(t,c,f,m)=>page.renderExpCharms(c,t,f,m)};
 }
+
+test('consumables pair each food with its sprite and follow meal changes and expiry',async()=>{
+  const requests=[];
+  const sprite=id=>'data:image/png;base64,'+Buffer.from(id).toString('base64');
+  const {$,render}=supplyPage(null,async(method,options)=>{
+    assert.equal(method,'Runtime.evaluate');
+    assert.equal(options.awaitPromise,true);
+    const id=options.expression.match(/\("([a-z0-9_]+)"\):null$/)[1];
+    requests.push(id);
+    return {result:{value:sprite(id)}};
+  });
+  const time=10000,activeMs=30000;
+  const meal={time,activeMs,activeId:'roasted_chicken',standing:'fried_egg',stockMs:1,count:1};
+  const foods={time,items:[{id:'herb_pipe',name:'Herb pipe',count:5},{id:'aged_wine',name:'Aged wine',count:2}]};
+  const renderIcons=async(t,f,m)=>{
+    render(t,null,f,m);
+    await new Promise(resolve=>setImmediate(resolve));
+    render(t,null,f,m);
+  };
+  const icon=$('mealSupplyIcon'), list=$('manaFoodList');
+  await renderIcons(time,foods,meal);
+  assert.equal(icon.src,sprite('roasted_chicken'));
+  assert.equal(icon.alt,'Roasted Chicken');
+  assert.equal($('mealStock').textContent,'Fried Egg · 1 in bag');
+  assert.equal(list.children[0].children[0].children[0].src,sprite('herb_pipe'));
+  assert.equal(list.children[1].children[0].children[0].src,sprite('aged_wine'));
+  assert.deepEqual(requests,['herb_pipe','aged_wine','roasted_chicken']);
+  await renderIcons(time+activeMs,{...foods,items:[foods.items[1]]},meal);
+  assert.equal(icon.src,sprite('fried_egg'));
+  assert.equal(list.children[0].children[0].children[0].src,sprite('aged_wine'));
+  render(time+90001,null,foods,meal);
+  assert.equal(icon.hidden,true);
+  assert.equal(list.children.length,0);
+});
 
 test('consumables use the two-hour and one-day defaults independently and clear stale levels',()=>{
   const html=fs.readFileSync('IdleTK-Browser-Meter/meter.html','utf8');

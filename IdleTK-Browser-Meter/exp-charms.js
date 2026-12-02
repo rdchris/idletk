@@ -76,6 +76,41 @@ function observeManaFoods(previous,foods,time){
 }
 
 let supplyThresholds=readSupplyThresholds();
+const consumableIcons=new Map();
+
+// Use the existing game connection so inventory sprites load in the signed-in tab.
+async function readConsumableIcon(id){
+  const response=await fetch('/assets/inventory/items/icons/icon-'+id+'.png',{
+    mode:'same-origin',signal:AbortSignal.timeout(5000)
+  });
+  if(!response.ok)return null;
+  const blob=await response.blob();
+  if(blob.type!=='image/png'||blob.size>16384)return null;
+  return new Promise(resolve=>{
+    const reader=new FileReader();
+    reader.onload=()=>resolve(reader.result);
+    reader.onerror=()=>resolve(null);
+    reader.readAsDataURL(blob);
+  });
+}
+
+function renderConsumableIcon(image,id,fallback=null){
+  let icon;
+  if(typeof id==='string'&&/^[a-z0-9_]{1,64}$/.test(id)){
+    icon=consumableIcons.get(id);
+    if(!icon?.src&&Date.now()>=(icon?.retryAt??0)){
+      icon={retryAt:Date.now()+60000};
+      consumableIcons.set(id,icon);
+      const expression='location.origin==='+JSON.stringify(GAME_ORIGIN)+'?('+readConsumableIcon.toString()+')('+JSON.stringify(id)+'):null';
+      cmd('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true}).then(({result})=>{
+        if(typeof result?.value==='string'&&/^data:image\/png;base64,[A-Za-z0-9+/]+=*$/.test(result.value))icon.src=result.value;
+      }).catch(()=>{});
+    }
+  }
+  const src=icon?.src??fallback;
+  if(src&&image.getAttribute('src')!==src)image.src=src;
+  image.hidden=!src;
+}
 
 function renderManaFoods(meter,time,estimatedTimeLeft,markSupplyTime){
   const list=$('manaFoodList');
@@ -85,11 +120,17 @@ function renderManaFoods(meter,time,estimatedTimeLeft,markSupplyTime){
     let row=list.children[index];
     if(!row){
       row=document.createElement('li');
-      row.append(document.createElement('span'),document.createElement('strong'),document.createElement('small'));
+      const label=document.createElement('span'),icon=document.createElement('img');
+      label.className='consumableLabel';
+      icon.className='consumableIcon';icon.alt='';
+      label.append(icon,document.createElement('span'));
+      row.append(label,document.createElement('strong'),document.createElement('small'));
       list.append(row);
     }
     const eta=food.used>0&&meter.time>food.started?food.count*(meter.time-food.started)/food.used:null;
-    setText(row.children[0],food.name);
+    const [icon,name]=row.children[0].children;
+    renderConsumableIcon(icon,food.id);
+    setText(name,food.name);
     setText(row.children[1],fmt.format(food.count));
     setText(row.children[2],eta===null?'Measuring use rate':estimatedTimeLeft(eta));
     markSupplyTime(row,eta);
@@ -114,6 +155,7 @@ function readMealSupply(player,durationFor,now){
   if(standing&&!(Number.isFinite(servingMs)&&servingMs>0))return null;
 
   let count=0,stockMs=0;
+  const stockMeals=new Set();
   for(const item of player.inventory){
     if(!item)continue;
     const id=player.itemDefinitionForInstance?.(item)?.identifier??item.identifier;
@@ -123,10 +165,12 @@ function readMealSupply(player,durationFor,now){
     if(ms===0)continue; // The client returns zero for items outside its meal catalog.
     const quantity=item.amount??1;
     if(!Number.isFinite(ms)||ms<0||!Number.isSafeInteger(quantity)||quantity<0)return null;
+    if(quantity>0)stockMeals.add(id);
     count+=quantity;
     stockMs+=quantity*ms;
   }
-  return {standing,activeMs,count,stockMs};
+  const stockId=stockMeals.size===1?stockMeals.values().next().value:'';
+  return {standing,activeId:active?.id??'',activeMs,count,stockMs,stockId};
 }
 
 function renderExpCharms(meter,time,manaFoods,meal){
@@ -154,10 +198,16 @@ function renderExpCharms(meter,time,manaFoods,meal){
   const itemName=id=>id.replaceAll('_',' ').replace(/\b[a-z]/g,c=>c.toUpperCase());
   const estimatedTimeLeft=ms=>'Estimated '+label(ms)+' left';
   show('allCharmsEta',typeof all==='number'?estimatedTimeLeft(all):all,sample?.total===0?0:all);
+  renderConsumableIcon($('expSupplyIcon'),sample?.id?.replace(/_p{1,3}$/,''),'icons/charm-header.png');
   setText($('charmCount'),sample?fmt.format(sample.count)+(sample.count===1?' charm':' charms'):'');
   renderManaFoods(manaFoods,time,estimatedTimeLeft,markSupplyTime);
   const fresh=meal&&time>=meal.time&&time-meal.time<=90000;
-  const mealMs=fresh?Math.max(0,meal.activeMs-(time-meal.time))+meal.stockMs:null;
+  const activeMealMs=fresh?Math.max(0,meal.activeMs-(time-meal.time)):0;
+  const mealMs=fresh?activeMealMs+meal.stockMs:null;
+  const mealId=fresh&&((activeMealMs>0&&meal.activeId)||meal.standing||meal.stockId);
+  const mealIcon=$('mealSupplyIcon');
+  mealIcon.title=mealIcon.alt=mealId?itemName(mealId):'';
+  renderConsumableIcon(mealIcon,mealId);
   show('mealEta',!fresh?'Awaiting reading':mealMs===0?'Out of meals':label(mealMs),mealMs);
   const worst=['Low','Medium','Good'].find(level=>levels.has(level))||'';
   if(panel.dataset.supplyLevel!==worst)panel.dataset.supplyLevel=worst;
