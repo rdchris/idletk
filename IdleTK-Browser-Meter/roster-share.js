@@ -30,7 +30,7 @@ function createShareMember(name){
   const face=document.createElement('button');face.type='button';face.tabIndex=-1;face.className='partyFace';
   face.onclick=button.onclick;
   face.style.setProperty('--slice',sliceColor);
-  const image=document.createElement('img');image.alt='';face.append(image);
+  const image=document.createElement('img');image.alt='';image.className='faceThumb';face.append(image);
   $('partyFaces').append(face);
   return {item,button,amount,face,image};
 }
@@ -40,9 +40,31 @@ function positionShareFace(face,position){
   const {x,y,size}=position;
   face.style.left=x+'%';face.style.top=y+'%';face.style.width=size+'%';
 }
+function drawShareModel(member,source,position,plotWidth){
+  if(!source||!position){
+    if(member.model)member.model.hidden=true;
+    return false;
+  }
+  let image=member.model;
+  if(!image){
+    image=document.createElement('img');image.alt='';image.hidden=true;
+    image.addEventListener('load',()=>{updated=true});
+    member.face.append(image);member.model=image;
+  }
+  if(image.getAttribute('src')!==source)image.src=source;
+  const {naturalWidth:w,naturalHeight:h}=image;
+  // Use a whole pixel multiple and leave space for the border and a small inset.
+  const diameter=plotWidth*position.size/100-8;
+  const scale=image.complete&&w&&h?Math.floor(diameter/Math.hypot(w,h)):0;
+  image.hidden=scale<1;
+  if(image.hidden)return false;
+  showPortrait(image,source,'center',scale*Math.max(w,h));
+  return true;
+}
 function drawPartyShare(view,people){
   const {rows,total,slices}=partyShareReading(view,partyShareMode);
   const positions=partyFacePositions(slices,total);
+  const plotWidth=$('partyPie').clientWidth;
   const legend=$('partyShareLegend');
   const unit=partyShareMode==='total'?'damage':partyShareMode+' damage';
   legend.setAttribute('aria-label','Party '+unit+' shares');
@@ -82,11 +104,13 @@ function drawPartyShare(view,people){
       member.image.src=source;
     }
     const position=positions.get(name);
+    const standing=drawShareModel(member,person.pose==='front-idle'&&person.portrait,position?.model,plotWidth);
+    member.image.hidden=standing;
     const inLegend=row.damage>0&&!position&&total>0;
     if(inLegend){
       if(member.image.parentNode!==member.button)member.button.prepend(member.image);
     }else if(member.image.parentNode!==member.face)member.face.append(member.image);
-    positionShareFace(member.face,position);
+    positionShareFace(member.face,standing?position.model:position);
   }
 }
 $('partyShareModes').onclick=event=>{

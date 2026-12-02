@@ -12,6 +12,7 @@ function partyFacePositions(rows,total){
   if(!(total>0))return positions;
   const radius=100*sharePieRadius, gap=2;
   const minFaceRadius=7, maxFaceRadius=11;
+  const minModelRadius=19, maxModelRadius=24;
   let start=sharePieStart;
   for(const row of rows){
     if(!(row.damage>0))continue;
@@ -21,13 +22,17 @@ function partyFacePositions(rows,total){
     // Along the bisector, clearance from a divider grows with distance while
     // clearance from the outer arc shrinks. Their intersection bounds the badge.
     const divider=Math.sin(Math.min(halfAngle,Math.PI/2));
-    const faceRadius=Math.min(maxFaceRadius,radius*divider/(1+divider)-gap);
+    const room=(share===1?radius:radius*divider/(1+divider))-gap;
+    const faceRadius=Math.min(maxFaceRadius,room);
     if(faceRadius<minFaceRadius)continue;
     const centroid=2*radius*Math.sin(halfAngle)/(3*halfAngle);
-    const distance=share===1?0:Math.max(centroid,(faceRadius+gap)/divider);
-    positions.set(row.name,{
-      x:50+distance*Math.cos(middle),y:50+distance*Math.sin(middle),size:2*faceRadius
-    });
+    function place(badgeRadius){
+      const distance=share===1?0:Math.max(centroid,(badgeRadius+gap)/divider);
+      return {x:50+distance*Math.cos(middle),y:50+distance*Math.sin(middle),size:2*badgeRadius};
+    }
+    const position=place(faceRadius);
+    if(room>=minModelRadius)position.model=place(Math.min(maxModelRadius,room));
+    positions.set(row.name,position);
   }
   return positions;
 }

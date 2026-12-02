@@ -71,6 +71,7 @@ showDashboardScreens();
 new ResizeObserver(([entry])=>{
   $('combatBreakdown').style.setProperty('--ledger-nav-height',entry.borderBoxSize[0].blockSize+'px');
 }).observe(libraryBar);
+new ResizeObserver(()=>draw(true)).observe($('partyPie'));
 
 function markView(view,board){
   const screen=new URL(location.href);

@@ -44,10 +44,10 @@ Select a party member to inspect their skills and the portion of credited damage
 weapon support. Open Compare recruits and expand Buff contribution by cast for individual spell casts.
 The live meter uses compact numbers. Hover a total for its exact value. The Roster and Skills tabs show
 pie charts for their damage shares. Above the roster, switch between Total, Personal and Support to compare
-each member’s share. Faces are centered in their slices. Faces from slices too narrow for a badge appear next
-to their names. Click a face, slice or character name to select the character, see their portrait and inspect
-their skills. Switch the roster table between damage per second
-and damage totals. Click a column heading to sort.
+each member’s share. A slice shows the full standing model when it fits at native scale or larger. Smaller
+slices show faces, with portraits beside the names in the legend for the narrowest slices. Click a portrait,
+slice or character name to select the character and inspect their skills. Switch the roster table between
+damage per second and damage totals. Click a column heading to sort.
 Archived hunt details also show both charts and the selected character’s portrait.
 Click again to reverse direction. Hunt history, leaderboard, records and cast pages sort across
 the eligible results before applying the display limit.

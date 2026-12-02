@@ -14,17 +14,19 @@ function reading(view, mode) {
   return {slices, total, positions: meter.partyFacePositions(slices, total)};
 }
 
-function assertFacesFit({slices, total, positions}) {
+function assertBadgesFit({slices, total, positions}) {
   const noop = () => {};
   const ctx = {clearRect: noop, beginPath: noop, moveTo: noop, arc: noop,
     closePath: noop, fill: noop, stroke: noop};
   const at = meter.drawSharePie({width:100, getContext: () => ctx,
     getBoundingClientRect: () => ({left:0, top:0, width:100, height:100})}, slices, total, 'actor');
-  for (const [name, {x, y, size}] of positions) {
-    for (let step = 0; step < 72; step++) {
-      const angle = step * Math.PI / 36;
-      const radius = size / 2 + 1;
-      assert.equal(at({clientX:x + radius * Math.cos(angle), clientY:y + radius * Math.sin(angle)})?.name, name);
+  for (const [name, face] of positions) {
+    for (const {x, y, size} of [face, face.model].filter(Boolean)) {
+      for (let step = 0; step < 72; step++) {
+        const angle = step * Math.PI / 36;
+        const radius = size / 2 + 1;
+        assert.equal(at({clientX:x + radius * Math.cos(angle), clientY:y + radius * Math.sin(angle)})?.name, name);
+      }
     }
   }
 }
@@ -39,7 +41,7 @@ test('faces follow their slices across damage rank swaps and chart modes', () =>
   assert.notEqual(first.positions.get('A').y, next.positions.get('A').y);
   for (const chart of [first, next, reading(view, 'personal'), reading(view, 'support')]) {
     assert.equal(chart.positions.size, 2);
-    assertFacesFit(chart);
+    assertBadgesFit(chart);
   }
 });
 
@@ -51,18 +53,40 @@ test('an even eight-member pie gives every face the same size and distance from 
   const firstDistance = Math.hypot(first.x - 50, first.y - 50);
   for (const face of chart.positions.values()) {
     assert.equal(face.size, first.size);
+    assert.equal(face.model, undefined);
     assert.ok(Math.abs(Math.hypot(face.x - 50, face.y - 50) - firstDistance) < 1e-10);
   }
-  assertFacesFit(chart);
+  assertBadgesFit(chart);
 });
 
 test('an oversized slice keeps its badge and slivers leave room for the legend', () => {
   const solo = reading({party:[{name:'A', damage:100}, {name:'B', damage:0}]}, 'total');
-  assert.deepEqual({...solo.positions.get('A')}, {x:50, y:50, size:22});
+  assert.deepEqual({...solo.positions.get('A').model}, {x:50, y:50, size:48});
   assert.equal(solo.positions.has('B'), false);
   const uneven = reading({party:[{name:'A', damage:91}, {name:'B', damage:8}, {name:'C', damage:1}]}, 'total');
   assert.equal(uneven.positions.size, 2);
   assert.ok(uneven.positions.get('B').size < uneven.positions.get('A').size);
   assert.equal(uneven.positions.has('C'), false);
-  assertFacesFit(uneven);
+  assert.ok(uneven.positions.get('A').model.size > uneven.positions.get('A').size);
+  assert.equal(uneven.positions.get('B').model, undefined);
+  assertBadgesFit(uneven);
+});
+
+test('standing model visibility follows the loaded image bounds and chart width', () => {
+  const image = {naturalWidth:0, naturalHeight:0, complete:false, getAttribute: () => image.src,
+    addEventListener() {}};
+  const member = {face:{append: node => assert.equal(node, image)}};
+  const frames = [];
+  const context = vm.createContext({$: () => ({}), document:{createElement: () => image},
+    showPortrait: (_image, _source, _align, size) => frames.push(size)});
+  vm.runInContext(readFileSync(path.join(__dirname, '..', 'IdleTK-Browser-Meter', 'roster-share.js'), 'utf8'), context);
+  const model = {size:42};
+  assert.equal(context.drawShareModel(member, 'standing.png', model, 300), false);
+  assert.equal(image.hidden, true);
+  Object.assign(image, {naturalWidth:80, naturalHeight:60, complete:true});
+  assert.equal(context.drawShareModel(member, 'standing.png', model, 300), true);
+  assert.equal(context.drawShareModel(member, 'standing.png', model, 228), false);
+  Object.assign(image, {naturalWidth:30, naturalHeight:45});
+  assert.equal(context.drawShareModel(member, 'standing.png', model, 300), true);
+  assert.deepEqual(frames, [80, 90]);
 });
