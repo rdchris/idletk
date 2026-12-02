@@ -8,7 +8,7 @@ Poet Combat Ledger • Chrome
    The game tab can stay open throughout. Chrome displays its debugging banner while attached.
 5. Switch between Live meter, Hunt archive and Tier lists in the meter window. The Live hunt clock measures observed time in the current cave across room changes. Connecting partway through a hunt starts timing from connection.
 6. Select a combatant to see their outgoing damage for the current hunt. Click Disconnect or close the meter to stop.
-   New hunt starts fresh live totals. Disconnect to checkpoint your measurements before closing.
+   Disconnect to checkpoint your measurements before closing.
 
 Reloading the extension at chrome://extensions refreshes open meter and archive windows in place.
 Each returns to its selected section. Live capture stops on reload. To keep the latest measurements,
@@ -39,8 +39,7 @@ pie charts for their damage shares. Click a chart slice or character name to sel
 the character, see their portrait and inspect their skills. Click a column heading to sort.
 Archived hunt details also show both charts and the selected character’s portrait.
 Click again to reverse direction. Hunt history, leaderboard, records and cast pages sort across
-the eligible results before applying the display limit. Hunt tools contains snapshot comparison,
-save, export and new hunt. A saved snapshot stays still while the current hunt continues recording.
+the eligible results before applying the display limit.
 
 The Hunt leaderboard shows a group portrait of every recorded party member, their equipped weapons across the hunt,
 and each member's Sentry DPS. Member DPS stays in raw units on mana rankings.
@@ -62,7 +61,7 @@ and XP/hour, including repeat visits. Each segment contributes time and XP once 
 Sentry time counts time on the cave’s designated Sentry map, including idle time and short visits, divided by all captured hunt time. In Dragon 6, only Scales 6 counts. Archived damage and DPS use confirmed Sentry Room visits.
 Comparisons show differences in percentage points (pp). Prior averages pool Sentry and capture time across eligible
 hunts with room timing. A dash means the room timing was unavailable. Older captures with timed room segments
-can be calculated when opened. Named snapshots and CSV exports include Sentry timing from version 1.34.0.
+can be calculated when opened.
 When you connect or a loadout changes, the ledger checks each equipped weapon, including rares.
 Select a character to see the item, its rarity and the number of observed activations this hunt.
 Curse and Corrupt are recorded when the staff effect actually fires, even with an empty recruit
@@ -90,15 +89,12 @@ Use Details for to switch characters or select Entire party. Sources separates w
 damage. Timeline shows DPS over time. Stats shows attribution and cast efficiency for outgoing damage.
 Party hit statistics count each original hit once. Open Hunts > Hunt archive for earlier hunts.
 In Timeline, hover or tap a column to inspect the recorded skills and effects. Keyboard users can focus the chart and use the
-arrow keys. Older snapshots keep their DPS columns but may lack skill timing. DPS uses connected time with idle
+arrow keys. DPS uses connected time with idle
 time included; disconnecting pauses the clock. Outgoing, incoming and self-cost totals remain separate.
-Save snapshot stores the current totals in this extension window's local browser storage. New hunt restarts
-the live totals. Under Hunt tools, use Compare with to see DPS changes against a saved snapshot.
 Personal damage includes your attacks, skills and direct weapon procs after tracked support is credited.
 Support damage is the extra damage credited to your tracked buffs, debuffs and support effects. Total damage adds both.
 All three DPS columns divide by the same captured time. A dash means the capture lacks enough detail to calculate the split.
 The simulator’s cast detail shows recorded cast impact. Retribution can trigger a recruit’s weapon, whose direct hits stay in the wielder’s Personal damage.
-Use different names for loadout trials. CSV lists every recorded actor/skill/target combination.
 The meter keeps per-target totals throughout the capture.
 Hunt archive cards show the active targeting priorities in order, ending with the Nearest fallback.
 A slash separates configurations observed within the same hunt. Player-confirmed historical settings
@@ -116,8 +112,7 @@ multiple effects show their attribution limits. Weapon trigger chances describe 
 
 Long hunts retain only aggregate damage, counts, maximum hits and compact timelines. Timelines merge
 older resolution into wider intervals and hold at most 720 buckets per series. After 96 combatants or
-4,096 distinct detail rows, additional combinations share overflow totals. Snapshot saves are explicit;
-the meter accepts up to 12 saved hunts and a combined 3.5 MB JSON budget for new saves.
+4,096 distinct detail rows, additional combinations share overflow totals.
 
 Character archive (1.3.0)
 Open Character archive in the live meter, use Extension options, or click the extension on another tab.
@@ -136,8 +131,7 @@ The offline form adds character details. Damage comes from the meter’s Sentry 
 
 The archive checkpoints approximately every 15 seconds, on disconnect, and at observed loadout or
 context changes. The same checkpoint replaces its previous totals. Close after disconnect and after
-the archive status updates to keep the final interval. The existing Save hunt button separately keeps
-a named snapshot in the live meter. Chrome extension data is specific to the profile and extension ID.
+the archive status updates to keep the final interval. Chrome extension data is specific to the profile and extension ID.
 Keep the same unpacked directory when upgrading. The archive grows on disk with recorded hunts. The
 live meter keeps bounded aggregates without retaining recent hits.
 
@@ -154,12 +148,10 @@ combat scope retain their hunt timing and XP. Only confirmed Sentry Room segment
 
 Restore checks the entire backup before importing records and rebuilds tier-review milestones from
 eligible completed hunts. Restoring an older checkpoint preserves the longest captured interval.
-Named snapshots saved after disconnect keep the last observed room and cave tier. Snapshot changes
-are synchronized across open meter windows in the same Chrome profile.
 
 Automatic hunt history (1.4.0)
 While connected, the meter follows one cave visit across room changes and Sentry timer renewals. Leaving the cave closes the hunt and clears live totals. Room history lists each visit in order.
-Reconnecting and New hunt also start new records. Weapon, kit and party changes within a room
+Reconnecting also starts a new record. Weapon, kit and party changes within a room
 produce separate loadout samples under the same hunt. Hunt history keeps the roster, room timing and
 kill XP for every cave. It records credited damage, incoming damage and self costs in confirmed
 Sentry Rooms, including idle time in the Sentry DPS denominator.
@@ -261,7 +253,7 @@ each kit. DPS per million uses only samples with reliable, stable Sonia max-mana
 Open Compare recruits to pick two portraits and their weapons. Compare personal, support, and total Sentry DPS. The head-to-head counts each completed hunt once after both recruits share at least one minute of measured Sentry segments.
 
 Post-hunt report and tier reviews
-Finishing a cave or selecting New hunt opens the final report in the meter. A disconnect shows a capture summary. Room transitions within the cave stay in the same hunt. Reopen the last report in the meter or select the hunt in Offline database → Hunt history. Character DPS uses the entire hunt duration. The suggested experiments look at low contribution, participation time, recorded support, and historical weapon alternatives. Party DPS and XP/hour help evaluate a swap.
+Finishing a cave opens the final report in the meter. A disconnect shows a capture summary. Room transitions within the cave stay in the same hunt. Reopen the last report in the meter or select the hunt in Offline database → Hunt history. Character DPS uses the entire hunt duration. The suggested experiments look at low contribution, participation time, recorded support, and historical weapon alternatives. Party DPS and XP/hour help evaluate a swap.
 Hunt Complete shows this party first, followed by up to four earlier completed hunts in the same cave and tier, newest first. Short hunts count. Each row shows the members’ portraits, recorded weapons and DPS alongside the hunt duration, kill XP, XP/hour and Sentry DPS. If a hunt lacks a captured portrait, the meter uses the latest archived portrait or a class icon. A positive XP/hr difference means the current party was faster.
 
 The archive’s detailed comparison uses hunts with at least 15 minutes of captured time. It compares up to ten earlier qualifying parties. The comparison shows signed changes in kill XP/hour, Sentry DPS and kills/minute against the prior time-weighted averages. The XP/hour rank includes this hunt and earlier hunts with known XP. Expand Compare individual hunts to see this hunt minus each earlier result.

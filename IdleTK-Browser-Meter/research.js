@@ -12,38 +12,10 @@ function setNumber(node,value){
   setText(node,Number.isFinite(value)?displayValue(value):'—');
   if(node.title!==exact)node.title=exact;
 }
-const LIMIT={actors:96,rows:4096,bins:720,hunts:12,saveBytes:3500000};
+const LIMIT={actors:96,rows:4096,bins:720};
 const blank=()=>({rows:new Map(),people:new Map(),trend:new Map(),activityIds:new Map(),activityKeys:[],activityBins:[],damageData:null,binSeconds:5,elapsed:0});
 let combatPanel='partyPanel',trendPoint=null,trendIndex=null;
 let live=blank(),since=null,selected='',skillFilter='',sampleSecond=-1;
-const storeKey='idletk-ledger-hunts-v1';
-let saved=[];
-function readSnapshots(){
-  const items=JSON.parse(localStorage.getItem(storeKey)||'[]');
-  return items.map(({recent,...summary})=>{
-    for(const [name,person] of Object.entries(summary.people||{})){
-      if(name.toLowerCase()!=='sonia'||person.bagReading!==undefined)continue;
-      const items=recordedBagItems({name,stats:summary.analysis?.[name]});
-      if(items)summary.people[name]={...person,name,bagReading:JSON.stringify(items)};
-    }
-    return {...summary,palace:isPalaceRun(summary)||isPalaceRun({roomName:summary.name})};
-  });
-}
-try{saved=readSnapshots()}catch{status('Saved hunt history could not be read.')}
-function refreshSnapshots(items){
-  saved=items;updateMenus();
-  updated=true;draw(true);
-}
-window.addEventListener('storage',event=>{
-  if(event.key!==storeKey&&event.key!==null)return;
-  try{refreshSnapshots(readSnapshots())}catch{status('Saved hunt history could not be read.')}
-});
-function editSnapshots(change){
-  return navigator.locks.request(storeKey,()=>{
-    const next=change(readSnapshots());
-    localStorage.setItem(storeKey,JSON.stringify(next));refreshSnapshots(next);
-  });
-}
 function startTimer(){if(since===null)since=performance.now();updated=true}
 function stopTimer(){if(since!==null){live.elapsed+=performance.now()-since;since=null}updated=true}
 function elapsed(){return live.elapsed+(since===null?0:performance.now()-since)}
@@ -128,16 +100,6 @@ function damageView(rows,side){
   sides.set(side,view);
   return view;
 }
-function updateMenus(){
-  function fill(id,placeholder,items){
-    const menu=$(id),previous=menu.value;
-    menu.replaceChildren(new Option(placeholder,''),...items.map(item=>new Option(item.name,item.id)));
-    menu.value=items.some(item=>item.id===previous)?previous:'';
-  }
-  fill('compare','None',saved.filter(item=>!isPalaceRun(item)));
-  fill('deleteSnapshot','Choose a snapshot',saved);
-  $('removeHunt').disabled=!saved.length;
-}
 function rate(d,ms){return ms>0?d*1000/ms:0}
 function duration(ms){const s=Math.floor(ms/1000);return [Math.floor(s/3600),Math.floor(s/60)%60,s%60].map(v=>String(v).padStart(2,'0')).slice(s>=3600?0:1).join(':')}
 function cells(tr,values){for(const value of values){tr.insertCell().textContent=value}}
@@ -148,7 +110,7 @@ function tdButton(tr,label,key,action,portrait){
   const name=document.createElement('span');name.className='rankName';name.append(sw,document.createTextNode(label));
   b.append(name);b.onclick=action;td.append(b);return b;
 }
-function empty(body,message){const tr=body.insertRow(),c=tr.insertCell();c.colSpan=9;c.className='empty';c.textContent=message}
+function empty(body,message){const tr=body.insertRow(),c=tr.insertCell();c.colSpan=body.closest('table').tHead.rows[0].cells.length;c.className='empty';c.textContent=message}
 const piePointers=new WeakMap(),paintedPies=new WeakMap();
 function pie(id,data,total,prefix,onSelect,formulaFor){
   const el=$(id);
@@ -240,19 +202,14 @@ function syncCombatPanels(party){
 }
 function chooseSkill(name){skillFilter=skillFilter===name?'':name;updated=true;draw(true)}
 // Keep controls and portraits mounted while values change during capture.
-function rankTable(body,entries,{prefix,total,ms,meta,selectedName,base,ref,action,side}){
+function rankTable(body,entries,{prefix,total,ms,meta,selectedName,action,side}){
   const party=prefix==='actor';
   const old=new Map([...body.rows].map(tr=>[tr.dataset.key,tr]));
   let cursor=body.firstElementChild;
-  const baseline=new Map(base.map(entry=>[entry.name,entry]));
-  function deltaFor(item){
-    const prior=baseline.get(item.name);
-    return ref&&prior?rate(item.damage,ms)-rate(prior.damage,ref.elapsed):null;
-  }
   const personal=x=>Number.isFinite(x.supportDamage)?x.damage-x.supportDamage:null;
   const support=x=>x.supportDamage,damage=x=>x.damage;
-  const fields=party?[x=>x.name,damage,personal,support,damage,personal,support,damage,deltaFor]
-    :[x=>x.name,damage,damage,damage,x=>x.hits,deltaFor];
+  const fields=party?[x=>x.name,damage,personal,support,damage,personal,support,damage]
+    :[x=>x.name,damage,damage,damage,x=>x.hits];
   const ranked=sortedBy(body.id,[...entries],fields,(a,b)=>b.damage-a.damage||a.name.localeCompare(b.name));
   for(const item of ranked){
     const name=item.name,person=party?(meta[name]||{}):meta;
@@ -279,7 +236,6 @@ function rankTable(body,entries,{prefix,total,ms,meta,selectedName,base,ref,acti
       const track=document.createElement('span');track.className='shareTrack';track.setAttribute('aria-hidden','true');
       shareCell.className='shareCell';shareCell.append(label,track);
       if(!party)tr.insertCell();
-      tr.insertCell().className='delta';
     }
     old.delete(name);
     if(cursor!==tr){
@@ -308,11 +264,6 @@ function rankTable(body,entries,{prefix,total,ms,meta,selectedName,base,ref,acti
     const share=tr.cells[party?7:3];
     setText(share.firstChild,percent.toFixed(1)+'%');
     share.lastChild.style.setProperty('--share',percent.toFixed(2)+'%');
-    const other=baseline.get(name),delta=tr.cells[tr.cells.length-1];
-    if(ref&&other){
-      const diff=rate(item.damage,ms)-rate(other.damage,ref.elapsed);
-      setText(delta,(diff>0?'+':'')+displayValue(diff));delta.title=fmt.format(diff);
-    }else{setText(delta,'—');delta.removeAttribute('title')}
   }
   for(const tr of old.values())tr.remove();
 }
@@ -329,15 +280,15 @@ function renderDamageTotals(list,total,support,ms){
   });
 }
 
-function drawRoster(hunt,side,ref,view,party,baseParty){
+function drawRoster(hunt,side,view,party){
   const body=$('party'),total=view.total;
-  rankTable(body,party,{prefix:'actor',total,ms:hunt.elapsed,meta:hunt.people,base:baseParty,ref,action:chooseActor,side});
+  rankTable(body,party,{prefix:'actor',total,ms:hunt.elapsed,meta:hunt.people,action:chooseActor,side});
   if(!party.length)empty(body,'Party members appear here when a hunt is captured.');
   $('shareOverview').hidden=!total;
   if(!$('shareOverview').hidden)pie('partyPie',view.party,total,'actor',chooseActor);
 }
 
-function drawSkills(hunt,side,ref,party,scopeDamage,skills,baseSkills){
+function drawSkills(hunt,side,party,scopeDamage,skills){
   const focused=document.activeElement,focusRegion=focused?.closest?.('#skills,#loadout')?.id,focusLabel=focused?.textContent;
   const meta=hunt.people[selected]||{},load=$('loadout');
   const hero=$('selectedHero');hero.hidden=!selected;
@@ -378,7 +329,7 @@ function drawSkills(hunt,side,ref,party,scopeDamage,skills,baseSkills){
     setText(insight,dps+selected+' added '+displayValue(supportDamage)+' damage through tracked buffs and debuffs ('+(100*supportDamage/scopeDamage).toFixed(1)+'% of their credited damage).');
   }
   const sb=$('skills');
-  rankTable(sb,skills,{prefix:'skill',total:scopeDamage,ms:hunt.elapsed,meta,selectedName:skillFilter,base:baseSkills,ref,action:chooseSkill,side});
+  rankTable(sb,skills,{prefix:'skill',total:scopeDamage,ms:hunt.elapsed,meta,selectedName:skillFilter,action:chooseSkill,side});
   if(!skills.length)empty(sb,selected?'No credited damage for this character yet.':'No credited damage for the party yet.');
   setText($('skillChartTitle'),(selected||'Party')+' skill share');
   $('skillChart').hidden=!scopeDamage;
@@ -400,40 +351,30 @@ function renderMeterMetrics(field,{dps,xp,charmXp,xpBar,ms,sentryMs}){
   const share=sentryPercent(sentryMs,ms);
   setText(field('sentryShare'),formatSentryPercent(share));
   field('sentryShare').title=share===null?'Room timing unavailable':duration(sentryMs)+' in Sentry Rooms / '+duration(ms)+' captured';
-  return share;
 }
 function draw(force=false){
   if(document.hidden||$('liveView').hidden)return;
   const sec=Math.floor(elapsed()/1000);
   if(!force&&!updated&&sec===sampleSecond)return;
   updated=false;sampleSecond=sec;
-  const hunt=snapshot(false),side='Outgoing',ref=!isPalaceRun(hunt)&&saved.find(s=>s.id===$('compare').value&&!isPalaceRun(s));
-  $('compare').disabled=isPalaceRun(hunt);
-  document.body.classList.toggle('comparing',!!ref);
-  setText($('snapshotTools').querySelector('summary'),ref?'Comparing with '+ref.name:'Hunt tools');
-  const view=damageView(hunt.rows,side),base=damageView(ref?.rows||noDamageRows,side);
+  const hunt=snapshot(false),side='Outgoing',view=damageView(hunt.rows,side);
   const {total}=view;
   const absent=Object.entries(hunt.people).filter(([name,meta])=>meta.roster&&!view.byActor.has(name));
   const party=absent.length?[...view.party,...absent.map(([name])=>({name,damage:0,supportDamage:0,hits:0,peak:0}))]:view.party;
   if(selected&&!party.some(p=>p.name===selected)){selected='';skillFilter=''}
   renderExpCharms(live.charmMeter,hunt.elapsed,live.manaFoods,live.mealSupply);
   const dps=hunt.sentryParty?.ms>0?rate(hunt.sentryParty.damage,hunt.sentryParty.ms):null;
-  const share=renderMeterMetrics($,{dps,xp:hunt.xp,charmXp:hunt.charmXp,xpBar:hunt.xpBar,ms:hunt.elapsed,sentryMs:snapshotSentryMs(hunt)});
+  renderMeterMetrics($,{dps,xp:hunt.xp,charmXp:hunt.charmXp,xpBar:hunt.xpBar,ms:hunt.elapsed,sentryMs:snapshotSentryMs(hunt)});
   renderHuntLoot($('liveLoot'),hunt);
-  const prior=ref?sentryPercent(snapshotSentryMs(ref),ref.elapsed):null;
-  const change=$('sentryChange');
-  change.hidden=!ref;
-  if(ref)setText(change,prior===null||share===null?'Sentry time comparison unavailable':'Sentry time '+signedHuntNumber(share-prior)+' pp vs. snapshot');
-  $('export').disabled=!hunt.rows.length;$('save').disabled=!live.rows.size;
   syncCombatPanels(party);
   if(combatPanel==='partyPanel'){
-    drawRoster(hunt,side,ref,view,party,base.party);
+    drawRoster(hunt,side,view,party);
     return;
   }
   const actor=selected&&party.find(row=>row.name===selected);
   const scopeDamage=actor?actor.damage:total;
   if(combatPanel==='skillPanel'){
-    drawSkills(hunt,side,ref,party,scopeDamage,view.skillsFor(selected),base.skillsFor(selected));
+    drawSkills(hunt,side,party,scopeDamage,view.skillsFor(selected));
     return;
   }
   if(combatPanel==='graph'){
@@ -461,33 +402,6 @@ function draw(force=false){
     table?.tHead.rows[0].cells[header.cellIndex]?.querySelector('button')?.focus({preventScroll:true});
   }
 }
-$('compare').onchange=()=>draw(true);
-$('save').onclick=()=>{$('saveDialog').returnValue='';$('huntName').value='Hunt '+new Date().toLocaleString();$('saveDialog').showModal();$('huntName').select()};
-$('saveDialog').onclose=async()=>{
-  if($('saveDialog').returnValue!=='save')return;
-  const name=$('huntName').value.trim();if(!name)return;
-  const item=structuredClone({...snapshot(),id:crypto.randomUUID(),name});
-  try{
-    await editSnapshots(items=>{
-      const next=[item,...items];
-      if(next.length>LIMIT.hunts||new Blob([JSON.stringify(next)]).size>LIMIT.saveBytes)throw Error('Saved hunt storage is full. Use Delete saved hunt to choose a snapshot to remove.');
-      return next;
-    });
-    $('journalStatus').textContent='Saved snapshot · '+name;if(ready)flushJournal().catch(journalError);
-  }catch(error){alert('Hunt could not be saved. '+error.message)}
-};
-$('removeHunt').onclick=()=>{
-  $('deleteSnapshot').value='';
-  $('deleteDialog').showModal();
-};
-$('deleteDialog').onsubmit=async event=>{
-  const id=$('deleteSnapshot').value;
-  if(event.submitter?.value!=='delete'||!id)return;
-  try{await editSnapshots(items=>items.filter(h=>h.id!==id))}
-  catch(error){alert('Snapshot could not be deleted. '+error.message)}
-};
-$('reset').onclick=()=>{if(live.rows.size&&!confirm('Start a new hunt? The archive keeps your measurements. Save a named snapshot first to compare these totals later.'))return;
-  journalReset();resetLiveHunt();draw();if(ready)pollHunt()};
 function resetLiveHunt(){
   live=blank();since=ready?performance.now():null;state={};huntAnalysis.clear();
   selected='';skillFilter='';trendIndex=null;trendPoint=null;
@@ -507,18 +421,6 @@ function syncLiveRoster(roster){
   }
   updated=true;if(needsArt)refreshPortraits();
 }
-$('export').onclick=()=>{
-  const h=snapshot(false),heads=['hunt','direction','actor','skill','target','damage','hits','DPS','party_percent','actor_percent','average_hit','largest_hit','capture_seconds','class','weapon_proc','enabled_skills',...damageMetricHeaders.map(label=>label.toLowerCase().replace(' ','_').replace('dps','DPS')),'sentry_seconds','sentry_percent'];
-  const sides=new Map(),actors=new Map();for(const r of h.rows){sides.set(r.side,(sides.get(r.side)||0)+r.damage);const k=JSON.stringify([r.side,r.actor]);actors.set(k,(actors.get(k)||0)+r.damage)}
-  const values=h.rows.map(r=>{
-    const metrics=damageMetrics(r.damage,r.side==='Outgoing'?supportDamageForRow(r):null,h.elapsed);
-    const sideDamage=sides.get(r.side),actorDamage=actors.get(JSON.stringify([r.side,r.actor]));
-    return [h.name||'Current hunt',r.side,r.actor,r.skill,r.target,r.damage,r.hits,metrics[0]??'',sideDamage?100*r.damage/sideDamage:0,actorDamage?100*r.damage/actorDamage:0,r.hits?r.damage/r.hits:'',r.peak,h.elapsed/1000,h.people[r.actor]?.role||'',h.people[r.actor]?.weapon||'',h.people[r.actor]?.kit||'',...metrics.map(n=>n??''),Number.isFinite(snapshotSentryMs(h))?h.sentryMs/1000:'',sentryPercent(snapshotSentryMs(h),h.elapsed)??''];
-  });
-  const quote=x=>'"'+String(typeof x==='string'&&/^[=+@-]/.test(x)?"'"+x:x).replaceAll('"','""')+'"';
-  const url=URL.createObjectURL(new Blob([[heads,...values].map(r=>r.map(quote).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));
-  const a=document.createElement('a');a.href=url;a.download='IdleTK-hunt-'+new Date().toISOString().slice(0,10)+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)
-};
 function partyHitStatistics(view){
   const {rows,total}=view;
   const count=rows.reduce((n,r)=>n+r.hits,0);
@@ -599,6 +501,6 @@ function drawTrend(hunt,actor,side){
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)draw(true)});
 for(const key of ['party','skills']){
-  sortableTable($(key).closest('table'),{key,initial:{col:key==='party'?1:2,desc:true},descending:key==='party'?[1,2,3,4,5,6,7,8]:[1,2,3,4,5],refresh:()=>draw(true)});
+  sortableTable($(key).closest('table'),{key,initial:{col:key==='party'?1:2,desc:true},descending:key==='party'?[1,2,3,4,5,6,7]:[1,2,3,4],refresh:()=>draw(true)});
 }
-updateMenus();draw(true);setInterval(draw,1000);
+draw(true);setInterval(draw,1000);

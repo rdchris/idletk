@@ -3,16 +3,11 @@
 <nav class="libraryBar" aria-label="Poet Combat Ledger views">
 <div class="huntClock" title="Elapsed since the meter started observing this hunt"><span>Live hunt</span><strong id="huntClock" role="timer">—</strong></div></nav>
 <div id="liveView"><main id="main" tabindex="-1">
-<details id="snapshotTools"><summary>Hunt tools</summary><div class="filters">
-    <label>Compare with<select id="compare"><option value="">None</option></select></label>
-    <button id="save">Save snapshot</button><button id="export">Export CSV</button>
-    <button id="removeHunt" disabled>Delete saved hunt</button><button id="reset">New hunt</button>
-  </div></details>
 <div class="metrics" id="meterMetrics"><div class="dpsMetric"><span id="dpsLabel">Party Sentry DPS</span><strong id="dps">—</strong></div>
 <div title="Total kill XP per hour of captured hunt time"><span>XP/hour with charms</span><strong id="xpPerHour">—</strong></div>
 <div title="Kill XP per captured hour after subtracting the recorded charm bonus. A dash means the rate is unavailable."><span>XP/hour without charms</span><strong id="xpPerHourWithoutCharms">—</strong></div>
 <div title="Estimated time from current XP to a full bar at this hunt’s pace"><span>Time remaining</span><strong id="xpRemaining">—</strong></div><div title="Estimated time from empty to full at this hunt’s pace"><span>Full XP bar time</span><strong id="xpFullTime">—</strong></div><div><span>Kill XP</span><strong id="xp">0</strong></div><div><span>Capture time</span><strong id="elapsed">00:00</strong></div><div title="Time spent in Sentry Rooms divided by total captured hunt time, including idle time"><span>Sentry time</span><strong id="sentryShare">—</strong></div>
-<small id="sentryChange" hidden></small></div>
+</div>
 <details id="liveLoot" class="huntLoot"></details>
 <details id="charmForecast" class="charmForecast" open hidden>
   <summary>Consumables</summary>
@@ -38,7 +33,7 @@
   </div>
   <div id="partyPanel" role="tabpanel" aria-labelledby="tab-partyPanel">
     <div class="rosterBody">
-      <div class="tablewrap rosterWrap" role="region" aria-label="Character breakdown" tabindex="0"><table><thead><tr><th>Character</th><th title="Personal and Support DPS combined">Total DPS</th><th class="splitDps" title="Personal damage per second of capture">Personal DPS</th><th class="splitDps" title="Support damage per second of capture">Support DPS</th><th title="Personal and Support damage combined">Total damage</th><th class="splitDps" title="Direct damage from attacks, skills and weapon procs after tracked support is credited">Personal damage</th><th class="splitDps" title="Extra damage credited to this character’s tracked buffs, debuffs and support effects">Support damage</th><th>Share</th><th class="delta">Δ DPS</th></tr></thead><tbody id="party"></tbody></table></div>
+      <div class="tablewrap rosterWrap" role="region" aria-label="Character breakdown" tabindex="0"><table><thead><tr><th>Character</th><th title="Personal and Support DPS combined">Total DPS</th><th class="splitDps" title="Personal damage per second of capture">Personal DPS</th><th class="splitDps" title="Support damage per second of capture">Support DPS</th><th title="Personal and Support damage combined">Total damage</th><th class="splitDps" title="Direct damage from attacks, skills and weapon procs after tracked support is credited">Personal damage</th><th class="splitDps" title="Extra damage credited to this character’s tracked buffs, debuffs and support effects">Support damage</th><th>Share</th></tr></thead><tbody id="party"></tbody></table></div>
       <div id="shareOverview" class="scopeChart" hidden><figure><figcaption id="partyChartTitle">Share by character</figcaption><canvas id="partyPie" width="640" height="640" role="img" aria-labelledby="partyChartTitle" aria-description="Values in the character table."></canvas><small id="partyPieLabel"></small></figure></div>
     </div>
     <p class="partyCreditNote">Personal includes direct weapon procs. Support is the extra damage credited to tracked buffs and debuffs.</p>
@@ -48,7 +43,7 @@
     <div id="selectedHero" class="selectedHero" hidden><img id="selectedPortrait" alt=""><div><strong id="selectedName"></strong><span id="selectedRole"></span><span id="selectedProc"></span></div></div><p id="loadout" class="loadout" hidden></p><p id="skillInsight" class="loadout" hidden></p>
     <h3 id="skillTitle">Skills and effects</h3>
     <div class="skillScopeBody"><div id="skillChart" class="scopeChart" hidden><figure><figcaption id="skillChartTitle">Skill share</figcaption><canvas id="skillPie" width="640" height="640" role="img" aria-labelledby="skillChartTitle" aria-description="Values in the skill table."></canvas><small id="skillPieLabel"></small></figure></div>
-        <div class="tablewrap" role="region" aria-labelledby="skillTitle" tabindex="0"><table><thead><tr><th>Skill or effect</th><th>DPS</th><th>Damage</th><th>Share</th><th>Hits</th><th class="delta">Δ DPS</th></tr></thead><tbody id="skills"></tbody></table></div></div>
+        <div class="tablewrap" role="region" aria-labelledby="skillTitle" tabindex="0"><table><thead><tr><th>Skill or effect</th><th>DPS</th><th>Damage</th><th>Share</th><th>Hits</th></tr></thead><tbody id="skills"></tbody></table></div></div>
   </div>
   <div id="sourcesPanel" role="tabpanel" aria-labelledby="tab-sourcesPanel" hidden>
     <label class="sourceFilter">Damage source <select id="sourceKind"><option value="weapon">Weapons</option><option value="skill">Named skills</option></select></label>
@@ -69,10 +64,4 @@
   </div>
 </section><p id="journalStatus" role="status"></p><footer>DPS uses the same connected capture time for every character, including idle time. Estimated weapon support appears under the caster in the skill breakdown. Shared venom is counted once in its own row. Percentages use credited damage, including any overkill the client credits.</footer></main></div>
 <iframe id="archiveView" title="Hunt archive and research" hidden></iframe>
-<dialog id="saveDialog" aria-labelledby="saveTitle"><form method="dialog"><h2 id="saveTitle">Name this snapshot</h2><label>Hunt or loadout name<input id="huntName" maxlength="100" required></label><div><button value="cancel" formnovalidate>Cancel</button> <button value="save">Save snapshot</button></div></form></dialog>
-<dialog id="deleteDialog" aria-labelledby="deleteTitle"><form method="dialog">
-  <h2 id="deleteTitle">Delete saved hunt</h2>
-  <label>Snapshot to delete<select id="deleteSnapshot" required></select></label>
-  <div><button value="cancel" formnovalidate>Cancel</button> <button value="delete">Delete snapshot</button></div>
-</form></dialog>
 <script src="mob-debuffs.js"></script><script src="support.js"></script><script src="client-builds.js"></script><script src="model.js"></script><script src="hunt-insights.js"></script><script src="power-board.js"></script><script src="power-board-store.js"></script><script src="meter.js"></script><script src="power-board-capture.js"></script><aside id="formulaTip" role="tooltip" hidden></aside><script src="weapon-data.js"></script><script src="formulas.js"></script><script src="table-sort.js"></script><script src="portrait-view.js"></script><script src="cave-catalog.js"></script><script src="cave-labels.js"></script><script src="database.js"></script><script src="hunt-summary.js"></script><script src="previous-hunt.js"></script><script src="hunt-lineups.js"></script><script src="hunt-simulator.js"></script><script src="simulator-check.js"></script><script src="performance.js"></script><script src="tier-catalog.js"></script><script src="hunt-rank-roster.js"></script><script src="damage-views.js"></script><script src="held-model.js"></script><script src="role-ratings.js"></script><script src="tier-model.js"></script><script src="tier-cycle.js"></script><script src="xp-progress.js"></script><script src="journal.js"></script><script src="exp-charms.js"></script><script src="cave-art.js"></script><script src="hunt-capture.js"></script><script src="share-chart.js"></script><script src="research.js"></script><script src="portraits.js"></script><script src="ledger-navigation.js"></script><script src="meter-views.js"></script></body></html>
