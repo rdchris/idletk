@@ -52,15 +52,15 @@ button,select {border-radius:4px}
 h2,summary {font-family:var(--title)}
 .metrics strong,.huntClock strong,.reportMetrics dd {font-family:var(--display)}
 /* The client's spell atlases effect-57 (sparkle ring) and effect-10 (starburst), in 20 frames. */
-#connect.needsConnection::before {
+#connect.needsConnection::before,.supplyAlert::before {
   content:"";flex:none;width:32px;height:32px;image-rendering:pixelated;
   background:url("icons/connect-spell.png") -224px 0 / auto 32px no-repeat;
 }
 @media (prefers-reduced-motion:no-preference) {
-  #connect.needsConnection {animation:connectGlow 2.8s ease-in-out infinite}
-  #connect.needsConnection::before {animation:connectSpell 2.8s steps(20,end) infinite}
-  @keyframes connectSpell {from {background-position-x:0} to {background-position-x:-640px}}
-  @keyframes connectGlow {
+  #connect.needsConnection,.charmForecast:not([open]):has(.urgentSupply)>summary {animation:spellGlow 2.8s ease-in-out infinite}
+  #connect.needsConnection::before,.supplyAlert::before {animation:spellBurst 2.8s steps(20,end) infinite}
+  @keyframes spellBurst {from {background-position-x:0} to {background-position-x:-640px}}
+  @keyframes spellGlow {
     0%,75%,100% {box-shadow:0 0 6px #d7974d51}
     35% {box-shadow:0 0 0 1px #edc681,0 0 14px #d89c5490}
   }
@@ -190,6 +190,8 @@ td button.link:hover {text-decoration:underline}
 :is(#liveLoot,.charmForecast,.huntUptime)>summary {padding:8px 11px;font:600 14px/1.3 "Segoe UI",sans-serif;color:var(--amber)}
 :is(#liveLoot,.charmForecast,.huntUptime)>summary:hover {background:#4b311f}
 :is(#liveLoot,.charmForecast,.huntUptime,.meterComparison)>summary:focus-visible {outline:2px solid #ffe0a7;outline-offset:-3px}
+.supplyAlert {display:none;height:1em;align-items:center;vertical-align:middle;color:#ffce91;font-size:12px}
+.charmForecast:not([open]):has(.urgentSupply) .supplyAlert {display:inline-flex}
 .huntUptime {grid-column:1/-1}
 #uptimeSummary {display:inline-block;margin-inline-start:8px;font-size:12px;font-weight:400;color:#e2c7a2;font-variant-numeric:tabular-nums}
 #uptimeSummary[hidden] {display:none}

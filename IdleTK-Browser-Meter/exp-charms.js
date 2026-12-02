@@ -44,7 +44,7 @@ function observeCharmBalance(meter,balance,time,full){
 
 function charmForecast(meter,time){
   const sample=meter?.previous;
-  if(!sample||time-sample.time>90000)return {all:'Awaiting reading'};
+  if(!sample||time<sample.time||time-sample.time>90000)return {all:'Awaiting reading'};
   if(!sample.total)return {all:'None in bag',sample};
   let status;
   if(sample.paused)status='Paused';
@@ -75,6 +75,12 @@ function observeManaFoods(previous,foods,time){
   return {items,time};
 }
 
+function markSupplyTime(element,ms){
+  const known=Number.isFinite(ms);
+  element.classList.toggle('lowSupply',known&&ms<10*60*60*1000);
+  element.classList.toggle('urgentSupply',known&&ms<4*60*60*1000);
+}
+
 function renderManaFoods(meter,time,estimatedTimeLeft){
   const list=$('manaFoodList');
   const foods=meter&&time>=meter.time&&time-meter.time<=90000?meter.items:[];
@@ -90,7 +96,7 @@ function renderManaFoods(meter,time,estimatedTimeLeft){
     setText(row.children[0],food.name);
     setText(row.children[1],fmt.format(food.count));
     setText(row.children[2],eta===null?'Measuring use rate':estimatedTimeLeft(eta));
-    row.classList.toggle('lowSupply',eta!==null&&eta<10*60*60*1000);
+    markSupplyTime(row,eta);
   }
   while(list.children.length>foods.length)list.lastElementChild.remove();
 }
@@ -141,7 +147,7 @@ function renderExpCharms(meter,time,manaFoods,meal){
   function show(id,text,ms){
     const field=$(id);
     setText(field,text);
-    field.parentElement.classList.toggle('lowSupply',Number.isFinite(ms)&&ms<10*60*60*1000);
+    markSupplyTime(field.parentElement,ms);
   }
   const itemName=id=>id.replaceAll('_',' ').replace(/\b[a-z]/g,c=>c.toUpperCase());
   const estimatedTimeLeft=ms=>'Estimated '+label(ms)+' left';
