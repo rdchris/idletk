@@ -1,5 +1,6 @@
 const archivePageSize=30;
 let recentHuntId='';
+let preferredRecentScope=localStorage.getItem('ledger-recent-hunt-scope')==='all'?'all':'cave';
 const archiveEntries=new WeakMap(),archiveCaveOrders=new WeakMap();
 let huntArchive=null,huntArchiveArt=new Map(),huntArchiveProfiles=new Map();
 let selectedArchiveCave='',archiveHuntLimit=archivePageSize,archiveSort='sentryDps';
@@ -378,16 +379,17 @@ function renderArchiveCaveHunts(){
 }
 function renderHuntArchive(){
   if(!$('recent-hunts').hidden){
-    const recent=huntArchive.recent,latest=recent[0],list=$('archiveRecentHunts');
-    $('recentCaveTitle').textContent=latest?'Last '+recent.length+(recent.length===1?' hunt':' hunts')+' in '+latest.caveName:'Latest completed hunts';
-    $('recentStatus').hidden=!!huntArchive.latest;
-    $('recentStatus').textContent=huntArchive.latest?'':'No completed hunts yet.';
-    $('recentReports').hidden=!latest;
-    const option=$('recentScopeCave'),focus=huntArchive.latest;
+    const focus=huntArchive.latest,option=$('recentScopeCave'),scope=$('recentScope');
     option.disabled=!focus?.caveKey;
-    option.textContent=focus?.caveKey?focus.caveName:'Latest hunt’s cave';
-    if(option.disabled)$('recentScope').value='all';
-    list.replaceChildren();
+    option.textContent=option.disabled?'Same cave':'Same cave · '+focus.caveName;
+    scope.value=option.disabled?'all':preferredRecentScope;
+    const {recent}=huntArchive.recentScopes[scope.value];
+    $('recentStatus').hidden=!!focus;
+    $('recentStatus').textContent=focus?'':'No completed hunts yet.';
+    $('recentReports').hidden=!recent.length;
+    $('recentCaveTitle').textContent=recent.length?'Last '+recent.length+(recent.length===1?' hunt':' hunts')+
+      (scope.value==='cave'?' in '+focus.caveName:' across all caves'):'Recent hunt reports';
+    $('archiveRecentHunts').replaceChildren();
     if($('recentReports').open)renderRecentReports();
     renderRecentComparison();
   }else if(!$('history').hidden){
@@ -400,7 +402,7 @@ function renderHuntArchive(){
 function renderRecentReports(){
   const list=$('archiveRecentHunts');
   if(!$('recentReports').open||list.children.length||!huntArchive)return;
-  for(const run of huntArchive.recent)renderArchiveHunt(list,run,true);
+  for(const run of huntArchive.recentScopes[$('recentScope').value].recent)renderArchiveHunt(list,run,true);
 }
 $('recentReports').ontoggle=renderRecentReports;
 
@@ -408,20 +410,21 @@ const recentHuntDayFormat=new Intl.DateTimeFormat(undefined,{month:'short',day:'
 const recentHuntClockFormat=new Intl.DateTimeFormat(undefined,{hour:'numeric',minute:'2-digit'});
 function renderRecentComparison(){
   if(!huntArchive?.leaders)return;
-  const {latest,prior,leaders}=huntArchive, rows=$('recapRunRows');
+  const {latest,recentScopes,leaders}=huntArchive, rows=$('recapRunRows');
   rows.replaceChildren();
   $('recapRuns').hidden=!latest;
   if(!latest)return;
   const metric=$('recentMetric').value,weighted=$('recentBasis').value==='mana';
   const includeCharms=$('recentIncludeCharms').checked;
-  const pool=$('recentScope').value==='cave'?leaders.filter(h=>h.run.caveKey===latest.caveKey):leaders;
+  const scope=$('recentScope').value;
+  const pool=scope==='cave'?leaders.filter(h=>h.run.caveKey===latest.caveKey):leaders;
   const ranked=rankHuntScores(huntBoardXp(pool,includeCharms),metric,weighted);
   const winners=ranked.slice(0,3);
   const caveBest=latest.caveKey && ranked.find(h=>h.run.caveKey===latest.caveKey);
   const ranks=huntPlacements(winners,metric,weighted);
   $('recentRankStatus').hidden=!!winners.length;
   const remaining=new Map(winners.map(({id,run})=>[id,run]));
-  for(const run of prior)remaining.set(run.id,run);
+  for(const run of recentScopes[scope].prior)remaining.set(run.id,run);
   remaining.delete(latest.id);
   const ordered=[latest];
   if(caveBest && caveBest.id!==latest.id){
@@ -486,10 +489,11 @@ async function refreshHuntArchive(){
   const next=buildHuntArchive(entries,recentVisible?recentHuntId:'');
   next.leaders=leaders;
   const cave=next.caves.find(c=>c.key===selectedArchiveCave);
-  const roster=(recentVisible?next.recent:cave?.hunts||[]).map(run=>run.roster);
+  const roster=recentVisible?[]:(cave?.hunts||[]).map(run=>run.roster);
   if(recentVisible){
-    if(next.latest)roster.push(next.latest.roster);
-    for(const run of next.prior)roster.push(run.roster);
+    for(const {recent,prior} of Object.values(next.recentScopes)){
+      for(const run of [...recent,...prior])roster.push(run.roster);
+    }
     for(const {run} of leaders)roster.push(run.roster);
   }
   const portraits=new Map();
@@ -501,7 +505,12 @@ async function refreshHuntArchive(){
   huntArchive=next;huntArchiveArt=art;huntArchiveProfiles=portraits;archiveReports=new Map();
   renderHuntArchive();
 }
-for(const id of ['recentMetric','recentBasis','recentScope','recentIncludeCharms'])$(id).onchange=renderRecentComparison;
+for(const id of ['recentMetric','recentBasis','recentIncludeCharms'])$(id).onchange=renderRecentComparison;
+$('recentScope').onchange=()=>{
+  preferredRecentScope=$('recentScope').value;
+  localStorage.setItem('ledger-recent-hunt-scope',preferredRecentScope);
+  renderHuntArchive();
+};
 function openHuntArchive(route){
   let cave='';
   try{cave=decodeURIComponent(route||'')}catch{}

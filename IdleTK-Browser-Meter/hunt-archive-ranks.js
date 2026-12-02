@@ -88,6 +88,21 @@ function archiveTheoryResult(check, sentryMs) {
   return {actual, expected, names, bases: [...new Set(groups.map(g => g.basis))]};
 }
 
+function recentHuntWindow(finishes, focus) {
+  const recent = finishes.slice(0, huntArchiveRecentLimit);
+  const prior = [];
+  if (focus && !focus.excluded) {
+    for (const run of finishes) {
+      const ended = huntArchiveDate(run);
+      const earlier = Number.isFinite(focus.started) ? ended <= focus.started : ended < huntArchiveDate(focus);
+      if (run.id === focus.id || run.excluded || !earlier) continue;
+      prior.push(run);
+      if (prior.length === 9) break;
+    }
+  }
+  return {recent, prior};
+}
+
 function buildHuntArchive(entries, focusId) {
   const groups = new Map(), singleCave = new Map();
   for (const hunt of entries) {
@@ -138,18 +153,14 @@ function buildHuntArchive(entries, focusId) {
   }
 
   const finished = sortHuntArchive(entries.filter(h => h.complete && huntArchiveDate(h)), 'date');
-  const selected = finished.find(h => h.id===focusId) || finished[0];
-  const latest = singleCave.get(selected?.id) || selected;
-  const known = finished.map(h=>singleCave.get(h.id)).filter(Boolean);
-  const caveKey = focusId && selected?.id===focusId ? latest.caveKey : known[0]?.caveKey;
-  const sameCave = known.filter(h=>h.caveKey===caveKey);
-  const recent = (focusId && selected?.id===focusId ? sameCave.filter(h=>huntArchiveDate(h)<=huntArchiveDate(selected)) : sameCave)
-    .slice(0,huntArchiveRecentLimit);
-  const comparable = !!latest?.caveKey && !latest.excluded;
-  const prior = comparable ? sameCave.filter(h=>h.id!==latest.id && !h.excluded &&
-    (Number.isFinite(latest.started) ? huntArchiveDate(h)<=latest.started : huntArchiveDate(h)<huntArchiveDate(latest))).slice(0,9) : [];
+  const focusIndex = focusId ? finished.findIndex(h => h.id === focusId) : 0;
+  const runs = finished.slice(Math.max(0, focusIndex)).map(hunt => singleCave.get(hunt.id) ||
+    {...hunt, caveName: hunt.locations.map(c => c.name).join(' / ')});
+  const latest = runs[0];
+  const sameCave = latest?.caveKey ? runs.filter(h => h.caveKey === latest.caveKey) : [];
+  const recentScopes = {cave: recentHuntWindow(sameCave, latest), all: recentHuntWindow(runs, latest)};
   const caves = [...groups.values()].sort((a, b) => ledgerCollator.compare(a.name, b.name) || a.key.localeCompare(b.key));
   const xpLeaders = sortHuntArchive(entries.filter(h =>
     h.complete && !h.excluded && h.ms > 0 && Number.isFinite(h.rate)), 'rate').slice(0, 5);
-  return {recent, caves, latest, prior, xpLeaders};
+  return {recentScopes, caves, latest, xpLeaders};
 }

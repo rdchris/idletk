@@ -20,7 +20,7 @@ function entry(ctx, id, date, sentryDps, sentryDpsPerMana, ...caves) {
   return ctx.huntArchiveEntry({id, date, ended: date + 100, complete: true, sentryDps, sentryDpsPerMana}, segments);
 }
 
-test('recent hunts select the last completed cave and show its five newest finishes with full-history ranks', () => {
+test('same-cave reports show the five newest finishes up to the selected hunt with full-history ranks', () => {
   const ctx = archiveModel();
   const entries = [
     entry(ctx, 'old-winner', 1, 1000, 100, 'Dragon 6'),
@@ -34,10 +34,13 @@ test('recent hunts select the last completed cave and show its five newest finis
     entry(ctx, 'mixed', 9, 70, 20, 'Dragon 5', 'Dragon 6'),
     entry(ctx, 'unknown', 10, 50, 10, 'Unknown cave')
   ];
-  const result = ctx.buildHuntArchive(entries);
-  assert.deepEqual(Array.from(result.recent, hunt => hunt.id), ['latest', 'unmeasured', 'lower', 'tied-b', 'tied-a']);
-  assert.deepEqual(Array.from(result.recent, hunt => hunt.caveRank), [2, null, 5, 3, 3]);
-  assert.equal(result.recent[0].caveRankedCount, 5);
+  const result = ctx.buildHuntArchive(entries,'latest');
+  const {recent} = result.recentScopes.cave;
+  assert.deepEqual(Array.from(recent, hunt => hunt.id), ['latest', 'unmeasured', 'lower', 'tied-b', 'tied-a']);
+  assert.deepEqual(Array.from(recent, hunt => hunt.caveRank), [2, null, 5, 3, 3]);
+  assert.equal(recent[0].caveRankedCount, 5);
+  assert.deepEqual(Array.from(result.recentScopes.all.recent, hunt => hunt.id),
+    ['latest', 'unmeasured', 'other-tier', 'lower', 'tied-b']);
   const dragon = result.caves.find(cave => cave.key === 'dragon 6');
   assert.deepEqual(Array.from(dragon.hunts, hunt => hunt.caveRank), [1, 2, 3, 3, 5, null, null]);
   assert.deepEqual(Array.from(ctx.sortHuntArchive(dragon.hunts, 'sentryDpsPerMana'), hunt => hunt.id),
@@ -52,10 +55,11 @@ test('multi-cave captures are visible in every visited cave and cannot set a cav
   const mixed = entry(ctx, 'mixed', 3, 9000, 1700, 'Dragon 6', 'Dragon 5');
   const caveOnly = entry(ctx, 'single', 2, 1, 0.5, 'Dragon 5', 'dragon5');
   const excluded = {...entry(ctx, 'palace', 1, 5000, 100, 'Tiger Palace'), excluded: true};
-  const {recent, caves} = ctx.buildHuntArchive([mixed, caveOnly, excluded]);
-  assert.deepEqual(Array.from(recent, hunt => [hunt.id, hunt.caveRank]), [['single', 1]]);
-  assert.deepEqual(Array.from(ctx.buildHuntArchive([excluded]).recent, hunt => [hunt.id, hunt.caveRank]), [['palace', null]]);
-  assert.equal(ctx.buildHuntArchive([mixed]).recent.length, 0);
+  const {recentScopes, caves} = ctx.buildHuntArchive([mixed, caveOnly, excluded]);
+  assert.deepEqual(Array.from(recentScopes.all.recent, hunt => [hunt.id, hunt.caveName]),
+    [['mixed', 'Dragon 6 / Dragon 5'], ['single', 'Dragon 5'], ['palace', 'Tiger Palace']]);
+  assert.equal(recentScopes.cave.recent.length, 0);
+  assert.deepEqual(Array.from(ctx.buildHuntArchive([excluded]).recentScopes.cave.recent, hunt => [hunt.id, hunt.caveRank]), [['palace', null]]);
   assert.deepEqual(Array.from(caves, cave => [cave.name, cave.hunts.length, cave.rankedCount]),
     [['Dragon 5', 2, 1], ['Dragon 6', 1, 0], ['Tiger Palace', 1, 0]]);
 });
@@ -64,8 +68,8 @@ test('rebuilding after a stronger hunt changes the preceding cave ranks', () => 
   const ctx = archiveModel();
   const first = entry(ctx, 'first', 1, 900, 100, 'Dragon 6');
   const second = entry(ctx, 'second', 2, 1000, 90, 'Dragon 6');
-  assert.equal(ctx.buildHuntArchive([first]).recent[0].caveRank, 1);
-  const {recent} = ctx.buildHuntArchive([first, second]);
+  assert.equal(ctx.buildHuntArchive([first]).recentScopes.cave.recent[0].caveRank, 1);
+  const {recent} = ctx.buildHuntArchive([first, second]).recentScopes.cave;
   assert.deepEqual(Array.from(recent, hunt => [hunt.id, hunt.caveRank, hunt.caveRankedCount]),
     [['second', 1, 2], ['first', 2, 2]]);
 });
@@ -104,7 +108,8 @@ test('the finished hunt compares with nine preceding same-tier finishes across p
   hunts[4].sentryDps=null;
   const result=ctx.buildHuntArchive(hunts,'h11');
   assert.equal(result.latest.id,'h11');
-  assert.deepEqual(Array.from(result.prior,h=>h.id),['h10','h9','h8','h7','h6','h5','h4','h3','h2']);
+  assert.deepEqual(Array.from(result.recentScopes.cave.prior,h=>h.id),['h10','h9','h8','h7','h6','h5','h4','h3','h2']);
+  assert.deepEqual(Array.from(result.recentScopes.all.prior,h=>h.id),['h10','h9','other','h8','h7','h6','h5','h4','h3']);
   assert.equal(ctx.buildHuntArchive(hunts).latest.id,'newer');
-  assert.equal(ctx.buildHuntArchive([run('palace',1,'Tiger Palace',{excluded:true})]).prior.length,0);
+  assert.equal(ctx.buildHuntArchive([run('palace',1,'Tiger Palace',{excluded:true})]).recentScopes.all.prior.length,0);
 });

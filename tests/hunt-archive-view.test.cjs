@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const test = require('node:test');
 const vm = require('node:vm');
 
-function view() {
+function view(preferences = new Map()) {
   const elements = new Map(), channels = new Map();
   const element = tag => ({
     tag, children: [], textContent: '', style:{setProperty(k,v){this[k]=v;}},
@@ -23,6 +23,7 @@ function view() {
   const archiveHtml = fs.readFileSync('IdleTK-Browser-Meter/archive.html', 'utf8');
   $('recentMetric').value = archiveHtml.match(/<select id="recentMetric">\s*<option value="([^"]+)"/)[1];
   const env = vm.createContext({
+    localStorage: {getItem: key => preferences.get(key), setItem: (key,value) => preferences.set(key,value)},
     $, document: {createElement: element}, format: String, fail: error => { throw error; },
     loadLineupProfiles: async () => {},
     memberAvatar: (member, profile, align, bag, frame) => ({portrait: member.portrait||profile?.portrait, align,bag,frame}),
@@ -281,6 +282,63 @@ test('cave route renders standing lineups, sorts by both DPS metrics and reranks
   assert.deepEqual(listDps(), ['240','180', '60', '120']);
 });
 
+test('the cave selector switches both recent lists and remembers the choice when the archive reopens', async () => {
+  const preferences = new Map();
+  function open() {
+    const {env,$,capture} = view(preferences);
+    const hunts = ['Dragon 6','Dragon 5','Dragon 6','Dragon 5','Dragon 6'].map((cave,i) =>
+      capture('hunt-'+i,(i+1)*2000,100,1e6,cave));
+    let reads = 0;
+    env.visitHuntSummaries = async visit => {
+      reads++;
+      hunts.forEach(hunt => visit(env.summarizeHunt(hunt),hunt.segments));
+    };
+    $('history').hidden = true;
+    $('recent-hunts').hidden = false;
+    const comparison = () => $('recapRunRows').children.filter(row => row.className !== 'recentDebuffRow')
+      .map(row => row.children[0].children[0].children[0].textContent);
+    const reports = () => $('archiveRecentHunts').children.map(card => card.children[0].children[0].children[0].textContent);
+    return {env,$,hunts,comparison,reports,reads:() => reads};
+  }
+  const page = open();
+  await page.env.refreshHuntArchive();
+  const same = ['Dragon 6','Dragon 6','Dragon 6'];
+  const all = ['Dragon 6','Dragon 5','Dragon 6','Dragon 5','Dragon 6'];
+  assert.deepEqual(page.comparison(),same);
+  assert.deepEqual(page.reports(),same);
+  page.$('recentReports').open = false;
+  page.$('recentScope').value = 'all';
+  page.$('recentScope').onchange();
+  assert.deepEqual(page.comparison(),all);
+  assert.deepEqual(page.reports(),[]);
+  assert.equal(page.$('recentCaveTitle').textContent,'Last 5 hunts across all caves');
+  page.$('recentReports').open = true;
+  page.$('recentReports').ontoggle();
+  assert.deepEqual(page.reports(),all);
+  assert.equal(page.reads(),1);
+
+  const reopened = open();
+  await reopened.env.refreshHuntArchive();
+  assert.equal(reopened.$('recentScope').value,'all');
+  assert.deepEqual(reopened.reports(),all);
+  reopened.$('recentScope').value = 'cave';
+  reopened.$('recentScope').onchange();
+  assert.deepEqual(reopened.comparison(),same);
+  assert.deepEqual(reopened.reports(),same);
+
+  const mixed = reopened.hunts.at(-1);
+  mixed.segments.set('other-cave',{...mixed.segments.get(mixed.id),cave:'Dragon 5'});
+  await reopened.env.refreshHuntArchive();
+  assert.equal(reopened.$('recentScopeCave').disabled,true);
+  assert.equal(reopened.$('recentScope').value,'all');
+  assert.equal(reopened.reports()[0],'Dragon 6 / Dragon 5');
+  reopened.hunts.pop();
+  await reopened.env.refreshHuntArchive();
+  assert.equal(reopened.$('recentScopeCave').disabled,false);
+  assert.equal(reopened.$('recentScope').value,'cave');
+  assert.deepEqual(reopened.reports(),['Dragon 5','Dragon 5']);
+});
+
 test('a saved matched expectation and simulator forecast compare against their own observed totals', async () => {
   const {env,$,capture}=view();
   const hunt=capture('b',120000,3600,1e6,'Dragon 6',60000);
@@ -371,9 +429,10 @@ test('Recent hunts highlights the selected all-time ranks alongside the latest h
   add('active',14,'Dragon 5',999,999,999,1e6,{complete:false});
   add('palace',15,'Tiger Palace',888,888,888,1e6,{excluded:true,complete:false});
   await env.refreshHuntArchive();
-  const recent=$('archiveRecentHunts').children;
-  assert.equal(recent.length,5);
-  assert.equal($('recentScopeCave').textContent,'Dragon 6');
+  assert.equal($('archiveRecentHunts').children.length,5);
+  assert.equal($('recentScope').value,'cave');
+  assert.equal($('recentScopeCave').textContent,'Same cave · Dragon 6');
+  $('recentScope').value='all';$('recentScope').onchange();
   env.openArchivedHunt=async id=>{env.opened=id};
   const rows=()=>$('recapRunRows').children.filter(row=>row.className!=='recentDebuffRow');
   function huntId(row){
@@ -418,6 +477,7 @@ test('Recent hunts highlights the selected all-time ranks alongside the latest h
     assert.deepEqual(rows().slice(0,2).map(huntId),[expected.find(id=>id!=='other'),'short']);
   }
   $('recentScope').value='cave';$('recentScope').onchange();
+  const recent=$('archiveRecentHunts').children;
   $('recentBasis').value='raw';$('recentMetric').value='dps';$('recentBasis').onchange();
   assert.deepEqual(winners(),['old','charmed','tied']);
   $('recentIncludeCharms').checked=true;$('recentIncludeCharms').onchange();
@@ -433,7 +493,8 @@ test('Recent hunts highlights the selected all-time ranks alongside the latest h
   assert.equal(rows().filter(row=>huntId(row)==='latest-and-first').length,1);
 
   // A cave record outside the global top three and the recent window still leads the table.
-  $('recentScope').value='all';$('recentBasis').value='raw';$('recentMetric').value='dps';
+  $('recentScope').value='all';$('recentScope').onchange();
+  $('recentBasis').value='raw';$('recentMetric').value='dps';
   for(let i=1;i<=3;i++)add('global-'+i,16+i,'Dragon 5',2000+i,1,1,1e6);
   for(let i=20;i<=30;i++)add('new-'+i,i,'Dragon 6',1,1,1,1e6);
   await env.refreshHuntArchive();
@@ -444,7 +505,8 @@ test('Recent hunts highlights the selected all-time ranks alongside the latest h
 
   add('first-in-cave',31,'Dragon 4',3000,1,1,1e6,{confirmedSentryMs:599999});
   await env.refreshHuntArchive();
-  assert.deepEqual(rows().map(huntId),['first-in-cave','global-3','global-2','global-1']);
+  assert.deepEqual(rows().map(huntId),['first-in-cave','new-30','new-29','new-28','new-27','new-26','new-25',
+    'new-24','new-23','new-22','global-3','global-2','global-1']);
   assert.ok(rows().every(row=>row.children[0].children.every(label=>label.textContent!=='Cave best')));
 });
 
