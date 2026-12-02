@@ -170,14 +170,14 @@ $('liveUptime').ontoggle=()=>{if($('liveUptime').open)renderLiveUptime(elapsed()
 function cells(tr,values){for(const value of values){tr.insertCell().textContent=value}}
 function tdButton(tr,label,key,action,portrait){
   const td=tr.insertCell(),b=document.createElement('button');b.className='link';b.type='button';
-  if(portrait){const im=document.createElement('img');im.className='portrait';showPortrait(im,portrait);im.alt='';im.title=portrait.startsWith('data:')?'Character’s in-game sprite':'Illustrated class icon';b.append(im)}
+  if(portrait){const im=document.createElement('img');im.className='portrait';showPortrait(im,portrait,'center',48);im.alt='';b.append(im)}
   const sw=document.createElement('i');sw.className='swatch';tr.style.setProperty('--c',color(key));
   const name=document.createElement('span');name.className='rankName';name.append(sw,document.createTextNode(label));
   b.append(name);b.onclick=action;td.append(b);return b;
 }
 function empty(body,message){const tr=body.insertRow(),c=tr.insertCell();c.colSpan=body.closest('table').tHead.rows[0].cells.length;c.className='empty';c.textContent=message}
 const piePointers=new WeakMap(),paintedPies=new WeakMap();
-function pie(id,data,total,prefix,onSelect,formulaFor){
+function pie(id,data,total,prefix,onSelect,formulaFor,unit='damage'){
   const el=$(id);
   const focus=id==='partyPie'?data.find(d=>d.name===selected):data.find(d=>d.name===skillFilter)||data[0];
   let drawing=paintedPies.get(el);
@@ -190,7 +190,7 @@ function pie(id,data,total,prefix,onSelect,formulaFor){
   function showSlice(point){
     const slice=at(point);
     if(!slice){hideFormula();return}
-    const amount=fmt.format(slice.damage)+' damage · '+(100*slice.damage/total).toFixed(1)+'% of '+(prefix==='actor'||!selected?'party damage':'character damage');
+    const amount=fmt.format(slice.damage)+' '+unit+' · '+(100*slice.damage/total).toFixed(1)+'% of '+(prefix==='actor'||!selected?'party ':'character ')+unit;
     const body=formulaFor?amount+'\n'+formulaFor(slice.name):amount;
     showFormula(slice.name,body,point.clientX,point.clientY);
   }
@@ -242,6 +242,7 @@ combatTabs.onkeydown=event=>{
 };
 $('combatScope').onchange=()=>{setCombatScope($('combatScope').value);draw(true);showCombatStart()};
 $('sourceKind').onchange=()=>draw(true);
+$('rosterUnit').onchange=()=>draw(true);
 
 function syncCombatPanels(party){
   if(!party.length)combatPanel='partyPanel';
@@ -255,6 +256,7 @@ function syncCombatPanels(party){
   }
   const roster=combatPanel==='partyPanel';
   $('scopeControl').hidden=roster;
+  $('rosterUnit').hidden=!roster;
   if(roster)return;
   const picker=$('combatScope'),names=party.map(p=>p.name).sort((a,b)=>a.localeCompare(b));
   const key=JSON.stringify(names);
@@ -272,13 +274,12 @@ function rankTable(body,entries,{prefix,total,ms,meta,selectedName,action,side})
   let cursor=body.firstElementChild;
   const personal=x=>Number.isFinite(x.supportDamage)?x.damage-x.supportDamage:null;
   const support=x=>x.supportDamage,damage=x=>x.damage;
-  const fields=party?[x=>x.name,damage,personal,support,damage,personal,support,damage]
+  const fields=party?[x=>x.name,damage,personal,support,damage]
     :[x=>x.name,damage,damage,damage,x=>x.hits];
   const ranked=sortedBy(body.id,[...entries],fields,(a,b)=>b.damage-a.damage||a.name.localeCompare(b.name));
   for(const item of ranked){
     const name=item.name,person=party?(meta[name]||{}):meta;
-    const role=String(person.role||'').toLowerCase();
-    const portrait=party&&((person.pose==='front-idle'&&person.portrait)||(['warrior','rogue','mage','poet'].includes(role)?role:'ally')+'.png');
+    const portrait=party&&((person.pose==='front-idle'&&person.portrait)||rosterClassIcon(name,person));
     let tr=old.get(name);
     if(!tr){
       tr=document.createElement('tr');tr.dataset.key=name;
@@ -291,10 +292,7 @@ function rankTable(body,entries,{prefix,total,ms,meta,selectedName,action,side})
         };
       }
       if(party){
-        for(let i=0;i<damageMetricHeaders.length;i++){
-          const cell=tr.insertCell();
-          if(i%3!==0)cell.className='splitDps';
-        }
+        for(let i=0;i<3;i++)tr.insertCell();
       }else{tr.insertCell();tr.insertCell()}
       const shareCell=tr.insertCell(),label=document.createElement('span');
       const track=document.createElement('span');track.className='shareTrack';track.setAttribute('aria-hidden','true');
@@ -311,7 +309,7 @@ function rankTable(body,entries,{prefix,total,ms,meta,selectedName,action,side})
     if(party){
       const im=button.firstChild;
       updatePortraitBag(im,name,recordedBagItems(person));
-      showPortrait(im,portrait);
+      showPortrait(im,portrait,'center',48);
       im.title=portrait.startsWith('data:')?'Character’s in-game sprite':'Illustrated class icon';
     }else{
       const description=formula(name,person,'skill',side);
@@ -321,21 +319,22 @@ function rankTable(body,entries,{prefix,total,ms,meta,selectedName,action,side})
     if(!party)button.setAttribute('aria-pressed',String(name===selectedName));
     const percent=total?100*item.damage/total:0;
     if(party){
-      damageMetrics(item.damage,item.supportDamage,ms).forEach((value,i)=>{
+      const totals=$('rosterUnit').value==='damage',offset=totals?3:0;
+      damageMetrics(item.damage,item.supportDamage,ms).slice(offset,offset+3).forEach((value,i)=>{
         const cell=tr.cells[i+1];
-        if(!hideOverkill&&(i===0||i===3)){
+        if(!hideOverkill&&i===0){
           let main=cell.querySelector('span'),sub=cell.querySelector('small');
           if(!main){main=document.createElement('span');sub=document.createElement('small');cell.replaceChildren(main,sub)}
           setNumber(main,value);
           const effective=effectiveValue(item);
-          setNumber(sub,i===3?effective:Number.isFinite(effective)&&ms>0?effective*1000/ms:null);
+          setNumber(sub,totals?effective:Number.isFinite(effective)&&ms>0?effective*1000/ms:null);
           sub.className='effectiveReading';sub.title+=' without overkill';
         }else setNumber(cell,value);
       });
     }else{
       setNumber(tr.cells[1],rate(item.damage,ms));setNumber(tr.cells[2],item.damage);setNumber(tr.cells[4],item.hits);
     }
-    const share=tr.cells[party?7:3];
+    const share=tr.cells[party?4:3];
     setText(share.firstChild,Number.isFinite(total)?percent.toFixed(1)+'%':'—');
     share.lastChild.style.setProperty('--share',percent.toFixed(2)+'%');
   }
@@ -359,7 +358,7 @@ function drawRoster(hunt,side,view,party){
   rankTable(body,party,{prefix:'actor',total,ms:hunt.elapsed,meta:hunt.people,action:chooseActor,side});
   if(!party.length)empty(body,'Party members appear here when a hunt is captured.');
   $('shareOverview').hidden=!total;
-  if(!$('shareOverview').hidden)pie('partyPie',view.party,total,'actor',chooseActor);
+  if(total)drawPartyShare(view,hunt.people);
 }
 
 function drawSkills(hunt,side,party,scopeDamage,skills){
@@ -594,6 +593,6 @@ function drawTrend(hunt,actor,side){
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)draw(true)});
 for(const key of ['party','skills']){
-  sortableTable($(key).closest('table'),{key,initial:{col:key==='party'?1:2,desc:true},descending:key==='party'?[1,2,3,4,5,6,7]:[1,2,3,4],refresh:()=>draw(true)});
+  sortableTable($(key).closest('table'),{key,initial:{col:key==='party'?1:2,desc:true},descending:[1,2,3,4],refresh:()=>draw(true)});
 }
 draw(true);setInterval(draw,1000);

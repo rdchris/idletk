@@ -30,7 +30,7 @@ function meter() {
     context: '', currentCaveTitle: () => 'Dragon 6', huntKills: 0, huntXp: 0, huntCharmXp: 0, huntAmbers: 0, huntAmberTypes: {}, huntRawGold: 0, huntGatheredGold: 0,
     liveSentryMs: time => time, sentryPartyTotals: time => ({damage:0,ms:time})
   });
-  for (const file of ['database.js', 'share-chart.js', 'research.js']) {
+  for (const file of ['database.js', 'share-chart.js', 'roster-share.js', 'research.js']) {
     vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'IdleTK-Browser-Meter', file), 'utf8'), context);
   }
   return {
@@ -104,6 +104,20 @@ test('damage pie slices extend to the center and report the selected share', () 
   assert.equal(ui.paints(), 1);
   ui.run("choice=undefined; $('partyPie').onclick({clientX:11,clientY:21})");
   assert.equal(ui.run('choice'), undefined);
+});
+
+test('roster chart uses separate measured damage splits and places narrow slices on spaced rails',()=>{
+  const ui=meter();
+  ui.run(`const members=[{name:'A',damage:990,supportDamage:80},{name:'B',damage:8,supportDamage:1},{name:'C',damage:2,supportDamage:0}];
+    const view={party:members,supportDamage:81},chart=mode=>partyShareReading(view,mode);`);
+  assert.equal(ui.run("chart('personal').total"),919);
+  assert.equal(ui.run("chart('support').total"),81);
+  assert.equal(ui.run("chart('support').positions.has('C')"),false);
+  assert.equal(ui.run("chart('total')===chart('total')"),true);
+  assert.equal(ui.run("chart('total').positions.get('A').fromX"),undefined);
+  assert.ok(ui.run("Math.abs(chart('total').positions.get('B').y-chart('total').positions.get('C').y)>=14"));
+  assert.equal(ui.run("partyShareReading({party:members,supportDamage:null},'personal').total"),null);
+  assert.equal(ui.run("partyShareReading({party:[{name:'A',damage:1,supportDamage:0}],supportDamage:0},'support').total"),0);
 });
 
 test('timeline filters party, actor and side, and retains cast-only skills across merged buckets and snapshots',()=>{

@@ -39,8 +39,10 @@ Combat ledger 1.15.0
 Select a party member to inspect their skills and the portion of credited damage supplied by their
 weapon support. Open Compare recruits and expand Buff contribution by cast for individual spell casts.
 The live meter uses compact numbers. Hover a total for its exact value. The Roster and Skills tabs show
-pie charts for their damage shares. Click a chart slice or character name to select
-the character, see their portrait and inspect their skills. Click a column heading to sort.
+pie charts for their damage shares. Above the roster, switch between Total, Personal and Support to compare
+each member’s share. Faces mark the slices, with callouts for smaller shares. Click a face, slice or character name to select
+the character, see their portrait and inspect their skills. Switch the roster table between damage per second
+and damage totals. Click a column heading to sort.
 Archived hunt details also show both charts and the selected character’s portrait.
 Click again to reverse direction. Hunt history, leaderboard, records and cast pages sort across
 the eligible results before applying the display limit.
@@ -105,8 +107,8 @@ A slash separates configurations observed within the same hunt. Player-confirmed
 are labeled in the archive and included in backups.
 
 On connection the meter reads the loaded front-facing standing frames from character atlases and assembles portraits on a
-detached canvas at native resolution. All character portraits use the same 128-pixel frame and whole-number enlargement at every window width.
-Party portraits toggles the images beside character names. Turning them on during a live hunt refreshes the artwork. An illustrated class icon stands
+detached canvas at native resolution. Roster rows use compact standing portraits, and the chart shows faces from the same models.
+In Options, Show party portraits in the live meter toggles the images in the roster and its chart. An illustrated class icon stands
 in when sprite art is unavailable. The recorded kit and weapon proc reflect the latest observed loadout.
 For clean comparisons, start a new hunt after changing gear. Shared venom uses its own row.
 

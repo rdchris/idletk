@@ -24,7 +24,7 @@ function readRosterArt(weaponInfo){
       const oy=meta?.pivot&&meta?.cell?meta.pivot.y/meta.cell.h:(sprite.originY??0.5);
       const x=Math.round((f.x||0)-ox*(f.realWidth||meta?.cell?.w||f.cutWidth));
       const y=Math.round((f.y||0)-oy*(f.realHeight||meta?.cell?.h||f.cutHeight));
-      parts.push({f,x,y});
+      parts.push({layer,f,x,y});
     }
     if(!parts.length)return '';
     const left=Math.min(...parts.map(p=>p.x)),top=Math.min(...parts.map(p=>p.y));
@@ -35,7 +35,15 @@ function readRosterArt(weaponInfo){
     for(const {f,x,y} of parts){
       ctx.drawImage(f.source.image,f.cutX,f.cutY,f.cutWidth,f.cutHeight,x-left,y-top,f.cutWidth,f.cutHeight);
     }
-    return out.toDataURL('image/png');
+    const art={portrait:out.toDataURL('image/png')};
+    const head=parts.find(part=>part.layer==='head');
+    if(head){
+      const face=document.createElement('canvas');
+      face.width=head.f.cutWidth;face.height=head.f.cutHeight;
+      face.getContext('2d').drawImage(out,head.x-left,head.y-top,face.width,face.height,0,0,face.width,face.height);
+      art.face=face.toDataURL('image/png');
+    }
+    return art;
   }
   return actors.slice(0,40).map(a=>{
     const spells={};
@@ -44,9 +52,9 @@ function readRosterArt(weaponInfo){
       const description=def?.description||def?.cast?.description;
       if(typeof description==='string'&&a.knownSpells?.has(id))spells[id]=description.slice(0,450);
     }
-    let image='';try{image=portrait(a.paperDoll)}catch{}
+    let art;try{art=portrait(a.paperDoll)}catch{}
     const portraitItem=weaponInfo?.(scene,a)?.item||'';
-    return {members:a===scene.player?customNames.concat((scene.player.clanMembers||[]).map(m=>({name:m.name,role:m.classId||'',weapon:m.equipment?.weapon||m.legendaryId||''}))):undefined,name:a.name||'Player',role:a===scene.player?(a.baseClass||'Player'):(a.classId||'Recruit'),portrait:image,pose:"front-idle",spells,
+    return {members:a===scene.player?customNames.concat((scene.player.clanMembers||[]).map(m=>({name:m.name,role:m.classId||'',weapon:m.equipment?.weapon||m.legendaryId||''}))):undefined,name:a.name||'Player',role:a===scene.player?(a.baseClass||'Player'):(a.classId||'Recruit'),...art,pose:"front-idle",spells,
       portraitItem,kit:(a._kit||[]).filter(k=>!a._kitDisabled?.has(k.id)).map(k=>k.label).join(' / '),weapon:a._weaponProc?.key||a._weaponPassive?.key||'',passive:a._weaponPassive?.summary||''};
   });
 }
@@ -65,7 +73,7 @@ async function refreshPortraits(){
       const prev=live.people.get(person.name)||{};
       if(live.people.has(person.name)||live.people.size<LIMIT.actors){
         if(person.portrait&&person.portrait!==prev.portrait)revision++;
-        live.people.set(person.name,{...prev,...person,portrait:person.portrait||prev.portrait,
+        live.people.set(person.name,{...prev,...person,portrait:person.portrait||prev.portrait,face:person.portrait?person.face:prev.face,
           portraitItem:person.portrait?person.portraitItem:prev.portraitItem,roster:true});
       }
     }

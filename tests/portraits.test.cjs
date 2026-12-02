@@ -9,8 +9,11 @@ const read = name => readFileSync(path.join(__dirname, '..', 'IdleTK-Browser-Met
 test('front-facing atlas layers retain their native pixels and full equipment bounds', () => {
   const draws = [];
   const ctx = {drawImage: (...args) => draws.push(args)};
-  const canvas = {getContext: () => ctx, toDataURL: () => 'portrait'};
-  const env = vm.createContext({document: {createElement: () => canvas},
+  const canvases=[];
+  const env = vm.createContext({document: {createElement: () => {
+    const label=canvases.length?'face':'portrait';
+    const canvas={getContext:()=>ctx,toDataURL:()=>label};canvases.push(canvas);return canvas;
+  }},
     $: () => ({setAttribute() {}}), localStorage: {getItem: () => null}});
   vm.runInContext(read('portraits.js'), env);
   function sprite(name, x, y, w, h) {
@@ -22,11 +25,13 @@ test('front-facing atlas layers retain their native pixels and full equipment bo
     _body: sprite('body', 0, 10, 38, 55), _head: sprite('head', -3, 4, 21, 18)};
   const [person] = env.readRosterArt.call({player: {name: 'Sonia', paperDoll: doll}});
   assert.equal(person.portrait, 'portrait');
-  assert.deepEqual([canvas.width, canvas.height], [41, 61]);
+  assert.equal(person.face,'face');
+  assert.deepEqual(canvases.map(c=>[c.width,c.height]),[[41,61],[21,18]]);
   assert.equal(ctx.imageSmoothingEnabled, false);
   assert.deepEqual(draws, [
     ['body', 3, 5, 38, 55, 3, 6, 38, 55],
-    ['head', 3, 5, 21, 18, 0, 0, 21, 18]
+    ['head', 3, 5, 21, 18, 0, 0, 21, 18],
+    [canvases[0],0,0,21,18,0,0,21,18]
   ]);
 });
 
