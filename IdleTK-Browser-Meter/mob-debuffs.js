@@ -24,6 +24,39 @@ function createMobDebuffReader() {
       if (end > now) mark(to, 'venomUntil', name, Math.min(from.venomUntil, end));
     }
   }
+  function readBuffs(scene, now) {
+    const player=scene.player;
+    if(!player?.activeEffects?.get||!Array.isArray(scene._troopAllies))return;
+    // Each entry is the latest expiry on any eligible party member. An explicit
+    // zero establishes that this family was monitored even when nothing fired.
+    const ends={do:0,swift_sword:0,bear_helm:0,ice_robes:0,baekhos_fang:0,spectral_leaf:0,wisdom_of_the_ages:0};
+    function mark(family,end){
+      if(Number.isFinite(end)&&end>now)ends[family]=Math.max(ends[family],end);
+    }
+    const recruits=scene._troopAllies.filter(a=>a?._isRecruit&&a._alive);
+    const actors=player.alive?[player,...recruits]:recruits;
+    for(const actor of actors){
+      const effects=actor===player?player.activeEffects:actor._recruitEffects;
+      const sanctuary=effects?.get('seaBreezeSanctuary');
+      if(sanctuary?.label==='Sacred Verse')mark('swift_sword',sanctuary.expiresAt);
+      if(sanctuary?.label==="Bear's Hide")mark('bear_helm',sanctuary.expiresAt);
+      mark('ice_robes',effects?.get('robesSpite')?.expiresAt);
+      if(actor===player&&actor.invisible&&actor._invisLabel==='Vanish')mark('do',actor._invisibleUntil);
+      if(actor!==player&&actor._stealthIsVanish)mark('do',actor._stealthUntil);
+    }
+    if(player.alive){
+      mark('wisdom_of_the_ages',player._enlightenedUntil);
+      mark('baekhos_fang',player.activeEffects.get('fangRampage')?.expiresAt);
+      for(const slot of player._procSlots||[]){
+        if(slot?.key==='spectral_leaf'&&slot.leafCharges>0)mark('spectral_leaf',slot.leafUntil);
+      }
+    }
+    const leaf=player.activeEffects.get('spectralLeafPour');
+    if(leaf?.pour>0&&leaf.hits>0&&recruits.some(a=>(a._leafWindowAt===leaf.startedAt?a._leafSpent||0:0)<leaf.hits)){
+      mark('spectral_leaf',leaf.expiresAt);
+    }
+    return ends;
+  }
   function read(scene) {
     const now = scene?.time?.now;
     if (!Number.isFinite(now) || !scene._mapId || scene._mapLoadFailed || !Array.isArray(scene.monsters)) return null;
@@ -54,7 +87,8 @@ function createMobDebuffReader() {
       // These two weapon riders schedule damage ticks on this specific living target.
       for (const [name, until] of channels?.get('scheduled') || []) if (until > now) include(name, until);
     }
-    return {room: scene._mapId + '|' + (scene._sentryRoomTick ? scene._sentryReturnMapId || 'Sentry' : ''), now, ends, anyUntil};
+    return {room: scene._mapId + '|' + (scene._sentryRoomTick ? scene._sentryReturnMapId || 'Sentry' : ''), now, ends, anyUntil,
+      buffEnds:readBuffs(scene,now)};
   }
   return {mark, clear, spreadVenom, read};
 }

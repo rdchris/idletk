@@ -105,6 +105,40 @@ test('local and shared checkpoint retries keep the fullest debuff reading once',
   }
 });
 
+test('weapon buff samples respect source labels, living recipients, spent charges, expiry and gaps',()=>{
+  const env=loadArchive();
+  const result=vm.runInContext(`
+    const roomEpoch=1, reader=createMobDebuffReader();
+    activeCave='Rat';context='ordinary|';busy=true;benchActor('Sonia');benchActor('Mage');
+    const player={alive:true,activeEffects:new Map(),_procSlots:[],invisible:true,_invisLabel:'Invisible',_invisibleUntil:800};
+    const mage={_isRecruit:true,_alive:true,_stealthUntil:800,_stealthIsVanish:false};
+    const scene={_mapId:'ordinary',time:{now:0},monsters:[],player,_troopAllies:[mage]};
+    function tick(t){scene.time.now=t;recordMobDebuffFrame(reader.read(scene),t)}
+    player.activeEffects.set('seaBreezeSanctuary',{label:'Sea Breeze',expiresAt:800});
+    tick(0);tick(100);
+    mage._stealthUntil=250;mage._stealthIsVanish=true;
+    player.activeEffects.set('spectralLeafPour',{startedAt:100,expiresAt:500,pour:10,hits:3});
+    player.activeEffects.set('seaBreezeSanctuary',{label:'Sacred Verse',expiresAt:320});
+    player.activeEffects.set('fangRampage',{expiresAt:400});player._enlightenedUntil=150;
+    mage._recruitEffects=new Map([['robesSpite',{expiresAt:220}],['seaBreezeSanctuary',{label:"Bear's Hide",expiresAt:650}]]);
+    tick(100);tick(200);
+    mage._leafWindowAt=100;mage._leafSpent=3;
+    player._procSlots=[{key:'spectral_leaf',leafCharges:1,leafUntil:270}];
+    tick(200);tick(300);
+    mage._alive=false;player.activeEffects.get('fangRampage').expiresAt=550;
+    tick(300);tick(500);tick(4000);tick(4100);
+    const rows=segmentRecords(4100), saved=rows.find(r=>r.weaponBuffs);
+    const retained=[compactEvidenceRow(saved),sharedRun(saved,{...saved,weaponBuffs:undefined,duration:5000}),
+      mergeRunCheckpoint({...saved,weaponBuffs:undefined,duration:5000},saved,true)];
+    ({carriers:rows.filter(r=>r.weaponBuffs).length,data:saved.weaponBuffs,retained:retained.map(r=>r.weaponBuffs)})
+  `,env);
+  assert.equal(result.carriers,1);
+  assert.equal(result.data.observedMs,600);
+  assert.deepEqual({...result.data.effects},{do:150,swift_sword:220,bear_helm:200,ice_robes:120,
+    baekhos_fang:400,spectral_leaf:170,wisdom_of_the_ages:50});
+  for(const kept of result.retained)assert.deepEqual(kept,result.data);
+});
+
 test('archive retains whole-cave timing and XP and standard DPS while rating only Sentry Room damage', () => {
   const env = loadArchive();
   const result = vm.runInContext(`

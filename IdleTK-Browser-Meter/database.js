@@ -103,11 +103,13 @@ function mergeRunCheckpoint(old,row,restoring){
   const other=newer?old:row;
   const targetingNote=kept.targetingNote??other.targetingNote,targetRules=kept.targetRules??other.targetRules;
   const mobDebuffs=fullestDebuffCheckpoint(kept.mobDebuffs,(newer?old:row).mobDebuffs);
+  const weaponBuffs=fullestDebuffCheckpoint(kept.weaponBuffs,other.weaponBuffs);
   const weaponStats=sameIntervalWeaponStats(kept,newer?old:row);
-  if(kept===old&&targetingNote===old.targetingNote&&targetRules===old.targetRules&&mobDebuffs===old.mobDebuffs&&weaponStats===old.weaponStats&&(!row.finished||old.finished)&&(!row.huntComplete||old.huntComplete)&&
+  if(kept===old&&targetingNote===old.targetingNote&&targetRules===old.targetRules&&mobDebuffs===old.mobDebuffs&&weaponBuffs===old.weaponBuffs&&weaponStats===old.weaponStats&&(!row.finished||old.finished)&&(!row.huntComplete||old.huntComplete)&&
     (!row.endXpBar||old.endXpBar)&&(!isPalaceRun(row)||isPalaceRun(old)))return old;
   return {...kept,finished:old.finished||row.finished,huntComplete:old.huntComplete||row.huntComplete,
     ...(mobDebuffs&&{mobDebuffs}),
+    ...(weaponBuffs&&{weaponBuffs}),
     ...(weaponStats&&{weaponStats}),
     ...(targetingNote&&{targetingNote}),...(targetRules&&{targetRules}),
     endXpBar:kept.endXpBar??old.endXpBar??row.endXpBar,
@@ -177,6 +179,7 @@ function compactEvidenceRow(source){
     duration,archiveSentryOnly,sentryRoom,sentryMs,sentryDamageUnavailable,started,date,mana,lfg,lfgObserved,standardDamage,damage,rawDamage,supportDamage,
     hits,control,heldControl,maxVita,kills,xp,charmXp,ambers,amberTypes,rawGold,combatMs,other,finished,huntComplete,palace,...(row.endXpBar&&{endXpBar:row.endXpBar}),
     ...(row.mobDebuffs&&{mobDebuffs:row.mobDebuffs}),
+    ...(row.weaponBuffs&&{weaponBuffs:row.weaponBuffs}),
     ...(row.targetRules&&{targetRules:row.targetRules}),...(row.targetingNote&&{targetingNote:row.targetingNote}),
     ...(row.xpProgress&&{xpProgress:row.xpProgress}),
     stats:stats?{skills:stats.skills,buffs:stats.buffs,procs:stats.procs,wayfare:stats.wayfare,healing}:undefined};

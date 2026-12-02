@@ -5,7 +5,7 @@ let segmentCharmXp=0,segmentXp=0,huntXp=0,huntCharmXp=0,segmentKills=0,huntKills
 let tracksRawGold=false,segmentRawGold=null,huntRawGold=null,huntAmbers=null;
 let segmentAmberTypes={},huntAmberTypes={};
 let combatMs=0,lastCombat=null,loadoutSignature='',bagObservation=null;
-let previousDebuffFrame=null,segmentDebuffs=null,segmentXpProgress=null;
+let previousDebuffFrame=null,segmentDebuffs=null,segmentWeaponBuffs=null,segmentXpProgress=null;
 let segmentTargetRules;
 function recordMobDebuffFrame(frame,time){
   const prior=previousDebuffFrame;
@@ -21,6 +21,13 @@ function recordMobDebuffFrame(frame,time){
   const totals=segmentDebuffs??={observedMs:0,anyMs:0,effects:Object.create(null)};
   totals.observedMs+=span;
   const covered=end=>span*Math.min(1,Math.max(0,end-prior.now)/clock);
+  if(prior.buffEnds&&frame.buffEnds){
+    const buffs=segmentWeaponBuffs??={observedMs:0,effects:{}};
+    buffs.observedMs+=span;
+    for(const [family,end] of Object.entries(prior.buffEnds)){
+      buffs.effects[family]=(buffs.effects[family]||0)+covered(end);
+    }
+  }
   totals.anyMs+=covered(prior.anyUntil);
   const riderEnds=new Map();
   for(const [name,end] of Object.entries(prior.ends)){
@@ -295,6 +302,8 @@ function segmentRecords(time){
   if(!context)return [];
   return [...bench].map(([actor,b],index)=>sentryArchiveRun({
     ...(!index&&segmentDebuffs&&{mobDebuffs:debuffCheckpoint()}),
+    ...(!index&&segmentWeaponBuffs&&{weaponBuffs:{observedMs:Math.round(segmentWeaponBuffs.observedMs),
+      effects:Object.fromEntries(Object.entries(segmentWeaponBuffs.effects).map(([family,ms])=>[family,Math.round(ms)]))}}),
     ...(!index&&segmentTargetRules!==undefined&&{targetRules:segmentTargetRules}),
     ...(!index&&segmentXpProgress&&{xpProgress:xpProgressCheckpoint(segmentXpProgress,Math.floor(started+time))}),
     archiveSentryOnly:true,standardDamage:b.damage,
@@ -316,7 +325,7 @@ function rotateSegment(time,finished=false,complete=false){
   }
   ({damage:closedSentryDamage,ms:confirmedSentryMs}=sentryPartyTotals(time));
   closedSentryMs=liveSentryMs(time);
-  segmentDebuffs=null;previousDebuffFrame=null;
+  segmentDebuffs=null;segmentWeaponBuffs=null;previousDebuffFrame=null;
   segmentAmberTypes={};
   segmentTargetRules=undefined;
   // A room or loadout change preserves the last level reading until the next observation.

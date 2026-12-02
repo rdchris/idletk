@@ -63,7 +63,64 @@ function emptyWeaponReading(){
     triggers:{},forcedMs:0,timedForced:0,unassignedTriggerDamage:null,bagRolls:null,bagSuccesses:0};
 }
 
+function addEffectTime(reading,kind,source){
+  const total=(reading.uptime??={})[kind]??={activeMs:0,observedMs:0,sampledMs:0,effects:{}};
+  total.activeMs+=source.activeMs;
+  total.observedMs+=source.observedMs;
+  total.sampledMs+=source.sampledMs;
+  for(const [name,ms] of Object.entries(source.effects))total.effects[name]=(total.effects[name]||0)+ms;
+}
+
+function uptimePercent(reading,kind){
+  const time=reading.uptime?.[kind];
+  return time?.observedMs>0?100*time.activeMs/time.observedMs:null;
+}
+
+const genericWeaponDebuffs={
+  'Weapon armor break':['winter_scepter','cursed_staff','corrupted_staff','chung_ryong_scale','fates_blade','staff_of_elements'],
+  'Blade curse':['tainted_blade','cursed_blade','corrupted_blade','forsaken_blade'],
+  'Mage curse':['crystal_staff'],Sunder:['bluestones_cutlass'],Venom:['bluestones_cutlass'],
+  Sleep:['midnight_sword','musical_charm'],Stun:['destiny_spear'],Blind:['faerie_light'],
+  Charm:['chung_ryong_casque'],'Attack slow':['sea_witchs_blade','cyclone_robes'],Tragedy:['midnight_cutlass']
+};
+
+// A party snapshot is repeated on restored actor rows. Resolve its family and
+// slot once per segment before combining with any other hunt or loadout.
+function segmentEffectTimes(segment,kind){
+  const checkpoint=kind==='buff'?segment.buffs:segment.debuffs,readings=[];
+  const sampledMs=checkpoint?.observedMs;
+  if(!Number.isFinite(sampledMs)||sampledMs<=0)return readings;
+  const effectsByFamily=new Map();
+  for(const [name,ms] of Object.entries(checkpoint.effects||{})){
+    const family=kind==='buff'?name:debuffWeaponKey(name);
+    if(!family)continue;
+    if(!effectsByFamily.has(family))effectsByFamily.set(family,{});
+    effectsByFamily.get(family)[name]=ms;
+  }
+  const unions=kind==='debuff'?checkpoint.weaponMs||{}:{};
+  const unassigned=new Set();
+  if(kind==='debuff')for(const [name,ms] of Object.entries(checkpoint.effects||{})){
+    if(ms>0&&Object.hasOwn(genericWeaponDebuffs,name))for(const family of genericWeaponDebuffs[name])unassigned.add(family);
+  }
+  const keys=new Set([...segment.sources.keys(),...effectsByFamily.keys(),...Object.keys(unions)]);
+  for(const key of keys){
+    const effects=effectsByFamily.get(key)||{},times=Object.values(effects);
+    if(times.some(ms=>!Number.isFinite(ms)||ms<0||ms>sampledMs))continue;
+    if(!times.length&&!Object.hasOwn(unions,key)&&(kind==='buff'||!trackedWeaponDebuffs.has(key)))continue;
+    if(unassigned.has(key)&&!Object.hasOwn(unions,key)&&!times.some(ms=>ms>0))continue;
+    // Historical checkpoints sometimes retained each rider but not their union.
+    const active=unions[key]??(times.length<=1?times[0]||0:null);
+    const measured=Number.isFinite(active)&&active>=0&&active<=sampledMs;
+    const sources=segment.sources.get(key);
+    if(!sources?.size&&!times.some(ms=>ms>0)&&!(active>0))continue;
+    const [family,slot]=sources?.size===1?[...sources.values()][0]:[key,'unknown'];
+    readings.push({family,slot,time:{sampledMs,effects,activeMs:measured?active:0,observedMs:measured?sampledMs:0}});
+  }
+  return readings;
+}
+
 function addWeaponReading(total,reading){
+  for(const [kind,time] of Object.entries(reading.uptime||{}))addEffectTime(total,kind,time);
   for(const field of ['direct','support','partial','natural','forced','countMs','timedProcs','forcedMs','timedForced']){
     total[field]+=reading[field];
   }
@@ -110,7 +167,7 @@ function summarizeWeaponRecordHunt(rows){
     const start=row.started??row.date;
     if(Number.isFinite(start)&&(date===null||start<date))date=start;
     const id=segmentKey(row);
-    if(!segments.has(id))segments.set(id,{cave:caveLabel(row.room,row.cave,row.roomName),ms:row.duration,covered:true,families:new Set(),debuffs:null});
+    if(!segments.has(id))segments.set(id,{cave:caveLabel(row.room,row.cave,row.roomName),ms:row.duration,covered:true,sources:new Map()});
     const segment=segments.get(id);
     segment.covered&&=Number.isFinite(segment.ms)&&segment.ms>0&&hasWeaponDamage(row,segment.ms);
   }
@@ -119,15 +176,18 @@ function summarizeWeaponRecordHunt(rows){
     const cave=segment.cave;
     caves.add(cave);
     segment.debuffs=fullestDebuffCheckpoint(segment.debuffs,row.mobDebuffs);
+    segment.buffs=fullestDebuffCheckpoint(segment.buffs,row.weaponBuffs);
     if(!evidenceActor(row))continue;
     const poet=players.has(row.actor)||(!players.size&&isSoniaName(row.actor));
     const recruit=!poet&&(recruits.has(row.actor)||!!row.role);
     const complete=hasWeaponDamage(row,row.duration);
     for(const [family,e] of weaponActorEvidence(row)){
       if(!family)continue;
-      segment.families.add(family);
       const mixed=poet&&(e.held&&e.bag||e.sharedEffect);
       const slot=poet?(mixed?'unknown':e.bag?'bag':e.held?'main':'unknown'):recruit?'recruit':'unknown';
+      const effect=e.held&&historyWeaponKey(row.weaponCheck?.key)||family;
+      if(!segment.sources.has(effect))segment.sources.set(effect,new Map());
+      segment.sources.get(effect).set(JSON.stringify([family,slot]),[family,slot]);
       const itemList=e.items.length?[...new Set(e.items)]:[];
       function save(slot,items,reading,itemFamily=family){
         const key=JSON.stringify([itemFamily,slot,cave,row.actor,items,row.role||'']);
@@ -198,15 +258,14 @@ function summarizeWeaponRecordHunt(rows){
       save(slot,itemList,reading);
     }
   }
-  // A named debuff may be the only surviving evidence of a weapon in an older hunt.
   const clocks=new Map();
-  for(const {cave,ms,covered,families,debuffs} of segments.values()){
-    if(covered)clocks.set(cave,(clocks.get(cave)||0)+ms);
-    if(!(debuffs?.observedMs>0))continue;
-    for(const [effect,ms] of Object.entries({...debuffs.effects,...debuffs.weaponMs})){
-      const family=debuffWeaponKey(effect);
-      if(!family||!(ms>0)||families.has(family))continue;
-      lines.set(JSON.stringify(['debuff',cave,family]),{cave,family,slot:'unknown',actor:'Debuff observed',role:'',items:[],...emptyWeaponReading(),partial:1});
+  for(const segment of segments.values()){
+    const cave=segment.cave;
+    if(segment.covered)clocks.set(cave,(clocks.get(cave)||0)+segment.ms);
+    for(const kind of ['buff','debuff'])for(const {family,slot,time} of segmentEffectTimes(segment,kind)){
+      const key=JSON.stringify(['uptime',cave,family,slot]);
+      if(!lines.has(key))lines.set(key,{cave,family,slot,timerOnly:true,items:[],...emptyWeaponReading()});
+      addEffectTime(lines.get(key),kind,time);
     }
   }
   return {hunt:captures[0]?.hunt,date,caves:[...caves],clocks:[...clocks],lines:[...lines.values()]};
@@ -228,7 +287,7 @@ function collectWeaponRecords(records,cave=''){
       }
       const hunt=group.hunts.get(record.hunt);
       hunt.caves.add(line.cave);
-      hunt.lines.push(line);
+      if(!line.timerOnly)hunt.lines.push(line);
       addWeaponReading(hunt,line);
       addWeaponReading(group,line);
     }

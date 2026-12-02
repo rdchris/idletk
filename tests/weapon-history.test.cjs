@@ -12,6 +12,39 @@ function run(hunt,segment,actor,weapon,stats,extra={}){
     started:1,date:2,duration:60000,room:'test',cave:'Dragon 6',...extra};
 }
 const empty=()=>({skills:{},procs:{}});
+test('slot uptime pools sampled seconds and keeps missing, unresolved and sampled-zero records distinct',()=>{
+  const sample=(effects,observedMs=40000)=>({observedMs,effects});
+  const hunts=[
+    [run('A','a','Sonia','do',empty(),{weaponBuffs:sample({do:20000}),mobDebuffs:sample({winter_scepter:10000})}),
+     run('A','a','M','winter_scepter',empty(),{mobDebuffs:sample({winter_scepter:5000},10000)}),
+     run('A','a','N','winter_scepter',empty()),
+     run('A','b','Sonia','do',empty(),{cave:'Dragon 5',weaponBuffs:sample({do:0},10000)}),
+     run('A','c','Sonia','do',empty(),{stats:{...empty(),buffs:{Stealth:{ms:14000}}}})],
+    [run('B','d','Sonia','winter_scepter',empty(),{bagReading:'["winter_scepter"]',mobDebuffs:sample({winter_scepter:30000})})],
+    [run('C','e','Sonia','winter_scepter',empty(),{mobDebuffs:sample({'Weapon armor break':30000})})],
+    [run('D','f','Sonia','rare_staff',empty(),{weaponCheck:{item:'rare_staff',key:'winter_scepter'},mobDebuffs:sample({winter_scepter:0})})],
+    [run('E','g','Sonia','do',empty(),{bagReading:'["spectral_leaf"]',weaponBuffs:sample({spectral_leaf:12000,do:0})})]
+  ].map(rows=>env.summarizeWeaponRecordHunt(rows));
+  const records=(cave)=>env.collectWeaponRecords(hunts,cave);
+  const find=(rows,key,slot)=>rows.find(w=>w.family===key&&w.slot===slot);
+  const all=records(),blade=find(all,'do','main'),recruit=find(all,'winter_scepter','recruit');
+  assert.equal(blade.uptime.buff.activeMs,20000);assert.equal(blade.uptime.buff.observedMs,90000);
+  assert.equal(env.uptimePercent(find(records('Dragon 5'),'do','main'),'buff'),0);
+  assert.equal(recruit.uptime.debuff.observedMs,40000);assert.equal(env.uptimePercent(recruit,'debuff'),25);
+  assert.equal(env.uptimePercent(find(all,'winter_scepter','unknown'),'debuff'),75);
+  assert.equal(env.uptimePercent(find(all,'winter_scepter','main'),'debuff'),null);
+  assert.equal(env.uptimePercent(find(all,'rare_staff','main'),'debuff'),0);
+  assert.equal(env.uptimePercent(find(all,'spectral_leaf','bag'),'buff'),30);
+  assert.equal(env.uptimePercent(find(all,'spectral_leaf','bag'),'debuff'),null);
+});
+test('individual riders survive legacy overlap and only measured unions count toward combined uptime',()=>{
+  const d={observedMs:30000,effects:{'Spear Trap · Pin':10000,'Spear Trap · Bleed':20000}};
+  const h=(id,effects)=>env.summarizeWeaponRecordHunt([run(id,id,'Mage','destiny_spear',empty(),{mobDebuffs:effects})]);
+  const [w]=env.collectWeaponRecords([h('old',d),h('new',{...d,weaponMs:{destiny_spear:22500}})]);
+  assert.equal(env.uptimePercent(w,'debuff'),75);assert.equal(w.uptime.debuff.sampledMs,60000);
+  assert.equal(w.uptime.debuff.effects['Spear Trap · Bleed'],40000);
+  assert.equal(env.uptimePercent(w.hunts.find(r=>r.id==='old'),'debuff'),null);
+});
 test('counts shared hunt time once, keeps direct and support credit disjoint and uses the bag roll denominator',()=>{
   const scepter={bags:{winter_scepter:{ms:30000,natural:2,overcharges:1,rolls:8}},
     skills:{'proc:winter_scepter':{damage:120},'Weapon support · winter scepter':{damage:60},zap:{damage:900}},

@@ -1,10 +1,12 @@
-const weaponRecordCache='weapon-slot-records-v3';
+const weaponRecordCache='weapon-slot-records-v4';
 const weaponRecordOrders={
   bestDps:{label:'Best contributed DPS',value:w=>w.bestDps?contributedDps(w.bestDps):null},
   dps:{label:'Pooled contributed DPS',value:contributedDps},
   bestPpm:{label:'Best PPM',value:w=>w.bestPpm?recordPpm(w.bestPpm):null},
   damage:{label:'Total damage',value:recordDamage},
-  ppm:{label:'Total PPM',value:recordPpm}
+  ppm:{label:'Total PPM',value:recordPpm},
+  buff:{label:'Buff uptime',value:w=>uptimePercent(w,'buff'),uptime:true},
+  debuff:{label:'Debuff uptime',value:w=>uptimePercent(w,'debuff'),uptime:true}
 };
 for(const origin of ['natural','overcharge','retribution']){
   const label=weaponTriggerNames[origin]+' PPM';
@@ -111,7 +113,7 @@ function showWeaponRecordBoards(){
     const caption=lineupElement(b,'span');
     lineupElement(caption,'small','',highRecordLabel(order));
     lineupElement(caption,'strong','',weaponHistoryName(high.family));
-    const score=['bestDps','dps'].includes(order)?archiveNumber(best)+' DPS':order==='damage'?archiveNumber(best)+' damage':weaponHistoryFormat(best)+' PPM';
+    const score=weaponRecordOrders[order].uptime?weaponPercent(best):['bestDps','dps'].includes(order)?archiveNumber(best)+' DPS':order==='damage'?archiveNumber(best)+' damage':weaponHistoryFormat(best)+' PPM';
     lineupElement(caption,'span','',score+' · '+weaponRecordRoles[high.slot]);
     b.onclick=()=>openWeaponRecord(high);
   }
@@ -135,7 +137,7 @@ function showWeaponRecordBoards(){
     const peakOrder=origin?'peak-'+origin:peakPpm?'bestPpm':order==='dps'?'dps':'bestDps';
     const forced=slot==='recruit'?'retribution':slot==='unknown'?'forced':'overcharge';
     const columns=['Weapon',peakPpm?'Best hunt PPM':weaponRecordOrders[peakOrder].label,'Total damage','Support damage',
-      'Natural PPM',forced==='forced'?'Forced PPM':weaponTriggerNames[forced]+' PPM','Total PPM'];
+      'Natural PPM',forced==='forced'?'Forced PPM':weaponTriggerNames[forced]+' PPM','Total PPM','Buff uptime','Debuff uptime'];
     for(const title of columns)lineupElement(head,'span','',title);
     const ol=lineupElement(board,'ol','wrList');
     group.forEach((w,i)=>{
@@ -152,6 +154,11 @@ function showWeaponRecordBoards(){
       weaponValue(b,columns[4],triggerPpm(w,'natural'),weaponHistoryFormat);
       weaponValue(b,columns[5],forced==='forced'?recordForcedPpm(w):triggerPpm(w,forced),weaponHistoryFormat);
       weaponValue(b,columns[6],recordPpm(w),weaponHistoryFormat);
+      for(const kind of ['buff','debuff']){
+        const time=w.uptime?.[kind],label=weaponRecordOrders[kind].label;
+        const cell=weaponValue(b,label,uptimePercent(w,kind),weaponPercent);
+        cell.lastElementChild.title=time?.observedMs?uptimeDuration(time.activeMs)+' active / '+uptimeDuration(time.observedMs)+' sampled':'No measured '+kind+' uptime';
+      }
       b.onclick=()=>openWeaponRecord(w);
     });
   }
@@ -159,8 +166,54 @@ function showWeaponRecordBoards(){
 
 function highRecordLabel(order){
   const metric=weaponRecordOrders[order];
+  if(metric.uptime)return 'Highest pooled '+metric.label.toLowerCase();
   if(metric.origin)return (order.startsWith('peak-')?'Highest single-hunt ':'Highest pooled ')+weaponTriggerNames[metric.origin]+' PPM';
   return {bestDps:'Highest single-hunt contributed DPS',dps:'Highest pooled contributed DPS',bestPpm:'Highest hunt PPM',damage:'Most total damage',ppm:'Highest total PPM'}[order];
+}
+
+function uptimeDuration(ms){
+  return ms>=60000?weaponHistoryFormat(ms/60000)+' min':ms>0&&ms<1000?weaponHistoryFormat(ms)+' ms':weaponHistoryFormat(ms/1000)+' s';
+}
+
+function weaponEffectLabel(key,kind){
+  if(kind==='buff'){
+    if(key==='spectral_leaf')return 'Leaf charges';
+    if(key==='wisdom_of_the_ages')return 'Enlightened';
+  }else{
+    const family=debuffWeaponKey(key);
+    if(family&&!key.includes(' · ')){
+      const statuses=Object.entries(genericWeaponDebuffs).filter(([,weapons])=>weapons.includes(family))
+        .map(([name])=>name==='Weapon armor break'?'Armor break':name);
+      if(statuses.length)return statuses.join(' / ');
+    }
+  }
+  return Object.hasOwn(weaponData,key)?weaponData[key].label:key;
+}
+
+function renderWeaponUptime(root,reading){
+  const section=lineupElement(root,'div','wrProcSection wrUptime');
+  lineupElement(section,'h3','','Buff and debuff uptime');
+  if(!reading.uptime){
+    lineupElement(section,'p','wrRolls','No weapon-attributed timers were recorded for this selection.');
+    return;
+  }
+  const rows=[];
+  for(const kind of ['buff','debuff']){
+    const time=reading.uptime[kind];
+    if(!time)continue;
+    const label=kind==='buff'?'Buff':'Debuff';
+    const effects=Object.entries(time.effects);
+    const names=effects.map(([key])=>weaponEffectLabel(key,kind));
+    const single=names.length===1&&time.observedMs===time.sampledMs&&time.activeMs===effects[0][1];
+    const total=[label+(single?' · '+names[0]:' · Any effect'),weaponPercent(uptimePercent(reading,kind)),
+      time.observedMs?uptimeDuration(time.activeMs):'—',time.observedMs?uptimeDuration(time.observedMs):'—'];
+    rows.push(total);
+    if(!single){
+      effects.forEach(([,ms],i)=>rows.push([names[i],weaponPercent(100*ms/time.sampledMs),uptimeDuration(ms),uptimeDuration(time.sampledMs)]));
+    }
+    if(time.observedMs<time.sampledMs)lineupElement(section,'p','wrRolls',uptimeDuration(time.sampledMs-time.observedMs)+' of samples retained individual effects without a combined timer.');
+  }
+  procStatsTable(section,['Effect','Uptime','Active','Sampled'],rows);
 }
 
 function renderProcSection(root,reading,group){
@@ -224,7 +277,7 @@ function procStatsTable(root,headers,values){
 function openWeaponRecord(w){
   weaponRecordSelection=w.id;
   const order=$('wrSort').value;
-  $('wrHuntSort').value=weaponRecordOrders[order].origin||(['bestPpm','ppm'].includes(order)?'ppm':order==='damage'?'damage':'dps');
+  $('wrHuntSort').value=weaponRecordOrders[order].origin||(weaponRecordOrders[order].uptime?order:['bestPpm','ppm'].includes(order)?'ppm':order==='damage'?'damage':'dps');
   showWeaponRecordDetails(w);
   $('wrDialog').showModal();
   $('wrDialog').scrollTop=0;
@@ -250,7 +303,15 @@ function showWeaponRecordDetails(w){
   if(contributedDps(w)!=null)lineupElement(split,'p','','Across these hunts, the weapon contributed '+archiveNumber(contributedDps(w))+' DPS over '+weaponHistoryFormat(w.dpsMs/60000)+' measured minutes.');
   if(w.countMs>0)lineupElement(split,'p','','Total PPM uses '+weaponHistoryFormat(w.timedProcs)+' timed procs in '+weaponHistoryFormat(w.countMs/60000)+' wielder-minutes.');
   const procs=$('wrProcDetails'),samplesOpen=procs.dataset.record===w.id&&!!procs.querySelector('details[open]');
-  procs.dataset.record=w.id;procs.replaceChildren();renderProcSection(procs,w,w);
+  procs.dataset.record=w.id;procs.replaceChildren();renderWeaponUptime(procs,w);renderProcSection(procs,w,w);
+  if(w.slot==='unknown'&&w.uptime)lineupElement(procs,'p','wrRolls','These timers identify the weapon effect. The hunt could not resolve which slot supplied it.');
+  if(w.slot!=='unknown'){
+    const unresolved=weaponRecordGroups.find(g=>g.family===w.family&&g.slot==='unknown'&&g.uptime);
+    if(unresolved){
+      const link=lineupElement(procs,'button','wrPeak','View uptime with an unresolved slot');
+      link.type='button';link.onclick=()=>openWeaponRecord(unresolved);
+    }
+  }
   if(samplesOpen&&procs.querySelector('details'))procs.querySelector('details').open=true;
   renderWeaponRecordHunts(w);
 }
@@ -267,7 +328,8 @@ function renderWeaponRecordHunts(w){
     lineupElement(name,'strong','',[...h.caves].join(' / '));
     const date=h.date==null?'Date unavailable':huntDateFormat.format(h.date);
     lineupElement(name,'small','',date+(h.partial?' · Partial damage':''));
-    if(order==='damage')weaponValue(summary,'Total damage',recordDamage(h));
+    if(weaponRecordOrders[order]?.uptime)weaponValue(summary,weaponRecordOrders[order].label,uptimePercent(h,order),weaponPercent);
+    else if(order==='damage')weaponValue(summary,'Total damage',recordDamage(h));
     else weaponValue(summary,'Contributed DPS',contributedDps(h));
     const origin=weaponRecordOrders[order]?.origin;
     weaponValue(summary,origin?weaponRecordOrders[order].label:'Total PPM',origin?triggerPpm(h,origin):recordPpm(h),weaponHistoryFormat);
@@ -276,6 +338,7 @@ function renderWeaponRecordHunts(w){
       if(content.childElementCount)return;
       if(contributedDps(h)!=null)lineupElement(content,'p','wrRolls',weaponHistoryFormat(h.ratedDamage)+' credited damage over '+weaponHistoryFormat(h.dpsMs/1000)+' measured seconds.');
       renderProcSection(content,h);
+      renderWeaponUptime(content,h);
       for(const l of h.lines){
         const entry=lineupElement(content,'div','wrWielder');
         lineupElement(entry,'strong','',[l.actor,l.role&&l.role!=='Player'?l.role:null].filter(Boolean).join(' · '));

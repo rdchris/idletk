@@ -47,7 +47,7 @@
 .wrBoardHeading {padding:12px 14px 10px;border-left:4px solid var(--wr-accent);border-bottom:1px solid var(--wr-line);background:#ece6d6}
 .wrBoardHeading h3,.wrHuntHead h3 {margin:0;font:600 20px Georgia,serif;color:var(--wr-ink)}
 .wrBoardHeading span,.wrName small,.wrHuntName small {color:var(--wr-muted);font-size:12px;font-weight:400}
-.wrColumns,.wrRow {display:grid;grid-template-columns:minmax(145px,2.1fr) repeat(6,minmax(60px,1fr));gap:9px;align-items:center}
+.wrColumns,.wrRow {display:grid;grid-template-columns:minmax(145px,2.1fr) repeat(8,minmax(55px,1fr));gap:8px;align-items:center}
 .wrColumns {padding:7px 16px;background:#f5efdf;color:#6c6051;font-size:11px;font-weight:650;text-align:right}
 .wrColumns :first-child {text-align:left}
 .wrList {list-style:none;padding:0;margin:0}
@@ -118,7 +118,7 @@
 .wrPeak:hover,.wrPeak:focus-visible {background:#dde7db;color:#214e45}
 .wrSampleStats p,.wrRolls {font-size:12px;color:var(--wr-muted);margin:7px 0}
 .wrWielder .wrActorProcs {grid-column:1/-1}
-@media(max-width:740px){
+@media(max-width:900px){
   .wrColumns {display:none}
   .wrRow {grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;padding:11px 13px}
   .wrIdentity {grid-column:1/-1}

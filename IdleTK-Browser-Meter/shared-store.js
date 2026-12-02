@@ -125,9 +125,11 @@ function sharedRun(old, row) {
   const other = newer ? old : row;
   const targetRules=kept.targetRules??other.targetRules,targetingNote=kept.targetingNote??other.targetingNote;
   const mobDebuffs=fullestDebuffCheckpoint(kept.mobDebuffs,(newer?old:row).mobDebuffs);
+  const weaponBuffs=fullestDebuffCheckpoint(kept.weaponBuffs,other.weaponBuffs);
   const weaponStats=sameIntervalWeaponStats(kept,newer?old:row);
   return { ...kept, finished: old.finished || row.finished, huntComplete: old.huntComplete || row.huntComplete,
     ...(mobDebuffs&&{mobDebuffs}),
+    ...(weaponBuffs&&{weaponBuffs}),
     ...(weaponStats&&{weaponStats}),
     ...(targetRules&&{targetRules}),...(targetingNote&&{targetingNote}),
     endXpBar: kept.endXpBar ?? old.endXpBar ?? row.endXpBar,
