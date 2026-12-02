@@ -7,11 +7,11 @@
   <details id="screenPicker">
     <summary>Screens</summary>
     <div class="screenChoices" role="group" aria-label="Visible dashboard sections">
+      <label><input type="checkbox" value="crafting"> Crafting timers</label>
       <label><input type="checkbox" value="damage" checked> Party damage and DPS</label>
       <label><input type="checkbox" value="xp" checked> XP and hunt time</label>
       <label><input type="checkbox" value="loot" checked> Loot</label>
       <label><input type="checkbox" value="consumables" checked> Consumables</label>
-      <label><input type="checkbox" value="crafting"> Crafting timers</label>
       <label><input type="checkbox" value="uptime" checked> Buff and debuff uptime</label>
       <label><input type="checkbox" value="comparisons" checked> Hunt comparisons</label>
       <label><input type="checkbox" value="combat" checked> Combat breakdown</label>
@@ -30,6 +30,12 @@
     <img src="poet.png" alt=""><img src="warrior.png" alt=""><img src="mage.png" alt=""><img src="rogue.png" alt="">
   </div>
 </section>
+<section id="crafterTimers" class="crafterTimers" data-dashboard-screen="crafting" data-screen-hidden aria-labelledby="crafterLabel">
+  <h2 id="crafterLabel">Crafting timers</h2>
+  <p id="crafterEmpty">Connect to IdleTK to see your character’s timers.</p>
+  <ul id="crafterJobs" aria-label="Main character’s crafting, digging and XP timers"></ul>
+</section>
+<div class="huntDivider" aria-hidden="true"></div>
 <div id="huntDashboard" hidden>
 <div class="meterGroups" id="meterMetrics">
   <section class="primaryMetric" aria-labelledby="damageHeading" data-dashboard-screen="damage">
@@ -74,11 +80,6 @@
 </details>
 </div>
 </div>
-<section id="crafterTimers" class="crafterTimers" data-dashboard-screen="crafting" data-screen-hidden aria-labelledby="crafterLabel">
-  <h2 id="crafterLabel">Crafting timers</h2>
-  <p id="crafterEmpty">Connect to IdleTK to see your character’s timers.</p>
-  <ul id="crafterJobs" aria-label="Main character’s crafting, digging and XP timers"></ul>
-</section>
 <div id="huntDetails" hidden>
 <p id="dashboardEmpty" role="status" hidden>All dashboard sections are hidden. Open Screens to choose what to show.</p>
 <details id="liveUptime" class="huntUptime" data-dashboard-screen="uptime">

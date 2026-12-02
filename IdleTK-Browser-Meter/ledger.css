@@ -940,6 +940,17 @@ body.hidePortraits #combatBreakdown :is(#partyFaces,#partyShareLegend img) {visi
 .crafterTimers li strong {font-size:14px; color:#fff0d2}
 .crafterTimers li b {max-width:12ch; text-align:right; color:var(--amber); font:600 13px/1.4 var(--display)}
 .crafterTimers li b.jobReady {color:#b8e7ab}
+.huntDivider {
+  display:none;place-items:center;height:9px;margin:12px 8px 0;
+  background:linear-gradient(90deg,transparent,var(--bronze) 20%,var(--amber) 50%,var(--bronze) 80%,transparent) center / 100% 1px no-repeat;
+}
+.crafterTimers:not([data-screen-hidden]) + .huntDivider:has(~ :is(#huntDashboard,#huntDetails):not([hidden]) [data-dashboard-screen]:not([hidden],[data-screen-hidden])) {
+  display:grid;
+}
+.huntDivider::before {
+  content:"";width:7px;height:7px;border:1px solid var(--amber);background:var(--accent);
+  transform:rotate(45deg);box-shadow:0 0 6px #f4cb8540;
+}
 .damageBasis {margin:.3rem 0 .6rem;font-size:.85rem;font-weight:600}
 .archivePartyStage > .partyDamageCaption {margin:.4rem auto 0;padding:2px 6px;border-radius:3px;background:#251c15ed;text-align:center}
 .archivePartyMember > .partyDamageCaption {background:#251c15ed;border-radius:3px;color:#fff4d6}
