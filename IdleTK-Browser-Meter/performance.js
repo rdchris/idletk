@@ -298,7 +298,7 @@ function renderPerformance(box,report,comparisonRoot=box){
     for(const [label,value] of [
       ['Sentry DPS',report.damageMs?f(report.total*1000/report.damageMs):'—'],['Sentry damage',f(report.total)],
       ['Kill XP',report.xp===null?'—':f(report.xp)],['XP/hour',report.xp!==null&&report.duration?f(report.xp*3600000/report.duration):'—'],
-      ['Capture time',Math.floor(report.duration/60000)+'m '+Math.floor(report.duration/1000%60)+'s'],['Sentry time',formatSentryPercent(sentryPercent(report.sentryMs,report.duration))],['Hits',f(report.hits)],
+      ['Capture time',Math.floor(report.duration/60000)+'m '+Math.floor(report.duration/1000%60)+'s'],['Sentry Room time',formatSentryDuration(report.sentryMs)],['Sentry time %',formatSentryPercent(sentryPercent(report.sentryMs,report.duration))],['Hits',f(report.hits)],
       ['Sonia’s max mana',report.manaRange?[...new Set(report.manaRange.map(f))].join('–'):'—']
     ]){const cell=document.createElement('div'),term=document.createElement('dt'),valueNode=document.createElement('dd');term.textContent=label;valueNode.textContent=value;cell.append(term,valueNode);metrics.append(cell)}
     box.prepend(metrics);

@@ -36,7 +36,7 @@ async function withPreviousHunt(report,{completionScreen=false}={}){
   if(isExcluded&&!completionScreen)return report;
   const cave=isExcluded?null:comparisonCave(report),current=caveHuntResult(report);
   const newBoard=()=>({leaders:[],caveLeaders:[],priorBest:null});
-  const history={cave,completionScreen,hunts:[],...newBoard(),withCharms:newBoard(),dps:newBoard(),totalDps:newBoard()};
+  const history={cave,completionScreen,hunts:[],...newBoard(),withCharms:newBoard(),dps:newBoard(),totalDps:newBoard(),sentryMs:newBoard()};
   const result={...report,excluded:isExcluded,caveHistory:history},recent=[];
   let priorBaseline=null;
   function rank(board,run,exactCave,key='xpRate'){
@@ -56,17 +56,20 @@ async function withPreviousHunt(report,{completionScreen=false}={}){
     if(isExcluded||!h.complete||h.excluded||excluded.has(h.id)||!(h.ms>0))return;
     const compare=fullComparison&&meetsHuntMinimum(h.ms);
     const rankEligible=meetsPartyRankMinimum(h.confirmedSentryMs);
-    if(!rankEligible&&!compare&&!completionScreen)return;
+    const timeEligible=meetsPartyRankMinimum(h.sentryMs);
+    if(!rankEligible&&!timeEligible&&!compare&&!completionScreen)return;
     const roomYields=Array.from(segments.values(),s=>({key:s.room,cave:s.cave,ms:s.duration,damage:s.hasDamage}));
     const exact=comparisonCave({completed:true,duration:h.ms,started:0,roomYields});
-    const run={id:h.id,ended:h.ended,cave:exact||h.cave,confirmedSentryMs:h.confirmedSentryMs,sentryPct:h.sentryPct,xpRate:h.rankRate,
+    const run={id:h.id,ended:h.ended,cave:exact||h.cave,confirmedSentryMs:h.confirmedSentryMs,sentryMs:h.sentryMs,sentryPct:h.sentryPct,xpRate:h.rankRate,
       roster:isCurrent?current.members:rankedHuntRoster(h)};
     if(!isCurrent&&(completionScreen||compare)&&cave&&exact===cave&&h.ended<=report.started){
       keepTopHunts(recent,run,completionScreen?completionHistoryLimit:caveHistoryLimit,newestHunt);
       if(compare&&(!priorBaseline||newestHunt(run,priorBaseline)<0))priorBaseline=run;
     }
+    if(!timeEligible&&!rankEligible)return;
+    const entry=h.sentryOnly?run:{...run,roster:rankedHuntRoster(h,true)};
+    if(timeEligible)rank(history.sentryMs,entry,exact,'sentryMs');
     if(rankEligible){
-      const entry=h.sentryOnly?run:{...run,roster:rankedHuntRoster(h,true)};
       rank(history,entry,exact);
       rank(history.withCharms,{...entry,xpRate:h.rate},exact);
       rank(history.dps,{...entry,dps:h.sentryDps},exact,'dps');
@@ -86,7 +89,7 @@ async function withPreviousHunt(report,{completionScreen=false}={}){
   }
   history.profiles=new Map();
   await loadLineupProfiles([current.members,...history.hunts.map(h=>h.members),
-    ...[history,history.withCharms,history.dps,history.totalDps].flatMap(board=>[...board.leaders,...board.caveLeaders].map(h=>h.roster))],history.profiles);
+    ...[history,history.withCharms,history.dps,history.totalDps,history.sentryMs].flatMap(board=>[...board.leaders,...board.caveLeaders].map(h=>h.roster))],history.profiles);
   return result;
 }
 
@@ -180,6 +183,12 @@ function signedHuntNumber(n){
 
 function comparisonDuration(ms){
   return Math.floor(ms/60000)+'m '+Math.floor(ms/1000%60)+'s';
+}
+
+function formatSentryDuration(ms){
+  if(!Number.isFinite(ms))return '—';
+  if(ms<3600000)return comparisonDuration(ms);
+  return Math.floor(ms/3600000)+'h '+comparisonDuration(ms%3600000);
 }
 
 function compareConsecutiveHunts(previous,current,cave){

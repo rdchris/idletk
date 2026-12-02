@@ -30,8 +30,8 @@ function huntArchiveContext(hunt, segments) {
 }
 
 function huntArchiveEntry(hunt, segments) {
-  const {id, date, ended, cave, excluded, complete, ms, sentryPct, sentryDps, sentryDpsPerMana} = hunt;
-  return {id, date, ended, cave, excluded, complete, ms, sentryPct, sentryDps, sentryDpsPerMana,
+  const {id, date, ended, cave, excluded, complete, ms, sentryMs, sentryPct, sentryDps, sentryDpsPerMana} = hunt;
+  return {id, date, ended, cave, excluded, complete, ms, sentryMs, sentryPct, sentryDps, sentryDpsPerMana,
     ...huntArchiveContext(hunt, segments),
     mobDebuffs: hunt.mobDebuffs, targeting: hunt.targeting, standardDps: hunt.standardDps,
     ambers: hunt.ambers, amberTypes: hunt.amberTypes, rawGold: hunt.rawGold,

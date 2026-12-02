@@ -1,6 +1,6 @@
 function huntScore(h,metric,weighted){
   if(!Number.isFinite(h[metric]))return null;
-  if(!weighted)return h[metric];
+  if(!weighted||metric==='sentryMs')return h[metric];
   if(metric==='dps')return h.sentryDpsPerMana??null;
   return h.cap>0?h[metric]*1e6/h.cap:null;
 }
@@ -30,7 +30,10 @@ function renderHuntDuel(){
   }
   compare('Sentry damage',A.sentryDamage,B.sentryDamage);
   compare('Sentry DPS',A.sentryDps,B.sentryDps);
-  compare('Confirmed Sentry seconds',A.confirmedSentryMs/1000,B.confirmedSentryMs/1000);
+  const timeDifference=Number.isFinite(A.sentryMs)&&Number.isFinite(B.sentryMs)?B.sentryMs-A.sentryMs:null;
+  rows.push(['Sentry Room time',formatSentryDuration(A.sentryMs),formatSentryDuration(B.sentryMs),
+    timeDifference===null?'—':(timeDifference>0?'+':timeDifference<0?'−':'')+formatSentryDuration(Math.abs(timeDifference))]);
+  compare('Sentry seconds with damage coverage',A.confirmedSentryMs/1000,B.confirmedSentryMs/1000);
   compare('DPS per 1M Sonia max mana',A.sentryDpsPerMana,B.sentryDpsPerMana);
   rows.push(['Cave / rooms',A.cave||A.rooms||'—',B.cave||B.rooms||'—','—']);
   for(const [key,label] of [['xp','Full-hunt kill XP'],['rate','Full-hunt XP / hour'],['cap','Full-hunt average max mana']])compare(label,A[key],B[key]);
@@ -55,11 +58,11 @@ function renderHuntDuel(){
   });
 }
 function huntBoardMeasurements(h){
-  const {id,date,cave,ms,sentryPct,confirmedSentryMs,sentryDps:dps,standardDps:totalDps,sentryDpsPerMana,xp,rate,rankXp,rankRate,cap}=h;
-  return {id,date,ended:h.ended||date,excluded:h.excluded,cave,ms,sentryPct,confirmedSentryMs,dps,totalDps,sentryDpsPerMana,xp,rate,rankXp,rankRate,cap};
+  const {id,date,cave,ms,sentryMs,sentryPct,confirmedSentryMs,sentryDps:dps,standardDps:totalDps,sentryDpsPerMana,xp,rate,rankXp,rankRate,cap}=h;
+  return {id,date,ended:h.ended||date,excluded:h.excluded,cave,ms,sentryMs,sentryPct,confirmedSentryMs,dps,totalDps,sentryDpsPerMana,xp,rate,rankXp,rankRate,cap};
 }
-function huntBoardEntry(h){
-  if(h.excluded||!h.complete||!meetsPartyRankMinimum(h.confirmedSentryMs))return null;
+function huntBoardEntry(h,metric){
+  if(h.excluded||!h.complete||!meetsPartyRankMinimum(partyRankClock(h,metric)))return null;
   return huntBoardMeasurements(h);
 }
 function withoutRankCharms(h){
@@ -90,7 +93,7 @@ async function loadHuntRanks(){
   $('rankStatus').textContent='Reading completed hunts.';
   await visitHuntSummaries(h=>{
     if(h.complete&&(!latest||newestHunt(h,latest)<0))latest=h;
-    const entry=huntBoardEntry(h);
+    const entry=huntBoardEntry(h)||huntBoardEntry(h,'sentryMs');
     if(!entry)return;
     const roster=rankedHuntRoster(h,true);
     // Many hunts share an identical sprite for the same equipped character.
@@ -109,6 +112,10 @@ async function loadHuntRanks(){
   renderHuntRanks();
 }
 
+function boardValue(metric,score){
+  return metric==='sentryMs'?formatSentryDuration(score):leaderboardScore(score);
+}
+
 function rankHuntCard(h,rank,metric,weighted){
   const card=rankElement('article','huntRankCard'),head=rankElement('div','rankHeadline');
   const title=rankElement('h3','rankCave',h.cave||'Unknown cave');
@@ -120,8 +127,8 @@ function rankHuntCard(h,rank,metric,weighted){
   identity.append(title,open);
   const unit=weighted?' / 1M mana':'';
   const primary=rankElement('div','rankPrimary');
-  const score=huntScore(h,metric,weighted),value=rankElement('strong','',leaderboardScore(score));
-  value.title=comparisonNumber.format(score);
+  const score=huntScore(h,metric,weighted),value=rankElement('strong','',boardValue(metric,score));
+  if(metric!=='sentryMs')value.title=comparisonNumber.format(score);
   primary.append(rankElement('span','',rankMetricNames[metric]+unit),value);
   head.append(rankElement('span','rankPlace','#'+rank),identity,primary);
   const meta=rankElement('dl','rankFacts');
@@ -131,10 +138,10 @@ function rankHuntCard(h,rank,metric,weighted){
     meta.append(pair);
   }
   for(const [key,label] of Object.entries(rankMetricNames)){
-    if(key!==metric)fact(label+unit,leaderboardScore(huntScore(h,key,weighted)));
+    if(key!==metric)fact(key==='sentryMs'?label:label+unit,boardValue(key,huntScore(h,key,weighted)));
   }
   fact('Captured',comparisonDuration(h.ms));
-  fact('Confirmed Sentry time',comparisonDuration(h.confirmedSentryMs));
+  if(h.confirmedSentryMs!==h.sentryMs)fact('Sentry time with damage coverage',comparisonDuration(h.confirmedSentryMs));
   fact('Sentry time %',formatSentryPercent(h.sentryPct));
   fact('Avg max mana',huntNumber(h.cap));
   card.append(head,meta);
@@ -144,8 +151,10 @@ function rankHuntCard(h,rank,metric,weighted){
 
 function latestHuntStanding(h,ranks,metric){
   if(h.excluded)return 'Unranked · Tiger Palace hunts are excluded.';
-  if(!meetsPartyRankMinimum(h.confirmedSentryMs)){
-    return 'Unranked · '+comparisonDuration(h.confirmedSentryMs)+' of the 10m required in Sentry Rooms.';
+  const time=partyRankClock(h,metric);
+  if(!Number.isFinite(time))return 'Unranked · Sentry Room time was unrecorded.';
+  if(!meetsPartyRankMinimum(time)){
+    return 'Unranked · '+comparisonDuration(time)+' of the 10m required in Sentry Rooms.';
   }
   if(ranks.has(h.id))return '#'+ranks.get(h.id)+' of '+ranks.size;
   if(Number.isFinite(h[metric])){
@@ -165,14 +174,17 @@ function renderLatestRank(ranks,metric,weighted,includeCharms){
   $('rankLatestOpen').textContent=(h.cave||'Unknown cave')+' · '+finished;
   $('rankLatestOpen').onclick=()=>openArchivedHunt(h.id).catch(fail);
   const score=huntScore(h,metric,weighted);
-  const value=score===null?'':leaderboardScore(score)+' '+rankMetricNames[metric]+(weighted?' / 1M mana':'')+' · ';
+  const value=score===null?'':boardValue(metric,score)+' '+rankMetricNames[metric]+(weighted?' / 1M mana':'')+' · ';
   $('rankLatestStatus').textContent=value+latestHuntStanding(h,ranks,metric);
 }
 
 function renderHuntRanks(){
-  const weighted=$('huntBasis').value==='mana',metric=$('huntMetric').value,order=$('rankOrder').value;
+  const metric=$('huntMetric').value,order=$('rankOrder').value;
+  const weighted=metric!=='sentryMs'&&$('huntBasis').value==='mana';
+  $('huntBasisLabel').hidden=metric==='sentryMs';
   const includeCharms=$('rankIncludeCharms').checked;
-  const hunts=huntBoardXp(rankedHunts,includeCharms);
+  const qualifying=rankedHunts.filter(h=>meetsPartyRankMinimum(partyRankClock(h,metric)));
+  const hunts=huntBoardXp(qualifying,includeCharms);
   const eligible=rankHuntScores(hunts,metric,weighted);
   const ranks=huntPlacements(eligible,metric,weighted);
   $('rankExplanation').textContent=partyRankExplanation(metric,weighted);
@@ -183,8 +195,14 @@ function renderHuntRanks(){
   $('rankTable').replaceChildren(...rows.map(h=>rankHuntCard(h,ranks.get(h.id),metric,weighted)));
   $('rankMore').hidden=rows.length>=eligible.length;
   $('rankSort').hidden=!rows.length;
-  $('rankDirection').textContent=order==='rank'?(rankDescending?'Lowest score first':'Highest score first'):(rankDescending?'Descending':'Ascending');
-  $('rankStatus').textContent=eligible.length?rows.length+' of '+eligible.length+' qualifying hunts':rankedHunts.length?'No completed hunts have the measurements for this ranking.':'No completed hunts with at least 10 minutes of confirmed Sentry time.';
+  let direction=rankDescending?'Descending':'Ascending';
+  if(order==='rank')direction=rankDescending?'Lowest score first':'Highest score first';
+  if(order==='sentryMs'||(order==='rank'&&metric==='sentryMs')){
+    const longestFirst=order==='rank'?!rankDescending:rankDescending;
+    direction=longestFirst?'Longest first':'Shortest first';
+  }
+  $('rankDirection').textContent=direction;
+  $('rankStatus').textContent=eligible.length?rows.length+' of '+eligible.length+' qualifying hunts':qualifying.length?'No completed hunts have the measurements for this ranking.':'No completed hunts with at least 10 minutes of confirmed Sentry time.';
 }
 let characterRankVersion=0;
 async function refreshCharacterRanks(){

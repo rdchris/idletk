@@ -17,7 +17,7 @@ function archive(){
   const ctx=vm.createContext({$,document:{createElement:element},tierUpdates:{addEventListener(){}},
     format:n=>String(n),
     readableItem:item=>item});
-  for(const file of ['database','table-sort','cave-catalog','cave-labels','hunt-summary','hunt-leaderboard']){
+  for(const file of ['database','table-sort','cave-catalog','cave-labels','hunt-summary','previous-hunt','hunt-leaderboard']){
     vm.runInContext(fs.readFileSync('IdleTK-Browser-Meter/'+file+'.js','utf8'),ctx);
   }
   ctx.metricTable=(_root,headers,rows,sort)=>tables.push(JSON.parse(JSON.stringify({headers,rows,sort})));
@@ -60,8 +60,9 @@ test('A/B compares only Sentry damage and sorts contributions by damage',()=>{
   const B=hunt(ctx,'B',[{segment:'ordinary',damage:900},{segment:'sentry',sentryRoom:true,damage:0}]);
   ctx.$('huntDuel').scrollIntoView=()=>{};
   ctx.pickHunt('A',A);ctx.pickHunt('B',B);
-  assert.deepEqual(tables[0].rows.slice(0,3),[
-    ['Sentry damage','140','0','-140'],['Sentry DPS','140','0','-140'],['Confirmed Sentry seconds','1','1','0']
+  assert.deepEqual(tables[0].rows.slice(0,4),[
+    ['Sentry damage','140','0','-140'],['Sentry DPS','140','0','-140'],
+    ['Sentry Room time','0m 1s','0m 1s','0m 0s'],['Sentry seconds with damage coverage','1','1','0']
   ]);
   assert.deepEqual(tables[1].sort.initial,{col:2,desc:true});
   assert.deepEqual(tables[1].rows.map(row=>row.slice(0,3)),[['Recruit','A','80'],['Sonia','A','60'],['Sonia','B','0']]);

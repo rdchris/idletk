@@ -279,9 +279,12 @@ function renderArchiveHunt(parent,run,recent){
   const date=lineupElement(identity,'div','archiveHuntDate');
   if(run.ended||run.date)lineupTime(date,run.ended||run.date);
   else date.textContent='Undated capture';
-  const rank=run.caveRank?('Cave rank #'+run.caveRank+' of '+run.caveRankedCount):'Unranked';
+  const rank=run.caveRank?('Cave DPS rank #'+run.caveRank+' of '+run.caveRankedCount):'Unranked by DPS';
   const rankLabel=lineupElement(identity,'span','archiveHuntRank',rank);
   if(run.caveRank)rankLabel.title='Rank by total Sentry DPS in '+run.caveName;
+  const time=lineupElement(identity,'span','archiveSentryTime','Sentry Room time ');
+  lineupElement(time,'strong','',formatSentryDuration(run.sentryMs));
+  if(Number.isFinite(run.sentryPct))lineupElement(time,'span','',' · '+formatSentryPercent(run.sentryPct));
   lineupElement(identity,'small','archiveTargeting',run.targeting);
   renderHuntLoot(lineupElement(identity,'details','huntLoot'),run,(recent?'recent:':'cave:')+run.id);
   renderArchiveBag(meta,run.roster);
@@ -349,6 +352,7 @@ function renderArchiveXpLeaders(){
     lineupElement(row,'td','archiveXpRate',format(run.rate));
     lineupElement(row,'td','',format(run.xp));
     lineupElement(row,'td','',comparisonDuration(run.ms));
+    lineupElement(row,'td','',formatSentryDuration(run.sentryMs));
   }
 }
 function renderArchiveCaves(){

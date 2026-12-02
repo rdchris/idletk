@@ -77,7 +77,7 @@ test('overall and mana-weighted leaderboard switches rerank XP totals and rates,
     {id:'unboosted',dps:80,xp:150,rankXp:150,rate:300,rankRate:300,cap:2e6},
     {id:'legacy',dps:90,xp:400,rankXp:null,rate:800,rankRate:null,cap:2e6}
   ];
-  vm.runInContext('rankedHunts=captures',page);
+  vm.runInContext('rankedHunts=captures.map(h=>({...h,confirmedSentryMs:600000}))',page);
   function ranks(metric,include,weighted){
     rows.length=0;$('huntMetric').value=metric;$('rankIncludeCharms').checked=include;$('huntBasis').value=weighted?'mana':'raw';
     $('rankIncludeCharms').onchange();

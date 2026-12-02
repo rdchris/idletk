@@ -5,8 +5,12 @@ function meetsHuntMinimum(duration){
 function meetsPartyRankMinimum(confirmedSentryMs){
   return Number.isFinite(confirmedSentryMs)&&confirmedSentryMs>=10*60000;
 }
-const rankMetricNames={dps:'Sentry DPS',totalDps:'Total DPS',xp:'Total kill XP',rate:'Kill XP/hour'};
+function partyRankClock(hunt,metric){
+  return metric==='sentryMs'?hunt.sentryMs:hunt.confirmedSentryMs;
+}
+const rankMetricNames={dps:'Sentry DPS',totalDps:'Total DPS',xp:'Total kill XP',rate:'Kill XP/hour',sentryMs:'Sentry Room time'};
 function partyRankExplanation(metric,weighted=false){
+  if(metric==='sentryMs')return '#1 spent the longest in Sentry Rooms. All recorded visits count, including idle time.';
   const definitions={
     rate:'Party kill XP divided by captured hunt hours.',
     dps:'Party damage in confirmed Sentry Rooms divided by seconds in those rooms.',

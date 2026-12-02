@@ -21,7 +21,7 @@
 #archiveXpLeaders .archiveRankMethod { margin: 0 0 8px; }
 #archiveXpTable :is(th,td) { text-align: right; font-variant-numeric: tabular-nums; }
 #archiveXpTable tr > :nth-child(-n+2) { text-align: left; }
-.archiveXpLink { color: var(--green); text-underline-offset: 3px; }
+.archiveXpLink { color: var(--accent); text-underline-offset: 3px; }
 .archiveXpLink time { display: block; font-weight: 400; }
 .archiveXpRate { font-weight: 700; }
 #recentReports .archiveHuntRows { padding: 8px; }
@@ -54,6 +54,8 @@
 .archiveIdentity { display: flex; align-items: baseline; gap: 4px 10px; flex-wrap: wrap; }
 .archiveCaveLink, .archiveAllCaves { color: #593a25; font-weight: 700; text-underline-offset: 3px; }
 .archiveCaveLink { font: 700 19px Georgia, serif; }
+.archiveSentryTime {font-size:12px;color:#58391f;font-variant-numeric:tabular-nums}
+.archiveSentryTime strong {color:#39230f}
 .archiveHuntDate, .archiveHuntRank { font-size: 12px; }
 .archiveHuntDate { color: #614c35; }
 .archiveHuntRank { color: #4a3420; padding: 2px 5px; border: 1px solid #c8af80; border-radius: 3px; }
@@ -166,8 +168,8 @@
   text-decoration: none;
   background: #f9f4e6;
 }
-.archiveCaveCard:hover { background: #fff9eb; border-color: var(--green); }
-.archiveCaveCard:has(.archiveCaveArt:empty) {grid-template-rows:auto;border-inline-start:3px solid #76937d}
+.archiveCaveCard:hover { background: #fff9eb; border-color: var(--accent); }
+.archiveCaveCard:has(.archiveCaveArt:empty) {grid-template-rows:auto;border-inline-start:3px solid #91683c}
 .archiveCaveArt:empty {display:none}
 .archiveHistoryBody:has(>#archiveEmpty:not([hidden]))>.archiveRankMethod {display:none}
 #archiveEmpty,#recentStatus {margin:0;line-height:1.6}

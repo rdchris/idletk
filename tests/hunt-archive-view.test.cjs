@@ -306,8 +306,8 @@ test('cave route renders standing lineups, sorts by both DPS metrics and reranks
   channels.get('idletk-party-checkpoints').onmessage({data:{finished:true}});
   await new Promise(resolve => setImmediate(resolve));
   assert.equal($('recentCaveTitle').textContent, 'Last 3 hunts in Dragon 6');
-  assert.equal(meta(recent()[0])[2].textContent, 'Cave rank #1 of 3');
-  assert.equal(meta(recent()[1])[2].textContent, 'Cave rank #3 of 3');
+  assert.equal(meta(recent()[0])[2].textContent, 'Cave DPS rank #1 of 3');
+  assert.equal(meta(recent()[1])[2].textContent, 'Cave DPS rank #3 of 3');
   const dragonMember = recent()[1].children[1].children[0].children[1].children[0].children[1];
   assert.deepEqual(dragonMember.children.map(label => label.textContent), ['Party #1', 'Own #3/3']);
   const scores = recent()[1].children[4].children[1].children[2].children;
@@ -461,8 +461,8 @@ test('Hunt Archive lists the fastest completed hunts across caves by full-hunt k
   assert.deepEqual(rows.map(cells=>cells[0].textContent),['#1','#1','#3','#4','#5']);
   assert.deepEqual(rows.map(cells=>cells[1].children[0].href),
     ['fast new','fast/old','more total','lower','lowest'].map(id=>'#history/hunt/'+encodeURIComponent(id)));
-  assert.deepEqual(rows[1].slice(2).map(cell=>cell.textContent),['5400','90','1m 0s']);
-  assert.deepEqual(rows[2].slice(2).map(cell=>cell.textContent),['3600','120','2m 0s']);
+  assert.deepEqual(rows[1].slice(2).map(cell=>cell.textContent),['5400','90','1m 0s','1m 0s']);
+  assert.deepEqual(rows[2].slice(2).map(cell=>cell.textContent),['3600','120','2m 0s','2m 0s']);
 });
 
 test('Recent hunts highlights the selected all-time ranks alongside the latest hunt and up to nine prior runs', async () => {
@@ -626,4 +626,43 @@ test('Recent hunts compares each recruit’s Sentry DPS by position and compares
   assert.match(prior[0].children[0].title,/Higher than Sonia in the current hunt \(10 DPS\)/);
   assert.match(prior[2].children[0].title,/Higher than Beck in the current hunt \(65 DPS\)/);
   assert.match(shorter[0].children[0].title,/Lower than Ari in the current hunt \(100 DPS\)/);
+});
+
+test('Sentry Room time ranks party visits once, includes timing-only hunts and sorts unknown clocks last', async () => {
+  const {env, $, capture} = view();
+  const short = capture('short', 3, 90000, 1e6, 'Dragon 6', 600000);
+  const tie = capture('tie', 2, 1200, 3e6, 'Dragon 6', 600000);
+  const partial = capture('partial', 4, 13000, 1e6, 'Dragon 6', 700000);
+  const timing = env.newHuntSummary('clock only'), zero = env.newHuntSummary('hall');
+  const add = (hunt, segment, room, duration, flags) => {
+    for (const actor of ['Sonia','Ari']) env.addHuntRow(hunt, {actor, segment, room, duration,
+      source:'Capture', cave:'Dragon 6', huntComplete:true, weapon:'staff', damage:0, ...flags});
+  };
+  add(timing, 'visit-1', 'TK060255', 3000000, {sentryDamageUnavailable:true});
+  add(timing, 'hall', 'TK060253', 600000, {});
+  add(timing, 'visit-2', 'TK060255', 754000, {sentryDamageUnavailable:true});
+  add(zero, 'hall', 'TK060253', 900000, {});
+  add(partial, 'unknown', '', 30000, {});
+  env.loadLineupProfiles = async () => {};
+  const hunts = [short, tie, partial, timing, zero];
+  const entries = hunts.map(h => env.huntArchiveEntry(env.summarizeHunt(h),h.segments));
+  assert.deepEqual(Array.from(env.sortHuntArchive(entries,'sentryMs'), h => h.id),
+    ['clock only','short','tie','hall','partial']);
+  assert.deepEqual(entries.map(h => env.formatSentryDuration(h.sentryMs)), ['10m 0s','10m 0s','—','1h 2m 34s','0m 0s']);
+  assert.equal(entries[3].confirmedSentryMs,0);
+  env.visitHuntSummaries = async visit => hunts.forEach(h => visit(env.summarizeHunt(h),h.segments));
+  env.rankHuntCard = (h,rank,metric,weighted) => [h.id,rank,env.huntScore(h,metric,weighted)];
+  $('huntBasis').value='mana';
+  $('huntMetric').value='sentryMs';
+  $('rankOrder').value='rank';
+  await env.loadHuntRanks();
+  assert.deepEqual($('rankTable').children,[['clock only',1,3754000],['short',2,600000],['tie',2,600000]]);
+  assert.equal($('huntBasisLabel').hidden,true);
+  $('huntMetric').value='dps';
+  $('huntMetric').onchange();
+  assert.equal($('huntBasisLabel').hidden,false);
+  assert.deepEqual($('rankTable').children.map(r=>r[0]), ['short','partial','tie']);
+  $('rankOrder').value='sentryMs';
+  $('rankOrder').onchange();
+  assert.deepEqual($('rankTable').children.map(r=>r[0]), ['short','tie','partial']);
 });
