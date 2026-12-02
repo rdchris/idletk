@@ -461,6 +461,18 @@ body.meter {max-width:1600px}
 #xpProgressFilters[hidden] {display:none}
 #xp-progress .tablewrap {margin:0 14px 14px}
 #xp-progress .tablewrap:focus-visible {outline:2px solid #713c13;outline-offset:2px}
+#weapon-data .archiveFilters select {max-width:min(100%,28rem)}
+#weapon-data .archiveFilters label {max-width:100%;min-width:0}
+#weaponResults {max-height:62vh;overflow:auto}
+#weaponResults table {width:100%;font-variant-numeric:tabular-nums}
+#weaponResults thead th {position:sticky;top:0;background:#ebd0a6;z-index:1}
+#weaponResults td {white-space:nowrap;text-align:right}
+#weaponResults :is(td,th):nth-child(-n+2) {text-align:left}
+#weaponResults td button {font:inherit;text-align:left;text-decoration:underline;background:transparent;border:0;color:#573822}
+#weaponDetails {margin-top:16px;padding:14px}
+#weaponDetails h4 {margin:12px 0 4px}
+#weaponDetails p,#weapon-data details p {max-width:92ch}
+#weaponTriggers table,#weaponBagStats table {margin:10px 0}
 #xp-progress :is(th,td):first-child {white-space:nowrap}
 .xpProgressRate {
   background:linear-gradient(90deg,#a66a3240 var(--xp-rate-width,0%),transparent 0) left bottom / 100% 3px no-repeat;

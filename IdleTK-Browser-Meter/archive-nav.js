@@ -1,4 +1,4 @@
-const archivePages=['history','recent-hunts','parties','leaderboard','cave-rankings','xp-progress','power-board','records','simulator','tiers','backups'];
+const archivePages=['history','recent-hunts','parties','leaderboard','cave-rankings','xp-progress','power-board','records','weapon-data','simulator','tiers','backups'];
 const embeddedArchive=window.parent!==window;
 document.body.classList.toggle('embeddedArchive',embeddedArchive);
 function openArchivePage(){
@@ -44,6 +44,7 @@ function openArchivePage(){
     window.scrollTo(0,0);
   }
   if(active==='xp-progress')refreshXpProgress();
+  if(active==='weapon-data')refreshWeaponHistory();
   syncSimulatorCasts();
   syncArchiveComparison().catch(fail);
   for(const link of $('archiveNav').querySelectorAll('a')){if(link.hash==='#'+active)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current')}
@@ -51,4 +52,5 @@ function openArchivePage(){
 window.addEventListener('hashchange',openArchivePage);
 setupCaveRankings();
 setupXpProgress();
+setupWeaponHistory();
 openArchivePage();

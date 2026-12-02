@@ -19,9 +19,16 @@ function recordMobDebuffFrame(frame,time){
   totals.observedMs+=span;
   const covered=end=>span*Math.min(1,Math.max(0,end-prior.now)/clock);
   totals.anyMs+=covered(prior.anyUntil);
+  const riderEnds=new Map();
   for(const [name,end] of Object.entries(prior.ends)){
     const ms=covered(end);
     if(ms>0)totals.effects[name]=(totals.effects[name]||0)+ms;
+    const family=weaponRiderFamily(name);
+    if(family)riderEnds.set(family,Math.max(riderEnds.get(family)||0,end));
+  }
+  for(const [family,end] of riderEnds){
+    const combined=totals.weaponMs??={};
+    combined[family]=(combined[family]||0)+covered(end);
   }
   revision++;
 }
@@ -29,6 +36,7 @@ function debuffCheckpoint(){
   if(!segmentDebuffs)return;
   const {observedMs,anyMs,effects}=segmentDebuffs;
   return {observedMs:Math.round(observedMs),anyMs:Math.round(anyMs),
+    ...(segmentDebuffs.weaponMs&&{weaponMs:Object.fromEntries(Object.entries(segmentDebuffs.weaponMs).map(([k,v])=>[k,Math.round(v)]))}),
     effects:Object.fromEntries(Object.entries(effects).map(([name,ms])=>[name,Math.round(ms)]))};
 }
 function combatAt(time){
@@ -264,7 +272,7 @@ function segmentRecords(time){
     id:segmentId+'|'+actor,hunt:huntId,actor,player:poetName||undefined,weapon:b.weapon||'Unknown weapon',kit:b.kit,role:b.role,
     portrait:live.people.get(actor)?.portrait||undefined,bagReading:b.bagReading,
     room:context==='|'?'':context,roomName:roomNames.get(context.split('|')[0])||'',lineup,size:partySize,duration,sentryRoom,sentryMs,supportDamage:b.supportDamage||0,damage:b.damage,rawDamage:b.rawDamage||0,hits:b.hits,
-    control:loadoutSignature,heldControl,maxVita:heldVita,kills:segmentKills,ambers:segmentAmbers,combatMs:combatAt(time),activeProc:b.activeProc,weaponCheck:b.weaponCheck,segment:segmentId,offsetMs:began,cave:currentCaveTitle()||null,xp:segmentXp,charmXp:segmentCharmXp,started,mana:manaSummary(time),other:sentryRoom?Object.values(b.other||{}):undefined,stats:sentryRoom?freezeStats(b.stats,time):undefined,date:Date.now(),source:'Capture',lfg:6
+    control:loadoutSignature,heldControl,maxVita:heldVita,kills:segmentKills,ambers:segmentAmbers,combatMs:combatAt(time),activeProc:b.activeProc,weaponCheck:b.weaponCheck,segment:segmentId,offsetMs:began,cave:currentCaveTitle()||null,xp:segmentXp,charmXp:segmentCharmXp,started,mana:manaSummary(time),other:sentryRoom?Object.values(b.other||{}):undefined,stats:sentryRoom?freezeStats(b.stats,time):b.stats,date:Date.now(),source:'Capture',lfg:6
   }));
 }
 function rotateSegment(time,finished=false,complete=false){

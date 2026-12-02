@@ -86,6 +86,10 @@ async function visitEvidenceIndex(index,range,visit){
 function fullestDebuffCheckpoint(preferred,other){
   return (other?.observedMs??0)>(preferred?.observedMs??0)?other:preferred;
 }
+function sameIntervalWeaponStats(kept,other){
+  return kept.weaponStats??(!kept.stats&&kept.sentryRoom!==true&&kept.duration===other.duration?
+    other.weaponStats??weaponCheckpointStats(other.stats):undefined);
+}
 function mergeRunCheckpoint(old,row,restoring){
   if(!old)return row;
   // Elapsed time grows within a captured segment. A close and a periodic save
@@ -95,10 +99,12 @@ function mergeRunCheckpoint(old,row,restoring){
     restoring?(row.date??0)>(old.date??0):(row.date??0)>=(old.date??0);
   const kept=newer?row:old;
   const mobDebuffs=fullestDebuffCheckpoint(kept.mobDebuffs,(newer?old:row).mobDebuffs);
-  if(kept===old&&mobDebuffs===old.mobDebuffs&&(!row.finished||old.finished)&&(!row.huntComplete||old.huntComplete)&&
+  const weaponStats=sameIntervalWeaponStats(kept,newer?old:row);
+  if(kept===old&&mobDebuffs===old.mobDebuffs&&weaponStats===old.weaponStats&&(!row.finished||old.finished)&&(!row.huntComplete||old.huntComplete)&&
     (!row.endXpBar||old.endXpBar)&&(!isPalaceRun(row)||isPalaceRun(old)))return old;
   return {...kept,finished:old.finished||row.finished,huntComplete:old.huntComplete||row.huntComplete,
     ...(mobDebuffs&&{mobDebuffs}),
+    ...(weaponStats&&{weaponStats}),
     endXpBar:kept.endXpBar??old.endXpBar??row.endXpBar,
     palace:isPalaceRun(old)||isPalaceRun(row)||undefined};
 }
@@ -113,8 +119,17 @@ function sentryArchiveRun(row){
   if(row.archiveSentryOnly!==true||row.source!=='Capture')return null;
   if(row.sentryRoom===true)return row;
   const {stats,other,contributed,...timing}=row;
-  return {...timing,damage:0,rawDamage:0,supportDamage:0,hits:0};
+  const weaponStats=timing.weaponStats??weaponCheckpointStats(stats);
+  return {...timing,...(weaponStats&&{weaponStats}),damage:0,rawDamage:0,supportDamage:0,hits:0};
 }
+// Retain the weapon ledger outside Sentry without adding ordinary-room hits to Sentry reports.
+function weaponCheckpointStats(stats){
+  if(!stats)return;
+  return {procs:stats.procs,bags:stats.bags,activations:stats.activations,
+    skills:stats.skills&&Object.fromEntries(Object.entries(stats.skills).filter(([label])=>
+      /^(?:Weapon (?:support )?· |proc:)/.test(label)||['Cleave','Radiance','Leaf charge'].includes(label)))};
+}
+
 function weaponRiderFamily(name){
   if(name==='Spear Trap · Pin'||name==='Spear Trap · Bleed')return 'destiny_spear';
   if(name==='Sect Zap · Drench'||name==='staff_of_elements')return 'staff_of_elements';
