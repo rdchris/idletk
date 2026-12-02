@@ -61,6 +61,7 @@ function openArchivePage(){
     if(section==='leaderboard')refreshHuntRanks();
     if(section==='cave-rankings')refreshCaveRankings();
     if(section==='tiers')updateTiers();
+    if(section==='recruit-power-rankings')refreshRecruitPowerRankings();
   }
   if(active==='records')openRecordPage(tool,hunt);
   if(active==='simulator'){
@@ -109,6 +110,7 @@ function refreshArchiveDamage(){
   if(visibleArchivePage==='leaderboard')refreshHuntRanks();
   if(visibleArchivePage==='cave-rankings')refreshCaveRankings();
   if(visibleArchivePage==='records')loadBests().catch(fail);
+  if(visibleArchivePage==='recruit-power-rankings')refreshRecruitPowerRankings();
   if(visibleArchivePage==='weapon-records')refreshWeaponRecords();
   if(visibleArchivePage==='weapon-data')refreshWeaponHistory();
   if(visibleArchivePage==='tiers')updateTiers();
@@ -139,6 +141,10 @@ async function showDamageCoverage(){
 function refreshDamageCoverage(){showDamageCoverage().catch(()=>{$('healthCoverage').textContent='Could not read archived damage coverage.'})}
 $('damageCoverage').addEventListener('toggle',refreshDamageCoverage);
 $('refresh').addEventListener('click',refreshDamageCoverage);
+$('refresh').addEventListener('click',refreshRecruitPowerRankings);
+archiveCheckpoints.addEventListener('message',({data})=>{
+  if(data?.finished||(data?.changedHunts?.length&&!Object.hasOwn(data,'liveHunt')))refreshRecruitPowerRankings();
+});
 bindOverkillSwitch($('archiveOverkillToggle'),refreshArchiveDamage);
 window.addEventListener('hashchange',openArchivePage);
 setupXpProgress();

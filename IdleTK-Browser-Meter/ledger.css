@@ -773,6 +773,14 @@ body.hidePortraits #combatBreakdown :is(#partyFaces,#partyShareLegend img) {visi
 #recordTable td small {display:block;color:#67482c}
 #recordTable .recordMetric {font-weight:700}
 #recordMore {margin-top:10px}
+.recruitPowerMethod {margin:0 0 12px;line-height:1.45}
+#recruitPowerStatus:empty {margin:0}
+#recruitPowerTable :is(th,td) {text-align:left;white-space:normal}
+#recruitPowerTable td:is(:nth-child(2),:nth-child(3)) {overflow-wrap:anywhere}
+#recruitPowerTable :is(th,td):nth-child(4) {text-align:right;white-space:nowrap}
+#recruitPowerTable td:nth-child(4) {font-weight:700}
+#recruitPowerTable .recordHuntLink {white-space:normal}
+#recruitPowerTable time {display:block;color:#67482c;font-size:12px}
 .simTools {display:flex;gap:5px;flex-wrap:wrap;padding:8px 12px}
 .simTools a {padding:7px 10px;border:1px solid var(--rule);border-radius:4px;color:#634731;background:#fff3db;text-decoration:none}
 .simTools a:hover {border-color:#815d3e;text-decoration:underline;text-underline-offset:3px}

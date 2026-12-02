@@ -1,5 +1,6 @@
 let bestVersion=0,bestLimit=50,recordHuntCache=new Map();
 let recordScope='recruits',recordActorName='';
+const minimumRecordSeconds=60;
 
 const recordDebuffSkills=new Set(['Scourge','Vex','Ju Jak Curse','Requiem','Awe']);
 const recordOtherSupportSkills=new Set(['Valor',"Hyun Moo's Revival",'Hyun Moo Spite','Wind Master','Retribution','Inspire']);
@@ -68,6 +69,46 @@ function collectHuntRecords(rows,excluded=false){
 function betterRecord(candidate,prior,rank){
   return !prior||candidate[rank]>prior[rank]||(candidate[rank]===prior[rank]&&
     (candidate.ms>prior.ms||(candidate.ms===prior.ms&&candidate.date>prior.date)));
+}
+
+function buildRecruitPowerRankings(hunts){
+  const bests=new Map();
+  for(const [id,hunt] of hunts){
+    for(const r of hunt.records){
+      if(hunt.players.has(r.name)||r.ms<minimumRecordSeconds*1000||!identifiedPartyWeapon(r.weapon))continue;
+      const weapon=rankWeapon(r.weapon).label,key=JSON.stringify([r.name,weapon]);
+      const score={...r,weapon,dps:1000*r.damage/r.ms,date:hunt.date,hunt:id};
+      if(Number.isFinite(score.dps)&&betterRecord(score,bests.get(key),'dps'))bests.set(key,score);
+    }
+  }
+  return [...bests.values()].sort((a,b)=>b.dps-a.dps||a.name.localeCompare(b.name)||a.weapon.localeCompare(b.weapon));
+}
+
+function renderRecruitPowerRankings(hunts){
+  const ranked=buildRecruitPowerRankings(hunts),root=$('recruitPowerTable');
+  $('recruitPowerStatus').textContent=ranked.length?'':'No recruit and weapon combinations have a qualifying DPS reading yet.';
+  root.replaceChildren();
+  root.hidden=!ranked.length;
+  if(!ranked.length)return;
+  metricTable(root,['Rank','Recruit','Weapon','Best DPS','Hunt'],ranked.map((r,i)=>[
+    i+1,r.name,r.weapon,format(r.dps),''
+  ]),{skip:[0,1,2,3,4],initial:{col:3,desc:true}});
+  for(const [i,row] of [...root.querySelector('tbody').rows].entries()){
+    const r=ranked[i],cell=row.cells[4];
+    const link=lineupElement(cell,'a','recordHuntLink',caveLabel(r.room,r.cave,r.roomName));
+    link.href='#history/hunt/'+encodeURIComponent(r.hunt)+'/'+encodeURIComponent(r.name);
+    link.onclick=event=>{
+      if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+      event.preventDefault();
+      openArchivedHunt(r.hunt,{actor:r.name}).catch(fail);
+    };
+    if(r.date!=null){
+      const date=new Date(r.date);
+      const time=lineupElement(cell,'time','',date.toLocaleDateString(undefined,{dateStyle:'short'}));
+      time.dateTime=date.toISOString();
+      link.title=huntDateFormat.format(date);
+    }
+  }
 }
 
 // Keep attendance independent of score eligibility. A hunt can have several setups or no timed reading.
@@ -164,9 +205,9 @@ function renderRecordHistory(root,history,rank,main){
 function renderRecordPage(){
   const main=recordScope==='poet',actor=recordActorName,overview=!main&&!actor;
   const rank=$('recordOrder').value,basis=$('recordMana').value,room=$('recordRoom').value,weapon=$('recordWeapon').value;
-  const seconds=$('recordSeconds'),minimum=Math.max(60,Number(seconds.value)||0);
+  const seconds=$('recordSeconds'),minimum=Math.max(minimumRecordSeconds,Number(seconds.value)||0);
   seconds.value=String(minimum);
-  const filters=[room,weapon,minimum!==60,basis!=='cap'].filter(Boolean).length;
+  const filters=[room,weapon,minimum!==minimumRecordSeconds,basis!=='cap'].filter(Boolean).length;
   $('recordFilters').querySelector('summary').textContent='Record filters'+(filters?' ('+filters+')':'');
   const credit=$('recordCredit').value;
   const {ranked,history}=buildRecordBoard(recordHuntCache,{main,actor,rank,basis,room,weapon,min:minimum*1000,credit});
@@ -182,23 +223,45 @@ function renderRecordPage(){
   $('recordMore').textContent=overview?'Show more recruits':'Show more hunts';
 }
 
-async function loadBests(){
-  const version=++bestVersion,next=new Map(),rooms=new Map(),weapons=new Set();
+async function loadRecordHunts(){
+  const version=++bestVersion,next=new Map();
   await visitCompactEvidenceHunts((rows,meta)=>{
     const saved=recordHuntCache.get(meta.id);
     const hunt=saved?.revision===meta.revision?saved:{...collectHuntRecords(rows,meta.excluded),revision:meta.revision};
     next.set(meta.id,hunt);
+  },{includeExcluded:true});
+  if(version!==bestVersion)return null;
+  recordHuntCache=next;
+  return next;
+}
+
+async function loadBests(){
+  const hunts=await loadRecordHunts();
+  if(!hunts)return;
+  const rooms=new Map(),weapons=new Set();
+  for(const hunt of hunts.values()){
     for(const [key,labels] of hunt.rooms){
       if(!rooms.has(key))rooms.set(key,new Set());
       for(const label of labels)rooms.get(key).add(label);
     }
     for(const r of hunt.records)if(r.weapon)weapons.add(r.weapon);
-  },{includeExcluded:true});
-  if(version!==bestVersion)return;
-  recordHuntCache=next;
+  }
   options($('recordRoom'),roomChoices(rooms),'All rooms');
   evidenceWeapons($('recordWeapon'),[...weapons]);
   renderRecordPage();
+}
+
+async function refreshRecruitPowerRankings(){
+  if($('recruit-power-rankings').hidden)return;
+  const status=$('recruitPowerStatus');
+  status.textContent='Reading hunt records…';
+  try{
+    const hunts=await loadRecordHunts();
+    if(hunts)renderRecruitPowerRankings(hunts);
+  }catch(error){
+    status.textContent='Could not read hunt records.';
+    fail(error);
+  }
 }
 
 function refreshBests(){bestLimit=50;loadBests().catch(fail)}

@@ -9,7 +9,8 @@ const ledgerSections = {
   ],
   Recruits: [
     ['simulator', 'Compare recruits'],
-    ['records', 'DPS records']
+    ['records', 'DPS records'],
+    ['recruit-power-rankings', 'Power rankings']
   ],
   Theory: [
     ['tiers', 'Weapon and skill tiers'],

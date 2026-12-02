@@ -1,5 +1,5 @@
 const damagePages=new Set(['live','history','recent-hunts','loadout-trials','leaderboard','cave-rankings',
-  'weapon-records','weapon-data','simulator','records','tiers']);
+  'weapon-records','weapon-data','simulator','records','recruit-power-rankings','tiers']);
 const viewUsesDamage=view=>damagePages.has(view);
 
 function bindOverkillSwitch(input,onChange){
