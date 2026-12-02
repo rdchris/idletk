@@ -12,13 +12,13 @@ See the [meter guide](IdleTK-Browser-Meter/README.txt) for debugger permissions,
 
 ## Sync Sonia’s hunt archive across PCs
 
-1. In your personal namespace on GitLab.com, create a separate **Private** project for Sonia’s hunts and select **Initialize repository with a README**. Keep the project owner-only and copy the numeric project ID from its overview.
-2. Create a fine-grained personal access token scoped to that project. Grant **Project → Read**, **Member → Read**, **Branch → Read**, and **Repository → Create and Read**. You can create a separate token for every PC. [GitLab token setup](https://docs.gitlab.com/auth/tokens/fine_grained_access_tokens/)
-3. On each PC, update and reload the meter in its existing Chrome profile. Open **Backups → Private GitLab hunt sync**, enter the same project ID and that PC’s token, then choose **Connect and sync**.
+1. Sign in to GitHub as `rdchris` and [open the fine-grained token form](https://github.com/settings/personal-access-tokens/new?name=IdleTK+Sonia+hunt+sync&target_name=rdchris&contents=write&administration=read). Under **Repository access**, choose **Only select repositories** and select **idletk-sonia-hunts**.
+2. Verify **Contents → Read and write** and **Administration → Read-only**. Administration read access lets the meter confirm there are no pending invitations or deploy keys. GitHub adds **Metadata → Read-only** automatically. Generate the token. [GitHub token setup](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens)
+3. On each PC, update and reload the meter in its existing Chrome profile. Open **Backups → Private GitHub hunt sync**, enter a token scoped to the hunt archive, then choose **Connect and sync**. Each PC can use its own token.
 
-The first sync sends existing Sonia captures, including the party rows, and merges remote captures by their original IDs. The meter syncs about every five minutes while Chrome is running and catches up after a PC comes back online. **Sync now** checks immediately. Local backups remain available under **Backups**.
+The first sync sends existing Sonia captures, including party rows, to [Sonia’s private hunt archive](https://github.com/rdchris/idletk-sonia-hunts). It merges captures by their original IDs and checks about every five minutes while Chrome is running. **Sync now** checks immediately. Local backups are available under **Backups**.
 
-If you used the earlier GitHub sharing feature, update every contributing PC before connecting to GitLab. Any hunt batches already pushed to the old GitHub `hunt-data` branch remain there. Connect each Chrome profile that still holds Sonia’s local captures so those hunts reach the private GitLab project.
+Any hunt batches previously pushed to the shared code repository’s `hunt-data` branch keep their existing access. Connect each Chrome profile that holds Sonia’s local captures so those hunts reach her private archive.
 
 ## Download Chrome extension updates automatically on macOS
 

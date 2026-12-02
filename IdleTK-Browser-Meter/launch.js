@@ -37,4 +37,4 @@ chrome.action.onClicked.addListener(async tab => {
   else await chrome.windows.create({url,type:'popup',width:1240,height:780});
 });
 
-importScripts('shared-store.js','shared-gitlab.js');
+importScripts('shared-store.js','shared-github.js');

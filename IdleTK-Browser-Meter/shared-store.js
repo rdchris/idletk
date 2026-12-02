@@ -17,7 +17,7 @@ async function backfillShareQueue(destination) {
   const db = await archiveDB();
   await shareTransaction(db, [...shareStores, 'shareState', 'shareQueue'], 'readwrite', tx => {
     const state = tx.objectStore('shareState'), queue = tx.objectStore('shareQueue');
-    const key = ['gitlab', 'destination'], ready = state.get(key);
+    const key = ['github', 'destination'], ready = state.get(key);
     ready.onsuccess = () => {
       if (ready.result?.[0] === destination[0] && ready.result[1] === destination[1]) return;
       for (const name of shareStores) {

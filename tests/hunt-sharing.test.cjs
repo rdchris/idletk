@@ -8,16 +8,18 @@ const dir = path.join(__dirname, '..', 'IdleTK-Browser-Meter');
 
 function sharing(context = {}) {
   const listener = { addListener() {} };
-  const box = vm.createContext({ crypto: webcrypto, TextEncoder, TextDecoder, atob, btoa, AbortSignal, URLSearchParams,
+  const box = vm.createContext({ crypto: webcrypto, TextEncoder, TextDecoder, atob, btoa, AbortSignal, AbortController,
     chrome: { runtime: { onInstalled: listener, onStartup: listener, onMessage: listener }, alarms: { onAlarm: listener } }, ...context });
-  for (const file of ['database.js', 'shared-store.js', 'shared-gitlab.js']) {
+  for (const file of ['database.js', 'shared-store.js', 'shared-github.js']) {
     vm.runInContext(fs.readFileSync(path.join(dir, file), 'utf8'), box);
   }
   return box;
 }
 const run = { id: 's|Kardov', actor: 'Kardov', hunt: 'h', weapon: 'spectral_leaf', duration: 10000, damage: 65, date: 20, source: 'Capture' };
 const soniaRun = { ...run, player: 'Sonia', archiveSentryOnly: true, sentryRoom: true };
-const connection = { projectId: '42', branch: 'main', token: 'test' };
+const connection = { branch: 'main', token: 'github_pat_test' };
+const repo = '/repos/rdchris/idletk-sonia-hunts';
+const repoId = 1481061650;
 
 test('a stale checkpoint can add finality and Palace exclusion without rolling back damage', () => {
   const box = sharing();
@@ -59,17 +61,18 @@ test('retry after a successful upload with a lost acknowledgement verifies bytes
   let stored, ack = 0, path;
   box.shareState = async () => false;
   box.shareAck = async (_rows, receipt) => {
-    assert.deepEqual(Array.from(receipt.slice(0, 4)), ['gitlab', '42', 'main', 'received']);
+    assert.deepEqual(Array.from(receipt.slice(0, 4)), ['github', repoId, 'main', 'received']);
     ack++;
   };
   box.huntApi = async (_connection, endpoint, options) => {
-    if (options?.method === 'POST') {
+    if (options?.method === 'PUT') {
       path = endpoint;
-      assert.match(path, /\/repository\/files\/sonia-hunt-batches%2F/);
+      assert.ok(path.startsWith(repo + '/contents/sonia-hunt-batches/'));
       stored = JSON.parse(options.body).content;
-      throw Object.assign(Error('already there'), { status: 400 });
+      throw Object.assign(Error('already there'), { status: 422 });
     }
-    assert.equal(endpoint, path + '?ref=main');
+    if (endpoint === path + '?ref=main') return { sha: 'blob' };
+    assert.equal(endpoint, repo + '/git/blobs/blob');
     return { encoding: 'base64', content: stored };
   };
   await box.pushHuntBatch(connection, records);
@@ -78,21 +81,53 @@ test('retry after a successful upload with a lost acknowledgement verifies bytes
   await assert.rejects(box.pushHuntBatch(connection, records), /checksum/);
   assert.equal(ack, 1);
 });
-test('GitLab project privacy checks reject group projects, group shares and other members', async () => {
+function archiveAccess(overrides = {}) {
+  return {
+    [repo]: { id: repoId, private: true, visibility: 'private', owner: { id: 1, type: 'User' }, default_branch: 'main' },
+    '/user': { id: 1 },
+    [repo + '/collaborators?per_page=2']: [{ id: 1 }],
+    [repo + '/invitations?per_page=1']: [],
+    [repo + '/keys?per_page=1']: [],
+    ...overrides
+  };
+}
+
+test('GitHub sync requires the exact private archive repository and its owner’s token', async () => {
   const box = sharing();
-  const defaults = { id: 42, visibility: 'private', namespace: { kind: 'user' }, owner: { id: 1 },
-    shared_with_groups: [], default_branch: 'main' };
-  for (const change of [{ visibility: 'public' }, { namespace: { kind: 'group' } }, { shared_with_groups: [{ group_id: 2 }] }]) {
-    box.huntApi = async (_connection, endpoint) => {
-      assert.equal(endpoint, '');
-      return { ...defaults, ...change };
-    };
-    await assert.rejects(box.checkHuntRepository(connection), /private GitLab project/);
-  }
-  box.huntApi = async (_connection, endpoint) => endpoint ? [{ id: 2 }] : defaults;
-  await assert.rejects(box.checkHuntRepository(connection), /only the GitLab project owner/i);
-  box.huntApi = async (_connection, endpoint) => endpoint ? [{ id: 1 }] : defaults;
+  const endpoints = archiveAccess();
+  const fetch = async (_connection, endpoint) => {
+    assert.ok(Object.hasOwn(endpoints, endpoint));
+    return endpoints[endpoint];
+  };
+  box.huntApi = fetch;
   assert.equal(await box.checkHuntRepository(connection), 'main');
+  const expected = endpoints[repo];
+  for (const change of [{ private: false }, { id: 1473574753 }, { owner: { type: 'Organization' } }]) {
+    endpoints[repo] = { ...expected, ...change };
+    await assert.rejects(box.checkHuntRepository(connection), /requires the private/);
+  }
+  endpoints[repo] = expected;
+  endpoints['/user'] = { id: 2 };
+  await assert.rejects(box.checkHuntRepository(connection), /account that owns/);
+});
+
+test('sync with other access to the archive stops before reading or sending captures', async () => {
+  const box = sharing({ navigator: { locks: { request: async (_name, _opts, callback) => callback({}) } } });
+  box.backfillShareQueue = async () => assert.fail('should stop before reading the local archive');
+  let status;
+  box.chrome.storage = { local: {
+    get: async () => ({ privateGitHubHuntToken: connection.token }),
+    set: async update => { status = update.privateGitHubHuntStatus?.text; }
+  } };
+  for (const access of ['collaborators?per_page=2', 'invitations?per_page=1', 'keys?per_page=1']) {
+    const endpoints = archiveAccess({ [repo + '/' + access]: [{ id: 2 }] });
+    box.huntApi = async (_connection, endpoint) => {
+      assert.ok(Object.hasOwn(endpoints, endpoint), 'unexpected network request: ' + endpoint);
+      return endpoints[endpoint];
+    };
+    await box.syncPrivateHunts();
+    assert.match(status, /no other collaborators, invitations, or deploy keys/);
+  }
 });
 test('two devices append and receive each other’s batches without duplicates', async () => {
   const files = new Map(), directory = 'sonia-hunt-batches';
@@ -107,20 +142,23 @@ test('two devices append and receive each other’s batches without duplicates',
       await box.shareState(key, true);
     };
     box.huntApi = async (_connection, endpoint, options) => {
-      const [api, query] = endpoint.split('?');
-      if (options?.method === 'POST') {
-        files.set(decodeURIComponent(api.split('/').at(-1)), JSON.parse(options.body).content);
+      assert.ok(endpoint.startsWith(repo + '/'));
+      const api = endpoint.slice(repo.length);
+      if (options?.method === 'PUT') {
+        assert.ok(api.startsWith('/contents/' + directory + '/'));
+        const request = JSON.parse(options.body);
+        assert.equal(request.branch, 'main');
+        files.set(api.slice('/contents/'.length), request.content);
         return;
       }
-      if (api.startsWith('/repository/branches/')) return { commit: { id: String(files.size) } };
-      if (api.startsWith('/repository/blobs/')) return { encoding: 'base64', content: files.get(api.slice('/repository/blobs/'.length)) };
-      const params = new URLSearchParams(query), path = params.get('path');
-      assert.equal(params.get('ref'), String(files.size));
-      if (!path) return [{ type: 'tree', name: directory, path: directory, id: 'root' + files.size }];
-      if (path === directory) return Array.from(new Set([...files.keys()].map(file => file.split('/')[1])),
-        name => ({ type: 'tree', name, path: directory + '/' + name, id: name + files.size }));
-      return [...files.keys()].filter(file => file.startsWith(path + '/'))
-        .map(file => ({ type: 'blob', name: file.split('/').at(-1), id: file }));
+      if (api.startsWith('/git/blobs/')) return { encoding: 'base64', content: files.get(api.slice('/git/blobs/'.length)) };
+      assert.ok(api.startsWith('/git/trees/'));
+      const ref = decodeURIComponent(api.slice('/git/trees/'.length));
+      if (ref === 'main') return { sha: 'root' + files.size, tree: [{ type: 'tree', path: directory, sha: directory }] };
+      if (ref === directory) return { tree: Array.from(new Set([...files.keys()].map(file => file.split('/')[1])),
+        group => ({ type: 'tree', path: group, sha: directory + '/' + group })) };
+      return { tree: [...files.keys()].filter(file => file.startsWith(ref + '/'))
+        .map(file => ({ type: 'blob', path: file.split('/').at(-1), sha: file })) };
     };
   }
   for (const [index, box] of boxes.entries()) {

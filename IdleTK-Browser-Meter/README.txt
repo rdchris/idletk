@@ -276,11 +276,10 @@ and room changes do not count toward the next review.
 
 Tiger Palace (the Tiger’s Steps tower floors) is archived for inspection. An entire hunt containing a palace segment is excluded from the evidence used for tiers, records, comparisons, and post-hunt advice.
 
-Private GitLab hunt sync
-Open Offline database > Backups > Private GitLab hunt sync. Enter the ID of your own private
-GitLab.com project and a personal access token. Use the same project on each Chrome profile where
-you hunt. The meter merges existing Sonia hunts and sends new captures automatically. See the
-repository README for project setup and token permissions.
+Private GitHub hunt sync
+Open Offline database > Backups > Private GitHub hunt sync. Connect each Chrome profile with a
+fine-grained token for Sonia’s private archive, rdchris/idletk-sonia-hunts. The meter merges existing
+Sonia hunts and sends new captures automatically. See the repository README for token permissions.
 
 Dragon 6 target formations are recorded with eligible four-person hunts for offline analysis.
 
