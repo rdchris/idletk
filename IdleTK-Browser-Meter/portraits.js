@@ -1,9 +1,16 @@
-// Reads the active game scene. Only the detached canvas is drawn to.
-function readRosterArt(weaponInfo){
+// Reuse the game's preload call so recruit emote atlases use the same hair dyes as the game.
+function emoteAtlasBinding(source){
+  const preload=source.match(/\.FACE_EMOTES&&([\w$]+)\(this,([\w$]+)\(this\.player\),([\w$]+)\(this\.player\)\)/);
+  if(!preload)return '';
+  const [,prepare,hair,dye]=preload;
+  return 'tracker.prepareEmoteAtlas=(scene,actor)=>{try{'+prepare+'(scene,'+hair+'(actor),'+dye+'(actor))}catch{}};';
+}
+
+// Composites south-facing frames on a detached canvas.
+function readRosterArt(weaponInfo,emoteChoices,prepareEmoteAtlas){
   const scene=this;
   if(!scene)return [];
-  let customNames=[];try{customNames=(localStorage.getItem('tk_fake_names')||'').split(',').map(n=>n.replace(/\s*\(\s*[mf]\s*\)\s*$/i,'').trim()).filter(Boolean).map(name=>({name}))}catch{}
-  const actors=[scene.player,...(scene._troopAllies||[]).filter(a=>a?._isRecruit&&a._alive)];
+  const actors=[scene.player,...(scene._troopAllies||[]).filter(a=>a?._isRecruit&&a._alive)].slice(0,40);
   function usableFrame(f){
     return f?.source?.image&&!f.rotated&&f.cutWidth>0&&f.cutHeight>0 ? f : null;
   }
@@ -27,20 +34,47 @@ function readRosterArt(weaponInfo){
     }
     return out.toDataURL('image/png');
   }
+  function frame(doll,layer,action){
+    const prefix=doll?._appearance?.[layer]?.framePrefix,frames=doll?.['_'+layer]?.texture?.frames;
+    if(!prefix||!frames)return;
+    const base=prefix+'_'+action;
+    return usableFrame(frames[base+'_0']||frames[base+'_0_p0']||frames[base]);
+  }
+  function emoteArt(actor,emote,prepare){
+    const doll=actor.paperDoll,head=doll?._appearance?.head;
+    const body=frame(doll,'body','WALK_DOWN');
+    if(!body||!head)return;
+    const hair=/^hair_(\d+)(?:_h(\d+))?$/.exec(head.dyedAtlasKey||head.atlasKey||'');
+    const id=Number(actor.hairId??hair?.[1]);
+    const hairId=Number.isInteger(id)&&id>=0&&id<=101?id:51;
+    const key='emote_'+hairId;
+    const dye=Object.hasOwn(actor,'hairDye')?actor.hairDye:hair?.[2];
+    const dyed=key+'_h'+dye,textures=scene.textures;
+    if(prepare&&(!textures?.exists?.(key)||(dye!=null&&!textures.exists(dyed)))&&
+        !scene._emoteLoadWaiters?.has(hairId)) prepare(scene,actor);
+    const texture=textures?.exists?.(dyed)?textures.get(dyed):textures?.exists?.(key)?textures.get(key):null;
+    const face=usableFrame(texture?.frames?.[key+'_'+emote+'_0']);
+    const meta=texture?.customData?.meta;
+    if(face&&meta?.pivot&&meta.cell)return composite([part(body,doll._body),part(face,{texture})]);
+  }
+  if(emoteChoices){
+    const wanted=new Map(emoteChoices), result=[];
+    for(const actor of actors){
+      const name=actor.name||'Player',emote=wanted.get(name);
+      if(!emote)continue;
+      let image;try{image=emoteArt(actor,emote,prepareEmoteAtlas)}catch{}
+      if(image)result.push({name,emote,image});
+    }
+    return result;
+  }
   function characterArt(actor){
     const doll=actor.paperDoll;
     const art={},look=doll?._appearance;
     if(!look)return art;
     const family=doll._weaponFamily;
     const motion=family==='bow'?'BOW_WALK_DOWN':family?(doll._hasShield?'WALK_DOWN_WEAPON_SHIELD':'WALK_DOWN_WEAPON'):'WALK_DOWN';
-    function frame(layer,action){
-      const prefix=look[layer]?.framePrefix,frames=doll['_'+layer]?.texture?.frames;
-      if(!prefix||!frames)return;
-      const base=prefix+'_'+action;
-      return usableFrame(frames[base+'_0']||frames[base+'_0_p0']||frames[base]);
-    }
-    const head=frame('head',motion);
-    const face=head||frame('head','WALK_DOWN');
+    const head=frame(doll,'head',motion);
+    const face=head||frame(doll,'head','WALK_DOWN');
     if(face){
       const {cutWidth:w,cutHeight:h}=face;
       // Pad the head so its full frame fits inside the chart's circular badge.
@@ -51,35 +85,22 @@ function readRosterArt(weaponInfo){
       art.face=out.toDataURL('image/png');
     }
     if(!look.body)return art;
-    // The game preloads this atlas for the player. Bored uses the unarmed standing body and swaps the head.
-    if(actor===scene.player){
-      const hair=/^hair_(\d+)(?:_h(\d+))?$/.exec(look.head?.dyedAtlasKey||look.head?.atlasKey||'');
-      const id=Number(actor.hairId ?? hair?.[1]);
-      const key='emote_'+(Number.isInteger(id)&&id>=0&&id<=101?id:51);
-      const dye=Object.hasOwn(actor,'hairDye')?actor.hairDye:hair?.[2];
-      const dyed=key+'_h'+dye;
-      const texture=scene.textures?.exists(dyed)?scene.textures.get(dyed):
-        scene.textures?.exists(key)?scene.textures.get(key):null;
-      const bored=usableFrame(texture?.frames?.[key+'_BORED_0']);
-      const body=bored&&frame('body','WALK_DOWN');
-      if(body&&texture.customData?.meta?.pivot&&texture.customData.meta.cell){
-        art.boredPortrait=composite([part(body,doll._body),part(bored,{texture})]);
-      }
-    }
+    if(actor===scene.player)art.boredPortrait=emoteArt(actor,'BORED');
     const index={WALK_DOWN:6,WALK_DOWN_WEAPON_SHIELD:18,WALK_DOWN_WEAPON:38,BOW_WALK_DOWN:58}[motion];
     const order=doll._drawOrders?.[index]||'bhws', parts=[];
     for(const code of order){
       const layer={b:'body',h:'head',w:'weapon',s:'shield'}[code];
       if(!layer||!look[layer])continue;
       const action=layer==='weapon'?(family==='bow'?'BOW_WALK_DOWN':'WALK_DOWN'):layer==='shield'?'WALK_DOWN':motion;
-      const f=layer==='head'?head:frame(layer,action);
+      const f=layer==='head'?head:frame(doll,layer,action);
       if(!f){if(layer==='body'||layer==='head')return art;continue}
       parts.push(part(f,doll['_'+layer]));
     }
     art.portrait=composite(parts);
     return art;
   }
-  return actors.slice(0,40).map(a=>{
+  let customNames=[];try{customNames=(localStorage.getItem('tk_fake_names')||'').split(',').map(n=>n.replace(/\s*\(\s*[mf]\s*\)\s*$/i,'').trim()).filter(Boolean).map(name=>({name}))}catch{}
+  return actors.map(a=>{
     const spells={};
     if(a===scene.player)for(const [id,def] of (scene._spellDefs||[])){
       if(Object.keys(spells).length>=128)break;

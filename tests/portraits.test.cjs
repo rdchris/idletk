@@ -89,6 +89,29 @@ test('Bored combines the player’s dyed emote head with the unarmed body', () =
   ]);
 });
 
+test('encounter art loads and composites a recruit’s requested south-facing expression', () => {
+  const {env,draws} = artContext('recruit wink');
+  const recruit = {name: 'Recruit', _isRecruit: true, _alive: true, paperDoll: {
+    _appearance: {head: {atlasKey:'hair_24_h4'}, body: {framePrefix:'body'}},
+    _body: sprite('body',13,10,38,55)
+  }};
+  const texture = sprite('emote_24',20,6,23,17,'WINK_0').texture;
+  texture.customData = {meta:{pivot:{x:32,y:32},cell:{w:65,h:65}}};
+  let loaded = false;
+  const textures = {exists: key => loaded && key==='emote_24_h4', get: () => texture};
+  const scene = {player:{name:'Sonia'}, _troopAllies:[recruit], textures};
+  const [art] = env.readRosterArt.call(scene,null,[['Recruit','WINK']],(owner,actor)=>{
+    assert.equal(owner,scene);
+    assert.equal(actor,recruit);
+    loaded=true;
+  });
+  assert.deepEqual({...art},{name:'Recruit',emote:'WINK',image:'recruit wink'});
+  assert.deepEqual(draws,[
+    ['body',3,5,38,55,0,4,38,55],
+    ['emote_24',3,5,23,17,7,0,23,17]
+  ]);
+});
+
 test('party art tracks roster swaps outside a cave without updating hunt actors', async () => {
   const {env} = artContext();
   const people = new Map([['Earlier hunt', {}]]);

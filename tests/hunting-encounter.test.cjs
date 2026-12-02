@@ -18,7 +18,7 @@ function reader(){
   return {context,drawn};
 }
 
-test('the hunting timer uses the cave’s highest-level boss atlas before the boss spawns',()=>{
+test('the hunting timer uses the cave’s highest-level boss facing south before it spawns',()=>{
   const {context,drawn}=reader();
   const zone={mobs:{
     guard:{name:'Gate guard',isBoss:true,level:96},
@@ -34,13 +34,28 @@ test('the hunting timer uses the cave’s highest-level boss atlas before the bo
     monsters:[{alive:true,type:{identifier:'guard',isBoss:true}}],
     textures:{
       exists(key){keys.push(key);return true},
-      get:()=>({has:name=>name==='FACE_LEFT_0',get:()=>frame})
+      get:()=>({
+        has:name=>['FACE_LEFT_0','FACE_DOWN_0','WALK_DOWN_0'].includes(name),
+        get:name=>{assert.equal(name,'FACE_DOWN_0');return frame}
+      })
     }
   };
   const art=context.readHuntingBoss.call(scene);
   assert.deepEqual({...art},{map:'TK060252',name:'Elder dragon',image});
   assert.deepEqual(keys,['elder_dragon']);
   assert.deepEqual(drawn,[['boss sheet',24,60,128,64,0,0,96,48]]);
+});
+
+test('the boss reader accepts a south-facing walk frame and skips a side-only sprite',()=>{
+  const {context}=reader();
+  const side={source:{image:'side'},cutWidth:28,cutHeight:32};
+  const south={source:{image:'south'},cutWidth:28,cutHeight:32};
+  const frames=new Map([['FACE_LEFT_0',side],['WALK_DOWN_0',south]]);
+  const scene={monsters:[{alive:true,type:{identifier:'boss',isBoss:true},
+    sprite:{frame:side,texture:{has:name=>frames.has(name),get:name=>frames.get(name)}}}]};
+  assert.equal(context.readHuntingBoss.call(scene).image,image);
+  frames.delete('WALK_DOWN_0');
+  assert.equal(context.readHuntingBoss.call(scene),null);
 });
 
 test('the hunting timer requests a missing boss atlas once the game loader is free',()=>{
@@ -64,7 +79,7 @@ test('the hunting timer requests a missing boss atlas once the game loader is fr
   assert.deepEqual(requested,['warden_atlas']);
 });
 
-test('the timer previews Bored while waiting and switches to standing art as soon as a hunt starts',()=>{
+test('the timer keeps Bored between hunts and assigns stable, distinct emotes to the active party',async()=>{
   const {context}=reader();
   const attributes=new Map(),children=[];
   const formation={children,append:image=>children.push(image),
@@ -72,14 +87,20 @@ test('the timer previews Bored while waiting and switches to standing art as soo
     getAttribute:name=>attributes.get(name),setAttribute:(name,value)=>attributes.set(name,value)};
   const elements={huntingTimerParty:formation,huntingTimerBoss:{},huntingTimerBossPlaceholder:{},
     huntingTimerCave:{},huntingEncounter:{toggleAttribute:(name,set)=>attributes.set(name,set)}};
+  const requests=[],party=[
+    {name:'Sonia',portrait:'standing',boredPortrait:'bored'},
+    {name:'Recruit',portrait:'recruit'}
+  ];
   Object.assign(context,{
-    ready:true,activeCave:'',context:'',
+    ready:true,activeCave:'',context:'',generation:1,huntId:'hunt',
     $:id=>elements[id],setText:(element,value)=>{element.textContent=value},
     document:{createElement:()=>({remove:()=>children.pop()})},
-    displayedParty:()=>[
-      {name:'Sonia',portrait:'standing',boredPortrait:'bored'},
-      {name:'Recruit',portrait:'recruit'}
-    ],
+    displayedParty:()=>party,
+    performance:{now:()=>0},readRosterArt(){},validCaveArt:()=>true,
+    withGameScene:async (reader,wanted)=>{
+      requests.push(wanted);
+      return wanted.map(([name,emote])=>({name,emote,image:name+' emote'}));
+    },
     showPortrait:(image,source,align,size)=>Object.assign(image,{source,align,size})
   });
   function render(expected,label,hunting){
@@ -91,6 +112,12 @@ test('the timer previews Bored while waiting and switches to standing art as soo
   render([['bored',56]],'Sonia (Bored)',false);
   context.activeCave='dragon';
   render([['standing',64],['recruit',64]],'Sonia, Recruit',true);
+  await new Promise(resolve=>setImmediate(resolve));
+  const label=Array.from(requests[0],([name,emote])=>name+' ('+emote[0]+emote.slice(1).toLowerCase()+')').join(', ');
+  assert.equal(new Set(requests[0].map(([,emote])=>emote)).size,2);
+  assert.ok(requests[0].every(([,emote])=>emote!=='BORED'));
+  render([['Sonia emote',64],['Recruit emote',64]],label,true);
+  assert.equal(requests.length,1);
   context.activeCave='';
   render([['bored',56]],'Sonia (Bored)',false);
 });

@@ -136,6 +136,7 @@ async function connect(){
     const boardBinding=PowerBoard.readerBinding(scriptSource);
     const mealBinding=mealReaderBinding(scriptSource);
     const crafterBinding=crafterReaderBinding(scriptSource);
+    const emoteBinding=emoteAtlasBinding(scriptSource);
     const trackerKey=JSON.stringify(tag);
     const tracker='globalThis['+trackerKey+']';
     await cmd('Runtime.evaluate',{expression:tracker+'=('+buildSupportTracker.toString()+')((actor,key)=>console.debug('+trackerKey+',"buff-cast",actor,key),('+createMobDebuffReader.toString()+')());'+
@@ -164,7 +165,7 @@ async function connect(){
       if(p.kind==='player-weapon-fired')trace='tracker.debuffs.endRoll(this);if('+p.when+'){tracker.activations.finish(this);console.debug('+trackerKey+',"player-weapon-fired",'+p.args+')}';
       if(p.kind==='forced')trace="if(a.length)tracker.activations.begin(n,n===e.player?'Overcharge':'Retribution',t.key);"+trace;
       if(p.kind==='spell-credit')trace='tracker.activations.hit(n,e,l);'+trace;
-      if(p.kind==='scene-ready')trace='if(!tracker.scene){const game=this.sys.game;tracker.scene=()=>game.scene.keys.GameScene;'+boardBinding+mealBinding+crafterBinding+'tracker.weaponInfo='+profile.code(weaponReader)+';tracker.xpBarFor='+profile.code(xpBarReader)+';tracker.roomInfo=scene=>('+gameRoomInfo.toString()+profile.code(')(scene,ke,Oe,en)')+';console.debug('+trackerKey+',"scene-ready")}';
+      if(p.kind==='scene-ready')trace='if(!tracker.scene){const game=this.sys.game;tracker.scene=()=>game.scene.keys.GameScene;'+boardBinding+mealBinding+crafterBinding+emoteBinding+'tracker.weaponInfo='+profile.code(weaponReader)+';tracker.xpBarFor='+profile.code(xpBarReader)+';tracker.roomInfo=scene=>('+gameRoomInfo.toString()+profile.code(')(scene,ke,Oe,en)')+';console.debug('+trackerKey+',"scene-ready")}';
       const loc=locations[0],key=loc.lineNumber+':'+loc.columnNumber;
       if(loc.lineNumber!==start.lineNumber||loc.columnNumber>=end.columnNumber){
         if(optional)continue;

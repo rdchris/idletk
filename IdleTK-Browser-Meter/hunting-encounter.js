@@ -20,14 +20,14 @@ function readHuntingBoss() {
   if (!boss) return null;
   const mob=monsters.find(candidate=>candidate?.type?.identifier===boss.identifier);
   const atlas=mob?.type?.atlasKey || boss.atlasKey || boss.identifier;
-  const texture=mob?.sprite?.texture || (scene.textures?.exists(atlas) && scene.textures.get(atlas));
-  if (!texture) {
+  const texture=scene.textures?.exists(atlas) ? scene.textures.get(atlas) : mob?.sprite?.texture;
+  if (!texture || texture.key==='__DEFAULT') {
     // Use the same lazy atlas loader as the game's creature previews.
     if (atlas && !scene.load?.isLoading?.()) scene.ensureMobAtlasLoaded?.(atlas,()=>{});
     return null;
   }
-  const direction=['FACE_LEFT_0','FACE_DOWN_0'].find(frame=>texture.has?.(frame));
-  const frame=direction ? texture.get(direction) : mob?.sprite?.frame;
+  const direction=['FACE_DOWN_0','WALK_DOWN_0'].find(frame=>texture.has?.(frame));
+  const frame=direction && texture.get(direction);
   if (!frame?.source?.image || frame.rotated || !(frame.cutWidth>0 && frame.cutHeight>0)) return null;
   const canvas=document.createElement('canvas');
   const scale=Math.min(1,96/Math.max(frame.cutWidth,frame.cutHeight));
@@ -59,6 +59,42 @@ function huntingBossArt(cave) {
   });
 }
 
+const huntingEmotes=['HAPPY','EMBARRASSED','WINK','SURPRISED','ANGRY','SARCASTIC','ANNOYED'];
+let huntingEmoteCapture=null;
+function huntingEmoteArt(party) {
+  if (huntingEmoteCapture?.hunt!==huntId || huntingEmoteCapture?.generation!==generation) {
+    huntingEmoteCapture={hunt:huntId,generation,members:new Map(),retryAt:0,attempts:0};
+  }
+  const capture=huntingEmoteCapture, members=capture.members;
+  const roster=new Set(party.map(person=>person.name));
+  for (const name of members.keys()) if (!roster.has(name)) members.delete(name);
+  const used=new Set(Array.from(members.values(),member=>member.emote));
+  for (const person of party) {
+    const prior=members.get(person.name);
+    if (prior && prior.portrait===person.portrait) continue;
+    const choices=huntingEmotes.filter(emote=>!used.has(emote));
+    const pool=choices.length ? choices : huntingEmotes;
+    const emote=prior?.emote || pool[Math.floor(Math.random()*pool.length)];
+    members.set(person.name,{portrait:person.portrait,emote});
+    used.add(emote);
+    capture.retryAt=0;
+    capture.attempts=0;
+  }
+  const missing=[...members].filter(([,member])=>!member.image);
+  if (!missing.length || capture.pending || performance.now()<capture.retryAt) return members;
+  const requested=new Map(missing);
+  capture.pending=true;
+  capture.retryAt=performance.now()+(++capture.attempts<=3 ? 2000 : 15000);
+  withGameScene(readRosterArt,missing.map(([name,member])=>[name,member.emote])).then(result=>{
+    if (huntingEmoteCapture!==capture || !ready || !activeCave || huntId!==capture.hunt || generation!==capture.generation) return;
+    for (const {name,image,emote} of result || []) {
+      const member=requested.get(name);
+      if (member && member===members.get(name) && member.emote===emote && validCaveArt(image)) member.image=image;
+    }
+  }).catch(()=>{}).finally(()=>{capture.pending=false});
+  return members;
+}
+
 function renderIdleParty() {
   const lineup=$('idleParty');
   const members=displayedParty().filter(member=>member.portrait);
@@ -78,9 +114,15 @@ function renderIdleParty() {
 function renderHuntingParty(hunting) {
   const formation=$('huntingTimerParty');
   const party=displayedParty(),leader=party[0];
+  if (!hunting) huntingEmoteCapture=null;
+  const emotes=hunting && party.length ? huntingEmoteArt(party) : null;
   const bored=!hunting && leader?.boredPortrait;
   const members=(hunting ? party : party.slice(0,1))
-    .map(person=>({name:person.name,source:(person===leader && bored) || person.portrait}))
+    .map(person=>{
+      const emote=emotes?.get(person.name);
+      const label=emote?.image ? emote.emote[0]+emote.emote.slice(1).toLowerCase() : bored ? 'Bored' : '';
+      return {name:person.name,label,source:emote?.image || bored || person.portrait};
+    })
     .filter(member=>member.source);
   for (const [index,{source}] of members.entries()) {
     let image=formation.children[index];
@@ -92,7 +134,7 @@ function renderHuntingParty(hunting) {
     showPortrait(image,source,'bottom',hunting ? 64 : 56);
   }
   while (formation.children.length>members.length) formation.lastElementChild.remove();
-  const names=members.map(member=>member.name).join(', ')+(bored ? ' (Bored)' : '');
+  const names=members.map(({name,label})=>label ? name+' ('+label+')' : name).join(', ');
   if (formation.getAttribute('aria-label')!==names) {
     formation.setAttribute('aria-label',names);
     formation.title=names;
