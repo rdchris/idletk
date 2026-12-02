@@ -240,6 +240,64 @@ body.meter {max-width:1600px}
 #partyPanel.outgoing :is(td,th):nth-child(2),
 #partyPanel.outgoing :is(td,th):nth-child(5) {background-color:#a76c1814}
 
+#partyBreakdown > .combatPanels {display:block;padding:clamp(6px,1vw,14px)}
+#partyBreakdown :is(#partyPanel,#scopeDetails) {margin:0;min-width:0}
+#partySlot:not(:empty) {margin-top:12px}
+.overviewHead {display:flex;align-items:baseline;gap:12px;padding:12px 16px 0}
+.overviewHead h2,#scopeDetails h3 {margin:0;padding:0;border:0;background:none;color:#432d1a}
+.overviewHead span {font-size:12px;color:#63472a}
+.partyOverviewBody {display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:8px 16px 14px}
+.damageTotals {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 16px;flex:1 1 320px;margin:0;padding:4px 0}
+.damageTotals div {padding:3px 0 3px 10px;border-left:2px solid #ba945d}
+.damageTotals div:nth-child(3n+1) {border-color:#845126}
+.damageTotals dt {font-size:12px;color:#5c422b}
+.damageTotals dd {margin:3px 0 0;font:700 clamp(16px,2vw,22px)/1.15 var(--display);overflow-wrap:anywhere}
+.scopeChart {flex:0 1 170px}
+.scopeChart figure {margin:0;display:grid;justify-items:center;gap:3px}
+.scopeChart figcaption {font-size:12px;font-weight:650;text-align:center}
+.scopeChart small {font-size:12px;text-align:center;overflow-wrap:anywhere;color:#5c422b}
+.scopeChart canvas {width:162px;max-width:100%;height:auto}
+#party > tr[data-key] {cursor:pointer;scroll-margin-top:5rem}
+#party > tr[data-key]:hover {background-color:#e8c38c}
+#party > tr[data-key] > td:first-child .rankName::after {content:'';display:inline-block;width:6px;height:6px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(-45deg);margin:0 6px 2px}
+#party > tr.selected > td:first-child .rankName::after {transform:rotate(45deg)}
+#party > tr[data-key] button:focus-visible,#scopeDetails button:focus-visible {outline:2px solid #286987;outline-offset:1px}
+#party #memberSlot {position:static;white-space:normal;text-align:left;padding:4px 0 10px;background:#d2ae76;box-shadow:none}
+#scopeDetails {border-left:4px solid #815329}
+#scopeDetails > .panelhead {padding:6px 12px}
+#scopeDetails #backToParty {min-height:34px}
+#memberReturn {padding:4px 12px 12px;text-align:right}
+#scopeDetails > :is(details,#skillPanel,.damageViews) {margin:10px;border:0;box-shadow:none}
+#scopeDetails > .damageViews > details {border:0;box-shadow:none}
+#scopeDetails h3 {font:700 15px var(--display);margin:10px 4px}
+#memberTotals {padding:10px 14px}
+.skillScopeBody {display:flex;align-items:flex-start;gap:10px;padding:0 4px}
+.skillScopeBody > .tablewrap {flex:1 1 0;min-width:0}
+#scopeDetails #advancedStats {margin:0}
+#scopeDetails #hitStats {padding:10px 14px}
+#scopeDetails .tablewrap {max-width:100%}
+#scopeDetails .damageViews .tablewrap {width:auto}
+#scopeDetails td:first-child,#scopeDetails th:first-child {position:static;box-shadow:none}
+@media(max-width:850px){
+  .rosterWrap > table {table-layout:fixed}
+  .rosterWrap > table > thead > tr > .splitDps,#party > tr > .splitDps {display:none}
+  .rosterWrap > table > thead > tr > th:first-child {width:42%}
+  #party > tr[data-key] > td {overflow-wrap:anywhere;white-space:normal}
+  #party > tr[data-key] button.link {display:flex;flex-wrap:wrap;gap:3px;min-height:40px;max-width:100%}
+}
+@media(max-width:560px){
+  .partyOverviewBody {gap:8px;padding:8px 10px}
+  .damageTotals {flex-basis:100%;gap:6px}
+  .damageTotals div {padding-left:5px}
+  .scopeChart {flex-basis:100%}
+  .scopeChart canvas {width:132px}
+  .skillScopeBody {flex-wrap:wrap}
+  .skillScopeBody > .tablewrap {flex-basis:100%}
+  #party > tr[data-key] > td:nth-child(5),.rosterWrap > table > thead > tr > th:nth-child(5) {display:none}
+  #scopeDetails > :is(details,#skillPanel,.damageViews) {margin:8px 3px}
+  #party #memberSlot {padding:2px 0 8px}
+}
+
 .previousHunt {margin:12px 0 16px;padding:0 14px 10px;border-top:3px solid #996534}
 .previousHunt>h2 {margin:0 -14px 8px}
 .previousHunt h3 {margin:12px 0 3px}

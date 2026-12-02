@@ -35,17 +35,18 @@ function summarizeSources(rows, kind) {
   return [...sources.values()];
 }
 
-function mountDamageViews(host, refresh, formatNumber) {
+function mountDamageViews(host, refresh, formatNumber, {open=false}={}) {
   const panels = ['weapon', 'skill'].map(kind => {
     const weapon = kind === 'weapon';
     const label = weapon ? 'Weapon damage' : 'Skill damage';
     const panel = document.createElement('details');
+    panel.open = open;
     const summary = document.createElement('summary');
     summary.textContent = label;
     const note = document.createElement('p');
     note.textContent = weapon
       ? 'Direct hits and estimated extra damage from tracked weapon effects, including armor changes. Both are included in party damage.'
-      : 'Named skill hits across the party. Basic swings, shared ticks and unidentified hits are excluded.';
+      : 'Named skills and their credited support effects.';
     const wrap = document.createElement('div');
     wrap.className = 'tablewrap';
     const table = document.createElement('table');
@@ -54,7 +55,7 @@ function mountDamageViews(host, refresh, formatNumber) {
     const columns = [[kind, 'name'], ['DPS', 'dps'], ...(weapon ? [['Direct', 'direct'], ['Est. added', 'support']] : []),
       ['Damage', 'damage'], ['Party share', 'share'], ['Hits', 'hits']];
     let sort = 'damage', direction = -1;
-    let lastRows, lastSort, lastDirection, lastAnalysis, lastFormat, dpsCells=[];
+    let lastRows, lastSort, lastDirection, lastAnalysis, lastFormat, lastActor, dpsCells=[];
     for (const [title, key] of columns) {
       const th = document.createElement('th'), button = document.createElement('button');
       th.scope = 'col';
@@ -74,9 +75,15 @@ function mountDamageViews(host, refresh, formatNumber) {
     const activations=document.createElement('div');
     if(weapon){activations.className='tablewrap';panel.append(activations)}
     host.append(panel);
-    return (rows, ms, party, analysis, analysisRevision, numberStyle) => {
+    return (rows, ms, total, analysis, analysisRevision, numberStyle, actor) => {
       if (!panel.open) return;
-      if(weapon && analysis && lastAnalysis!==analysisRevision){
+      const scopeChanged=lastActor!==actor;
+      if(scopeChanged){
+        const shareColumn=columns.findIndex(([,key])=>key==='share');
+        head.cells[shareColumn].firstChild.textContent=actor?'Member share':'Party share';
+      }
+      lastActor=actor;
+      if(weapon && analysis && (scopeChanged||lastAnalysis!==analysisRevision)){
         lastAnalysis=analysisRevision;
         activations.replaceChildren();
         renderActivationSamples(activations,analysis);
@@ -88,14 +95,14 @@ function mountDamageViews(host, refresh, formatNumber) {
         if(node.textContent!==label)node.textContent=label;
         if(node.title!==title)node.title=title;
       };
-      if(lastRows===rows && lastSort===sort && lastDirection===direction && lastFormat===numberStyle){
+      if(!scopeChanged && lastRows===rows && lastSort===sort && lastDirection===direction && lastFormat===numberStyle){
         for(const [cell,damage] of dpsCells)showDps(cell,damage);
         return;
       }
       lastRows=rows;lastSort=sort;lastDirection=direction;lastFormat=numberStyle;dpsCells=[];
       const entries = summarizeSources(rows, kind);
       for (const entry of entries) {
-        entry.share = party > 0 ? 100 * entry.damage / party : 0;
+        entry.share = total > 0 ? 100 * entry.damage / total : 0;
       }
       const sortValue=sort==='dps'?'damage':sort;
       entries.sort((a,b) => direction * (sort === 'name' ? a.name.localeCompare(b.name) : a[sortValue]-b[sortValue]) || a.name.localeCompare(b.name));
@@ -126,7 +133,7 @@ function mountDamageViews(host, refresh, formatNumber) {
       body.replaceChildren(content);
     };
   });
-  return (rows, ms, total, analysis, revision, numberStyle) => {
-    for(const render of panels)render(rows,ms,total,analysis,revision,numberStyle);
+  return (rows, ms, total, analysis, revision, numberStyle, actor='') => {
+    for(const render of panels)render(rows,ms,total,analysis,revision,numberStyle,actor);
   };
 }

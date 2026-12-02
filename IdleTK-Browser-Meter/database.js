@@ -390,13 +390,31 @@ function renderActivationSamples(root,actors){
   metricTable(root,['Character','Weapon','Trigger','Direct-hit samples / activations','Median unique targets','Median direct damage'],rows);
   const note=document.createElement('small');note.textContent='Medians use up to 256 sampled activations with linked immediate hits. Delayed ticks and separate support credits are excluded.';root.append(note);
 }
-function renderAnalysis(root,stats,actor,ms){
+function partyAnalysis(actors){
+  const combined={skills:Object.create(null),buffs:Object.create(null),procs:Object.create(null),bags:Object.create(null)};
+  function add(table,key,entry,fields){
+    const row=table[key]??={};
+    for(const field of fields)row[field]=(row[field]||0)+(entry[field]||0);
+  }
+  for(const [actor,stats] of actors){
+    for(const [key,entry] of Object.entries(stats.skills||{}))add(combined.skills,key,entry,['casts','direct','damage']);
+    // Two characters can have the same buff simultaneously. Keep each uptime on its own clock.
+    for(const [key,entry] of Object.entries(stats.buffs||{}))combined.buffs[actor+' · '+key]=entry;
+    const procs=Object.entries(stats.procs||{}),named=procs.filter(([key])=>key.includes('|'));
+    for(const [key,entry] of named.length?named:procs){
+      add(combined.procs,key.includes('|')?key:key+'|Unknown weapon',entry,['casts','damage']);
+    }
+    for(const [key,entry] of Object.entries(stats.bags||{}))add(combined.bags,key,entry,['ms','natural','overcharges','rolls']);
+  }
+  return combined;
+}
+function renderAnalysis(root,stats,actor,ms,actors=[[actor,stats]]){
   root.replaceChildren();if(!stats){root.textContent=actor?'No advanced measurements for this character.':'Select a character.';return}
   const f=n=>Number(n).toLocaleString(undefined,{maximumFractionDigits:1});
   const evidence=damageEvidence(stats),sum=Object.values(evidence).reduce((a,b)=>a+b,0);
   if(sum)metricTable(root,['Damage attribution','Damage','Share'],Object.entries(evidence).map(([kind,value])=>[
     {measured:'Measured · identified source',estimated:'Estimated · support credit',unresolved:'Unresolved effect'}[kind],f(value),f(100*value/sum)+'%']));
-  renderActivationSamples(root,[[actor,stats]]);
+  renderActivationSamples(root,actors);
   const bags=Object.entries(stats.bags||{});
   if(bags.length)metricTable(root,['Bagged weapon','Observed min','Natural','Overcharges','Activations/min','Eligible natural rolls','Natural success'],bags.map(([k,b])=>[
     readableItem(k),f(b.ms/60000),b.natural,b.overcharges,b.ms?f((b.natural+b.overcharges)*60000/b.ms):'—',b.rolls,b.rolls?f(100*b.natural/b.rolls)+'%':'—']));
@@ -404,7 +422,7 @@ function renderAnalysis(root,stats,actor,ms){
   if(skills.length)metricTable(root,['Skill','Casts','Direct targets / cast','Damage / cast'],skills.map(([k,s])=>[k,s.casts,s.casts&&s.direct?f(s.direct/s.casts):'—',s.casts&&s.damage?f(s.damage/s.casts):'—']));
   const buffs=Object.entries(stats.buffs);if(buffs.length)metricTable(root,['Observed buff','Est. active seconds','Uptime','Damage while active'],buffs.map(([k,b])=>[k,f(b.ms/1000),ms?f(100*b.ms/ms)+'%':'—',f(b.damage)]));
   const named=Object.entries(stats.procs).filter(([key])=>key.includes('|'));const procs=named.length?named:Object.entries(stats.procs);if(procs.length)metricTable(root,['Weapon trigger','Activations','Directly attributed damage'],procs.map(([k,p])=>[(k.startsWith('forced')?'Forced / overcharge':'Natural roll')+(k.includes('|')?' · '+readableItem(k.split('|')[1]):''),p.casts,f(p.damage)]));
-  if(!sum&&!bags.length&&!Object.keys(stats.activations||{}).length&&!skills.length&&!buffs.length&&!procs.length)root.textContent='No supported recruit events observed.';
+  if(!root.childElementCount)root.textContent='No advanced measurements recorded for this selection.';
 }
 
 // Return destinations and timer state may survive travel. Classify the occupied map.

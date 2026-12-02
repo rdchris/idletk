@@ -84,8 +84,10 @@ In 00dd2ff6f25e the client credits Wind Master hits to the Poet and groups a rec
 with its owner. The meter follows those credits and counts each forwarded hit once.
 
 Party and hunt research (1.1.0)
-Select a row or a pie slice for a character's skills. Hit statistics shows the whole party's hit count,
-average, largest hit and target mix. In DPS over time, choose Entire party or a member and hover or tap
+Party damage opens on the whole party. Scroll below the roster for combined skills, weapons, DPS over time,
+hit statistics and attribution. Select a character row or chart slice to expand that member's details under
+their row. Select the same row again or use Back to party to return. The party hit statistics count each
+original hit once. In the party's DPS over time chart, choose Entire party or a member and hover or tap
 a column to inspect the recorded skills and effects. Keyboard users can focus the chart and use the
 arrow keys. Older snapshots keep their DPS columns but may lack skill timing. DPS uses connected time with idle
 time included; disconnecting pauses the clock. Outgoing, incoming and self-cost totals remain separate.

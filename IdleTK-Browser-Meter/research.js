@@ -34,7 +34,10 @@ function readSnapshots(){
 }
 try{saved=readSnapshots()}catch{status('Saved hunt history could not be read.')}
 function refreshSnapshots(items){
-  saved=items;updateMenus();updated=true;draw(true);
+  const hunt=$('hunt').value;
+  saved=items;updateMenus();
+  if($('hunt').value!==hunt){selected='';skillFilter=''}
+  updated=true;draw(true);
 }
 window.addEventListener('storage',event=>{
   if(event.key!==storeKey&&event.key!==null)return;
@@ -122,8 +125,9 @@ function damageView(rows,side){
     byActor.get(row.actor).push(row);
   }
   const party=group(selectedRows,'actor'),total=party.reduce((sum,row)=>sum+row.damage,0);
-  const view={rows:selectedRows,byActor,party,total,skillsFor(actor){
-    if(!skills.has(actor))skills.set(actor,group(byActor.get(actor)||noDamageRows,'skill'));
+  const supportDamage=party.reduce((sum,row)=>addSupportDamage(sum,row.supportDamage),0);
+  const view={rows:selectedRows,byActor,party,total,supportDamage,skillsFor(actor){
+    if(!skills.has(actor))skills.set(actor,group(actor?(byActor.get(actor)||noDamageRows):selectedRows,'skill'));
     return skills.get(actor);
   }};
   sides.set(side,view);
@@ -141,7 +145,9 @@ function cells(tr,values){for(const value of values){tr.insertCell().textContent
 function tdButton(tr,label,key,action,portrait){
   const td=tr.insertCell(),b=document.createElement('button');b.className='link';b.type='button';
   if(portrait){const im=document.createElement('img');im.className='portrait';showPortrait(im,portrait);im.alt='';im.title=portrait.startsWith('data:')?'Character’s in-game sprite':'Illustrated class icon';b.append(im)}
-  const sw=document.createElement('i');sw.className='swatch';sw.style.setProperty('--c',color(key));b.append(sw,document.createTextNode(label));b.onclick=action;td.append(b);return b;
+  const sw=document.createElement('i');sw.className='swatch';sw.style.setProperty('--c',color(key));
+  const name=document.createElement('span');name.className='rankName';name.append(sw,document.createTextNode(label));
+  b.append(name);b.onclick=action;td.append(b);return b;
 }
 function empty(body,message){const tr=body.insertRow(),c=tr.insertCell();c.colSpan=9;c.className='empty';c.textContent=message}
 const piePointers=new WeakMap(),paintedPies=new WeakMap();
@@ -150,14 +156,15 @@ function pie(id,data,total,prefix,onSelect,formulaFor){
   const focus=id==='partyPie'?data.find(d=>d.name===selected):data.find(d=>d.name===skillFilter)||data[0];
   let drawing=paintedPies.get(el);
   if(drawing?.data!==data||drawing.focus!==focus){
-    drawing={data,focus,at:drawShareRing(el,data,total,prefix,focus)};
+    drawing={data,focus,at:drawShareRing(el,data,total,prefix,focus,true)};
     paintedPies.set(el,drawing);
+    setText($(id+'Label'),focus?.name||'Whole party');
   }
   const {at}=drawing;
   function showSlice(point){
     const slice=at(point);
     if(!slice){hideFormula();return}
-    const amount=fmt.format(slice.damage)+' damage · '+(100*slice.damage/total).toFixed(1)+'% of '+(prefix==='actor'?'party damage':'character damage');
+    const amount=fmt.format(slice.damage)+' damage · '+(100*slice.damage/total).toFixed(1)+'% of '+(prefix==='actor'||!selected?'party damage':'character damage');
     const body=formulaFor?amount+'\n'+formulaFor(slice.name):amount;
     showFormula(slice.name,body,point.clientX,point.clientY);
   }
@@ -171,8 +178,18 @@ function pie(id,data,total,prefix,onSelect,formulaFor){
   if(point&&!$('formulaTip').hidden)showSlice(point);
   el.onclick=e=>{const d=at(e);if(d)onSelect(d.name)};
 }
-function chooseActor(name){selected=name;skillFilter='';updated=true;draw(true)}
-function chooseSkill(name){skillFilter=skillFilter===name?'':name;updated=true;draw(true)}
+function chooseActor(name){
+  const trigger=[...$('party').rows].find(row=>row.dataset.key===name)?.cells[0].querySelector('button');
+  selected=name===selected?'':name;
+  trendMember='';trendPoint=null;trendIndex=null;
+  skillFilter='';hideFormula();draw(true);
+  trigger?.focus({preventScroll:true});
+  if(selected&&$('scopeDetails').getBoundingClientRect().top>window.innerHeight-120){
+    trigger?.closest('tr').scrollIntoView({block:'start'});
+  }else trigger?.scrollIntoView({block:'nearest'});
+}
+$('backToParty').onclick=$('backToPartyEnd').onclick=()=>chooseActor(selected);
+function chooseSkill(name){skillFilter=skillFilter===name?'':name;if(selected)$('detail').open=true;updated=true;draw(true)}
 // Compare two non-overlapping sets of complete buckets. A partial last bucket can inflate burst rates.
 function recentPace(hunt,side){
   const width=hunt.binSeconds;
@@ -214,7 +231,9 @@ function showPace(hunt,side){
 
 // Keep controls and portraits mounted while values change during capture.
 function rankTable(body,entries,{prefix,total,ms,meta,selectedName,base,ref,action,side}){
-  const party=prefix==='actor',old=new Map([...body.rows].map(tr=>[tr.dataset.key,tr]));
+  const party=prefix==='actor',detailRow=party?$('memberRow'):null;
+  const old=new Map([...body.rows].filter(tr=>tr!==detailRow).map(tr=>[tr.dataset.key,tr]));
+  let cursor=body.firstElementChild;
   const baseline=new Map(base.map(entry=>[entry.name,entry]));
   function deltaFor(item){
     const prior=baseline.get(item.name);
@@ -225,14 +244,21 @@ function rankTable(body,entries,{prefix,total,ms,meta,selectedName,base,ref,acti
   const fields=party?[x=>x.name,damage,personal,support,damage,personal,support,damage,deltaFor]
     :[x=>x.name,damage,damage,damage,x=>x.hits,deltaFor];
   const ranked=sortedBy(body.id,[...entries],fields,(a,b)=>b.damage-a.damage||a.name.localeCompare(b.name));
-  for(const [index,item] of ranked.entries()){
+  for(const item of ranked){
     const name=item.name,person=party?(meta[name]||{}):meta;
     const role=String(person.role||'').toLowerCase();
     const portrait=party&&((person.pose==='front-idle'&&person.portrait)||(['warrior','rogue','mage','poet'].includes(role)?role:'ally')+'.png');
     let tr=old.get(name);
     if(!tr){
       tr=document.createElement('tr');tr.dataset.key=name;
-      tdButton(tr,name,prefix+name,()=>action(name),portrait);
+      const button=tdButton(tr,name,prefix+name,()=>action(name),portrait);
+      if(party){
+        button.setAttribute('aria-controls','memberRow');
+        button.setAttribute('aria-label',name+' details');
+        tr.onclick=event=>{
+          if(!event.target.closest('button')&&!window.getSelection()?.toString())button.click();
+        };
+      }
       if(party){
         for(let i=0;i<damageMetricHeaders.length;i++){
           const cell=tr.insertCell();
@@ -246,23 +272,24 @@ function rankTable(body,entries,{prefix,total,ms,meta,selectedName,base,ref,acti
       tr.insertCell().className='delta';
     }
     old.delete(name);
-    if(body.rows[index]!==tr){
-      if(tr.parentNode===body&&body.moveBefore)body.moveBefore(tr,body.rows[index]||null);
-      else body.insertBefore(tr,body.rows[index]||null);
+    if(cursor===detailRow&&detailRow)cursor=detailRow.nextElementSibling;
+    if(cursor!==tr){
+      if(tr.parentNode===body&&body.moveBefore)body.moveBefore(tr,cursor);
+      else body.insertBefore(tr,cursor);
     }
+    cursor=tr.nextElementSibling;
     const button=tr.cells[0].firstChild;
     if(party){
       const im=button.firstChild;
       updatePortraitBag(im,name,recordedBagItems(person));
-      if(im.getAttribute('src')!==portrait){
-        showPortrait(im,portrait);im.title=portrait.startsWith('data:')?'Character’s in-game sprite':'Illustrated class icon';
-      }
+      showPortrait(im,portrait,'center',window.matchMedia('(max-width:850px)').matches?64:128);
+      im.title=portrait.startsWith('data:')?'Character’s in-game sprite':'Illustrated class icon';
     }else{
       const description=formula(name,person,'skill',side);
       if(button.getAttribute('aria-description')!==description)bindFormula(button,name,description);
     }
     tr.classList.toggle('selected',name===selectedName);
-    button.setAttribute('aria-pressed',String(name===selectedName));
+    button.setAttribute(party?'aria-expanded':'aria-pressed',String(name===selectedName));
     const percent=total?100*item.damage/total:0;
     if(party){
       damageMetrics(item.damage,item.supportDamage,ms).forEach((value,i)=>setNumber(tr.cells[i+1],value));
@@ -281,11 +308,46 @@ function rankTable(body,entries,{prefix,total,ms,meta,selectedName,base,ref,acti
   for(const tr of old.values())tr.remove();
 }
 
-function drawBreakdown(hunt,side,ref,charts,view,party,baseParty,actorDamage,skills,baseSkills){
+function renderDamageTotals(list,total,support,ms,outgoing){
+  if(!list.children.length){
+    for(const label of damageMetricHeaders){
+      const pair=document.createElement('div'),term=document.createElement('dt');
+      term.textContent=label;pair.append(term,document.createElement('dd'));list.append(pair);
+    }
+  }
+  damageMetrics(total,support,ms).forEach((value,i)=>{
+    const pair=list.children[i];pair.hidden=!outgoing&&i%3!==0;
+    setNumber(pair.lastElementChild,value);
+  });
+}
+
+function placeScopeDetails(body){
+  const memberRow=$('memberRow'),panel=$('scopeDetails');
+  const slot=$(selected?'memberSlot':'partySlot');
+  if(selected){
+    const row=[...body.rows].find(tr=>tr.dataset.key===selected);
+    const headers=body.parentNode.tHead.rows[0].cells;
+    const columns=[...headers].filter(cell=>cell.getClientRects().length).length;
+    if(slot.colSpan!==columns)slot.colSpan=columns;
+    if(row.nextElementSibling!==memberRow){
+      if(body.moveBefore)body.moveBefore(memberRow,row.nextElementSibling);
+      else row.after(memberRow);
+    }
+  }
+  if(panel.parentNode!==slot)slot.append(panel);
+  memberRow.hidden=!selected;
+  $('memberReturn').hidden=$('backToParty').hidden=!selected;
+  setText($('scopeTitle'),selected?selected+' details':'Party details');
+}
+
+function drawBreakdown(hunt,side,ref,charts,view,party,baseParty,scopeDamage,skills,baseSkills){
   const {total}=view;
   const focused=document.activeElement,focusRegion=focused?.closest?.('#party,#skills,#loadout')?.id,focusLabel=focused?.textContent;
   const body=$('party');
   rankTable(body,party,{prefix:'actor',total,ms:hunt.elapsed,meta:hunt.people,selectedName:selected,base:baseParty,ref,action:chooseActor,side});
+  placeScopeDetails(body);
+  $('scopeDetails').hidden=!party.length;
+  renderDamageTotals($('partyTotals'),total,view.supportDamage,hunt.elapsed,side==='Outgoing');
   if(!party.length)empty(body,side==='Outgoing'?'Party members appear here when a hunt is captured.':'No '+side.toLowerCase()+' damage recorded.');
   $('shareOverview').hidden=!charts||!total;
   $('partyPie').hidden=!charts||!total;
@@ -323,21 +385,23 @@ function drawBreakdown(hunt,side,ref,charts,view,party,baseParty,actorDamage,ski
     }
   }
   const supportDamage=side==='Outgoing'?party.find(p=>p.name===selected)?.supportDamage:0;
+  $('memberTotals').hidden=!selected;
+  if(selected)renderDamageTotals($('memberTotals'),scopeDamage,supportDamage,hunt.elapsed,side==='Outgoing');
   const insight=$('skillInsight');insight.hidden=!supportDamage;
   if(supportDamage){
     const dps=hunt.elapsed?displayValue(rate(supportDamage,hunt.elapsed))+' Support DPS · ':'';
-    setText(insight,dps+selected+' added '+displayValue(supportDamage)+' damage through tracked buffs and debuffs ('+(100*supportDamage/actorDamage).toFixed(1)+'% of their credited damage).');
+    setText(insight,dps+selected+' added '+displayValue(supportDamage)+' damage through tracked buffs and debuffs ('+(100*supportDamage/scopeDamage).toFixed(1)+'% of their credited damage).');
   }
   const sb=$('skills');
-  rankTable(sb,skills,{prefix:'skill',total:actorDamage,ms:hunt.elapsed,meta,selectedName:skillFilter,base:baseSkills,ref,action:chooseSkill,side});
-  if(!skills.length)empty(sb,selected?'No credited damage for this character yet.':'Select a party member to inspect their skills.');
-  setText($('skillChartTitle'),selected?selected+' · Skill share':'Skill share');
-  $('skillPie').hidden=!charts||!actorDamage;
-  if(!$('skillPie').hidden)pie('skillPie',skills,actorDamage,'skill',chooseSkill,name=>formula(name,meta,'skill',side));
+  rankTable(sb,skills,{prefix:'skill',total:scopeDamage,ms:hunt.elapsed,meta,selectedName:skillFilter,base:baseSkills,ref,action:chooseSkill,side});
+  if(!skills.length)empty(sb,selected?'No credited damage for this character yet.':'No credited damage for the party yet.');
+  setText($('skillChartTitle'),(selected||'Party')+' skill share');
+  $('skillChart').hidden=!charts||!scopeDamage;
+  if(!$('skillChart').hidden)pie('skillPie',skills,scopeDamage,'skill',chooseSkill,name=>formula(name,meta,'skill',side));
   if(focusRegion&&focusLabel&&document.activeElement!==focused){const next=[...$(focusRegion).querySelectorAll('button')].find(b=>b.textContent===focusLabel);next?.focus({preventScroll:true})}
 }
 
-const drawSources=mountDamageViews($('damageViews'),()=>draw(true),displayValue);
+const drawSources=mountDamageViews($('damageViews'),()=>draw(true),displayValue,{open:true});
 function renderMeterMetrics(field,{dps,xp,xpBar,ms,sentryMs}){
   const perMinute=ms>0&&Number.isFinite(xp)?xp*60000/ms:null;
   const estimate=amount=>perMinute>0&&Number.isFinite(amount)?duration(Math.ceil(amount*60/perMinute)*1000):'—';
@@ -368,7 +432,7 @@ function draw(force=false){
   const {total}=view;
   const absent=side==='Outgoing'?Object.entries(hunt.people).filter(([name,meta])=>meta.roster&&!view.byActor.has(name)):[];
   const party=absent.length?[...view.party,...absent.map(([name])=>({name,damage:0,supportDamage:0,hits:0,peak:0}))]:view.party;
-  if(!party.some(p=>p.name===selected)){selected=party[0]?.name||'';skillFilter=''}
+  if(selected&&!party.some(p=>p.name===selected)){selected='';skillFilter=''}
   renderExpCharms(live.charmMeter,hunt.elapsed,live.manaFoods,live.mealSupply);
   const partyDps=hunt.sentryParty?.ms>0?rate(hunt.sentryParty.damage,hunt.sentryParty.ms):null;
   const dps=side==='Outgoing'?partyDps:hunt.elapsed?rate(total,hunt.elapsed):null;
@@ -380,28 +444,48 @@ function draw(force=false){
   setText($('dpsLabel'),side==='Outgoing'?'Party Sentry DPS':side==='Incoming'?'Incoming DPS':'Self cost / sec');
   showMeterCaveHistory(hunt,side);
   setText($('partySummary'),side==='Outgoing'?'Party damage':side==='Incoming'?'Damage taken':'Self cost');
-  $('damageViews').hidden=side!=='Outgoing';
-  if(side==='Outgoing')drawSources(view.rows,hunt.elapsed,total,
-    $('hunt').value?Object.entries(hunt.analysis||{}):huntAnalysis,$('hunt').value?hunt:revision,numberStyle.value);
   showPace(hunt,side);
   $('removeHunt').disabled=!$('hunt').value;
   $('export').disabled=!hunt.rows.length;$('save').disabled=!live.rows.size||!!$('hunt').value;
-  const actorDamage=party.find(x=>x.name===selected)?.damage||0;
-  if($('partyBreakdown').open){
-    drawBreakdown(hunt,side,ref,charts,view,party,base.party,actorDamage,view.skillsFor(selected),base.skillsFor(selected));
-  }
+  if(!$('partyBreakdown').open)return;
+  const scopeRows=selected?(view.byActor.get(selected)||noDamageRows):view.rows;
+  const scopeDamage=selected?(party.find(x=>x.name===selected)?.damage||0):total;
+  const focused=document.activeElement,header=focused?.closest('#scopeDetails th');
+  const sortKey=header?.closest('table').dataset.sortKey;
+  drawBreakdown(hunt,side,ref,charts,view,party,base.party,scopeDamage,view.skillsFor(selected),base.skillsFor(selected));
+  const outgoing=side==='Outgoing';
+  $('damageViews').hidden=$('advanced').hidden=!outgoing;
+  const savedHunt=!!$('hunt').value;
+  if(!party.length)return;
+  const analysis=savedHunt?Object.entries(hunt.analysis||{}):huntAnalysis;
+  const memberStats=selected&&(savedHunt?hunt.analysis?.[selected]:huntAnalysis.get(selected));
+  const scopeAnalysis=selected?(memberStats?[[selected,memberStats]]:[]):analysis;
+  if(outgoing)drawSources(scopeRows,hunt.elapsed,scopeDamage,scopeAnalysis,savedHunt?hunt:revision,numberStyle.value,selected);
+  $('trendMembers').hidden=!!selected;
   if($('graph').open){
-    updateTrendMembers(party);
-    drawTrend(hunt,trendMember,side);
+    if(!selected)updateTrendMembers(party);
+    drawTrend(hunt,selected||trendMember,side);
   }
-  setText($('trendActor'),' · '+(trendMember||'Entire party'));
-  if($('detail').open)setText($('hitStats'),partyHitStatistics(view));
-  if($('advanced').open){
-    const stats=$('hunt').value?hunt.analysis?.[selected]:huntAnalysis.has(selected)?freezeStats(huntAnalysis.get(selected),hunt.elapsed):null;
-    renderAnalysis($('advancedStats'),stats,selected,hunt.elapsed);
+  setText($('trendActor'),' · '+(selected||trendMember||'Entire party'));
+  setText($('logActor'),' · '+(selected?[selected,skillFilter].filter(Boolean).join(' · '):'Entire party'));
+
+  if($('detail').open&&!selected)setText($('hitStats'),partyHitStatistics(view));
+  if($('detail').open&&selected){
+    const subset=skillFilter?scopeRows.filter(r=>r.skill===skillFilter):scopeRows;
+    const targets=group(subset.map(r=>({...r,target:r.target||'Unreported target'})),'target');
+    const sum=subset.reduce((a,r)=>a+r.damage,0),hitsOnly=subset.filter(r=>r.hits>0),count=hitsOnly.reduce((a,r)=>a+r.hits,0);
+    const hitDamage=hitsOnly.reduce((a,r)=>a+r.damage,0);
+    setText($('hitStats'),count?fmt.format(count)+(count===1?' hit':' hits')+' · Average credited hit '+fmt.format(hitDamage/count)+' · Largest hit '+fmt.format(Math.max(...subset.map(r=>r.peak)))+' · '+targets.map(t=>t.name+' '+(100*t.damage/sum).toFixed(1)+'%').join(' / '):sum?'Support credit is included in damage. The original attack carries the hit count.':'No hits in this selection.');
   }
-
-
+  if(outgoing&&$('advanced').open){
+    const actors=Array.from(scopeAnalysis,([name,stats])=>[name,savedHunt?stats:freezeStats(stats,hunt.elapsed)]);
+    const stats=selected?actors[0]?.[1]:partyAnalysis(actors);
+    renderAnalysis($('advancedStats'),stats,selected||'Party',hunt.elapsed,actors);
+  }
+  if(sortKey&&!focused.isConnected){
+    const table=[...$('scopeDetails').querySelectorAll('table')].find(t=>t.dataset.sortKey===sortKey);
+    table?.tHead.rows[0].cells[header.cellIndex]?.querySelector('button')?.focus({preventScroll:true});
+  }
 }
 $('partyBreakdown').ontoggle=()=>{hideFormula();draw(true)};
 $('graph').ontoggle=()=>draw(true);
@@ -563,6 +647,7 @@ chartSwitch.onclick=()=>{
   localStorage.setItem('ledger-charts-above',String(enabled));draw(true);
 };
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)draw(true)});
+for(const width of [560,850])window.matchMedia?.('(max-width:'+width+'px)').addEventListener('change',()=>draw(true));
 for(const key of ['party','skills']){
   sortableTable($(key).closest('table'),{key,initial:{col:key==='party'?1:2,desc:true},descending:key==='party'?[1,2,3,4,5,6,7,8]:[1,2,3,4,5],refresh:()=>draw(true)});
 }

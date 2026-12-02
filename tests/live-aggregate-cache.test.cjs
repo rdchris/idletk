@@ -80,3 +80,33 @@ test('party hit statistics count a supported attack once and retain its original
   ui.run("remember({side:'Outgoing',actor:'Solace',skill:'Swing',amount:30,rawAmount:100});remember({side:'Outgoing',actor:'Sonia',skill:'Ascent',amount:70,support:true});remember({side:'Outgoing',actor:'Sonia',skill:'Swing',amount:20})");
   assert.match(ui.run("partyHitStatistics(damageView(snapshot(false).rows,'Outgoing'))"),/2 hits · Average hit 60 · Largest hit 100/);
 });
+
+test('party scope pools skills and support within the chosen direction', () => {
+  const ui=meter();
+  ui.run(`
+    remember({actor:'Sonia',side:'Outgoing',skill:'Swing',amount:100});
+    remember({actor:'Kardov',side:'Outgoing',skill:'Swing',amount:70});
+    remember({actor:'Kardov',side:'Outgoing',skill:'Weapon support · spectral_leaf',amount:30,support:true});
+    remember({actor:'Sonia',side:'Incoming',skill:'Enemy attack',amount:400});
+    const hunt=snapshot(false), party=damageView(hunt.rows,'Outgoing');
+  `);
+  assert.equal(ui.run('party.total'),200);
+  assert.equal(ui.run('party.supportDamage'),30);
+  assert.equal(ui.run("party.skillsFor('')[0].damage"),170);
+  assert.equal(ui.run("party.skillsFor('Kardov')[0].damage"),70);
+  assert.equal(ui.run("damageView([{actor:'A',side:'Outgoing',skill:'Other sources',damage:70,hits:1,peak:70}],'Outgoing').supportDamage"),null);
+});
+
+test('party analysis pools cast denominators while retaining separate buff windows and legacy triggers', () => {
+  const ui=meter();
+  ui.run(`
+    const summary=partyAnalysis([
+      ['Sonia',{skills:{Swing:{casts:2,direct:2,damage:30}},buffs:{Valor:{ms:700}},procs:{natural:{casts:1}}}],
+      ['Kardov',{skills:{Swing:{casts:1,direct:2,damage:60}},buffs:{Valor:{ms:800}},procs:{natural:{casts:2},'natural|leaf':{casts:2}}}]
+    ]);
+  `);
+  assert.equal(ui.run('summary.skills.Swing.damage/summary.skills.Swing.casts'),30);
+  assert.equal(ui.run("summary.buffs['Kardov · Valor'].ms"),800);
+  assert.equal(ui.run("summary.buffs['Sonia · Valor'].ms"),700);
+  assert.equal(ui.run("Object.values(summary.procs).reduce((sum,row)=>sum+row.casts,0)"),3);
+});
