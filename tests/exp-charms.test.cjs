@@ -210,10 +210,10 @@ test('each supply goes red strictly below ten hours, clears independently and sk
   render(time,charms,foods(ginseng,wine),meal);
   assert.deepEqual(warnings(),[false,false,false]);
   assert.deepEqual(list.children.map(row=>row.children.map(child=>child.textContent)),[
-    ['Ginseng','3,600','Est. 10h 0m left'],['Aged wine','3','Measuring use rate']
+    ['Ginseng','3,600','Estimated 10h 0m left'],['Aged wine','3','Measuring use rate']
   ]);
   assert.equal($('charmCount').textContent,'2 charms');
-  assert.equal($('allCharmsEta').textContent,'10h 0m');
+  assert.equal($('allCharmsEta').textContent,'Estimated 10h 0m left');
   assert.equal($('mealEta').textContent,'10h 0m');
   assert.equal($('mealStock').textContent,'Fried Egg · 2 in bag');
   render(time+1,{...charms,previous:{...charms.previous,total:limit-1}},foods({...ginseng,count:3599},wine),meal);
@@ -223,10 +223,12 @@ test('each supply goes red strictly below ten hours, clears independently and sk
   render(time,{...charms,previous:{...charms.previous,remaining:0,total:0,count:0,id:''}},foods(),{...meal,activeMs:0,stockMs:0,count:0});
   assert.deepEqual(warnings(),[true,undefined,true]);
   assert.equal(list.parentElement.hidden,true);
+  assert.equal($('allCharmsEta').textContent,'None in bag');
   assert.equal($('mealEta').textContent,'Out of meals');
   render(time,{...charms,previous:{...charms.previous,paused:true}},foods(wine),null);
   assert.deepEqual(warnings(),[false,false,false]);
   assert.equal(list.children.length,1);
+  assert.equal($('allCharmsEta').textContent,'Paused');
   assert.equal(list.children[0].children[0].textContent,'Aged wine');
   assert.equal(list.parentElement.hidden,false);
   render(time+90001,charms,foods(wine),meal);
@@ -236,8 +238,8 @@ test('each supply goes red strictly below ten hours, clears independently and sk
   const minute=60000,hour=60*minute;
   render(time,{...charms,previous:{...charms.previous,total:499*hour+12*minute}},
     foods({...ginseng,count:8640}),{...meal,activeMs:0,stockMs:24*hour-minute});
-  assert.equal($('allCharmsEta').textContent,'20d 19h');
-  assert.equal(list.children[0].children[2].textContent,'Est. 1d left');
+  assert.equal($('allCharmsEta').textContent,'Estimated 20d 19h left');
+  assert.equal(list.children[0].children[2].textContent,'Estimated 1d left');
   assert.equal($('mealEta').textContent,'23h 59m');
   assert.equal(elements.has('currentCharmEta'),false);
 });

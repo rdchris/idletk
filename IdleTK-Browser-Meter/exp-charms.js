@@ -75,7 +75,7 @@ function observeManaFoods(previous,foods,time){
   return {items,time};
 }
 
-function renderManaFoods(meter,time,label){
+function renderManaFoods(meter,time,estimatedTimeLeft){
   const list=$('manaFoodList');
   const foods=meter&&time>=meter.time&&time-meter.time<=90000?meter.items:[];
   list.parentElement.hidden=!foods.length;
@@ -89,7 +89,7 @@ function renderManaFoods(meter,time,label){
     const eta=food.used>0&&meter.time>food.started?food.count*(meter.time-food.started)/food.used:null;
     setText(row.children[0],food.name);
     setText(row.children[1],fmt.format(food.count));
-    setText(row.children[2],eta===null?'Measuring use rate':'Est. '+label(eta)+' left');
+    setText(row.children[2],eta===null?'Measuring use rate':estimatedTimeLeft(eta));
     row.classList.toggle('lowSupply',eta!==null&&eta<10*60*60*1000);
   }
   while(list.children.length>foods.length)list.lastElementChild.remove();
@@ -133,7 +133,6 @@ function renderExpCharms(meter,time,manaFoods,meal){
   if(panel.hidden)return;
   const {all,sample}=charmForecast(meter,time);
   function label(value){
-    if(typeof value!=='number')return value;
     if(value<60000)return '<1 min';
     const minutes=Math.floor(value/60000),hours=Math.floor(minutes/60);
     if(hours>=24)return Math.floor(hours/24)+'d'+(hours%24?' '+hours%24+'h':'');
@@ -145,9 +144,10 @@ function renderExpCharms(meter,time,manaFoods,meal){
     field.parentElement.classList.toggle('lowSupply',Number.isFinite(ms)&&ms<10*60*60*1000);
   }
   const itemName=id=>id.replaceAll('_',' ').replace(/\b[a-z]/g,c=>c.toUpperCase());
-  show('allCharmsEta',label(all),sample?.total===0?0:all);
+  const estimatedTimeLeft=ms=>'Estimated '+label(ms)+' left';
+  show('allCharmsEta',typeof all==='number'?estimatedTimeLeft(all):all,sample?.total===0?0:all);
   setText($('charmCount'),sample?fmt.format(sample.count)+(sample.count===1?' charm':' charms'):'');
-  renderManaFoods(manaFoods,time,label);
+  renderManaFoods(manaFoods,time,estimatedTimeLeft);
   const fresh=meal&&time>=meal.time&&time-meal.time<=90000;
   const mealMs=fresh?Math.max(0,meal.activeMs-(time-meal.time))+meal.stockMs:null;
   show('mealEta',!fresh?'Awaiting reading':mealMs===0?'Out of meals':label(mealMs),mealMs);
