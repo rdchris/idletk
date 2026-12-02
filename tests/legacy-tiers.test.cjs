@@ -69,6 +69,31 @@ test('legacy named direct hits can be shown without treating unknown support as 
   assert.equal(e.tier,undefined);
 });
 
+test('a Winter scepter can beat a stronger direct proc on its armor-break credit',()=>{
+  const rows=[1,2,3].flatMap(n=>hunt(n,{finished:true}));
+  for(const r of rows.filter(r=>r.actor==='Leaf')){
+    Object.assign(r,{weapon:'sa_san_winter_scepter_pp',damage:1500,rawDamage:100,stats:{skills:{
+      'proc:winter_scepter':{damage:100},'Weapon support · winter scepter':{damage:1000},
+      'Skill support · Scourge':{damage:400}
+    },procs:{natural:{damage:100}}}});
+  }
+  const data=results(rows).catalog,winter=data.get('["four","winter_scepter"]');
+  assert.equal(winter.tier,'S');assert.equal(data.get('["four","white_moon_axe"]').tier,'A');
+  assert.equal(winter.recorded.direct,300);assert.equal(winter.recorded.support,3000);
+  assert.equal(winter.fieldSamples[0].direct+winter.fieldSamples[0].support,1100);
+});
+
+test('the held weapon and active bag relic get only their own credited damage',()=>{
+  const r=hunt(1,{finished:true})[0];
+  Object.assign(r,{role:'Player',actor:'Sonia',weapon:'dark_staff',damage:1100,rawDamage:400,stats:{
+    bags:{winter_scepter:{ms:r.duration}},skills:{'Weapon · dark_staff':{damage:300},
+      'proc:winter_scepter':{damage:100},'Weapon support · winter scepter':{damage:700}}
+  }});
+  const data=results([r]).catalog,bag=data.get('["bag","winter_scepter"]'),held=data.get('["held","dark_staff"]');
+  assert.equal(bag.support,700);assert.equal(bag.recorded.support,700);assert.equal(bag.direct,100);
+  assert.equal(held.support,0);assert.equal(held.recorded.support,0);assert.equal(held.direct,300);
+});
+
 test('overlapping named snapshot sightings stay separate from hunt credit and respect room filters',()=>{
   const rows=hunt(1).map(r=>({...r,source:'Legacy snapshot'}));
   const data=results([...rows,...rows]);

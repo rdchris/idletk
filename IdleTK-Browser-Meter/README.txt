@@ -39,9 +39,9 @@ the eligible results before applying the display limit. Hunt tools contains snap
 save, export and new hunt. A saved snapshot stays still while the current hunt continues recording.
 
 The Hunt leaderboard shows a group portrait of every recorded party member, their equipped weapons across the hunt,
-and their total DPS over the full captured time. Member DPS stays in raw units on mana rankings.
+and each member's Sentry DPS. Member DPS stays in raw units on mana rankings.
 A measured zero appears as 0 DPS. Incomplete damage or equipment readings are labeled.
-Use List order to sort the hunt cards and select a hunt date to open the detailed report.
+Rank by selects the score used for every place on the board. Display order lets you browse the same standings by date or cave. Select a hunt date to open the detailed report.
 The latest completed hunt appears above the standings with its finish time and a link to its report. Its score and standing follow the selected ranking. Unranked hunts show the reason.
 The all-time board and the Party Leaderboards section in each hunt report include XP charm bonuses by default.
 Clear Include charm bonus XP to see charm-free scores. Other XP bonuses stay in both views.
@@ -173,8 +173,11 @@ performance report requires 15 minutes. Historical baselines only use preceding,
 captures at the same stable maximum mana with at least 95% mana coverage. Loadout baselines also
 match character, weapon and skill kit. Party baselines match room, party size and LFG rank.
 
-Open DPS records and pick a character portrait and an equipped weapon icon to rank character/loadout records by DPS or DPS per million
-mana. Choose stable maximum mana or time-weighted average current mana. The normalized score is
+Open DPS records to see each recruit’s all-time best, ranked by raw DPS. Select a recruit for a dated
+history of every recorded hunt they joined, or select Main Poet for the player’s hunts. Each hunt
+shows its best qualifying setup. Hunts without a qualifying reading still appear in the history.
+Filter by room, weapon or minimum seconds, or rank by DPS per million mana using stable maximum
+mana or time-weighted average current mana. The normalized score is
 1,000,000 × DPS / mana. It describes observed efficiency and does not model how damage scales.
 Segments in one hunt under the same conditions are pooled before choosing records. Minimum seconds
 can exclude brief bursts. Raw DPS includes unknown-mana runs. All records derive from the persistent
@@ -209,7 +212,7 @@ Weapon support (1.8.1)
 Select a character in Party damage and look for “Weapon support” in the skill breakdown. Each row names the item that supplied the bonus. The original attack still counts as one hit across the party. Live and archived character totals use the same damage split.
 The meter tracks the target and caster of armor breaks from the rend weapons, Crystal Staff, Bluestone’s Cutlass and the curse-blade family. It also tracks wake damage from Midnight Sword and Musical Charm, Spectral Leaf charges spent by recruits, and Enlighten on verified mana-scaled weapon procs. The estimate honors target defenses, floors and expiration on the traced hit paths. Overlapping AC points in a channel belong to the earliest still-active source covering those points. When different effects multiply, armor channels are applied first, followed by sleep and Enlighten. A charge provider gets the remaining charge damage.
 Supported receiving attacks include primary physical swings, mana-based recruit swings, recruit kit strikes, charge hits and verified spell and weapon damage helpers. Untraced hits retain their original credit. Effects already active when recording began have unknown ownership.
-Open Tier lists, choose Weapon and select Tested to see recorded weapon contribution. Expand a matched swap to inspect each weapon’s direct and support damage and whole-party DPS.
+Open Tier lists, choose Weapon and select Tested to see recorded weapon DPS split into direct hits and credited support. Winter scepter’s armor-break DPS includes extra damage dealt by allies. The predicted held grade also includes the armor-break estimate for the selected party. Expand a matched swap to see whole-party DPS.
 
 Hunt XP and archive navigation (1.8.0)
 Kill XP is the amount the client credits to the player's hunt meter after calculating live kill bonuses.
@@ -223,7 +226,7 @@ Each sprite shows the member's Sentry DPS. Green means higher than the recruit a
 hunt and red means lower. Sonia is compared with Sonia. Equal or unmatched readings use the default color.
 The cave best for the selected metric comes first, followed by the latest hunt and then the other hunts newest to oldest.
 The latest hunt is highlighted in green and all-time ranks in gold. Each hunt appears once and keeps all its labels.
-Rank by Sentry DPS, kill XP or XP/hour overall or per million Sonia max mana. Choose all caves or the latest hunt's cave.
+Rank by Sentry DPS, Total DPS, kill XP or XP/hour overall or per million Sonia max mana. Choose all caves or the latest hunt's cave.
 XP includes charm bonuses by default. Older hunts use their saved XP total when the charm breakdown is unavailable.
 Clear Include charm bonus XP to compare hunts with a known charm-free total. The five recent hunt reports have full details.
 Hunt Archive lists the five highest kill XP/hour rates across completed hunts above the cave library.
@@ -253,7 +256,7 @@ Finishing a cave or selecting New hunt opens the final report in the meter. A di
 Hunt Complete shows this party first, followed by up to four earlier completed hunts in the same cave and tier, newest first. Short hunts count. Each row shows the members’ portraits, recorded weapons and DPS alongside the hunt duration, kill XP, XP/hour and Sentry DPS. If a hunt lacks a captured portrait, the meter uses the latest archived portrait or a class icon. A positive XP/hr difference means the current party was faster.
 
 The archive’s detailed comparison uses hunts with at least 15 minutes of captured time. It compares up to ten earlier qualifying parties. The comparison shows signed changes in kill XP/hour, Sentry DPS and kills/minute against the prior time-weighted averages. The XP/hour rank includes this hunt and earlier hunts with known XP. Expand Compare individual hunts to see this hunt minus each earlier result.
-Party Leaderboards refresh when a hunt is saved. A completed hunt outside Tiger Palace qualifies once it has 10 minutes of confirmed Sentry Room time across all visits. The hunt report shows the ten fastest qualifying hunts by kill XP/hour across all caves or in the selected cave. A small notice marks a hunt that strictly beat the previous all-cave record when it finished. An initial score establishes the baseline, and ties share a rank.
+Party Leaderboards refresh when a hunt is saved. A completed hunt outside Tiger Palace qualifies once it has 10 minutes of confirmed Sentry Room time across all visits. Rank by kill XP/hour (the default), Sentry DPS or Total DPS. Sentry DPS uses only damage and time in confirmed Sentry Rooms. Total DPS divides all recorded party damage by the full captured hunt time, including idle time. Hunts missing whole-hunt damage can still rank for other recorded metrics. Equal scores share a place. The hunt report shows the top ten across all caves or in the selected cave and marks new all-cave XP/hour records.
 The detailed comparison uses the most recent qualifying hunt. It names incoming and outgoing recruits, shows their combined DPS change, and tracks the previous hunt's two lowest-contributing recruits. The largest changes use credited damage over each full capture, including support. Differences in mana, combat uptime or room mix can also affect the result. Tiger Palace hunts are excluded.
 Every ten completed, timed hunts outside Tiger Palace, the meter re-evaluates weapon recommendations
 and skill tiers using all eligible evidence through the batch. The tenth hunt’s report shows grade

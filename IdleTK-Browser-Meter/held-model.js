@@ -148,6 +148,42 @@ const heldItemPools = {
 // Unarmed mana intercepts include the archived charm and its pool multiplier.
 const heldReference={mana:9403303,vita:6000000};
 const heldDefaults={group:'raid',manaShare:80,vitaShare:10,targets:20,fangHits:6};
+// Armor-sensitive party hits in Sonia's Nov 30 four-person Scales 6 reference.
+const tierPartyReference={partyDps:179657630,armorSensitiveDps:83243425,defenses:.47,poetSwingDps:21000000};
+// Available is the assumed share of hits with room for this channel's extra AC.
+// The reference includes Scourge and a recruit Winter scepter.
+const tierArmorEffects={
+  bluestones_cutlass:{points:10,available:.10},
+  chung_ryong_scale:{points:6,targets:3,available:.72},
+  corrupted_blade:{points:24,targets:3,onHitChance:.04},
+  corrupted_staff:{points:8,targets:1,available:.72},
+  crystal_staff:{points:15,targets:8.27},
+  cursed_blade:{points:21,targets:1,onHitChance:.04},
+  cursed_staff:{points:6,targets:1,available:.72},
+  fates_blade:{points:6,targets:1,available:.72,procShare:.51},
+  forsaken_blade:{points:27,targets:3,onHitChance:.04},
+  staff_of_elements:{points:8,targets:1,available:.72,procShare:.25},
+  tainted_blade:{points:12,targets:1,onHitChance:.04},
+  winter_scepter:{points:8,available:.72}
+};
+function tierDebuffLabel(id){
+  if(tierArmorEffects[id])return 'Armor break';
+  return id==='midnight_sword'?'Wake bonus':'';
+}
+function tierArmorDps(id,context,naturalRate,rollsPerSecond){
+  const effect=tierArmorEffects[id];
+  if(!effect||!(context.targets>0))return 0;
+  const applications=effect.onHitChance?rollsPerSecond*effect.onHitChance:naturalRate*(effect.procShare??1);
+  const targetShare=Math.min(context.targets,effect.targets??Infinity)/context.targets;
+  // Four surviving seconds per application. Refreshes provide coverage only once.
+  const coverage=-Math.expm1(-applications*4*targetShare);
+  return context.armorSensitiveDps*(effect.points/100/context.defenses)*coverage*(effect.available??1);
+}
+// Scales 6 wake-hit estimate for the held Midnight sword. A room proc finds up to six sleepers.
+function heldWakeDps(swingDps,targets,naturalRate,rollsPerSecond){
+  if(!(targets>0))return 0;
+  return swingDps*.15+naturalRate*Math.min(6,targets)*(swingDps/rollsPerSecond)*.35;
+}
 function heldProjection(id,settings=heldDefaults,actual){
   const stats=heldItemPools[id];
   if(!stats)return null;
@@ -182,17 +218,26 @@ function heldProjection(id,settings=heldDefaults,actual){
   };
   const baselineProc=.7*heldReference.mana*(targets/2)/interval(weaponData.dark_staff);
   const priced=Number.isFinite(damage[effect])&&proc?.chance>0;
+  const naturalRate=proc?.chance>0?1/interval(proc):0;
   const procDps=priced?damage[effect]/interval(proc):0;
-  const incomplete=!priced&&(!!proc||!!weaponJudgments[effect]);
-  const delta=poolDelta+procDps-baselineProc;
-  return {mana,vita,twoHands,reference,delta,poolDelta,procDps,baselineProc,incomplete,
-    score:(otherDps+poolDelta+procDps)/(otherDps+baselineProc)};
+  const partyScale=(otherDps+poolDelta)/tierPartyReference.partyDps;
+  const armorSensitiveDps=partyScale*tierPartyReference.armorSensitiveDps;
+  const armorDps=tierArmorDps(effect,{targets,armorSensitiveDps,defenses:tierPartyReference.defenses},naturalRate,1);
+  const wakeDps=effect==='midnight_sword'?heldWakeDps(partyScale*tierPartyReference.poetSwingDps,targets,naturalRate,1):0;
+  const debuffDps=armorDps+wakeDps;
+  const incomplete=!priced&&!tierDebuffLabel(effect)&&(!!proc||!!weaponJudgments[effect]);
+  const delta=poolDelta+procDps+debuffDps-baselineProc;
+  return {mana,vita,twoHands,reference,delta,poolDelta,procDps,debuffDps,baselineProc,incomplete,
+    score:1+delta/(otherDps+baselineProc)};
 }
 function heldVerdict(id,settings,actual){
   const p=heldProjection(id,settings,actual);
   if(!p)return {effect:id,grade:null,reason:'No catalog pool values for this edition.'};
   const signed=n=>(n>=0?'+':'')+Math.round(n).toLocaleString();
   const edition=actual?'Entered equipped totals':p.reference?'Sa San Dark Staff+++ reference':('Base edition, charm '+(p.twoHands?'removed':'kept'));
-  return {effect:weaponAliases[id]||id,grade:p.incomplete?null:tierLabel(p.score),projection:p,
-    reason:edition+'. '+p.mana.toLocaleString()+' mana ('+signed(p.mana-heldReference.mana)+'), '+p.vita.toLocaleString()+' vita ('+signed(p.vita-heldReference.vita)+'). Pool change alone: '+signed(p.poolDelta)+' party DPS. '+(p.incomplete?'Weapon effect unpriced. It needs '+Math.max(0,Math.round(p.baselineProc-p.poolDelta)).toLocaleString()+' DPS from its effects to break even.':'Estimated net change including modeled weapon damage: '+signed(p.delta)+' DPS ('+(100*p.score).toFixed(1)+'% of reference).')};
+  const effect=weaponAliases[id]||id;
+  const debuff=tierDebuffLabel(effect);
+  const support=debuff?' '+debuff+' adds '+Math.round(p.debuffDps).toLocaleString()+' party DPS.':'';
+  return {effect,grade:p.incomplete?null:tierLabel(p.score),projection:p,
+    reason:edition+'. '+p.mana.toLocaleString()+' mana ('+signed(p.mana-heldReference.mana)+'), '+p.vita.toLocaleString()+' vita ('+signed(p.vita-heldReference.vita)+'). Pool change alone: '+signed(p.poolDelta)+' party DPS.'+support+' '+(p.incomplete?'Weapon effect unpriced. It needs '+Math.max(0,Math.round(p.baselineProc-p.poolDelta)).toLocaleString()+' DPS from its effects to break even.':'Estimated net change including modeled weapon damage: '+signed(p.delta)+' DPS ('+(100*p.score).toFixed(1)+'% of reference).')};
 }

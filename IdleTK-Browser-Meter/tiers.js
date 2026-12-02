@@ -25,13 +25,13 @@ function heldOptions(){
   return {group:$('heldGroup').value,otherDps:$('heldOtherDps').valueAsNumber*1e6,targets:$('heldTargets').valueAsNumber,fangHits:$('heldFangHits').valueAsNumber,
     manaShare:$('heldManaShare').valueAsNumber,vitaShare:$('heldVitaShare').valueAsNumber};
 }
-function showTierHunts(details,samples){
+function showTierHunts(details,samples,id){
   const panel=document.createElement('details'),title=document.createElement('summary');
   title.textContent='Hunt comparisons ('+samples.length+')';panel.append(title);details.append(panel);
   panel.ontoggle=()=>{
     if(!panel.open||panel.children.length>1)return;
     const table=document.createElement('table'),head=table.createTHead().insertRow(),body=table.createTBody();
-    for(const label of ['Hunt','Compared with','Shared min','Weapon DPS','Peer DPS']){
+    for(const label of ['Hunt','Compared with','Shared min','Direct DPS',(tierDebuffLabel(id)||'Support')+' DPS','Total weapon DPS','Peer DPS']){
       const th=document.createElement('th');th.scope='col';th.textContent=label;head.append(th);
     }
     for(const s of [...samples].sort((a,b)=>(b.started||0)-(a.started||0))){
@@ -39,7 +39,8 @@ function showTierHunts(details,samples){
       link.type='button';link.textContent=s.started?new Date(s.started).toLocaleString():'Open hunt';
       link.onclick=async()=>{try{location.hash='history';openArchivePage();await showHunt(s.hunt);$('huntDetails').focus();$('huntDetails').scrollIntoView()}catch(error){fail(error)}};
       row.insertCell().append(link);
-      for(const value of [readableItem(s.peer),(s.ms/60000).toFixed(1),Math.round((s.direct+s.support)*1000/s.ms).toLocaleString(),Math.round(s.peerDamage*1000/s.ms).toLocaleString()])row.insertCell().textContent=value;
+      const dps=damage=>Math.round(damage*1000/s.ms).toLocaleString();
+      for(const value of [readableItem(s.peer),(s.ms/60000).toFixed(1),dps(s.direct),dps(s.support),dps(s.direct+s.support),dps(s.peerDamage)])row.insertCell().textContent=value;
     }
     const wrap=document.createElement('div');wrap.className='tablewrap';wrap.append(table);panel.append(wrap);
   };
@@ -57,16 +58,15 @@ function tierRowReading(entry, theory) {
     if (projection?.reference) return 'Reference loadout · 100% of baseline party DPS';
     if (projection && !projection.incomplete) {
       const signed = (projection.delta > 0 ? '+' : '') + tierNumber.format(projection.delta);
-      return signed + ' party DPS · ' + (100 * projection.score).toFixed(1) + '% of reference';
+      const label=tierDebuffLabel(prior.effect);
+      const debuff=label?' · includes '+tierNumber.format(projection.debuffDps)+' '+label.toLowerCase()+' DPS':'';
+      return signed + ' party DPS · ' + (100 * projection.score).toFixed(1) + '% of reference'+debuff;
     }
     if (entry.decision?.qualitative) return weaponJudgments[prior.effect][1];
     if (projection?.incomplete) return tierNumber.format(Math.max(0, projection.baselineProc - projection.poolDelta)) + ' effect DPS needed to break even';
     if (prior?.reason) return prior.reason;
   }
-  if (entry.recorded) {
-    const {direct, support, ms} = entry.recorded;
-    return tierNumber.format(1000 * (direct + support) / ms) + ' recorded weapon DPS · awaiting comparable hunts';
-  }
+  if (entry.recorded) return 'Awaiting comparable hunts';
   if (entry.directOnly) return 'Direct damage recorded · support credit unavailable';
   if (entry.kind === 'Skill' && entry.ms) return tierNumber.format(1000 * entry.direct / entry.ms) + ' direct skill DPS · awaiting matched swaps';
   if (entry.hunts) return 'Seen in captures · awaiting qualifying comparisons';
@@ -99,6 +99,14 @@ function tierRowSummary(entry, theory, estimate) {
   const reading = document.createElement('span');
   reading.className = 'tierReading';
   reading.textContent = tierRowReading(entry, theory);
+  if (!theory && entry.recorded) {
+    const {direct, support, ms} = entry.recorded;
+    const dps = damage => tierNumber.format(1000 * damage / ms);
+    const recorded = document.createElement('span');
+    recorded.className = 'tierEstimate';
+    recorded.textContent = 'Recorded weapon DPS · '+dps(direct+support)+' total · '+dps(direct)+' direct · '+dps(support)+' '+(tierDebuffLabel(entry.id)||'Support').toLowerCase();
+    reading.append(recorded);
+  }
   if (estimate?.unavailable) {
     const reference = document.createElement('span');
     reference.className = 'tierEstimate';
@@ -111,7 +119,7 @@ function tierRowSummary(entry, theory, estimate) {
     const breakdown = document.createElement('span');
     breakdown.className = 'tierEstimateBreakdown';
     const trigger=entry.role==='four'?['Retribution',estimate.retribution]:['Poet overcharge',estimate.overcharge];
-    for (const [label, value] of [['Natural proc', estimate.natural], trigger, ['Support / passive', estimate.support]]) {
+    for (const [label, value] of [['Natural proc', estimate.natural], trigger, [(tierDebuffLabel(entry.id)||'Support / passive')+' DPS', estimate.support]]) {
       const part = document.createElement('span');
       part.textContent = label + ' ' + tierNumber.format(value);
       breakdown.append(part);
@@ -272,7 +280,7 @@ function printTierList(){
       }else if(!e.scores.length&&comparisons){
         para(comparisons<3?'An observed grade needs three hunts with at least a minute alongside another recruit weapon.':'These comparisons have no positive damage attributed to this weapon.');
       }
-      if(comparisons)showTierHunts(details,e.fieldSamples);
+      if(comparisons)showTierHunts(details,e.fieldSamples,e.id);
     }
     const matchup=e.scores[0]||e.early;
     if(matchup)para('Against '+readableItem(matchup.peer.id)+' in '+roomLabel(matchup.v.room,matchup.v.cave)+' · '+swapSummary(pairedHunts(matchup.v.samples,matchup.peer.samples)));

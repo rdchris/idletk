@@ -5,9 +5,9 @@ const poetDpsReference = {
   scope: 'Models natural procs, Sonia’s own overcharges and damage support. One active Restless Relic bag slot. Held swaps use base editions unless identified as a recording.',
   mana: 14603735, vita: 11472167, currentManaShare: 10423286 / 14603735,
   sentryVita: 62734650, rollsPerSecond: 3, roomTargets: 15.28, overchargeTargets: 8.27,
-  will: 2.28, defenses: 0.47, overchargeDefenses: 0.46,
-  seconds: 1209.6866, partyDps: 179657630, armorSensitiveDps: 83243425,
-  spellDps: 50000000, poetSwingDps: 21000000
+  will: 2.28, overchargeDefenses: 0.46,
+  seconds: 1209.6866, ...tierPartyReference,
+  spellDps: 50000000
 };
 
 // Captured immediate hits before credit is moved to supporting effects. The bag
@@ -75,29 +75,12 @@ const poetForced = {
   spectral_leaf:c=>poetProcHit(c,1.5,0,.105)
 };
 
-function poetArmorSupport(context, rate, points, targets, available=1){
-  // Estimate four seconds of surviving target time per application in this room.
-  const coverage=1-Math.exp(-rate*4*targets/context.targets);
-  return poetDpsReference.armorSensitiveDps*(points/100/context.defenses)*coverage*available;
-}
 const poetSupport = {
-  bluestones_cutlass:(c,rate)=>poetArmorSupport(c,rate,10,c.targets,.10),
-  chung_ryong_scale:(c,rate)=>poetArmorSupport(c,rate,6,3,.72),
-  corrupted_blade:c=>poetArmorSupport(c,poetDpsReference.rollsPerSecond*.04,24,3),
-  corrupted_staff:(c,rate)=>poetArmorSupport(c,rate,8,1,.72),
-  crystal_staff:(c,rate)=>poetArmorSupport(c,rate,15,8.27),
-  cursed_blade:c=>poetArmorSupport(c,poetDpsReference.rollsPerSecond*.04,21,1),
-  cursed_staff:(c,rate)=>poetArmorSupport(c,rate,6,1,.72),
   do:(c,rate)=>poetDpsReference.spellDps*.60*Math.min(1,rate*3),
-  fates_blade:(c,rate)=>poetArmorSupport(c,rate*.51,6,1,.72),
-  forsaken_blade:c=>poetArmorSupport(c,poetDpsReference.rollsPerSecond*.04,27,3),
   ghalebs_sword:c=>poetDpsReference.poetSwingDps*.3*1.65*c.defenses,
-  midnight_sword:(c,rate)=>poetDpsReference.poetSwingDps*.15+rate*6*(poetDpsReference.poetSwingDps/poetDpsReference.rollsPerSecond)*.35,
+  midnight_sword:(c,rate)=>heldWakeDps(poetDpsReference.poetSwingDps,c.targets,rate,poetDpsReference.rollsPerSecond),
   spectral_leaf:(c,rate)=>rate*9*c.mana*.25*poetDpsReference.will*.25,
-  staff_of_elements:(c,rate)=>poetArmorSupport(c,rate/4,8,1,.72),
-  tainted_blade:c=>poetArmorSupport(c,poetDpsReference.rollsPerSecond*.04,12,1),
   war_axe:c=>poetDpsReference.poetSwingDps*.15*.54*c.defenses,
-  winter_scepter:(c,rate)=>poetArmorSupport(c,rate,8,c.targets,.72),
   wisdom_of_the_ages:(c,rate)=>poetDpsReference.spellDps*.1*Math.min(1,rate*10)
 };
 const poetConditionalNotes = {
@@ -119,13 +102,14 @@ function poetDpsFor(id,role){
   const family=tierFamily(id),stats=heldItemPools[family],effect=weaponData[family];
   if(!stats)return;
   const held=role==='held',reference=poetDpsReference,actual=poetDpsRecorded[role]?.[family];
+  if(!held&&family==='midnight_sword')return {unavailable:true,basis:'Midnight sword’s bag wake effect is unverified'};
   if(!held&&!effect?.chance)return {unavailable:true,basis:'No weapon proc in a Restless Relic slot'};
   const old=held?heldProjection(family,{...heldDefaults,group:'four'}):null;
   const mana=reference.mana+(held?old.mana-heldReference.mana:0);
   const vita=reference.vita+(held?old.vita-heldReference.vita:0);
   const poolDelta=held?(reference.partyDps-(poetDpsRecorded.held.dark_staff.natural+poetDpsRecorded.held.dark_staff.overcharge)/reference.seconds)*
     (.8*(mana/reference.mana-1)+.1*(vita/reference.vita-1)):0;
-  const context={mana,vita,defenses:reference.defenses,targets:reference.roomTargets};
+  const context={mana,vita,defenses:reference.defenses,targets:reference.roomTargets,armorSensitiveDps:reference.armorSensitiveDps};
   const spec=poetProcHitSpecs[family];
   const canOvercharge=!!spec||Object.hasOwn(poetForced,family);
   const rolls=reference.rollsPerSecond-(canOvercharge?1/(8+49/reference.rollsPerSecond):0);
@@ -136,11 +120,12 @@ function poetDpsFor(id,role){
   const natural=actual?actual.natural/reference.seconds:naturalHit*rate;
   const overcharge=actual?actual.overcharge/reference.seconds:canOvercharge?
     Math.max(forcedHit,poetProcHit(forcedContext,.75,.3,.08,'either'))*reference.overchargeTargets/(8+49/reference.rollsPerSecond):0;
-  const support=actual?actual.support/reference.seconds:(poetSupport[family]?.(context,rate)??0);
+  const support=actual?actual.support/reference.seconds:
+    tierArmorDps(family,context,rate,reference.rollsPerSecond)+(poetSupport[family]?.(context,rate)??0);
   const total=natural+overcharge+support;
   const incomplete=family==='life_lance';
   const baseline=poetDpsRecorded.held.dark_staff;
   const delta=held&&!incomplete?total+poolDelta-(baseline.natural+baseline.overcharge)/reference.seconds:null;
-  const basis=actual?'Recorded in the reference hunt':incomplete?'Partial estimate':effect||poetSupport[family]?'Modeled':'Gear only';
+  const basis=actual?'Recorded in the reference hunt':incomplete?'Partial estimate':effect||poetSupport[family]||tierArmorEffects[family]?'Modeled':'Gear only';
   return {natural,overcharge,support,total,poolDelta,delta,basis,incomplete,mana,vita,note:poetConditionalNotes[family]};
 }

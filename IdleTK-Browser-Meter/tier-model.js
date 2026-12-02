@@ -130,9 +130,11 @@ function makeTierStudy({room='',basis='actor',testGroup='all',heldSettings=heldD
         if(role&&(!(ended||closedByLaterCapture)||!(r.size>=2)||(testGroup!=='all'&&(raid?'raid':'group')!==testGroup)))return;
         if(!seen.has(key)){seen.add(key);e.hunts++}
         e.ms+=r.duration;e.damage+=r.damage;
-        if(kind==='Weapon'){e.support=(e.support||0)+(skillRows['Weapon support · '+(base||item).replaceAll('_',' ')]?.damage||0);e.natural+=r.stats?.procs?.natural?.damage||0;e.forced+=r.stats?.procs?.forced?.damage||0}
-        else{e.direct+=skillRows[id]?.damage||0;e.casts+=skillRows[id]?.casts||0}
         const credit=role?weaponCredit(r,id):null;
+        if(kind==='Weapon'){
+          if(credit){e.direct+=credit.direct;e.support=(e.support||0)+credit.support}
+          e.natural+=r.stats?.procs?.natural?.damage||0;e.forced+=r.stats?.procs?.forced?.damage||0;
+        }else{e.direct+=skillRows[id]?.damage||0;e.casts+=skillRows[id]?.casts||0}
         if(role&&!credit)return;
         if(role){
           const tracksSupport=Number.isFinite(r.rawDamage)||Number.isFinite(r.supportDamage)||Object.keys(skillRows).some(k=>/^(Weapon|Skill) support · /.test(k));

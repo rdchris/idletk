@@ -14,7 +14,31 @@ test('held suggestions compare both pools and price the off-hand against the ref
   assert.ok(evaluate("heldProjection('winter_scepter',heldDefaults,{mana:10e6,vita:7e6}).poolDelta > 0"));
   assert.ok(evaluate("heldProjection('baekhos_fang',{...heldDefaults,fangHits:0}).delta < heldProjection('baekhos_fang').delta"));
   assert.ok(evaluate("tierCatalog.Weapon.every(([id])=>Number.isFinite(heldProjection(id).delta))"));
-  assert.equal(evaluate("heldVerdict('crystal_staff').grade"),null);
+  assert.equal(evaluate("heldVerdict('life_lance').grade"),null);
+});
+test('held tiers count the incremental party damage from armor break once, including curse-only weapons',()=>{
+  const winter=ctx.heldProjection('winter_scepter');
+  assert.equal(winter.delta,winter.poolDelta+winter.procDps+winter.debuffDps-winter.baselineProc);
+  assert.equal(ctx.tierLabel(winter.score-winter.debuffDps/(150e6+winter.baselineProc)),'A');
+  assert.equal(ctx.heldVerdict('winter_scepter').grade,'S');
+  assert.ok(ctx.heldProjection('corrupted_staff').debuffDps>0);
+  for(const id of ['crystal_staff','corrupted_blade','forsaken_blade']){
+    const p=ctx.heldProjection(id);
+    assert.ok(p.debuffDps>0);assert.equal(p.procDps,0);assert.equal(p.incomplete,false);
+  }
+  assert.equal(evaluate("heldProjection('winter_scepter',{...heldDefaults,targets:0}).debuffDps"),0);
+  assert.equal(evaluate("heldProjection('winter_scepter',{...heldDefaults,otherDps:0}).debuffDps"),0);
+  assert.equal(ctx.heldProjection('white_moon_axe').debuffDps,0);
+  assert.ok(ctx.heldProjection('midnight_sword').debuffDps>0);
+  assert.ok(ctx.poetDpsFor('midnight_sword','bag').unavailable);
+  const four=evaluate("heldProjection('winter_scepter',{...heldDefaults,group:'four'})");
+  assert.ok(four.debuffDps>0&&four.debuffDps<winter.debuffDps);
+  const lower=ctx.poetDpsFor('enchanted_winter_scepter','bag'),higher=ctx.poetDpsFor('sa_san_winter_scepter_ppp','bag');
+  assert.ok(higher.support>0);assert.equal(lower.support,higher.support);
+  const context={targets:20,armorSensitiveDps:1e6,defenses:.47};
+  assert.equal(ctx.tierArmorDps('winter_scepter',context,0,3),0);
+  const expected=1e6*(.08/.47)*(1-Math.exp(-4/21))*.72;
+  assert.ok(Math.abs(ctx.tierArmorDps('winter_scepter',context,1/21,1)-expected)<1e-8);
 });
 test('the weapon tier selector defaults to Recommended and also offers Tested and Theory',()=>{
   const html=fs.readFileSync('IdleTK-Browser-Meter/archive.html','utf8');
