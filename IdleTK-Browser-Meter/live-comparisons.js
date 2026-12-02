@@ -1,18 +1,3 @@
-async function readBestHunt(id,effective){
-  let best=null;
-  const now=Date.now();
-  await visitHuntSummaries(h=>{
-    if(!h.complete||h.excluded||h.id===id||!(h.ended>0)||h.ended>now)return;
-    if(meetsPartyRankMinimum(h.confirmedSentryMs)&&Number.isFinite(h.standardDps)&&
-      (!best||h.standardDps>best.standardDps||(h.standardDps===best.standardDps&&newestHunt(h,best)<0)))best=h;
-  },true,{includeExcluded:false,effective});
-  if(!best)return null;
-  const hunt={...best,members:rankedHuntRoster(best)};
-  const profiles=new Map();
-  await loadLineupProfiles([hunt.members],profiles).catch(()=>{});
-  return {hunt,profiles};
-}
-
 async function readSetupHunts(group,effective){
   const hunts=new Map();
   await visitHuntSummaries(hunt=>{if(hunt.complete&&!hunt.excluded)hunts.set(hunt.id,hunt)},true,{
@@ -68,31 +53,29 @@ function createComparisonCells(grid){
     for(const metric of source.querySelectorAll('.metrics>div')){
       const cell=lineupElement(pair,'div'),key=metric.querySelector('strong').id;
       lineupElement(cell,'span','',metric.querySelector('span').textContent);
-      const delta=lineupElement(cell,'strong'),baseline=lineupElement(cell,'small');
-      cells.set(key,{cell,delta,baseline});
+      const average=lineupElement(cell,'strong'),delta=lineupElement(cell,'small');
+      cells.set(key,{cell,average,delta});
     }
   }
   return cells;
 }
 
-const rollingSetupPanel=$('rollingSetupComparison'),bestHuntPanel=$('bestHuntComparison');
-let setupIndex=null, setupRequest=null, bestRequest=null;
+const rollingSetupPanel=$('rollingSetupComparison');
+let setupIndex=null, setupRequest=null;
 
-function renderComparisonReadings(panel,readings,reference,label){
-  const grid=panel.querySelector('.meterGroups');
+function renderComparisonReadings(readings,reference){
+  const grid=rollingSetupPanel.querySelector('.meterGroups');
   grid.hidden=!reference;
   if(!reference)return;
-  panel.comparisonCells??=createComparisonCells(grid);
-  for(const [key,{cell,delta,baseline}] of panel.comparisonCells){
+  rollingSetupPanel.comparisonCells??=createComparisonCells(grid);
+  for(const [key,{cell,average,delta}] of rollingSetupPanel.comparisonCells){
     const current=readings[key],prior=reference[key];
     const {text,tone}=liveDifference(key,current,prior);
     const priorText=comparisonReading(key,prior);
-    const showAverage=panel===rollingSetupPanel;
-    setText(delta,showAverage?priorText:text);
-    const change=showAverage?baseline:delta;
-    if(change.dataset.tone!==tone)change.dataset.tone=tone;
-    setText(baseline,showAverage?'Live Δ '+text:label+' '+priorText);
-    cell.title='This hunt '+comparisonReading(key,current)+' · '+label+' '+priorText+' · Difference '+text;
+    setText(average,priorText);
+    if(delta.dataset.tone!==tone)delta.dataset.tone=tone;
+    setText(delta,'Live Δ '+text);
+    cell.title='This hunt '+comparisonReading(key,current)+' · Avg '+priorText+' · Difference '+text;
   }
 }
 
@@ -139,38 +122,7 @@ function showRollingSetup(readings,bar,waiting){
   }
   if(setup&&trial.mixed)status+=' This hunt has used multiple setups.';
   setText(rollingSetupPanel.querySelector('.comparisonSource'),status);
-  renderComparisonReadings(rollingSetupPanel,trial?.mixed?{}:readings,average,'Avg');
-}
-
-function showBestHunt(readings,bar,waiting){
-  if(!bestHuntPanel.open)return;
-  const key=JSON.stringify([huntId,hideOverkill]);
-  if(!waiting&&bestRequest?.key!==key){
-    const request={key};
-    bestRequest=request;
-    readBestHunt(huntId,hideOverkill).then(result=>{request.result=result},()=>{request.error=true})
-      .finally(()=>{if(bestRequest===request)draw(true)});
-  }
-  const result=!waiting?bestRequest.result:null, note=bestHuntPanel.querySelector('.comparisonSource');
-  const party=bestHuntPanel.querySelector('.comparisonParty');
-  if(bestHuntPanel.rendered!==result){
-    bestHuntPanel.rendered=result;party.replaceChildren();
-    if(result)renderHuntParty(party,result.hunt,result.profiles,undefined,{compact:true});
-  }
-  let status=waiting;
-  if(!status){
-    if(bestRequest.error)status='Could not read the hunt archive. Reopen the comparison to retry.';
-    else if(result===undefined)status='Reading completed hunts…';
-    else if(!result)status='No completed hunt with recorded Total DPS and 10 minutes of confirmed Sentry time.';
-    else{
-      const {ended,cave}=result.hunt;
-      const source=[huntDateFormat.format(ended),cave].filter(Boolean).join(' · ');
-      status='Highest Total DPS with 10+ minutes in Sentry Rooms · '+source+
-        '. XP bar estimates use your current bar at each pace. Capture time shows duration only.';
-    }
-  }
-  setText(note,status);
-  renderComparisonReadings(bestHuntPanel,readings,result?referenceReadings(result.hunt,bar):null,'Best');
+  renderComparisonReadings(trial?.mixed?{}:readings,average);
 }
 
 function showLiveComparisons(readings,hunt){
@@ -179,7 +131,6 @@ function showLiveComparisons(readings,hunt){
   if(!rollingSetupPanel.parentElement.hasAttribute('data-panel-minimized')){
     showRollingSetup(readings,hunt.xpBar,ready&&activeCave?waiting:'Waiting for an active hunt.');
   }
-  if(!bestHuntPanel.parentElement.hasAttribute('data-panel-minimized'))showBestHunt(readings,hunt.xpBar,waiting);
 }
 
 rollingSetupPanel.addEventListener('toggle',()=>{
@@ -187,14 +138,9 @@ rollingSetupPanel.addEventListener('toggle',()=>{
   if(setupRequest?.error)setupRequest=null;
   draw(true);
 });
-bestHuntPanel.addEventListener('toggle',()=>{
-  if(!bestHuntPanel.open)return;
-  if(bestRequest?.error)bestRequest=null;
-  draw(true);
-});
 const liveComparisonUpdates=new BroadcastChannel(partyCheckpointChannel);
 liveComparisonUpdates.onmessage=({data})=>{
   if(!data?.finished&&(!data?.changedHunts?.length||Object.hasOwn(data,'liveHunt')))return;
-  setupIndex=null;setupRequest=null;bestRequest=null;
+  setupIndex=null;setupRequest=null;
   draw(true);
 };

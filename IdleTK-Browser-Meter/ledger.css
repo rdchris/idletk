@@ -172,7 +172,6 @@ h2,summary {font-family:var(--title)}
 .meterComparison>summary:hover {background:#4b311f}
 .meterComparison[open]>summary {color:var(--amber)}
 .comparisonSource {margin:2px 11px 8px;color:#efdab6;font-size:12px}
-.comparisonParty .huntParty {justify-content:flex-start;gap:4px 10px;margin:0 7px;padding:4px 6px;border-radius:3px}
 .meterComparison .meterGroups {margin:7px;gap:5px}
 .meterComparison .meterGroups[hidden] {display:none}
 .meterComparison .metrics strong {font-size:clamp(15px,1.6vw,20px)}

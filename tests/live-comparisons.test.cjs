@@ -17,26 +17,8 @@ function meter(history=[]){
 }
 
 function hunt(id,ended,score,options={}){
-  return {id,ended,standardDps:score,ms:900000,confirmedSentryMs:600000,complete:true,
-    actors:new Map(),models:new Map(),members:new Map([['Sonia',new Set(['staff'])]]),...options};
+  return {id,ended,standardDps:score,ms:900000,complete:true,...options};
 }
-
-test('the all-time comparison uses one eligible completed DPS record and its saved lineup',async()=>{
-  const ctx=meter([
-    hunt('record',100,150),hunt('in-progress',301,600,{complete:false}),
-    hunt('excluded',302,300,{excluded:true}),hunt('current',303,900),
-    hunt('later-completion',400,160,{
-      members:new Map([['Sonia',new Set(['dark staff','war axe'])]]),
-      models:new Map([['Sonia',{role:'Player',portrait:'saved Sonia'}]])
-    }),
-    hunt('short',450,800,{confirmedSentryMs:599999})
-  ]);
-  ctx.loadLineupProfiles=async()=>{};
-  const result=await ctx.readBestHunt('current',false);
-  assert.equal(result.hunt.id,'later-completion');
-  assert.deepEqual(Array.from(result.hunt.members,m=>[m.name,m.portrait,Array.from(m.items)]),
-    [['Sonia','saved Sonia',['dark staff','war axe']]]);
-});
 
 test('the rolling dashboard uses the selected window and gives each hunt equal weight',async()=>{
   const ctx=meter([
