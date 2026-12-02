@@ -64,7 +64,7 @@ function renderLineupRow(parent,run,current,profiles){
 function renderHuntLeaders(parent,current,history,notice){
   const board=lineupElement(parent,'details','huntLeaders');
   board.open=!window.matchMedia('(max-width:900px)').matches;
-  lineupElement(board,'summary','','Party Leaderboards');
+  lineupElement(board,'summary','','Leaderboard');
   const qualification=lineupElement(board,'p','lineupNote');
   const controls=lineupElement(board,'div','leaderControls');
   const metricLabel=lineupElement(controls,'label','','Rank by ');

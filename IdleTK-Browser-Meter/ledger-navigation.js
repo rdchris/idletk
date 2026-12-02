@@ -5,7 +5,7 @@ const ledgerSections = {
     ['loadout-trials', 'Loadout trials'],
     ['history', 'Hunt archive'],
     ['weapon-records', 'Weapon database'],
-    ['leaderboard', 'Party leaderboards'],
+    ['leaderboard', 'Leaderboard'],
     ['cave-rankings', 'Cave rankings']
   ],
   Recruits: [
