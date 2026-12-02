@@ -300,12 +300,13 @@
 .compositionCard:nth-child(2)>.archiveHuntMeta {border-left-color:#9c671e;background:#f1d99f;color:#60451b}
 .compositionCard select {width:100%;min-width:0;text-overflow:ellipsis;min-height:32px}
 .compositionStage {padding:7px 4px}
-.compositionStage .huntParty {align-items:end;justify-content:space-evenly;gap:6px;padding:0;background:transparent}
-.compositionStage .huntMember {flex:1 1 72px;max-width:100px}
-.compositionStage .huntModel {min-height:48px}
+.compositionStage .huntParty {align-items:flex-start;justify-content:space-evenly;gap:6px;padding:0;background:transparent}
+.compositionStage .huntMember {flex:1 1 56px;max-width:100px}
+.compositionStage .huntModel {min-height:56px}
 .compositionStage figcaption {padding:3px;border-radius:3px;background:#281d16dc}
-.compositionStage .huntWeapon {font-size:11px}
+.compositionStage .huntWeapon {font-size:11px;font-weight:400}
 .compositionStage .huntWeapon img {width:16px;height:18px}
+@container (max-width:315px){.compositionStage .huntWeapon {flex-direction:column;gap:2px}}
 .compositionCardScore {display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px;padding:10px 12px 2px}
 .compositionCardScore strong {font:700 25px Georgia,serif;color:#3f2c1d}
 .compositionCardScore small {flex-basis:100%;color:#624b35}
@@ -319,7 +320,7 @@
 .compositionRanking {margin-top:14px}
 .compositionRanking table {width:100%;font-variant-numeric:tabular-nums}
 .compositionRanking thead th:not(:first-child),.compositionRanking tbody td {text-align:right}
-.compositionRanking tbody th {text-align:left;min-width:12rem}
+.compositionRanking tbody th {text-align:left}
 .compositionRanking .archiveHuntActions {margin:5px 0 0;gap:4px}
 .compositionRanking .archiveHuntActions button:disabled {opacity:.8}
 @media(max-width:680px){.compositionPair {grid-template-columns:minmax(0,1fr)}.compositionRanking .tablewrap {max-width:100%}}
@@ -327,9 +328,8 @@
 
 .compositionBag {display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px;margin-top:5px;font-size:11px}
 .compositionBag .soniaBag {display:inline-flex;align-items:center;flex-wrap:wrap;max-width:100%}
-.compositionStage .huntParty {align-items:flex-start}
-#compositionRankTable tbody th {min-width:12rem;width:15rem}
-.compositionRecruit {display:block;margin-top:2px;font-size:11px;font-weight:normal}
+#compositionRankTable tbody th {min-width:264px;width:clamp(264px,38vw,384px)}
+.compositionRanking .compositionStage {border-radius:3px}
 
 #compositionChanges {margin:0 0 16px}
 #compositionChanges :is(th,td) {text-align:left;white-space:normal}

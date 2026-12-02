@@ -11,7 +11,8 @@ const compositionMetrics = [
 ];
 
 function compositionRoster(gear, models = new Map()) {
-  const leader = {name:gear.player, role:'Player', items:gear.equipped.filter(([slot]) => String(slot)==='0').map(([,id]) => id),
+  const mainHand = gear.equipped.find(([slot]) => String(slot)==='0');
+  const leader = {name:gear.player, role:'Player', items:[mainHand?.[1]??'Unarmed'],
     bagItems:gear.bag.map(([id]) => id)};
   const builds = new Map(gear.build?.at(-1)?.map(([actor,role]) => [actor,role]));
   return [leader,...gear.recruits.map(([actor,weapon]) => ({name:actor,role:builds.get(actor) ?? models.get(actor)?.role,items:[weapon]}))]
@@ -54,7 +55,7 @@ function compositionBagLabel(items) {
 
 function compositionSetupFields(roster) {
   const [leader,...recruits]=roster;
-  return new Map([[leader.name+' · Main hand',rankWeapon(leader.items[0]||'Unarmed').label],
+  return new Map([[leader.name+' · Main hand',rankWeapon(leader.items[0]).label],
     ['Active bag',compositionBagLabel(leader.bagItems)],
     ...recruits.map(member=>[member.name+' · Weapon',rankWeapon(member.items[0]).label])]);
 }
@@ -89,7 +90,7 @@ function createCompositionComparison() {
   }
   function reference(group){return group.samples.length===loadoutWindow && Number.isFinite(group.mean)}
   function setupLabel(entry){
-    const [leader,...recruits]=entry.roster.map(m=>m.name+' · '+rankWeapon(m.items[0]||'Unarmed').label);
+    const [leader,...recruits]=entry.roster.map(m=>m.name+' · '+rankWeapon(m.items[0]).label);
     return [leader+' · Bag: '+compositionBagLabel(entry.roster[0].bagItems),...recruits].join(' / ');
   }
   function addDetail(parent,term,value) {
@@ -124,21 +125,26 @@ function createCompositionComparison() {
     }
     return fields;
   }
+  function renderRoster(root, entry){
+    const {group,roster}=entry;
+    const [leader,...recruits]=roster;
+    const stage=lineupElement(root,'div','archivePartyStage compositionStage');
+    const room=archiveRoomScene(art,group.samples[0].id).room;
+    if(room)stage.style.setProperty('--cave-ground','url("'+room.ground+'")');
+    const members=[{...leader,bagItems:undefined},...recruits];
+    renderHuntParty(stage,{members},profileCache,'DPS',{compact:true});
+    const bag=lineupElement(stage,'div','compositionBag');
+    lineupElement(bag,'span','',leader.name+'’s bag');
+    bag.append(soniaBagBadge(leader.bagItems));
+  }
+
   function renderCard(side, entry, score){
     const root=$('compositionCard'+side);
     const wasOpen=root.querySelector('details')?.open;
     root.replaceChildren();
     if(!entry){lineupElement(root,'p','archiveRankMethod','Waiting for a second composition in these hunt conditions.');return}
-    const {group,roster}=entry, {gear}=group;
-    const stage=lineupElement(root,'div','archivePartyStage compositionStage');
-    const room=archiveRoomScene(art,group.samples[0].id).room;
-    if(room)stage.style.setProperty('--cave-ground','url("'+room.ground+'")');
-    renderHuntParty(stage,{members:roster.map(member=>({...member,bagItems:undefined}))},profileCache,'DPS',{compact:true});
-    if(gear.bag.length){
-      const bag=lineupElement(stage,'div','compositionBag');
-      lineupElement(bag,'span','',gear.player+'’s bag');
-      bag.append(soniaBagBadge(gear.bag.map(([id])=>id)));
-    }
+    const {group}=entry;
+    renderRoster(root,entry);
     const values=lineupElement(root,'div','compositionCardScore');
     const [,key,label,type]=score;
     lineupElement(values,'strong','',display(entry.scores[key],type));
@@ -220,9 +226,8 @@ function createCompositionComparison() {
       if(entry===a)row.className='recentLatest';
       else if(entry===b)row.className='recentWinner';
       const heading=lineupElement(row,'th');heading.scope='row';
-      const [leader,...recruits]=entry.label.split(' / ');
-      lineupElement(heading,'strong','',leader);
-      for(const recruit of recruits)lineupElement(heading,'small','compositionRecruit',recruit);
+      renderRoster(heading,entry);
+      if(entry.variant)lineupElement(heading,'small','',entry.variant);
       const actions=lineupElement(heading,'div','archiveHuntActions');
       for(const side of ['A','B']){
         const selected=side==='A'?entry===a:entry===b;
@@ -272,7 +277,8 @@ function createCompositionComparison() {
       for(const entry of entries){
         if(labels.get(entry.label)>1){
           const n=(duplicate.get(entry.label)||0)+1;duplicate.set(entry.label,n);
-          entry.label+=' · Variant '+n;
+          entry.variant='Variant '+n;
+          entry.label+=' · '+entry.variant;
         }
       }
       const idsPresent=new Set(groups.map(g=>g.key));
