@@ -1,4 +1,5 @@
 const palette=['#a34b36','#34796c','#a97820','#586d9d','#80547c','#417c94','#927349','#676ca2','#57854a','#ad5d72','#52736a','#8a623e'];
+const sharePieRadius=.472, sharePieStart=-Math.PI/2;
 function color(key){let h=0;for(const c of key)h=(31*h+c.charCodeAt(0))>>>0;return palette[h%palette.length]}
 
 function sharePieLabel(focus,total){
@@ -6,40 +7,35 @@ function sharePieLabel(focus,total){
   return focus?focus.name+' · '+(100*focus.damage/total).toFixed(1)+'%':'Whole party · 100%';
 }
 
-// The roster sets the portrait centers while the slices track measured damage.
-function partyFacePositions(rows,total,party){
+function partyFacePositions(rows,total){
   const positions=new Map();
-  if(!total)return positions;
-  const slots=party.map(row=>row.name).sort().slice(0,8);
-  const count=slots.length,distance=count===1?0:24;
-  const largest=count<2?26:Math.min(26,2*distance*Math.sin(Math.PI/count)-2);
-  const smallest=Math.min(13,largest*.65);
-  const angleAt=turn=>2*Math.PI*turn-Math.PI/2;
-  let start=0;
+  if(!(total>0))return positions;
+  const radius=100*sharePieRadius, gap=2;
+  const minFaceRadius=7, maxFaceRadius=11;
+  let start=sharePieStart;
   for(const row of rows){
     if(!(row.damage>0))continue;
-    const share=row.damage/total,end=start+share;
-    const slot=slots.indexOf(row.name);
-    if(slot>=0){
-      const turn=(slot+.5)/count,angle=angleAt(turn);
-      const position={x:50+distance*Math.cos(angle),y:50+distance*Math.sin(angle),
-        size:smallest+(largest-smallest)*Math.sqrt(share)};
-      if(count>1&&(turn<start||turn>end)){
-        const sliceAngle=angleAt(start+share/2);
-        position.fromX=50+34*Math.cos(sliceAngle);
-        position.fromY=50+34*Math.sin(sliceAngle);
-      }
-      positions.set(row.name,position);
-    }
-    start=end;
+    const share=row.damage/total, halfAngle=Math.PI*share;
+    const middle=start+halfAngle;
+    start+=2*halfAngle;
+    // Along the bisector, clearance from a divider grows with distance while
+    // clearance from the outer arc shrinks. Their intersection bounds the badge.
+    const divider=Math.sin(Math.min(halfAngle,Math.PI/2));
+    const faceRadius=Math.min(maxFaceRadius,radius*divider/(1+divider)-gap);
+    if(faceRadius<minFaceRadius)continue;
+    const centroid=2*radius*Math.sin(halfAngle)/(3*halfAngle);
+    const distance=share===1?0:Math.max(centroid,(faceRadius+gap)/divider);
+    positions.set(row.name,{
+      x:50+distance*Math.cos(middle),y:50+distance*Math.sin(middle),size:2*faceRadius
+    });
   }
   return positions;
 }
 
 function drawSharePie(canvas, rows, total, prefix) {
-  const ctx=canvas.getContext('2d'),size=canvas.width,center=size/2,radius=size*.472;
+  const ctx=canvas.getContext('2d'),size=canvas.width,center=size/2,radius=size*sharePieRadius;
   ctx.clearRect(0,0,size,size);
-  let angle=-Math.PI/2;
+  let angle=sharePieStart;
   for(const row of rows){
     if(!(row.damage>0&&total>0))continue;
     const end=angle+2*Math.PI*row.damage/total;

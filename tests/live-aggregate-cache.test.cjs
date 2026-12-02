@@ -106,21 +106,21 @@ test('damage pie slices extend to the center and report the selected share', () 
   assert.equal(ui.run('choice'), undefined);
 });
 
-test('roster chart keeps measured damage splits and links small slices to their portraits',()=>{
+test('roster chart keeps measured damage splits and reserves slice badges for readable shares',()=>{
   const ui=meter();
   ui.run(`const members=[{name:'A',damage:990,supportDamage:80},{name:'B',damage:8,supportDamage:1},{name:'C',damage:2,supportDamage:0}];
     const view={party:members,supportDamage:81},chart=mode=>partyShareReading(view,mode);
     const positions=mode=>{
       const {slices,total}=chart(mode);
-      return partyFacePositions(slices,total,members);
+      return partyFacePositions(slices,total);
     };`);
   assert.equal(ui.run("chart('personal').total"),919);
   assert.equal(ui.run("chart('support').total"),81);
   assert.equal(ui.run("positions('support').has('C')"),false);
   assert.equal(ui.run("chart('total')===chart('total')"),true);
-  assert.equal(ui.run("positions('total').get('A').fromX"),undefined);
-  assert.ok(ui.run("Number.isFinite(positions('total').get('B').fromX)"));
-  assert.ok(ui.run("positions('total').get('B').size>positions('total').get('C').size"));
+  assert.equal(ui.run("positions('total').has('A')"),true);
+  assert.equal(ui.run("positions('total').has('B')"),false);
+  assert.equal(ui.run("positions('total').has('C')"),false);
   assert.equal(ui.run("partyShareReading({party:members,supportDamage:null},'personal').total"),null);
   assert.equal(ui.run("partyShareReading({party:[{name:'A',damage:1,supportDamage:0}],supportDamage:0},'support').total"),0);
 });

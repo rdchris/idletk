@@ -31,26 +31,18 @@ function createShareMember(name){
   face.onclick=button.onclick;
   face.style.setProperty('--slice',sliceColor);
   const image=document.createElement('img');image.alt='';face.append(image);
-  const line=document.createElement('i');line.className='partyFaceLine';
-  $('partyFaces').append(line,face);
-  return {item,button,amount,face,image,line};
+  $('partyFaces').append(face);
+  return {item,button,amount,face,image};
 }
-function positionShareFace(member,position){
-  const {face,line}=member;
+function positionShareFace(face,position){
   face.hidden=!position;
-  line.hidden=position?.fromX===undefined;
   if(!position)return;
-  const {x,y,size,fromX,fromY}=position;
+  const {x,y,size}=position;
   face.style.left=x+'%';face.style.top=y+'%';face.style.width=size+'%';
-  if(!line.hidden){
-    line.style.left=fromX+'%';line.style.top=fromY+'%';
-    line.style.width=Math.hypot(x-fromX,y-fromY)+'%';
-    line.style.transform='rotate('+Math.atan2(y-fromY,x-fromX)+'rad)';
-  }
 }
-function drawPartyShare(view,people,party){
+function drawPartyShare(view,people){
   const {rows,total,slices}=partyShareReading(view,partyShareMode);
-  const positions=partyFacePositions(slices,total,party);
+  const positions=partyFacePositions(slices,total);
   const legend=$('partyShareLegend');
   const unit=partyShareMode==='total'?'damage':partyShareMode+' damage';
   legend.setAttribute('aria-label','Party '+unit+' shares');
@@ -61,7 +53,7 @@ function drawPartyShare(view,people,party){
   const present=new Set(rows.map(r=>r.name));
   for(const [name,member] of partyShareMembers){
     if(present.has(name))continue;
-    member.item.remove();member.face.remove();member.line.remove();partyShareMembers.delete(name);
+    member.item.remove();member.face.remove();partyShareMembers.delete(name);
   }
   let cursor=legend.firstElementChild;
   for(const row of rows){
@@ -90,12 +82,11 @@ function drawPartyShare(view,people,party){
       member.image.src=source;
     }
     const position=positions.get(name);
-    // Larger rosters keep additional portraits beside their legend entries.
-    const inLegend=!!row.damage&&!position&&!!total;
+    const inLegend=row.damage>0&&!position&&total>0;
     if(inLegend){
       if(member.image.parentNode!==member.button)member.button.prepend(member.image);
     }else if(member.image.parentNode!==member.face)member.face.append(member.image);
-    positionShareFace(member,position);
+    positionShareFace(member.face,position);
   }
 }
 $('partyShareModes').onclick=event=>{
