@@ -273,9 +273,11 @@ td button.link:hover {text-decoration:underline}
 .uptimeGroups p,.uptimeGroups small {color:#dfc7a7;font-size:12px}
 .uptimeGroups p {margin:4px 0 0}
 .uptimeGroups ul {list-style:none;padding:0;margin:0}
-.uptimeGroups li {display:grid;grid-template-columns:minmax(0,1fr) auto 5ch;align-items:baseline;gap:8px;border-top:1px solid var(--hud-line);padding:5px 0;font-variant-numeric:tabular-nums}
+.uptimeGroups li {display:grid;grid-template-columns:minmax(0,1fr) auto 5ch;align-items:center;gap:8px;border-top:1px solid var(--hud-line);padding:5px 0;font-variant-numeric:tabular-nums}
 .uptimeGroups li:first-child {margin-top:8px}
-.uptimeGroups li>span {overflow-wrap:anywhere}
+.uptimeGroups .effectLabel {display:flex;align-items:center;gap:6px;min-height:24px;overflow-wrap:anywhere}
+.uptimeGroups .effectLabel>span {min-width:0}
+.uptimeGroups .effectSprite {width:24px;height:24px;flex:none;object-fit:contain;image-rendering:pixelated}
 .uptimeGroups li>strong {text-align:right;color:#fff1cf}
 .uptimeGroups .effectActive {margin-inline-start:6px;color:var(--amber)}
 @media(max-width:640px){.uptimeGroups {grid-template-columns:minmax(0,1fr)}}

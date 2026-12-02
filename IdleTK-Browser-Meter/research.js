@@ -129,7 +129,7 @@ function liveEffectName(key){
   if(key==='wisdom_of_the_ages')return 'Enlightened';
   return Object.hasOwn(weaponData,key)?weaponData[key].label:readableItem(key);
 }
-function drawEffectGroup(kind,clock,ends,now){
+function drawEffectGroup(kind,clock,ends,now,spriteRequests){
   const list=$(kind+'UptimeList'),sampled=clock.observedMs;
   const active=Object.keys(ends||{}).filter(key=>ends[key]>now);
   const keys=[...new Set([...Object.keys(clock.effects),...active])].sort((a,b)=>liveEffectName(a).localeCompare(liveEffectName(b))||a.localeCompare(b));
@@ -140,7 +140,10 @@ function drawEffectGroup(kind,clock,ends,now){
   if(list.dataset.effects!==signature){
     list.dataset.effects=signature;list.replaceChildren();
     for(const key of keys){
-      const row=lineupElement(list,'li'),name=lineupElement(row,'span','',liveEffectName(key));
+      const row=lineupElement(list,'li'),label=lineupElement(row,'span','effectLabel');
+      const sprite=lineupElement(label,'img','effectSprite');
+      sprite.alt='';sprite.hidden=true;
+      const name=lineupElement(label,'span','',liveEffectName(key));
       if(Object.hasOwn(weaponData,key))name.title=rankWeapon(key).label;
       const badge=lineupElement(name,'small','effectActive','Active');
       badge.title='Active at the latest sample';
@@ -148,7 +151,9 @@ function drawEffectGroup(kind,clock,ends,now){
     }
   }
   keys.forEach((key,index)=>{
-    const [name,time,share]=list.children[index].children,ms=clock.effects[key]||0;
+    const [label,time,share]=list.children[index].children,ms=clock.effects[key]||0;
+    const [sprite,name]=label.children;
+    renderEffectSprite(sprite,kind,key,spriteRequests);
     name.lastElementChild.hidden=!active.includes(key);
     setText(time,sampled?effectDuration(ms):'—');setText(share,effectShare(ms,sampled));
   });
@@ -163,8 +168,10 @@ function renderLiveUptime(time){
   const age=frame?time-frame.time:Infinity;
   const fresh=ready&&activeCave&&frame?.room===context&&frame.epoch===roomEpoch&&age>=0&&age<=1500;
   const now=fresh?frame.now+age:Infinity;
-  drawEffectGroup('buff',huntBuffUptime,frame?.partyBuffEnds,now);
-  drawEffectGroup('debuff',huntDebuffUptime,frame?.ends,now);
+  const spriteRequests=new Set();
+  drawEffectGroup('buff',huntBuffUptime,frame?.partyBuffEnds,now,spriteRequests);
+  drawEffectGroup('debuff',huntDebuffUptime,frame?.ends,now,spriteRequests);
+  requestEffectSprites(spriteRequests);
 }
 $('liveUptime').ontoggle=()=>{if($('liveUptime').open)renderLiveUptime(elapsed())};
 function cells(tr,values){for(const value of values){tr.insertCell().textContent=value}}
