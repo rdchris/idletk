@@ -6,34 +6,63 @@ const vm = require('node:vm');
 
 const read = name => readFileSync(path.join(__dirname, '..', 'IdleTK-Browser-Meter', name), 'utf8');
 
-test('front-facing atlas layers retain their native pixels and full equipment bounds', () => {
+function artContext(...names) {
   const draws = [];
-  const canvases = ['portrait', 'face'].map(png => {
+  const canvases = names.map(png => {
     const ctx = {drawImage: (...args) => draws.push(args)};
     return {getContext: () => ctx, toDataURL: () => png};
   });
-  const [standing, face] = canvases;
-  const env = vm.createContext({document: {createElement: () => canvases.shift()},
+  const pending = [...canvases];
+  const env = vm.createContext({document: {createElement: () => pending.shift()},
     $: () => ({setAttribute() {}}), localStorage: {getItem: () => null}});
   vm.runInContext(read('portraits.js'), env);
-  function sprite(name, x, y, w, h) {
-    const frame = {x, y, realWidth: 65, realHeight: 65, cutX: 3, cutY: 5,
-      cutWidth: w, cutHeight: h, source: {image: name}};
-    return {texture: {frames: {[name + '_WALK_DOWN_0']: frame}}};
-  }
-  const doll = {_appearance: {body: {framePrefix: 'body'}, head: {framePrefix: 'head'}},
-    _body: sprite('body', 13, 10, 38, 55), _head: sprite('head', 19, 4, 21, 18)};
+  return {env, canvases, draws};
+}
+
+function sprite(name, x, y, w, h, action = 'WALK_DOWN_0') {
+  const frame = {x, y, realWidth: 65, realHeight: 65, cutX: 3, cutY: 5,
+    cutWidth: w, cutHeight: h, source: {image: name}};
+  return {texture: {frames: {[name + '_' + action]: frame}}};
+}
+
+test('standing art retains equipment and chart art reads the entire head frame', () => {
+  const {env, canvases: [face, standing], draws} = artContext('face', 'portrait');
+  const doll = {_weaponFamily: 'sword', _appearance: {
+    body: {framePrefix: 'body'}, head: {framePrefix: 'head'}, weapon: {framePrefix: 'weapon'}},
+    _body: sprite('body', 13, 10, 38, 55, 'WALK_DOWN_WEAPON_0'),
+    _head: sprite('head', 5, 4, 33, 18, 'WALK_DOWN_WEAPON_0'),
+    _weapon: sprite('weapon', 14, 2, 51, 16)};
   const [person] = env.readRosterArt.call({player: {name: 'Sonia', paperDoll: doll}});
   assert.equal(person.portrait, 'portrait');
   assert.equal(person.face, 'face');
-  assert.deepEqual([standing.width, standing.height], [38, 61]);
-  assert.deepEqual([face.width, face.height], [14, 14]);
+  assert.deepEqual([standing.width, standing.height], [60, 63]);
+  assert.deepEqual([face.width, face.height], [40, 40]);
   assert.equal(standing.getContext().imageSmoothingEnabled, false);
+  assert.equal(face.getContext().imageSmoothingEnabled, false);
   assert.deepEqual(draws, [
-    ['body', 3, 5, 38, 55, 0, 6, 38, 55],
-    ['head', 3, 5, 21, 18, 6, 0, 21, 18],
-    [standing, -12, -6]
+    ['head', 3, 5, 33, 18, 3, 11, 33, 18],
+    ['body', 3, 5, 38, 55, 8, 8, 38, 55],
+    ['head', 3, 5, 33, 18, 0, 2, 33, 18],
+    ['weapon', 3, 5, 51, 16, 9, 0, 51, 16]
   ]);
+});
+
+test('refresh keeps a recruit’s face when the equipped standing frames are unavailable', async () => {
+  const {env, canvases: [face], draws} = artContext('recruit face');
+  const recruit = {name: 'Recruit', _isRecruit: true, _alive: true, paperDoll: {
+    _weaponFamily: 'bow', _appearance: {body: {framePrefix: 'body'}, head: {framePrefix: 'head'}},
+    _head: sprite('head', 20, 11, 12, 23)
+  }};
+  const scene = {player: {name: 'Sonia'}, _troopAllies: [recruit]};
+  const people = new Map([['Recruit', {portrait: 'old standing portrait', face: 'old face'}]]);
+  Object.assign(env, {ready: true, generation: 1, huntId: 'hunt', LIMIT: {actors: 40},
+    live: {people}, performance: {now: () => 0}, withGameScene: reader => reader.call(scene),
+    recordProfiles: async () => {}, journalError: error => assert.fail(error)});
+  await env.refreshPortraits();
+  assert.equal(people.get('Recruit').face, 'recruit face');
+  assert.equal(people.get('Recruit').portrait, 'old standing portrait');
+  assert.deepEqual([face.width, face.height], [28, 28]);
+  assert.deepEqual(draws, [['head', 3, 5, 12, 23, 8, 2, 12, 23]]);
 });
 
 test('archive lineup doubles a 61px model and reserves only its visible width', () => {
