@@ -142,7 +142,9 @@ td button.link:hover {text-decoration:underline}
 .huntLoot>dl>div+div {border-top:1px solid var(--loot-line)}
 .huntLoot dt {display:flex;align-items:center;gap:6px}
 .huntLoot dd {margin:0;font-weight:650}
-.huntLoot .amberBreakdown {grid-column:1/-1;padding-left:26px;font-weight:400;line-height:1.45}
+.huntLoot .amberBreakdown {grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 14px;padding:3px 0;font-weight:400;line-height:1.45}
+.amberBreakdown>span {display:inline-flex;align-items:center;gap:5px}
+.amberBreakdown strong {white-space:nowrap}
 .huntLoot img {width:20px;height:20px;object-fit:contain;image-rendering:pixelated}
 .archiveIdentity>.huntLoot {flex-basis:100%}
 #liveLoot {--loot-line:#755737;background:#2b2118;color:#f5dfac}

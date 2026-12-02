@@ -6,7 +6,7 @@ const vm = require('node:vm');
 function view(preferences = new Map()) {
   const elements = new Map(), channels = new Map();
   const element = tag => ({
-    tag, children: [], textContent: '', style:{setProperty(k,v){this[k]=v;}},
+    tag, children: [], textContent: '', dataset:{}, isConnected:true, style:{setProperty(k,v){this[k]=v;}},
     append(...children) { this.children.push(...children); },
     get lastElementChild() { return this.children.at(-1); },
     replaceChildren(...children) { this.children = children; },
@@ -50,7 +50,7 @@ function view(preferences = new Map()) {
   return {env, $, channels, capture};
 }
 
-test('Loot keeps its toggle while quantities update and clears the breakdown for the next hunt',()=>{
+test('Loot opens with each dropped amber’s item graphic and quantity, and stays minimized during updates',()=>{
   const {env,capture}=view(),root=env.document.createElement('details');
   const hunt=capture('amber',30000,100,1e6,'Dragon 6');
   Object.assign(hunt.segments.get('amber'),{ambers:7,amberTypes:{dark_amber:3,white_amber:4}});
@@ -58,15 +58,25 @@ test('Loot keeps its toggle while quantities update and clears the breakdown for
   env.renderHuntLoot(root,run);
   const [heading,list]=root.children,[amber,gold]=list.children,types=amber.lastElementChild;
   assert.equal(heading.tag,'summary');assert.equal(heading.textContent,'Loot');
-  assert.equal(amber.children[1].textContent,'7');
-  assert.equal(types.textContent,'Dark × 3 · White × 4');assert.equal(types.hidden,false);
-  root.open=true;
-  env.renderHuntLoot(root,{ambers:5,rawGold:1024});
-  assert.equal(root.open,true);assert.equal(root.children[0],heading);
-  assert.equal(types.textContent,'Type unrecorded × 5');assert.equal(gold.children[1].textContent,'1,024');
+  assert.equal(root.open,true);assert.equal(amber.children[1].textContent,'7');
+  const items=()=>types.children.map(item=>item.children.map(child=>child.src||child.textContent));
+  assert.deepEqual(items(),[['icons/dark_amber.png','Dark amber','× 3'],['icons/white_amber.png','White amber','× 4']]);
+  const original=types.children[0];
+  env.renderHuntLoot(root,run);
+  assert.equal(types.children[0],original);
   root.open=false;
+  const amberTypes={amber:1,dark_amber:2,white_amber:3,yellow_amber:4,green_amber:5,tarnished_amber:6};
+  env.renderHuntLoot(root,{ambers:23,amberTypes,rawGold:1024});
+  assert.equal(root.open,false);assert.equal(root.children[0],heading);
+  assert.equal(gold.children[1].textContent,'1,024');
+  assert.deepEqual(items().slice(0,6).map(([icon,,quantity])=>[icon,quantity]),
+    Object.entries(amberTypes).map(([type,amount])=>['icons/'+type+'.png','× '+amount]));
+  assert.deepEqual(items().at(-1),['Type unrecorded','× 2']);
+  env.renderHuntLoot(root,{ambers:5});
+  assert.deepEqual(items(),[['Type unrecorded','× 5']]);
   env.renderHuntLoot(root,{ambers:0,amberTypes:{}});
-  assert.equal(root.open,false);assert.equal(types.textContent,'');assert.equal(types.hidden,true);
+  assert.equal(root.open,false);assert.deepEqual(items(),[]);assert.equal(types.hidden,true);
+  assert.equal(amber.children[1].textContent,'0');assert.equal(gold.children[1].textContent,'Not recorded');
 });
 
 test('Recent Hunts preserves each Loot section independently across archive refreshes',async()=>{
@@ -77,14 +87,14 @@ test('Recent Hunts preserves each Loot section independently across archive refr
   const report=()=>$('archiveRecentHunts').children[0].children[0].children[0].lastElementChild;
   await env.refreshHuntArchive();
   for(const panel of [comparison(),report()]){
-    assert.equal(panel.tag,'details');assert.equal(panel.open,false);
+    assert.equal(panel.tag,'details');assert.equal(panel.open,true);
   }
-  comparison().open=true;comparison().ontoggle();
-  await env.refreshHuntArchive();
-  assert.equal(comparison().open,true);assert.equal(report().open,false);
   comparison().open=false;comparison().ontoggle();
   await env.refreshHuntArchive();
-  assert.equal(comparison().open,false);
+  assert.equal(comparison().open,false);assert.equal(report().open,true);
+  comparison().open=true;comparison().ontoggle();
+  await env.refreshHuntArchive();
+  assert.equal(comparison().open,true);assert.equal(report().open,true);
 });
 
 test('Recent hunts shows the bag recorded for each party while the reports are collapsed', async()=>{

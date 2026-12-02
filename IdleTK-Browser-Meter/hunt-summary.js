@@ -64,39 +64,67 @@ function huntLootTotals(segments){
   return {ambers:count?ambers:null,amberTypes,rawGold:count?rawGold:null};
 }
 const lootMetrics=[
-  ['ambers','Amber drops','amber','Raw ambers of all colors, counted by quantity.'],
+  ['ambers','Amber drops',null,'Raw ambers of all colors, counted by quantity.'],
   ['rawGold','Raw gold','raw-gold','Gold awarded directly by kills during this capture.']
 ];
 const lootNumber=new Intl.NumberFormat();
-function amberBreakdown({ambers,amberTypes}){
-  const parts=[];
+function amberDrops({ambers,amberTypes}){
+  const drops=[];
+  let identified=0;
   for(const [type,label] of Object.entries(rawAmberLabels)){
-    if(amberTypes?.[type]>0)parts.push(label+' × '+lootNumber.format(amberTypes[type]));
+    const amount=amberTypes?.[type];
+    if(!Number.isSafeInteger(amount)||amount<=0)continue;
+    drops.push({type,label,amount});
+    identified+=amount;
   }
-  const unrecorded=amberTypes?amberTypes.unrecorded:ambers;
-  if(unrecorded>0)parts.push('Type unrecorded × '+lootNumber.format(unrecorded));
-  return parts.join(' · ');
+  const unrecorded=Math.max(amberTypes?.unrecorded??0,(ambers??0)-identified);
+  if(unrecorded>0)drops.push({type:null,label:'Type unrecorded',amount:unrecorded});
+  return drops;
 }
-const expandedHuntLoot=new Set();
+function amberBreakdown(hunt){
+  return amberDrops(hunt).map(({label,amount})=>label+' × '+lootNumber.format(amount)).join(' · ');
+}
+function renderAmberDrops(detail,hunt){
+  const drops=amberDrops(hunt);
+  const counts=drops.map(({type,amount})=>type+'='+amount).join(',');
+  if(detail.dataset.counts===counts)return;
+  detail.dataset.counts=counts;
+  detail.hidden=!drops.length;
+  detail.replaceChildren(...drops.map(({type,label,amount})=>{
+    const item=document.createElement('span'),quantity=document.createElement('strong');
+    if(type){
+      const image=document.createElement('img');
+      image.src='icons/'+type+'.png';image.alt='';
+      item.append(image);
+    }
+    quantity.textContent='× '+lootNumber.format(amount);
+    item.append(document.createTextNode(type?label+' amber':label),quantity);
+    return item;
+  }));
+}
+const minimizedHuntLoot=new Set();
 function renderHuntLoot(root,hunt,archiveKey){
   if(!root.children.length){
     const heading=document.createElement('summary'),list=document.createElement('dl');
     heading.textContent='Loot';root.append(heading,list);
     for(const [key,label,icon,description] of lootMetrics){
       const row=document.createElement('div'),term=document.createElement('dt'),amount=document.createElement('dd');
-      const image=document.createElement('img');
-      image.src='icons/'+icon+'.png';image.alt='';
-      term.title=description;term.append(image,document.createTextNode(label));
+      if(icon){
+        const image=document.createElement('img');image.src='icons/'+icon+'.png';image.alt='';
+        term.append(image);
+      }
+      term.title=description;term.append(document.createTextNode(label));
       row.append(term,amount);list.append(row);
       if(key==='ambers'){
         const detail=document.createElement('dd');detail.className='amberBreakdown';row.append(detail);
       }
     }
     // Archive refreshes recreate cards and comparison rows. Restore each disclosure independently.
+    root.open=!minimizedHuntLoot.has(archiveKey);
     if(archiveKey){
-      root.open=expandedHuntLoot.has(archiveKey);
       root.ontoggle=()=>{
-        if(root.open)expandedHuntLoot.add(archiveKey);else expandedHuntLoot.delete(archiveKey);
+        if(!root.isConnected)return;
+        if(root.open)minimizedHuntLoot.delete(archiveKey);else minimizedHuntLoot.add(archiveKey);
       };
     }
   }
@@ -105,11 +133,7 @@ function renderHuntLoot(root,hunt,archiveKey){
     const row=list.children[i],amount=row.children[1];
     const text=Number.isFinite(hunt[key])?lootNumber.format(hunt[key]):'Not recorded';
     if(amount.textContent!==text)amount.textContent=text;
-    if(key==='ambers'){
-      const detail=row.lastElementChild,types=amberBreakdown(hunt);
-      detail.hidden=!types;
-      if(detail.textContent!==types)detail.textContent=types;
-    }
+    if(key==='ambers')renderAmberDrops(row.lastElementChild,hunt);
   });
 }
 function newHuntSummary(id){
