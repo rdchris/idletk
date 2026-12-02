@@ -927,9 +927,18 @@ body.hidePortraits #combatBreakdown :is(#partyFaces,#partyShareLegend img) {visi
   display:block;
 }
 .crafterTimers:not([data-screen-hidden]) + .huntSection {margin-top:22px}
-:is(#crafterLabel,#huntHeading) {
+#crafterLabel {
   padding:0 0 9px;border:0;border-bottom:1px solid var(--hud-line);
   background:none;color:var(--amber);font:600 20px/1.2 var(--title);
+}
+#huntHeading {
+  display:flex;align-items:center;gap:clamp(12px,1.6vw,20px);
+  padding:0;border:0;background:none;color:#ffe5bb;
+  font:600 clamp(22px,2.4vw,28px)/1.2 var(--title);
+}
+#huntHeading::after {
+  content:"";flex:1;min-width:12px;height:1px;
+  background:linear-gradient(90deg,var(--hud-line),transparent);
 }
 .timerPanels {
   display:grid;grid-template-columns:clamp(105px,18%,190px) minmax(0,1fr);
