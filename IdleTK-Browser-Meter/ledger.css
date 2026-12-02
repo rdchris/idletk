@@ -787,3 +787,39 @@ body.meter {max-width:1600px}
   #meterIdle {flex-direction:column;align-items:start;gap:12px}
   .idleParty img {width:32px;height:32px}
 }
+
+.crafterTimers {
+  flex:none; margin:9px 0 0; border:1px solid var(--hud-line); border-radius:6px;
+  background:var(--hud); color:#fff1d6; box-shadow:none;
+}
+.crafterTimers > summary {
+  padding:8px 12px; border:0; border-radius:5px; background:#35251b;
+  color:var(--amber);
+  font-family:inherit; font-size:14px; line-height:1.45;
+}
+.crafterTimers > summary:hover {background:#433022}
+.crafterTimers > summary > span {
+  margin-inline-start:12px; color:#e0ceb0; font:normal 12px/1.45 var(--display);
+  font-variant-numeric:tabular-nums;
+}
+.crafterTimers[open] > summary {border-radius:5px 5px 0 0; border-bottom:1px solid var(--hud-line)}
+.crafterTimers p {margin:10px 12px; color:#e0ceb0}
+.crafterTimers ul {
+  display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr));
+  gap:7px; margin:0; padding:8px; list-style:none;
+}
+.crafterTimers ul:empty {display:none}
+.crafterTimers li {
+  display:grid; grid-template-columns:48px minmax(0,1fr) auto; align-items:center; gap:9px;
+  min-width:0; padding:8px; border:1px solid #5d4230; border-radius:4px; background:#302118;
+}
+.crafterTimers li img {width:48px; height:46px; object-fit:contain; image-rendering:pixelated}
+.crafterTimers li div {grid-column:2; display:grid; gap:2px; overflow-wrap:anywhere}
+.crafterTimers li small,.crafterTimers li span {color:#dbc7a8; font-size:12px}
+.crafterTimers li span:empty {display:none}
+.crafterTimers li strong {font-size:14px; color:#fff0d2}
+.crafterTimers li b {max-width:12ch; text-align:right; color:var(--amber); font:600 13px/1.4 var(--display)}
+.crafterTimers li b.jobReady {color:#b8e7ab}
+@media (max-width:500px) {
+  .crafterTimers > summary > span {display:block; margin-inline-start:17px}
+}

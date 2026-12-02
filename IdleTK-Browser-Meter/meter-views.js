@@ -62,6 +62,7 @@ window.addEventListener('message',event=>{
 });
 
 function updateHuntClock(){
+  renderCrafterTimers();
   if(ready&&activeCave==='')status('Connected · waiting for the next cave');
   else if(ready&&context)status('Live · '+caveLabel(context,currentCaveTitle(),roomNames.get(context.split('|')[0])));
   const clock=$('huntClock');

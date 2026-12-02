@@ -195,15 +195,17 @@ async function pollHunt(){
   try{
     const priorRoom=context,priorEpoch=roomEpoch;
     const tracker='globalThis['+JSON.stringify(tag)+']';
-    const expression='(()=>{const t='+tracker+',s=t?.scene?.();if(!s?.player||!s.sys.isActive()||s._mapLoadFailed)return null;return [('+readHuntState.toString()+').call(s,t.weaponInfo,t.xpBarFor,('+readExpCharms.toString()+'),t.mealSupplyFor),t.roomInfo(s)]})()';
+    const expression='(()=>{const t='+tracker+',s=t?.scene?.();if(!s?.player||!s.sys.isActive()||s._mapLoadFailed)return null;return [('+readHuntState.toString()+').call(s,t.weaponInfo,t.xpBarFor,('+readExpCharms.toString()+'),t.mealSupplyFor),t.roomInfo(s),t.readCrafters?.(s)]})()';
     const result=await cmd('Runtime.evaluate',{expression,returnByValue:true});
     const observation=result.result?.value;
-    if(token!==generation||!observation)return;
+    if(token!==generation)return;
+    crafterReading=observation?.[2]?{generation:token,frame:observation[2]}:null;
+    if(!observation)return;
     if(sceneProbeId){
       const id=sceneProbeId;sceneProbeId='';
       await cmd('Debugger.removeBreakpoint',{breakpointId:id}).catch(()=>{});
     }
-    if(token===generation&&hunt===huntId&&context===priorRoom&&roomEpoch===priorEpoch)receiveRoom(...observation);
+    if(token===generation&&hunt===huntId&&context===priorRoom&&roomEpoch===priorEpoch)receiveRoom(observation[0],observation[1]);
   }catch{/* A scene may be unavailable during loading. The next poll retries. */}
   finally{pollBusy=false}
 }
