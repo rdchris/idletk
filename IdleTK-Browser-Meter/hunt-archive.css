@@ -16,18 +16,14 @@
   font: 700 21px Georgia, serif;
 }
 .archiveHuntRows { display: grid; gap: 16px; }
-.recentHeading { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
-.recentHeading h3 { margin: 0; }
-.recapInfo,.recapMetrics { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 18px; }
-.recapInfo,.recapNote { color: #5c452f; font-size: 13px; }
-.recapMetrics { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(150px,100%),1fr)); gap: 8px; }
-.recapMetric { background: #f6e9ca; border: 1px solid #bba078; padding: 10px 12px; }
-.recapMetric .archiveMetricValue { display: block; }
-.recapMetric .archiveVerdict { margin-left: 8px; }
-#recentRecap h4 { margin: 16px 0 6px; font: 700 17px Georgia,serif; }
-.recapMembers :is(td,th) { white-space: normal; overflow-wrap: anywhere; }
-.recapMembers tbody th { color: inherit; font-size: inherit; }
-#recentRecap > .archivePartyStage { margin-top: 8px; }
+#archiveXpLeaders,.recapRuns { margin: 0; border: 0; box-shadow: none; background: transparent; }
+#archiveXpLeaders { margin-bottom: 20px; }
+#archiveXpLeaders .archiveRankMethod { margin: 0 0 8px; }
+#archiveXpTable :is(th,td) { text-align: right; font-variant-numeric: tabular-nums; }
+#archiveXpTable tr > :nth-child(-n+2) { text-align: left; }
+.archiveXpLink { color: #593a25; text-underline-offset: 3px; }
+.archiveXpLink time { display: block; font-weight: 400; }
+.archiveXpRate { font-weight: 700; }
 #recentReports .archiveHuntRows { padding: 8px; }
 .recapRuns .tablewrap { background: #f6e9ca; }
 .recapRuns table { min-width: 33rem; }

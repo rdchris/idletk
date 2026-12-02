@@ -324,6 +324,28 @@ function renderArchiveHunt(parent,run,recent){
   }
   renderMobDebuffs(card,run);
 }
+function renderArchiveXpLeaders(){
+  const leaders=huntArchive.xpLeaders, rows=$('archiveXpRows');
+  rows.replaceChildren();
+  $('archiveXpLeaders').hidden=!huntArchive.caves.length;
+  $('archiveXpTable').hidden=!leaders.length;
+  $('archiveXpEmpty').hidden=!!leaders.length;
+  let rank=0;
+  for(const [index,run] of leaders.entries()){
+    if(!index||run.rate!==leaders[index-1].rate)rank=index+1;
+    const row=lineupElement(rows,'tr');
+    lineupElement(row,'td','','#'+rank);
+    const heading=lineupElement(row,'th');
+    heading.scope='row';
+    const link=lineupElement(heading,'a','archiveXpLink',run.locations.map(c=>c.name).join(' / '));
+    link.href='#history/hunt/'+encodeURIComponent(run.id);
+    const date=huntArchiveDate(run);
+    if(date)lineupTime(link,date);
+    lineupElement(row,'td','archiveXpRate',format(run.rate));
+    lineupElement(row,'td','',format(run.xp));
+    lineupElement(row,'td','',comparisonDuration(run.ms));
+  }
+}
 function renderArchiveCaves(){
   const gallery=$('archiveCaves');gallery.replaceChildren();
   for(const cave of huntArchive.caves){
@@ -360,7 +382,6 @@ function renderHuntArchive(){
     $('recentStatus').hidden=!!huntArchive.latest;
     $('recentStatus').textContent=huntArchive.latest?'':'No completed hunts yet.';
     $('recentReports').hidden=!latest;
-    renderRecentRecap(huntArchive);
     const option=$('recentScopeCave'),focus=huntArchive.latest;
     option.disabled=!focus?.caveKey;
     option.textContent=focus?.caveKey?focus.caveName:'Latest hunt’s cave';
@@ -370,6 +391,7 @@ function renderHuntArchive(){
     renderRecentComparison();
   }else if(!$('history').hidden){
     $('archiveEmpty').hidden=huntArchive.caves.length>0;
+    renderArchiveXpLeaders();
     renderArchiveCaves();
     renderArchiveCaveHunts();
   }
@@ -381,61 +403,13 @@ function renderRecentReports(){
 }
 $('recentReports').ontoggle=renderRecentReports;
 
-function rankInWindow(standing){
-  return standing.rank===null?'—':(standing.tied?'Tied #':'#')+standing.rank+' of '+(standing.count+1);
-}
-function renderRecentRecap({latest,prior,comparable}){
-  const box=$('recentRecap');box.replaceChildren();
-  $('recapTitle').textContent=latest?'Hunt result · '+(latest.caveName||latest.cave||'Unknown cave'):'Latest hunt';
-  if(!latest)return;
-  const head=lineupElement(box,'div','recapInfo');
-  lineupTime(head,huntArchiveDate(latest));
-  if(latest.size>0)lineupElement(head,'span','',latest.size+'-person party');
-  const open=lineupElement(head,'button','recentRankLink','View hunt report');
-  open.type='button';open.onclick=()=>openArchivedHunt(latest.id).catch(fail);
-  renderArchiveParty(lineupElement(box,'div','archivePartyStage'),latest);
-  renderMobDebuffs(box,latest);
-  const note=!comparable?(latest.excluded?'Tiger Palace is excluded from rankings.':'This capture has no single identifiable cave tier.'):
-    prior.length?'Compared with the previous '+prior.length+' completed '+(prior.length===1?'hunt':'hunts')+' in this cave.':'No earlier completed hunts in this cave to compare.';
-  lineupElement(box,'p','recapNote',note);
-  const metrics=lineupElement(box,'div','recapMetrics');
-  for(const [key,label] of [['sentryDps','Party Sentry DPS'],['sentryDpsPerMana','DPS / 1M Sonia mana'],['rate','Kill XP/hour']]){
-    const metric=lineupElement(metrics,'div','recapMetric');
-    lineupElement(metric,'span','archiveMetricLabel',label);
-    const value=lineupElement(metric,'strong','archiveMetricValue',archiveNumber(latest[key]));
-    if(Number.isFinite(latest[key]))value.title=format(latest[key]);
-    const standing=recentStanding(latest[key],prior.map(h=>h[key]));
-    if(standing.rank!==null){
-      lineupElement(metric,'b','',rankInWindow(standing));
-      if(standing.average>0)archiveVerdict(metric,latest[key],standing.average);
-      lineupElement(metric,'small','archiveMetricNote','Prior average '+archiveNumber(standing.average));
-    }
-  }
-  lineupElement(box,'h4','','Member contributions');
-  const table=lineupElement(box,'table','recapMembers');
-  table.setAttribute('aria-label','Contributed Sentry DPS and personal standing across these hunts');
-  const header=lineupElement(lineupElement(table,'thead'),'tr');
-  for(const name of ['Member','Contributed DPS','Prior average','Personal rank'])lineupElement(header,'th','',name);
-  const body=lineupElement(table,'tbody');
-  for(const member of latest.roster){
-    const standing=recentStanding(member.dps,prior.map(h=>h.roster.find(m=>m.name===member.name)?.dps));
-    const row=lineupElement(body,'tr');
-    lineupElement(row,'th','',member.name).setAttribute('scope','row');
-    lineupElement(row,'td','',huntNumber(member.dps));
-    lineupElement(row,'td','',huntNumber(standing.average));
-    const first=comparable&&Number.isFinite(member.dps)&&!standing.count;
-    lineupElement(row,'td','',first?'First reading':rankInWindow(standing));
-  }
-  if(!latest.roster.length)lineupElement(box,'p','recapNote','Member readings unavailable.');
-  else lineupElement(box,'p','recapNote','DPS includes credited support. Each member ranks against their own measured appearances in the comparison window.');
-}
 const recentHuntDayFormat=new Intl.DateTimeFormat(undefined,{month:'short',day:'numeric',year:'numeric'});
 const recentHuntClockFormat=new Intl.DateTimeFormat(undefined,{hour:'numeric',minute:'2-digit'});
 function renderRecentComparison(){
   if(!huntArchive?.leaders)return;
   const {latest,prior,leaders}=huntArchive, rows=$('recapRunRows');
   rows.replaceChildren();
-  $('recapRuns').hidden=$('recentJump').hidden=!latest;
+  $('recapRuns').hidden=!latest;
   if(!latest)return;
   const metric=$('recentMetric').value,weighted=$('recentBasis').value==='mana';
   const includeCharms=$('recentIncludeCharms').checked;
@@ -516,11 +490,6 @@ async function refreshHuntArchive(){
   renderHuntArchive();
 }
 for(const id of ['recentMetric','recentBasis','recentScope','recentIncludeCharms'])$(id).onchange=renderRecentComparison;
-$('recentJump').onclick=()=>{
-  $('recapRuns').open=true;
-  const title=$('recapRunsTitle');
-  title.focus({preventScroll:true});title.scrollIntoView({block:'start'});
-};
 function openHuntArchive(route){
   let cave='';
   try{cave=decodeURIComponent(route||'')}catch{}

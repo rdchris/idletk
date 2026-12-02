@@ -217,18 +217,17 @@ Capture starts on connection. Each segment stores one running total, and the arc
 regardless of roster size or checkpoints. XP per hour uses connected capture time. Historical hunts
 without this measurement show a dash. XP fields travel with the existing NDJSON archive backup.
 
-Completing a hunt on the Live meter opens Recent hunts. The recap compares party Sentry DPS,
-DPS per million of Sonia's max mana and kill XP/hour with up to nine earlier completed hunts
-in the same cave tier. Each member's contributed Sentry DPS includes credited support and ranks
-against that member's measured appearances in those nine hunts. The recap shows the hunt party's portraits and names.
-The comparison shows standing character sprites for the latest hunt, up to nine earlier hunts and the all-time top three.
+Completing a hunt on the Live meter opens Compare hunts in Recent hunts. It shows standing character
+sprites for that hunt, up to nine earlier completed hunts in the same cave tier and the all-time top three.
 Each sprite shows the member's Sentry DPS. Green means higher than the recruit at the same DPS rank in the current
 hunt and red means lower. Sonia is compared with Sonia. Equal or unmatched readings use the default color.
 The latest hunt is highlighted in green and all-time ranks in gold. A hunt that appears in both groups keeps a single row.
 Rank by Sentry DPS, kill XP or XP/hour overall or per million Sonia max mana. Choose all caves or the latest hunt's cave.
 XP includes charm bonuses by default. Older hunts use their saved XP total when the charm breakdown is unavailable.
 Clear Include charm bonus XP to compare hunts with a known charm-free total. The five recent hunt reports have full details.
-Hunt Archive opens with the cave library. Select a cave to see
+Hunt Archive lists the five highest kill XP/hour rates across completed hunts above the cave library.
+Rates include charm bonuses and use the full captured time. Tiger Palace hunts are excluded.
+Select a ranked hunt to open its report, or select a cave to see
 its hunts and sort by total Sentry DPS, DPS per million of Sonia’s max mana, or date. Rank is based
 on total Sentry DPS and updates when the meter finishes saving a hunt. Captures with unknown or
 mixed caves and Tiger Palace runs remain in the archive without a cave rank. Each hunt shows the

@@ -106,9 +106,5 @@ test('the finished hunt compares with nine preceding same-tier finishes across p
   assert.equal(result.latest.id,'h11');
   assert.deepEqual(Array.from(result.prior,h=>h.id),['h10','h9','h8','h7','h6','h5','h4','h3','h2']);
   assert.equal(ctx.buildHuntArchive(hunts).latest.id,'newer');
-  assert.equal(ctx.buildHuntArchive([run('palace',1,'Tiger Palace',{excluded:true})]).comparable,false);
-  const standing=ctx.recentStanding(20,[0,null,20,30,undefined]);
-  assert.deepEqual([standing.rank,standing.count,standing.tied,standing.average],[2,3,true,50/3]);
-  assert.equal(ctx.recentStanding(null,[0]).rank,null);
-  assert.equal(ctx.recentStanding(42,[]).rank,null);
+  assert.equal(ctx.buildHuntArchive([run('palace',1,'Tiger Palace',{excluded:true})]).prior.length,0);
 });

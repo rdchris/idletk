@@ -149,12 +149,7 @@ function buildHuntArchive(entries, focusId) {
   const prior = comparable ? sameCave.filter(h=>h.id!==latest.id && !h.excluded &&
     (Number.isFinite(latest.started) ? huntArchiveDate(h)<=latest.started : huntArchiveDate(h)<huntArchiveDate(latest))).slice(0,9) : [];
   const caves = [...groups.values()].sort((a, b) => ledgerCollator.compare(a.name, b.name) || a.key.localeCompare(b.key));
-  return {recent, caves, latest, prior, comparable};
-}
-
-function recentStanding(value, readings){
-  const measured=readings.filter(Number.isFinite);
-  const rank=Number.isFinite(value)&&measured.length?1+measured.filter(v=>v>value).length:null;
-  return {rank, count:measured.length, tied:rank!==null&&measured.includes(value),
-    average:measured.length?measured.reduce((a,b)=>a+b,0)/measured.length:null};
+  const xpLeaders = sortHuntArchive(entries.filter(h =>
+    h.complete && !h.excluded && h.ms > 0 && Number.isFinite(h.rate)), 'rate').slice(0, 5);
+  return {recent, caves, latest, prior, xpLeaders};
 }

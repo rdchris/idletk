@@ -113,6 +113,14 @@
 <div class="archiveHistoryBody">
 <p id="archiveEmpty" role="status" hidden>No hunts archived yet. Finish a hunt with the meter connected.</p>
 <div id="archiveCaveLibrary">
+<section id="archiveXpLeaders" aria-labelledby="archiveXpTitle" hidden>
+<h3 id="archiveXpTitle">Most XP per hour</h3>
+<p class="archiveRankMethod">Top five completed hunts by kill XP over the full captured time, including charm bonuses. Tiger Palace is excluded.</p>
+<p id="archiveXpEmpty" hidden>No completed hunts with recorded XP and capture time yet.</p>
+<div id="archiveXpTable" class="tablewrap" role="region" aria-labelledby="archiveXpTitle" tabindex="0" hidden>
+<table><thead><tr><th scope="col">Rank</th><th scope="col">Hunt</th><th scope="col">XP/hour</th><th scope="col">Kill XP</th><th scope="col">Captured</th></tr></thead>
+<tbody id="archiveXpRows"></tbody></table></div>
+</section>
 <h3>Browse caves</h3>
 <div id="archiveCaves" class="archiveCaveGrid"></div>
 </div>
@@ -132,11 +140,8 @@
 </section><section id="recent-hunts" hidden aria-labelledby="recentTitle">
 <h2 id="recentTitle">Recent hunts</h2>
 <div class="archiveHistoryBody">
-<div class="recentHeading"><h3 id="recapTitle">Latest hunt</h3>
-<button type="button" id="recentJump" hidden>Compare hunts ↓</button></div>
 <p id="recentStatus" role="status">Reading completed hunts…</p>
-<div id="recentRecap"></div>
-<details id="recapRuns" class="recapRuns" open hidden><summary id="recapRunsTitle">Compare hunts</summary>
+<section id="recapRuns" class="recapRuns" aria-labelledby="recapRunsTitle" hidden><h3 id="recapRunsTitle">Compare hunts</h3>
 <div class="archiveFilters">
 <label>Top 3 by <select id="recentMetric"><option value="dps">Sentry DPS</option><option value="xp">Kill XP</option><option value="rate">XP/hour</option></select></label>
 <label>Score basis <select id="recentBasis"><option value="raw">Overall</option><option value="mana">Per 1M Sonia max mana</option></select></label>
@@ -146,7 +151,7 @@
 <p class="archiveRankMethod">Recruit DPS is compared by rank against the current hunt. Sonia is compared with her own DPS.</p>
 <div class="tablewrap" role="region" aria-labelledby="recapRunsTitle" tabindex="0">
 <table><thead><tr><th scope="col">Hunt</th><th scope="col">Member Sentry DPS</th><th scope="col">Party Sentry DPS</th><th scope="col">Kill XP</th><th scope="col">XP/hour</th></tr></thead><tbody id="recapRunRows"></tbody></table></div>
-<p class="archiveRankMethod">All-time ranks require at least 10 minutes of confirmed Sentry time. Mana ranks require 95% max mana coverage. Tiger Palace is excluded.</p></details>
+<p class="archiveRankMethod">All-time ranks require at least 10 minutes of confirmed Sentry time. Mana ranks require 95% max mana coverage. Tiger Palace is excluded.</p></section>
 <details id="recentReports"><summary id="recentCaveTitle">Recent hunt reports</summary>
 <div id="archiveRecentHunts" class="archiveHuntRows"></div></details>
 </div>

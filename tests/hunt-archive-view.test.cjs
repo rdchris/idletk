@@ -80,7 +80,6 @@ test('recent comparison rows and archived hunts expose the same compact mob debu
   const [huntRow,detailRow]=$('recapRunRows').children;
   assert.equal(detailRow.children[0].colSpan,huntRow.children.length);
   verify(detailRow.children[0].children[0]);
-  verify($('recentRecap').children.find(el=>el.className==='mobDebuffStrip'));
   verify($('archiveRecentHunts').children[0].children.at(-1));
   $('history').hidden=false;$('recent-hunts').hidden=true;
   await env.openHuntArchive('dragon 6');
@@ -266,28 +265,50 @@ test('a saved matched expectation and simulator forecast compare against their o
   assert.match(theory.children.at(-1).textContent,/Ari.*saved forecast/);
 });
 
-test('the recap shows credited member DPS, ties and first readings within the selected window',()=>{
-  const {env,$}=view();
-  const latest={id:'latest',ended:100,cave:'Dragon 6',sentryDps:1000,roster:[
-    {name:'Ari',dps:200},{name:'Sonia',dps:0},{name:'New',dps:100},{name:'Missing',dps:null}]};
-  const prior=[{id:'one',ended:50,sentryDps:900,roster:[{name:'Ari',dps:200},{name:'Sonia',dps:10}]},
-    {id:'two',ended:30,sentryDps:1200,roster:[{name:'Ari',dps:400},{name:'Missing',dps:30}]}];
-  env.renderRecentRecap({latest,prior,comparable:true});
-  const stage=$('recentRecap').children.find(el=>el.className==='archivePartyStage');
-  const figures=stage.children[0].children[0].children;
-  assert.deepEqual(figures.map(figure=>figure.children[1].textContent),['Sonia','Ari','Missing','New']);
-  const rows=$('recentRecap').children.find(el=>el.tag==='table').children[1].children;
-  assert.deepEqual(rows.map(r=>r.children.map(c=>c.textContent)),[
-    ['Ari','200','300','Tied #2 of 3'],['Sonia','0','10','#2 of 2'],
-    ['New','100','—','First reading'],['Missing','—','30','—']]);
-  env.renderRecentRecap({latest:null,prior:[],comparable:false});
-  assert.equal($('recentRecap').children.length,0);
+test('Hunt Archive lists the fastest completed hunts across caves by full-hunt kill XP/hour', async () => {
+  const {env,$,capture}=view(), hunts=[];
+  function add(id,date,duration,xp,cave='Dragon 6'){
+    const hunt=capture(id,date,100,1e6,cave,duration);
+    hunt.segments.get(id).xp=xp;
+    hunts.push(hunt);
+    return hunt;
+  }
+  env.visitHuntSummaries=async visit=>hunts.forEach(h=>visit(env.summarizeHunt(h),h.segments));
+  await env.openHuntArchive();
+  assert.equal($('archiveXpLeaders').hidden,true);
+  add('legacy',10,60000,undefined);
+  add('active',11,60000,10000).complete=false;
+  add('palace',12,60000,10000,'Tiger Palace').excluded=true;
+  add('no time',13,0,10000);
+  await env.refreshHuntArchive();
+  assert.equal($('archiveXpEmpty').hidden,false);
+  assert.equal($('archiveXpTable').hidden,true);
+
+  add('no kills',14,60000,0);
+  await env.refreshHuntArchive();
+  assert.equal($('archiveXpRows').children[0].children[2].textContent,'0');
+  add('more total',15,120000,120);
+  add('fast/old',16,60000,90,'Dragon 5').segments.get('fast/old').charmXp=80;
+  add('fast new',17,60000,90);
+  add('lower',18,60000,30);
+  add('lowest',19,60000,5);
+  await env.refreshHuntArchive();
+  assert.equal($('archiveXpTable').hidden,false);
+  assert.equal($('archiveXpEmpty').hidden,true);
+  const rows=$('archiveXpRows').children.map(row=>row.children);
+  assert.deepEqual(rows.map(cells=>cells[0].textContent),['#1','#1','#3','#4','#5']);
+  assert.deepEqual(rows.map(cells=>cells[1].children[0].href),
+    ['fast new','fast/old','more total','lower','lowest'].map(id=>'#history/hunt/'+encodeURIComponent(id)));
+  assert.deepEqual(rows[1].slice(2).map(cell=>cell.textContent),['5400','90','1m 0s']);
+  assert.deepEqual(rows[2].slice(2).map(cell=>cell.textContent),['3600','120','2m 0s']);
 });
 
 test('Recent hunts highlights the selected all-time ranks alongside the latest hunt and up to nine prior runs', async () => {
   const {env,$,capture}=view();
   $('history').hidden=true;$('recent-hunts').hidden=false;
   const archiveHtml=fs.readFileSync('IdleTK-Browser-Meter/archive.html','utf8');
+  assert.doesNotMatch(archiveHtml,/id="(?:recentRecap|recentJump|recapTitle)"/);
+  assert.match(archiveHtml,/<h3 id="recapRunsTitle">Compare hunts<\/h3>/);
   const charmInput=archiveHtml.match(/<input\b[^>]*\bid="recentIncludeCharms"[^>]*>/)[0];
   $('recentIncludeCharms').checked=/\schecked(?:\s|>)/.test(charmInput);
   const hunts=[];
