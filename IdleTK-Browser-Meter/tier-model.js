@@ -19,7 +19,7 @@ function tierLabel(score){return score>=.95?'S':score>=.85?'A':score>=.70?'B':sc
 function weaponRecommendation(entry){
   if(entry.tier)return {grade:entry.tier,source:entry.observedGrade?'Observed':'Matched',score:entry.score};
   const prior=entry.prior;
-  if(prior?.grade)return {grade:prior.grade,source:'Predicted',score:prior.projection?.score};
+  if(prior?.grade)return {grade:prior.grade,source:'Predicted',score:prior.score??prior.projection?.score};
   // Some held effects have a known payoff in packs but no numeric coefficient in the swap model.
   const judgment=entry.role==='held'&&weaponJudgments[prior?.effect];
   if(judgment&&judgment[0][0]!=='-')return {grade:judgment[0][0],source:'Predicted',qualitative:true};
@@ -32,7 +32,7 @@ function tierWeaponBucket(label){
   const source=match?.[2]||(Object.hasOwn(tierPassives,label)?tierPassives[label]:null);
   return source?{id:tierFamily(source),support:match?.[1]==='Weapon support · '}:null;
 }
-function weaponCredit(r,id){
+function weaponCredit(r,id,slot){
   if(!r.stats?.skills||!Number.isFinite(archivedSupportDamage(r)))return null;
   let direct=0,support=0,hasSupportSource=false;
   for(const [label,row] of Object.entries(r.stats.skills)){
@@ -41,10 +41,23 @@ function weaponCredit(r,id){
     const bucket=tierWeaponBucket(label);
     if(bucket?.id!==id)continue;
     if(!Number.isFinite(row.damage)||row.damage<0)return null;
-    if(bucket.support){support+=row.damage;hasSupportSource=true}else direct+=row.damage;
+    const attributed=slot?Object.values(row.slots||{}).reduce((sum,amount)=>sum+amount,0):row.damage;
+    if(attributed!==row.damage||(slot&&row.slots?.unknown>0))return null;
+    const damage=slot?(row.slots?.[slot]??0):row.damage;
+    if(bucket.support){support+=damage;hasSupportSource=true}else direct+=damage;
   }
   // A cast or a swing during Vanish alone cannot establish the damage added by the buff.
   return {direct,support,...(id==='do'&&!hasSupportSource&&{missingBuff:true})};
+}
+function relicSwapControl(row,items,family){
+  let equipment;
+  try{equipment=JSON.parse(row.heldControl)}catch{/* Legacy capture uses bag items only. */}
+  const exact=Array.isArray(equipment?.[4]);
+  const relics=exact?equipment[4]:items;
+  const slot=relics.findIndex(item=>typeof item==='string'&&tierFamily(item)===family);
+  if(slot<0)return null;
+  const coRelics=[...relics];coRelics[slot]=null;
+  return exact?[...equipment.slice(0,4),coRelics,...equipment.slice(5)]:coRelics;
 }
 // Compare only time shared by two different recruit weapons. A change in room,
 // wearer or loadout ends the segment. Each archive hunt gets one vote per family.
@@ -127,25 +140,27 @@ function makeTierStudy({room='',basis='actor',testGroup='all',heldSettings=heldD
       if(conflict){excluded++;continue}
       if(base==='white_moon_axe')axeHunts.add(r.hunt);
       const cap=stableMana(r),segment=r.segment||r.id.slice(0,-(r.actor.length+1));
-      function measure(kind,id,rest,eligible,role=''){
+      function measure(kind,id,rest,eligible,role='',slot){
         const e=entry(kind,id,undefined,role),key=tierKey(role||kind,id);
         const raid=r.size>4||/raid/i.test([r.room,r.roomName,r.cave].join(' '));
         if(role&&(!(ended||closedByLaterCapture)||!(r.size>=2)||(testGroup!=='all'&&(raid?'raid':'group')!==testGroup)))return;
         if(!seen.has(key)){seen.add(key);e.hunts++}
         e.ms+=r.duration;e.damage+=r.damage;
-        const credit=role?weaponCredit(r,id):null;
+        const credit=role?weaponCredit(r,id,slot):null;
         if(kind==='Weapon'){
           if(credit){e.direct+=credit.direct;e.support=(e.support||0)+credit.support}
           e.natural+=r.stats?.procs?.natural?.damage||0;e.forced+=r.stats?.procs?.forced?.damage||0;
         }else{e.direct+=skillRows[id]?.damage||0;e.casts+=skillRows[id]?.casts||0}
-        if(role&&!credit)return;
+        if(role&&!credit&&!(role==='held'&&slot&&Number.isFinite(archivedSupportDamage(r))))return;
         if(role){
           const tracksSupport=Number.isFinite(r.rawDamage)||Number.isFinite(r.supportDamage)||Object.keys(skillRows).some(k=>/^(Weapon|Skill) support · /.test(k));
-          const coverage=!tracksSupport?'directOnly':credit.missingBuff?'unmeasuredBuff':'recorded',obsKey=JSON.stringify([key,r.actor,coverage]);
-          if(!observations.has(obsKey))observations.set(obsKey,{entry:e,coverage,ms:0,direct:0,support:0});
-          const obs=observations.get(obsKey);
-          obs.ms+=r.duration;obs.direct+=credit.direct;obs.support+=credit.support;
-          if(!tracksSupport||(credit.missingBuff&&role!=='held'))return;
+          if(credit){
+            const coverage=!tracksSupport?'directOnly':credit.missingBuff?'unmeasuredBuff':'recorded',obsKey=JSON.stringify([key,r.actor,coverage]);
+            if(!observations.has(obsKey))observations.set(obsKey,{entry:e,coverage,ms:0,direct:0,support:0});
+            const obs=observations.get(obsKey);
+            obs.ms+=r.duration;obs.direct+=credit.direct;obs.support+=credit.support;
+          }
+          if(!tracksSupport||(credit?.missingBuff&&role!=='held'))return;
           if((role==='four'||role==='raid')&&r.room){
             if(!recruits.has(segment))recruits.set(segment,[]);
             recruits.get(segment).push({entry:e,ms:r.duration,room:r.room,lineup:r.lineup,size:r.size,...credit});
@@ -173,17 +188,26 @@ function makeTierStudy({room='',basis='actor',testGroup='all',heldSettings=heldD
         const context=JSON.stringify([role||kind,r.actor,r.room,cave,r.lineup||'',r.size,raid,role==='held'&&r.heldControl?r.heldControl:cap,rest,peerSetup]);
         const token=JSON.stringify([context,id]);let v=perHunt.get(token);
         if(!v){v={context,id,kind,role,ms:0,damage:0,direct:0,support:0,partyDamage:0,actor:r.actor,room:r.room,cave:r.cave,cap};perHunt.set(token,v)}
-        if(credit){v.direct+=credit.direct;v.support+=credit.support;v.partyDamage+=totals.get(segment)}
+        if(credit){v.direct+=credit.direct;v.support+=credit.support}
+        if(role)v.partyDamage+=totals.get(segment);
         v.ms+=r.duration;
         if(role==='held'||metric==='party')v.damage+=totals.get(segment);
         else if(credit)v.damage+=credit.direct+credit.support;
         else v.damage+=metric==='allies'?peerDamage:metric==='direct'?(skillRows[id]?.damage||0):r.damage;
       }
       const role=ratingRole(r);
-      const bags=Object.keys(r.stats?.bags||{}).map(tierFamily);
-      if(known&&role&&!bags.includes(family)&&!nonWeapons.has(family))measure('Weapon',family,[kit,role==='held'&&r.heldControl?'equipped':tierQuality(item)],true,role);
-      if(known&&role==='held'&&bags.length===1&&bags[0]!==family&&r.stats.bags[Object.keys(r.stats.bags)[0]].ms>=.95*r.duration){
-        measure('Weapon',bags[0],[kit,item],true,'bag');
+      const timedRelics=Object.entries(r.stats?.bags||{});
+      const relics=role==='held'?(recordedBagItems(r,true)??timedRelics.map(([key])=>key)):[];
+      const bagFamilies=relics.map(tierFamily);
+      if(known&&role&&!nonWeapons.has(family))measure('Weapon',family,
+        [kit,role==='held'&&r.heldControl?'equipped':tierQuality(item)],true,role,bagFamilies.includes(family)?'main':undefined);
+      if(known&&role==='held'){
+        for(const id of new Set(bagFamilies)){
+          if(nonWeapons.has(id)||!timedRelics.some(([key,stats])=>tierFamily(key)===id&&stats.ms>=.95*r.duration))continue;
+          const rest=relicSwapControl(r,relics,id);
+          const single=bagFamilies.filter(key=>key===id).length===1;
+          measure('Weapon',id,[kit,item,rest],rest!==null&&single&&r.bagReading!==null,'bag',id===family?'bag':undefined);
+        }
       }
       for(const skill of new Set([...kit,...observed]))measure('Skill',skill,basis==='direct'?[item,...kit]:[item,...kit.filter(k=>k!==skill)],known&&(basis==='direct'?skillRows[skill]?.damage>0:kit.includes(skill)));
     }

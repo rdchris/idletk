@@ -18,7 +18,12 @@ test('all legal kits, unique weapon families, zero targets and forced area appli
   assert.equal(ctx.orderedHuntKit('mage','Hailstorm / Inferno'),null);
   assert.ok(catalog({targets:0,forcedTargets:0}).every(row=>row.total===0));
   const destiny=catalog({seconds:48,forceSec:24,targets:15,forcedTargets:4}).find(r=>r.weapon==='destiny_spear');
-  assert.equal(destiny.forced,2*defaults.mana*.6*4/48);
+  assert.equal(destiny.forced,2*defaults.mana*.75*4/48);
+  const cases=catalog({seconds:48,forceSec:24,targets:15,forcedTargets:4,vita:60e6});
+  assert.equal(cases.find(row=>row.weapon==='destiny_spear').forced,2*60e6*.3*4/48);
+  assert.equal(cases.find(row=>row.weapon==='white_moon_axe').forced,2*defaults.mana*2.5*4/48);
+  const staff=ctx.huntSimCatalog(defaults,4,['corrupted_staff'])[0];
+  assert.equal(staff.natural+staff.forced,0);
   assert.equal(catalog({forceSec:0}).find(r=>r.weapon==='white_moon_axe').forced,0);
   const counts=ctx.huntProcCounts({chance:0,icdMs:60000},1,5,12);
   assert.equal(counts.natural,0);assert.equal(counts.forced,2);

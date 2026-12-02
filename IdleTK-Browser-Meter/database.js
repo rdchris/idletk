@@ -417,7 +417,12 @@ function addBagObservation(member,row){
   const items=recordedBagItems(row);
   if(!items)return;
   const observed=member.bagItems??=[];
-  for(const item of items.length?items:[''])if(!observed.includes(item))observed.push(item);
+  const copies=new Map();
+  for(const item of items.length?items:['']){
+    const count=(copies.get(item)||0)+1;
+    copies.set(item,count);
+    if(observed.filter(value=>value===item).length<count)observed.push(item);
+  }
 }
 function rememberBagReading(member,row,time){
   if(time<(member.bagAt??-Infinity))return;

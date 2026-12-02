@@ -1,4 +1,5 @@
-// Combat definitions from IdleTK build 722672a1fed8.
+// Weapon effects cross-checked against the December 2 IdleTK client (9f6aeea5afea).
+const personalProcStaves=new Set(['cursed_staff','corrupted_staff']);
 const weaponData = {
   "do": {
     "label": "Vanish",
@@ -114,14 +115,14 @@ const weaponData = {
     "chance": 0.07,
     "icdMs": 15000,
     "floorPct": 0.15,
-    "summary": "Embrace: 250% of max mana as damage, costing 20% of current vita"
+    "summary": "Embrace hits one foe for 250% of max mana. A natural activation requires at least 25% max vita and spends 20% of current vita. An Overcharge carries the full hit to each target in reach."
   },
   "destiny_spear": {
     "label": "Spear Trap",
     "chance": 0.08,
     "icdMs": 10000,
     "floorPct": 0.05,
-    "summary": "Spears erupt under every foe: 60% of max mana each, and each is pinned for 2.5s: it cannot move or attack. A boss is never pinned; it bleeds for 3x35% instead"
+    "summary": "Spear Trap hits every foe for 60% of max mana. Ordinary survivors are pinned for 2.5 seconds and can take adjacent Hyun Moo Spite hits while held. A surviving boss takes up to three 35%-mana bleed ticks."
   },
   "faerie_light": {
     "label": "Flare",

@@ -21,35 +21,35 @@ const weaponAliases={
   "legendary_season_crystal": "crystal_staff"
 };
 const roleNotes = {
-  held: 'Includes wielded effects. Wind Master copies the leader weapon. Item grade and bonus mana can also affect the party.',
-  bag: 'Restless Relic activates one bag weapon’s procs. The reference includes Sonia’s natural and overcharge rolls. Equipped stats and held-only passives stay with the gear you wear.',
-  four: 'Assumes three recruits and rank-six Retribution. A forced direct strike can hit every living foe once. An already room-wide strike gains no second target multiplier.',
+  held: 'Build around equipped mana, vita and shield coverage. Restless Relic can keep two damage procs active while the main hand supplies stats. Wind Master rolls the equipped and active bag procs.',
+  bag: 'Restless Relic activates one weapon per rank, up to two. Natural procs and Overcharges roll independently for each active copy. The estimates price one copy, with equipped stats and held passives supplied by the gear you wear.',
+  four: 'Assumes three recruits and rank-six Retribution. An eligible weapon strikes each living target in its ten-tile eruption reach once. Recruit gear brings a proc at legendary rarity.',
   raid: 'Assumes a populated raid room and rank-six Retribution. More allies can benefit from shared damage buffs and armor breaks. Effective enemy AC caps at +100.'
 };
 // A dash marks an unverified bag trigger or a held-only effect.
 const weaponJudgments = {
   corrupted_blade:['BABA','A 4% application raises neighboring enemy armor by 24 for ten seconds. Its damage depends on follow-up party hits and overlap with Scourge.'],
   forsaken_blade:['BABA','A 4% application raises neighboring enemy armor by 27 for ten seconds. Raid focus fire can exploit that window, while capped armor break removes the gain.'],
-  spectral_leaf:['SSSS','An ordinary proc gives each recruit up to three 25%-mana charges for eight seconds. The weapon earns the damage from charges that land. Sonia can also strike up to three times. Poet Retribution adds a separate eruption.'],
-  white_moon_axe:['BBSS','One 250%-mana hit favors a forced room-wide eruption. At 7M mana, that is 17.5M before defenses on one foe or 350M across 20 living foes. The natural proc hits one target and costs current vita.'],
-  flameblade:['BBAA','At 7M mana Hellfire starts at 7M per target. Retribution can spread that single hit to a whole pack, while the natural hit and its six-second rest favor frequent bursts on one foe.'],
-  zibong_staff:['ASSS','Annihilate already hits the room. At 7M mana and 20 targets it delivers 70M before defenses per activation, including natural activations between Retribution casts.'],
-  destiny_spear:['ASAS','At 20 targets the initial strike totals 12 mana pools. Pinning survivors protects the party. Boss bleed replaces the pin and improves single-target value.'],
+  spectral_leaf:['SSSS','A natural activation grants each recruit up to three 25%-mana charges. Sonia can also strike up to three times. Repeated casts refresh the shared recruit effect. A separate 150%-mana eruption favors targets that can absorb the hit.'],
+  white_moon_axe:['BSSS','A 250%-mana hit is the strongest standard eruption in this lineup. It improves with high target HP and good Overcharge or Retribution reach. Natural activations cost 20% of current vita. Compare effective DPS in fast-clearing rooms.'],
+  flameblade:['BBAA','Hellfire starts at one mana pool per target before spell scaling and defenses. Retribution extends it to each target in range. The natural hit and its six-second rest favor frequent bursts on one foe.'],
+  zibong_staff:['ASSS','Annihilate hits the entire room on a natural activation. It is a reliable second relic for broad coverage, especially in denser ordinary cave rooms, and contributes between Retribution casts on a recruit.'],
+  destiny_spear:['ASSS','Spear Trap covers the room and is a strong first relic. A second copy rolls independently. Held survivors near the party now take Hyun Moo Spite on their swing cadence. Boss bleed replaces the pin.'],
   winter_scepter:['AAAS','Winter’s Spite adds +8 enemy AC for 30s across the room. It stacks with rank-six Scourge (+30) for +38 before the +100 enemy AC cap. A second scepter deals its own hit and refreshes the shared +8.'],
   crystal_staff:['AABS','The +15 armor curse lasts six seconds. Its value depends on how much party damage lands inside that window and how much armor break other sources already supply.'],
-  bluestones_cutlass:['SSAS','Room-wide direct damage, persistent venom and a ten-second armor break offer three ways to help. Enemies that die immediately leave little time for the last two.'],
+  bluestones_cutlass:['SAAS','Room-wide damage, venom and a ten-second armor break favor durable packs. The extra break has value where overlapping party effects leave coverage gaps.'],
   sea_witchs_blade:['AAAA','A room-wide 48%-mana hit is close to Zibong’s 50%. The slow trades a little raw damage for fewer incoming swings from survivors.'],
   zibong_blade:['SAAA','Five 60%-mana wisps give three mana pools of potential direct damage and healing. Wisp targeting and overkill determine how much lands.'],
   dark_staff:['AABB','Hits half the enemies within ten tiles for 70% mana. With 20 eligible enemies, the ordinary activation yields seven mana pools versus ten for Zibong.'],
   chung_ryong_scale:['AABA','Three area pulses and an 18-second break reward clustered survivors. A larger group can capitalize on the break, particularly without other sunder coverage.'],
-  corrupted_staff:['BBBB','A 45%-mana hit and +8 armor for 18 seconds concentrate value on one surviving target. Group focus fire improves its support contribution.'],
-  cursed_staff:['CCCC','The 30%-mana hit and +6 armor for 18 seconds are both smaller than Corrupted Staff’s with the same base chance and rest.'],
+  corrupted_staff:['BB--','A 45%-mana hit and +8 armor for 18 seconds concentrate value on one surviving target. The effect is available to Sonia and the staff gives recruits its rare gear bonus.'],
+  cursed_staff:['CC--','The 30%-mana hit and +6 armor for 18 seconds are both smaller than Corrupted Staff’s with the same base chance and rest. The staff gives recruits its rare gear bonus.'],
   do:['ABBB','A caster can double casts during its three-second window. Rogue Invisible changes the payoff and timing, so a rogue can outperform the general recruit grade.'],
   stone_axe:['BBBB','Up to eight nearby hits at half a mana pool make four pools per ordinary activation. A twenty-second rest and target cap limit dense-room output.'],
   midnight_broadsword:['BBBB','Up to eight nearby foes take half a vita pool each. Stronger on a vita-heavy wearer, with a twenty-second natural rest.'],
   vortex_dagger:['BBBB','75% mana per nearby foe is strong when surrounded. The two-tile range and current-vita cost make results sensitive to positioning and health.'],
   big_axe:['BBBB','A 65%-mana hit also reaches adjacent foes. Splitting the pack removes those secondary hits.'],
-  sevenleaf_sword:['AAAA','The 160%-mana fallback gives strong forced damage and the execute can finish ordinary enemies. Bosses remove the execute payoff.'],
+  sevenleaf_sword:['SAAA','A well-upgraded Sevenleaf is a strong shield-compatible main hand. Its 160%-mana hit gives a strong eruption, and Death’s Door can execute ordinary enemies at or below 35% vita.'],
   frost_sabre:['BBBB','The 221%-mana payload splits over two targets. One target receives 99%, so multiplying 221% by every target would inflate the estimate.'],
   fates_blade:['BBBB','Alternating outcomes make damage less reliable. Mana restoration helps when casts stall, while armor break needs subsequent hits.'],
   wisdom_of_the_ages:['ABCC','Enlightened adds 10% to eligible spell and proc damage for ten seconds after Invoke. The weapon earns that extra damage on party hits as well as any direct mana-overflow hit.'],
@@ -57,7 +57,7 @@ const weaponJudgments = {
   staff_of_elements:['BBBB','A 75%-mana initial hit is reliable once triggered. The random secondary element makes chain and armor-break gains variable.'],
   yongsang:['BBBB','Adjacent targets each take 45% mana. A distant caster or spread-out pack gives it less ordinary coverage than room-wide alternatives.'],
   sun_moon_sword:['BBBB','Only the sun activation deals the 130%-mana hit. The moon half gains value when mana or an injured recruit constrains uptime.'],
-  nimble_blade:['CCCC','A 14% base chance and six-second rest help frequency, but the 35%-mana payload gives a weak forced eruption compared with Flameblade.'],
+  nimble_blade:['CCCC','A 14% base chance and six-second rest help frequency. Its ordinary hit uses 35% mana, so its eruption tends to use the common 75%-mana or 30%-vita hit.'],
   midnight_sword:['A-BA','Its held wake multiplier rises from 1.3 to 1.6. Requiem and regular sleepers supply opportunities, while bosses resist sleep. The bag trigger is unresolved.'],
   zangzes_club:['BBBB','A clustered aftershock and up to 48% swing momentum reward sustained contact. Room changes and movement can cut that payoff.'],
   zinte_club:['AAAB','Eight landed swings fuel the chain in either the held or bag slot. Inspire and dense packs help, while sparse rooms limit the fading hops.'],
@@ -72,7 +72,7 @@ const weaponJudgments = {
   dark_scimitar:['BBAA','150% vita makes a strong recruit eruption. Overkill can cascade, but the refund requires a kill and the result depends on remaining enemy health.'],
   kajangs_blade:['AAAA','75% of fresh target vita plus forward spill can dominate an opener. Late hits, poor facing, a 3% base chance and the 5% boss coefficient curb consistency.'],
   gim_yi_spirit_blade:['AAAA','Twelve spirits attack using monster health, making durable non-boss packs attractive. Boss immunity and short-lived targets sharply reduce the return.'],
-  baekhos_fang:['SAAA','Repeated kills extend Rampage and cause corpse splash. A long single-target fight removes the chain that justifies its pack grade.'],
+  baekhos_fang:['SAAA','Repeated kills extend Rampage and cause corpse splash. Teeming Halls and tight pulls can move it to the top in ordinary cave rooms. Its damage falls sharply when a fight offers few nearby deaths.'],
   ilbon_knife:['BBBB','Up to three captains supply continuing attacks. Summon uptime, movement and unassigned troop damage make the gain hard to isolate.'],
   giasomo_stick:['AAAA','A bird can explode on up to eight close enemies using a vita-or-mana health pool. It must first be struck, so a fast clear can waste the summon.'],
   white_sword:['D-DD','Halving self-costs aids specific warrior skills. It adds little to a typical Poet damage rotation.'],
@@ -112,9 +112,14 @@ const archiveFindings={
 function roleVerdict(entry,role,settings=heldDefaults,actual) {
   const effect=tierEffect(entry.id)||entry.id,judgment=weaponJudgments[effect];
   const grade=judgment?.[0][roleOrder.indexOf(role)];
-  if(role==='held')return heldVerdict(entry.id,settings,actual);
+  if(role==='held')return settings===heldDefaults&&!actual&&typeof poetRecommendedHeld==='function'?
+    poetRecommendedHeld(entry.id):heldVerdict(entry.id,settings,actual);
   if(role==='bag'&&!weaponData[effect]?.chance)return {grade:null,reason:'No weapon proc in a Restless Relic slot.',effect};
-  return {grade:grade==='-'?null:grade,reason:judgment?.[1],effect};
+  if((role==='four'||role==='raid')&&personalProcStaves.has(effect))
+    return {grade:null,reason:'Rare recruit gear supplies its rarity bonus. This staff’s proc and Retribution eruption are available through a player’s weapon slots.',effect};
+  const bagDps=role==='bag'&&typeof poetDpsFor==='function'?poetDpsFor(entry.id,'bag')?.total:undefined;
+  return {grade:grade==='-'?null:grade,reason:judgment?.[1],effect,
+    score:Number.isFinite(bagDps)?bagDps/poetDpsFor('destiny_spear','bag').total:undefined};
 }
 
 // Sonia’s Nov 24 Scales 6 swap study. Each value is

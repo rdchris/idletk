@@ -108,6 +108,7 @@ const heldItemPools = {
   "sea_witchs_blade": [800, 1500, 0],
   "serpent_fan": [150, 150, 0],
   "sevenleaf_sword": [24000, 9900, 0],
+  "sa_san_sevenleaf_sword_ppp": [921600, 380160, 0],
   "spectral_leaf": [2500, 1200, 0],
   "spike": [0, 8000, 0],
   "staff_of_elements": [15000, 4000, 0],
@@ -141,6 +142,7 @@ const heldItemPools = {
   "zangzes_club": [0, 2500, 0],
   "zibong_blade": [0, 1500, 0],
   "zibong_staff": [2500, 800, 0],
+  "sa_san_zibong_staff_ppp": [96000, 30720, 0],
   "zinte_club": [6500, 1500, 0],
 };
 // Scales 6 reference, Sa San Dark Staff+++ with Immortality Charm++.
@@ -160,9 +162,10 @@ function heldGearPools(id,reference,actual){
   const staffReference=key==='dark_staff'||key==='sa_san_dark_staff_ppp';
   if(family==='dark_staff'&&!staffReference&&!darkStaffCards[key]&&!actual)return null;
   const [flatMana,flatVita]=staffReference?darkStaffCards.sa_san_dark_staff_ppp:darkStaffCards[key]||stats;
-  const twoHands=stats[2],emptyMana=reference.mana-Math.round(staffMana*1.05),emptyVita=reference.vita-staffVita;
+  const twoHands=stats[2],meal=reference.meal??1;
+  const emptyMana=reference.mana-Math.round(staffMana*1.05*meal),emptyVita=reference.vita-staffVita;
   // Empty main hand retains Immortality charm++. Its +7% item bonus hits the +5% gear cap.
-  const mana=actual?.mana??Math.round(twoHands?emptyMana/1.05-10400+flatMana:emptyMana+1.05*flatMana);
+  const mana=actual?.mana??Math.round(twoHands?emptyMana/1.05+(flatMana-10400)*meal:emptyMana+1.05*flatMana*meal);
   const vita=actual?.vita??(emptyVita+flatVita-(twoHands?5200:0));
   return {mana,vita,emptyMana,emptyVita,twoHands,flatMana,flatVita,reference:staffReference&&!actual};
 }

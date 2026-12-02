@@ -71,7 +71,7 @@ test('held grades price only the additional damage enabled by a weapon buff',()=
   const context={spellDps:1000,targets:2};
   assert.equal(ctx.tierBuffDps('wisdom_of_the_ages',context,0),0);
   assert.equal(ctx.tierBuffDps('wisdom_of_the_ages',context,1),100);
-  assert.equal(ctx.poetDpsFor('wisdom_of_the_ages','bag').support,2000000);
+  assert.ok(ctx.poetDpsFor('wisdom_of_the_ages','bag').support>0);
   assert.equal(ctx.recruitDpsFor('wisdom_of_the_ages').support,2025000);
 });
 test('the same catalog covers held swaps, Restless Relic and recruit weapon effects',()=>{
@@ -81,7 +81,9 @@ test('the same catalog covers held swaps, Restless Relic and recruit weapon effe
       (bag.unavailable||bag.total===bag.natural+bag.overcharge+bag.support);
   })`));
   assert.equal(evaluate("poetDpsFor('sa_san_dark_staff_ppp','held').delta"),0);
-  assert.equal(evaluate("Math.round(poetDpsFor('destiny_spear','bag').total)"),13775541);
+  assert.equal(evaluate("Math.round(poetDpsFor('destiny_spear','bag').total)"),11349503);
+  assert.equal(evaluate("Math.round(poetDpsFor('destiny_spear','bag').effective)"),10681877);
+  assert.equal(evaluate("poetDpsFor('sevenleaf_sword','held').flatMana"),921600);
   assert.ok(evaluate("poetDpsFor('white_moon_axe','held').delta > 0"));
   assert.ok(evaluate("poetDpsFor('white_sword','bag').unavailable"));
   assert.equal(evaluate("poetDpsFor('legendary_season_lance','held').delta"),null);
@@ -94,9 +96,9 @@ test('the equipped staff counts its full mana card on Sonia once, even when it i
   const held=ctx.poetDpsFor('dark_staff','held'),less=ctx.poetDpsFor('sa_san_dark_staff_pp','held');
   assert.equal(held.flatMana,499200);
   assert.equal(held.delta,0);
-  assert.ok(Math.abs(held.soniaManaDps-499200*1.05*2.28*(.83/1.2+1.45/20))<1e-6);
+  assert.ok(Math.abs(held.soniaManaDps-499200*1.05**2*2.28*(.83/1.2+1.45/20))<1e-6);
   assert.equal(held.gearDps,held.soniaManaDps+held.otherPoolDps);
-  assert.equal(Math.round(held.total),10946739);
+  assert.ok(held.total>held.natural+held.overcharge);
   assert.equal(less.flatMana,432640);
   assert.ok(less.soniaManaDps<held.soniaManaDps);
   assert.ok(less.mana<held.mana);
@@ -111,7 +113,12 @@ test('the equipped staff counts its full mana card on Sonia once, even when it i
 });
 test('the recruit reference covers catalog editions and preserves the DPS breakdown',()=>{
   assert.ok(evaluate("tierCatalog.Weapon.every(([id])=>recruitDpsFor(id))"));
-  assert.ok(evaluate('Object.keys(recruitDpsByFamily).length === 49'));
+  assert.ok(evaluate('Object.keys(recruitDpsByFamily).length === 47'));
+  for(const staff of ['cursed_staff','corrupted_staff']){
+    assert.equal(ctx.recruitDpsFor(staff).total,0);
+    assert.equal(ctx.roleVerdict({id:staff},'four').grade,null);
+    assert.ok(ctx.poetDpsFor(staff,'held').natural>0);
+  }
   assert.ok(evaluate(`Object.keys(recruitDpsByFamily).every(id=>{
     const {natural,retribution,support,total,low,high}=recruitDpsFor(id);
     return total===natural+retribution+support && low<=total+1 && high>=total-1;

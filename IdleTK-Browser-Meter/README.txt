@@ -202,12 +202,12 @@ local hunt database and are recoverable from an archive backup.
 
 Weapon and skill tiers (1.6.0)
 Choose Tier lists in the live meter or Weapon and skill tiers in the offline Character archive.
-Open Sonia’s main-hand weapon comparison for the November 30 Dim 6 study at 11.42M, 20M and 50M max mana. Search weapon editions, compare active bag relics and change the modeling assumptions.
+Open December 2 Poet weapon recommendations for current loadouts, or Sonia’s November 30 main-hand study for historical Dim 6 projections at 11.42M, 20M and 50M max mana.
 Recommended opens automatically with a role-specific prediction for each weapon with a known model. A qualifying measured grade supersedes the prediction. Tested and Theory are also available.
 The board derives its ratings from saved local hunts when opened and refreshes an open board after
 a hunt review saves. The seed catalog includes the client weapon items, four classes' spell IDs and
 recruit kit skills. Newly recorded item variants and credited skill names are added automatically.
-Weapon editions share a family entry. Tested main-hand swaps compare full party Sentry DPS with the same wearer, progression, other equipment, bag and build. This includes changes to Sonia’s ordinary damage from the held stats. Bag and recruit grades use direct weapon damage plus credited support. Matched swaps on the same wearer take priority. Recruit weapons can also earn an
+Weapon editions share a family entry. Tested main-hand swaps compare full party Sentry DPS with the same wearer, progression, other equipment, bag and build. This includes changes to Sonia’s ordinary damage from the held stats. Bag and recruit grades use direct weapon damage plus credited support. A bag swap holds the other relics fixed and compares one active copy of each candidate. Duplicate copies retain their loadout identity and contribute combined family damage and proc counts. Matched swaps on the same wearer take priority. Recruit weapons can also earn an
 observed grade after three distinct group or raid captures with a minute of shared time against
 another weapon. The comparison uses only segments in which both recruits fought together. Each
 capture contributes one score relative to its strongest eligible peer, and the median determines
@@ -217,8 +217,7 @@ The held, bag, and four-person recruit views show Scales 6 reference DPS. Held a
 tiers name the damage added by Vanish, Enlightened and recruit Leaf charges. The held swap grade includes this damage alongside direct hits, debuffs and equipped stats. In Poet swap assumptions, reduce Buff value realized when charges expire, casts miss a window or another source already supplies the buff. A matched whole-party reading already includes the hits that benefited.
 Held and bag breakdowns use Sonia’s overcharges. The recruit breakdown uses Poet Retribution. Held details
 also show the DPS from Sonia’s mana-scaled spells, other pool-scaled damage and the net swap against Sa san Dark staff+++. The held contribution compares against an empty main hand with the charm equipped. Weapon hits already use the resulting equipped pools.
-Expand a weapon to compare the three roles and see its assumptions and evidence. The reference uses Sonia’s November 30, 2026
-setup with three recruits and 14.6M max mana. Full catalog includes weapons without a bag proc.
+Expand a weapon to compare the three roles and see its assumptions and evidence. Held and bag predictions use Sonia’s 23.04M max mana pre-patch Scales 6 capture from December 2. The recruit reference uses the 14.6M max mana November 30 setup. Restless Relic can activate two bag procs independently, including two copies of the same weapon. The estimates price one copy and keep its support assumptions visible. Cursed and Corrupted Staff give a recruit the rare gear bonus. Their weapon procs are available to the player. Full catalog includes weapons without a bag proc.
 
 The archive automatically includes older checkpoints once a later hunt proves capture moved on.
 Records from before support tracking show their named direct damage as partial evidence.

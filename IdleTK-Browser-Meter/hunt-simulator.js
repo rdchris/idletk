@@ -11,7 +11,7 @@ const huntWeaponModels = {
   zibong_staff: [.5, 0, Infinity], winter_scepter: [.2, .08, Infinity],
   bluestones_cutlass: [.4, 0, Infinity], sea_witchs_blade: [.48, 0, Infinity],
   big_axe: [.65, 0, 5], stone_axe: [.5, 0, 8], midnight_broadsword: [0, .5, 8],
-  dark_scimitar: [0, 1.5, 1], corrupted_staff: [.45, 0, 1], faerie_light: [.55, 0, 1],
+  dark_scimitar: [0, 1.5, 1], sevenleaf_sword: [1.6, 0, 1], faerie_light: [.55, 0, 1],
   nimble_blade: [.35, 0, 1], molten_blade: [0, .155, Infinity], serpent_fan: [.35, .35, 1]
 };
 const simDirectMoves=new Set(['Hellfire','Inferno','Hailstorm','Volcanic Blast','Whirlwind','Push','Lethal Strike','Desperate Attack','Drain Room','Son-Kal','Tornado','Requiem','Ambush']);
@@ -74,10 +74,11 @@ function huntKitDamage(role,kit,s,size,areaHits) {
 function huntSimCatalog(s,size,weapons=Object.keys(huntWeaponModels)) {
   const rows=[];
   for(const weapon of new Set(weapons)){
+    const gearOnly=personalProcStaves.has(weapon);
     if(!Object.hasOwn(huntWeaponModels,weapon)){
       for(const role of Object.keys(buildSlots))for(const kit of simulatedKits(role)){
         const {skill,swing}=huntKitDamage(role,kit,s,size);
-        rows.push({weapon,role,kit,partial:true,natural:null,forced:null,skill,swing,total:skill+swing});
+        rows.push({weapon,role,kit,partial:true,natural:gearOnly?0:null,forced:gearOnly?0:null,skill,swing,total:skill+swing});
       }
       continue;
     }
@@ -87,7 +88,8 @@ function huntSimCatalog(s,size,weapons=Object.keys(huntWeaponModels)) {
     const reach=weapon==='big_axe'?s.cardinal:s.nearby;
     const naturalTargets=Number.isFinite(cap)&&cap>1?Math.min(cap,reach,s.targets):Math.min(cap,s.targets);
     const natural=counts.natural*perTarget*naturalTargets/s.seconds;
-    const forced=counts.forced*perTarget*s.forcedTargets/s.seconds;
+    const forcedHit=Math.max(perTarget,Math.max(.75*s.mana,.30*s.vita)*s.weaponScale);
+    const forced=counts.forced*forcedHit*s.forcedTargets/s.seconds;
     for(const role of Object.keys(buildSlots))for(const kit of simulatedKits(role)){
       const {skill,swing}=huntKitDamage(role,kit,s,size);
       rows.push({weapon,role,kit,natural,forced,skill,swing,total:natural+forced+skill+swing});

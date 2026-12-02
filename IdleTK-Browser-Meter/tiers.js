@@ -120,7 +120,7 @@ function tierRowSummary(entry, theory, estimate) {
   } else if (estimate) {
     const reference = document.createElement('span'), total = document.createElement('strong');
     reference.className = 'tierEstimate';
-    total.textContent = 'Scales 6 reference · ' + tierNumber.format(estimate.total) + (estimate.incomplete ? ' DPS priced' : ' DPS');
+    total.textContent = (entry.role==='four'?recruitDpsReference.label:poetDpsReference.label) + ' · ' + tierNumber.format(estimate.total) + (estimate.incomplete ? ' DPS priced' : ' DPS');
     const breakdown = document.createElement('span');
     breakdown.className = 'tierEstimateBreakdown';
     const trigger=entry.role==='four'?['Retribution',estimate.retribution]:['Poet overcharge',estimate.overcharge];
@@ -156,8 +156,8 @@ function weaponRoleDps(id,role,estimate){
   const recruit=role==='four'?estimate:recruitDpsFor(id);
   if(!held||!bag||!recruit)return '';
   const effect=m=>tierNumber.format(m.total)+' DPS'+(m.incomplete?' priced':'');
-  return 'Scales 6 by role · Sonia held '+effect(held)+' · Sonia bag '+
-    (bag.unavailable?'unavailable':effect(bag))+' · Recruit '+effect(recruit)+'.';
+  return 'Scales 6 by role · Dec 2 Sonia held '+effect(held)+' · Dec 2 Sonia bag '+
+    (bag.unavailable?'unavailable':effect(bag))+' · Nov 30 recruit '+effect(recruit)+'.';
 }
 
 function syncTierControls() {
@@ -185,7 +185,7 @@ function printTierList(){
   const poetReference=weapon&&(role==='held'||role==='bag');
   const reference=recruitReference?recruitDpsReference:poetReference?poetDpsReference:null;
   const data=[...tierData.catalog.values()].filter(e=>e.kind===kind&&(!weapon||e.role===role)).map(e=>{
-    if(theory)return {...e,tier:e.prior?.grade||undefined,score:e.prior?.projection?.score};
+    if(theory)return {...e,tier:e.prior?.grade||undefined,score:e.prior?.score??e.prior?.projection?.score};
     if(!recommended)return e;
     const decision=weaponRecommendation(e);
     return {...e,tier:decision.grade,score:decision.score,decision};
@@ -213,14 +213,16 @@ function printTierList(){
   if(visible.length>graded.length)counts.push((visible.length-graded.length)+' ungraded');
   $('tierNote').textContent=(weapon?weaponRoles[role]:'Skill comparisons')+' · '+counts.join(' · ');
   let context;
-  if((recommended||theory)&&role==='held'){
-    const scenario=theory&&$('heldGroup').value==='four'?'four-person party':'raid';
-    context='Predicted swaps use Sonia’s Sa San Dark Staff+++ and Immortality Charm++ as the '+scenario+' reference. An S starts at 95% of its party DPS.';
+  if(theory&&role==='held'){
+    const scenario=$('heldGroup').value==='four'?'four-person party':'raid';
+    context='Custom swaps use the selected '+scenario+' assumptions. An S starts at 95% of reference party DPS.';
+  }else if(recommended&&role==='held'){
+    context=roleNotes.held+' Default predictions use the Dec 2 Scales 6 sample. An S starts at 95% of reference party DPS.';
   }else if(recommended||theory)context=roleNotes[role];
   else if(weapon&&role==='held')context='Matched main-hand grades compare whole-party Sentry DPS with the same party, other gear and build. This includes changes to Sonia’s spells and allies’ damage from her equipped stats.';
   else if(weapon)context='Hunts measure the weapon’s direct damage and credited support per second in Sentry rooms.';
   else context='Matched skill swaps compare '+$('tierBasis').selectedOptions[0].textContent+' in the same setup.';
-  if(reference)context+=' Scales 6 reference DPS uses a fixed four-person setup. Expand a weapon for its assumptions and evidence.';
+  if(reference)context+=' Expand a weapon for the fixed Scales 6 assumptions and evidence.';
   $('tierContext').textContent=context;
   const root=$('tierRows');
   const openEntries=new Set([...root.querySelectorAll('details[data-entry][open]')].map(d=>d.dataset.entry));
@@ -238,15 +240,16 @@ function printTierList(){
     }
     if(estimate&&!estimate.unavailable){
       const recording=estimate.recording;
-      const range=estimate.low!==estimate.high?' · '+(recording?.rangeLabel||'Modeled range')+' '+tierNumber.format(estimate.low)+'–'+tierNumber.format(estimate.high)+' DPS':'';
+      const range=Number.isFinite(estimate.low)&&estimate.low!==estimate.high?' · '+(recording?.rangeLabel||'Modeled range')+' '+tierNumber.format(estimate.low)+'–'+tierNumber.format(estimate.high)+' DPS':'';
       const hunts=estimate.hunts?' · '+estimate.hunts+' comparable hunt'+(estimate.hunts===1?'':'s'):'';
       para(reference.label+' · '+estimate.basis+range+hunts+'.');
       para(reference.setup+' '+reference.scope);
       if(role==='held'){
         const signed=n=>(n>0?'+':'')+tierNumber.format(n);
-        para((e.id==='dark_staff'?'Sa san Dark staff+++. ':'')+fmt(estimate.flatMana)+' flat item mana. Equipped pools are '+fmt(estimate.mana)+' mana and '+fmt(estimate.vita)+' vita. Compared with an empty main hand and the charm equipped, pool changes add '+signed(estimate.gearDps)+' DPS across the party, including '+signed(estimate.soniaManaDps)+' from Sonia’s mana-scaled spells.'+
+        para(readableItem(estimate.edition)+'. '+fmt(estimate.flatMana)+' flat item mana. Equipped pools are '+fmt(estimate.mana)+' mana and '+fmt(estimate.vita)+' vita. Compared with an empty main hand and the charm equipped, pool changes add '+signed(estimate.gearDps)+' DPS across the party, including '+signed(estimate.soniaManaDps)+' from Sonia’s mana-scaled spells.'+
           (estimate.delta===null?' Net swap DPS needs the remaining effect estimate.':' Net swap '+signed(estimate.delta)+' party DPS against Sa San Dark Staff+++.'));
       }
+      if(Number.isFinite(estimate.effective))para(tierNumber.format(estimate.effective)+' effective DPS recorded after accounting for overkill.');
       if(estimate.note)para(estimate.note);
       if(recording){
         const {date,mana,ms,retributionDamage,supportDamage,hits,casts}=recording;
@@ -269,7 +272,7 @@ function printTierList(){
         const [actor,dps]=raidSnapshot[prior.effect];
         para('Nov 24 · Scales 6 Sentry, 1:35 remaining. '+actor+' recorded '+fmt(dps)+' total DPS with this weapon family. The snapshot includes skills, gear and buffs and carries no independent weight in the grade.');
       }
-      if(role==='bag')para('Check the Poet’s activation breakdown for observed bag rolls, including eligible Wind Master swings.');
+      if(role==='bag')para('Check the game’s character panel for both active relics. The activation breakdown pools rolls for copies of the same family.');
     }
     if(!theory){
     if(tested){

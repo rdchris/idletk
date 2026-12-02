@@ -1,7 +1,7 @@
 // November 30, 2026 Scales 6 reference with Sonia, three recruits, and 14.6M max mana.
 // Whole DPS values from the recruit weapon study. Range values are modeled unless labeled as recorded.
 const recruitDpsReference = {
-  label: 'Scales 6 reference',
+  label: 'Nov 30 Scales 6 recruit reference',
   setup: 'Nov 30, 2026 · Sonia and three recruits · LFG rank 6 · 14.6M max mana · Bambule’s mage kit.',
   scope: 'Weapon effects in that setup. Gear changes and additional spell casts from mana recovery are outside the estimate.'
 };
@@ -14,9 +14,7 @@ const recruitDpsByFamily = {
   bluestones_cutlass: [6297267, 3347984, 489270, 5134286, 17161591, "Modeled", 0, "Initial hit plus surviving venom ticks. +10 sunder shares Scourge’s channel, so the estimate values gaps in Scourge."],
   chung_ryong_scale: [1689532, 3347984, 605346, 2673480, 10534701, "Modeled", 0, "One initial and up to two later hits on the primary and adjacent foes. +6 proc rend uses gaps under Winter Scepter."],
   cimmerian_steel: [279852, 3347984, 0, 1928236, 5976212, "Modeled", 0, "Flat 1,250 plus 20% wearer max vita. Shared Retribution fallback usually supplies the stronger hit."],
-  corrupted_staff: [563177, 3347984, 275702, 2405331, 6604945, "Modeled", 0, "One hit and 18 seconds of proc rend. Estimates incremental armor damage during Winter Scepter gaps."],
   crystal_staff: [0, 0, 2972105, 2779745, 3042225, "Modeled", 0, "Distinct +15 mage-curse channel. Uses hit coverage and average remaining target life."],
-  cursed_staff: [375452, 3347984, 206776, 2203122, 6289151, "Modeled", 0, "One hit and 18 seconds of proc rend. Estimates incremental armor damage during Winter Scepter gaps."],
   dark_scimitar: [1261039, 5998372, 0, 3866091, 11901581, "Modeled", 0, "Natural damage can cascade on overkill. Low-vita failures or exhausted targets reduce delivered damage."],
   dark_staff: [2424220, 3347984, 0, 3357956, 9095556, "Modeled", 1, "Each foe within ten tiles has a 50% chance to take the natural hit."],
   destiny_spear: [8664383, 3347984, 0, 6479298, 19747364, "Modeled", 7, "Natural hit across the room and pins survivors. Boss-only bleed falls outside Scales 6."],
@@ -89,6 +87,8 @@ const recruitDpsNoEffect = new Set([
 
 function recruitDpsFor(id) {
   const family = tierFamily(id);
+  if(personalProcStaves.has(family))return {natural:0,retribution:0,support:0,total:0,
+    basis:'Rare recruit gear bonus only',note:'Weapon rarity contributes to recruit swings. The staff supplies no recruit proc or Retribution hit.'};
   if (Object.hasOwn(recruitDpsByFamily, family)) {
     const [natural, retribution, support, low, high, basis, hunts, note, sample] = recruitDpsByFamily[family];
     const recording = sample && {...sample, dps: (sample.retributionDamage + sample.supportDamage) * 1000 / sample.ms};

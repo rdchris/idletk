@@ -85,9 +85,9 @@ const roomProbe={kind:'room-ready',prefix:'s("remaining scene setup"),',anchor:'
 function receiveRoom(observed,info){
   if(!observed||observed.room==='|')return;
   const player=observed.roster[0];
-  if(player?.name?.toLowerCase()==='sonia'){
-    // Several editions can have the same proc. Only identify an edition when unique.
-    player.bagReading=observed.bagsKnown?JSON.stringify(observed.bags.map(key=>{
+  if(player?.role==='Player'||player?.name?.toLowerCase()==='sonia'){
+    // The new client supplies exact active definitions. Older builds can leave editions ambiguous.
+    player.bagReading=observed.bagsKnown?JSON.stringify(observed.bagItems??observed.bags.map(key=>{
       const family=tierFamily(key),matches=observed.bagInventory.filter(item=>tierFamily(item)===family);
       return matches.length===1?matches[0]:key;
     })):null;
@@ -137,8 +137,14 @@ function readHuntState(weaponInfo,xpBarFor,charmBalanceFor,mealSupplyFor,trialGe
     }catch{/* An unreadable preference cannot establish a targeting order. */}
   }
   const slots=Array.isArray(p._procSlots)?p._procSlots.slice(1):null;
-  const bags=[...new Set((slots||[]).map(slot=>slot?.cfg?.key).filter(Boolean))].sort();
+  const bags=(slots||[]).map(slot=>slot?.cfg?.key).filter(Boolean);
   const bagsKnown=slots!==null&&slots.every(slot=>!slot||typeof slot.cfg?.key==='string'&&slot.cfg.key.length>0);
+  const activeRelics=bagsKnown?p._bagBoonLegendaries?.():null;
+  const exactWeapons=activeRelics?.filter(relic=>relic.wproc);
+  const bagItems=exactWeapons?.length===bags.length&&exactWeapons.every((relic,index)=>
+    relic.wproc.key===bags[index]&&typeof relic.def?.identifier==='string'&&relic.def.identifier.length>0)?
+    exactWeapons.map(relic=>relic.def.identifier):null;
+  const exactRelics=activeRelics?.every(relic=>relic.def?.identifier)?activeRelics.map(relic=>relic.def.identifier):null;
   const bagInventory=bags.length&&Array.isArray(p.inventory)?
     [...new Set(p.inventory.map(item=>item?.identifier).filter(id=>typeof id==='string'))]:[];
   const roster=actors.map(a=>{
@@ -155,12 +161,12 @@ function readHuntState(weaponInfo,xpBarFor,charmBalanceFor,mealSupplyFor,trialGe
   roster[0].defensiveSlots=defensiveSlots;
   const autocasts=[...(scene._autocastState||[])].filter(([,v])=>v.enabled).map(([k,v])=>
     k==='wayfare_poet'?[k,v.rank,Math.min(p.skillRanks?.get(k)||1,v.castRank??6)]:[k,v.rank]).sort();
-  const control=JSON.stringify([bags,autocasts,
+  const control=JSON.stringify([bagItems??bags,autocasts,
     roster.map(a=>[a.name,a.item,(a.kit||'').split(' / ').filter(Boolean).sort()]).sort()]);
   // Pair held swaps across resulting pool totals while keeping other equipment and the build fixed.
   const equipment=Object.entries(p.equipment||{}).filter(([slot,item])=>slot!=='0'&&item&&item.identifier!=='immortality_charm_pp')
     .map(([slot,item])=>[slot,item.identifier,item.work??null]);
-  const heldControl=JSON.stringify([p.baseStats?.maxHp,p.baseStats?.maxMana,p.level,equipment,bags,autocasts]);
+  const heldControl=JSON.stringify([p.baseStats?.maxHp,p.baseStats?.maxMana,p.level,equipment,exactRelics??bags,autocasts]);
   let targetFrame;
   if (actors.length===4 && /^TK06025[0-8]$/i.test(scene._mapId) && Array.isArray(scene.monsters)) {
     const now=scene.time?.now || 0, active=p.questProgress?.active;
@@ -204,7 +210,7 @@ function readHuntState(weaponInfo,xpBarFor,charmBalanceFor,mealSupplyFor,trialGe
   let trialGear=null;
   try{trialGear=trialGearFor?.(scene,actors,roster,autocasts,targetRules)??null}catch{/* Unread equipment excludes this hunt from exact matches. */}
   for(const member of roster)if(member.weaponCheck)delete member.weaponCheck.trialRecruit;
-  return {targetRules,trialGear,trialRemaining:scene.sentryTimeRemaining,manaFoods:inventoryManaFoods(),mealSupply:mealSupplyFor?.(p),roster,bags,bagsKnown,bagInventory,control,heldControl,targetFrame,rawWill:p._preCapStats?.will,maxVita:p.maxHp,expCharms:charmBalanceFor?.(p),xpBar:xpBarFor?.(p),name:p.name,level:p.level,ascension:p.ascensionCount,current:p.mana,max:p.maxMana,stamp:scene._sentryRoomTick?scene._sentryDeadlineWall||0:0,
+  return {targetRules,trialGear,trialRemaining:scene.sentryTimeRemaining,manaFoods:inventoryManaFoods(),mealSupply:mealSupplyFor?.(p),roster,bags,bagsKnown,bagInventory,bagItems,control,heldControl,targetFrame,rawWill:p._preCapStats?.will,maxVita:p.maxHp,expCharms:charmBalanceFor?.(p),xpBar:xpBarFor?.(p),name:p.name,level:p.level,ascension:p.ascensionCount,current:p.mana,max:p.maxMana,stamp:scene._sentryRoomTick?scene._sentryDeadlineWall||0:0,
     room:String(scene._mapId||'')+'|'+String(scene._sentryRoomTick?(scene._sentryReturnMapId||'Sentry'):'')};
 }
 async function pollHunt(){

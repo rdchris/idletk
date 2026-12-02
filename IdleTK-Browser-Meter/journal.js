@@ -122,7 +122,7 @@ function bagStats(stats,key){
 }
 function observeBagTime(actor,keys,time){
   if(bagObservation?.actor===actor){
-    for(const key of keys.filter(k=>bagObservation.keys.includes(k))){
+    for(const key of new Set(keys.filter(k=>bagObservation.keys.includes(k)))){
       for(const s of [benchActor(actor)?.stats,actorStats(huntAnalysis,actor)].filter(Boolean))
         bagStats(s,key).ms+=Math.max(0,time-bagObservation.time);
     }

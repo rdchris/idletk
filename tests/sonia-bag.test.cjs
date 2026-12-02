@@ -16,14 +16,17 @@ test('capture identifies a unique bag edition and preserves ambiguous or missing
     setInterval() {}, plan: {sites: []}, activeCave: '', journalState() {}, captureCaveArt() {}
   });
   const held = {cfg: {key: 'dark_staff'}}, relic = {cfg: {key: 'white_moon_axe'}};
-  function capture(slots, inventory) {
+  function capture(slots, inventory, exact) {
     const player = {name: 'Sonia', _procSlots: slots, inventory: inventory.map(identifier => ({identifier}))};
+    if(exact)player._bagBoonLegendaries=()=>exact.map(identifier=>({def:{identifier},wproc:relic.cfg}));
     const frame = env.readHuntState.call({player, _mapId: 'room'});
     env.receiveRoom(frame);
     return frame.roster[0].bagReading;
   }
   assert.equal(capture([held, relic], ['sa_san_white_moon_axe_ppp', 'dark_staff']), '["sa_san_white_moon_axe_ppp"]');
   assert.equal(capture([held, relic], ['white_moon_axe', 'sa_san_white_moon_axe_ppp']), '["white_moon_axe"]');
+  assert.equal(capture([held,relic,relic],['white_moon_axe','sa_san_white_moon_axe_ppp'],
+    ['sa_san_white_moon_axe_ppp','white_moon_axe']), '["sa_san_white_moon_axe_ppp","white_moon_axe"]');
   assert.equal(capture([held], ['white_moon_axe']), '[]');
   assert.equal(capture(undefined, ['white_moon_axe']), null);
 });
@@ -43,4 +46,7 @@ test('historic lineups keep swaps and empty slots apart from unknown bags and ma
   env.rememberMemberModel(models, {...sonia, bagReading: '[]'}, 75);
   assert.deepEqual([...env.latestBagItems('Sonia', profile, models.get('Sonia'))], ['flameblade']);
   assert.equal(env.latestBagItems('Recruit', profile, models.get('Sonia')), undefined);
+  env.addBagObservation(member,{...sonia,bagReading:'["winter_scepter","winter_scepter"]'});
+  env.addBagObservation(member,{...sonia,bagReading:'["winter_scepter","winter_scepter"]'});
+  assert.equal(member.bagItems.filter(item=>item==='winter_scepter').length,2);
 });

@@ -1,20 +1,22 @@
-// Sonia's four-player Scales 6 reference on Nov 30, 2026. Damage is in DPS or hit damage, as labeled.
+// Three pre-deploy Scales 6 segments on Dec 2. Projections use the same pools and coverage.
 const poetDpsReference = {
-  label: 'Scales 6 reference',
-  setup: 'Nov 30, 2026 · Sonia and three recruits · 14.6M max mana · 11.47M max vita · 255 Will.',
-  scope: 'Models natural procs, Sonia’s own overcharges and damage support. One active Restless Relic bag slot. Held swaps use base editions unless identified as a recording.',
-  mana: 14603735, vita: 11472167,
-  sentryVita: 62734650, rollsPerSecond: 3, roomTargets: 15.28, overchargeTargets: 8.27,
-  overchargeDefenses: 0.46,
-  seconds: 1209.6866, ...tierPartyReference
+  ...tierPartyReference,
+  label: 'Dec 2 Scales 6 reference',
+  setup: 'Dec 2, 2026 · Sonia and three recruits · 23.04M max mana · 12.99M max vita · 255 Will.',
+  scope: 'Raw DPS for one weapon at a time. Restless Relic rank 2 can run two bag weapons. Shared targets, charges and debuffs can change what each adds. Held swaps use base editions unless a specific edition is shown.',
+  mana: 23038180, vita: 12992996, partyDps: 193651079, effectivePartyDps: 153778170,
+  sentryVita: 62734650, rollsPerSecond: 2.1, roomTargets: 287/26,
+  defenses: .403, overchargeTargets: 53/11, overchargeDefenses: .445,
+  seconds: 403.2312, overchargeInterval: 403.2312/11, meal:1.05
 };
 
 // Captured immediate hits before credit is moved to supporting effects. The bag
 // comparison keeps the recorded staff; a held swap keeps the recorded bag setup.
 const poetDpsRecorded = {
-  held: {dark_staff: {natural:2996544473, overcharge:3922180795, support:0}},
-  bag: {destiny_spear: {natural:11622031820, overcharge:5042055129, support:0}}
+  held: {dark_staff: {natural:957104157, overcharge:495156936, support:0}},
+  bag: {destiny_spear: {natural:3646372686, overcharge:930100982, effective:4307265941, support:0}}
 };
+const poetHeldEditions = {sevenleaf_sword:'sa_san_sevenleaf_sword_ppp',zibong_staff:'sa_san_zibong_staff_ppp'};
 
 function poetProcHit(context, mana=0, vita=0, floor=0, basis='spell', flat=0) {
   const manaPart=context.mana*mana*(basis==='mixed'?1:poetDpsReference.will);
@@ -28,7 +30,7 @@ function poetProcHit(context, mana=0, vita=0, floor=0, basis='spell', flat=0) {
 const poetProcHitSpecs = {
   baronial_kagum_xu:[.5,.2,1,'mixed'], big_axe:[.65,0,3], bluestones_cutlass:[.4,0,Infinity],
   chung_ryong_scale:[.2,0,3], cimmerian_steel:[0,.2,1,'mixed',1250], corrupted_staff:[.45,0,1],
-  cursed_staff:[.3,0,1], dark_scimitar:[0,1.5,1], dark_staff:[.7,0,4.15], destiny_spear:[.6,0,Infinity],
+  cursed_staff:[.3,0,1], dark_scimitar:[0,1.5,1], dark_staff:[.7,0,59/18], destiny_spear:[.6,0,Infinity],
   faerie_light:[.55,0,1], fates_blade:[1.2,0,1], flameblade:[1,0,1], frost_sabre:[2.21*.45,0,1],
   midnight_broadsword:[0,.5,6], midnight_cutlass:[0,.055,Infinity], might_spear:[0,.75,6],
   molten_blade:[0,.155,Infinity], nimble_blade:[.35,0,1], sea_witchs_blade:[.48,0,Infinity],
@@ -87,10 +89,12 @@ const poetConditionalNotes = {
   ilbon_knife:'Assumes nine captain swings per summon. Troop slots and movement affect output.',
   life_lance:'Radiance needs effective healing and adjacent targets. Those hits have no usable reference sample.',
   midnight_sword:'Wake damage depends on attack order, competing sleep and surviving targets.',
-  spectral_leaf:'Includes Sonia’s strike and follow-up hits plus consumed recruit charges. The separate overcharge strikes each eligible target once.',
+  spectral_leaf:'Values Sonia’s strike and follow-up hits plus consumed recruit charges. More Leaf activations can refresh the shared charges. The Overcharge grants no charges.',
   swift_sword:'Defensive support can affect survival and uptime. It has no direct damage term.',
   white_sword:'Reduced self-costs are outside the damage estimate.',
   wisdom_of_the_ages:'Includes overflow and Enlightened. Additional casts enabled by recovered mana are outside the estimate.',
+  white_moon_axe:'Natural activations cost 20% of current vita and require at least 25% max vita. Overcharge bypasses the cost. High raw DPS can lose value to overkill.',
+  winter_scepter:'Support depends on time without an equal or stronger proc rend. This setup already had a recruit with Winter scepter.',
   zinte_club:'Assumes eight landed swings before the cooldown ends and eight reachable hits in the chain.'
 };
 
@@ -98,7 +102,8 @@ function poetDpsFor(id,role){
   const family=tierFamily(id),stats=heldItemPools[family],effect=weaponData[family];
   if(!stats)return;
   const held=role==='held',reference=poetDpsReference;
-  const pools=held?heldGearPools(id,reference):reference;
+  const edition=held?(poetHeldEditions[id]??id):id;
+  const pools=held?heldGearPools(edition,reference):reference;
   if(!pools)return;
   const actual=(!held||pools.reference)?poetDpsRecorded[role]?.[family]:null;
   if(!held&&family==='midnight_sword')return {unavailable:true,basis:'Midnight sword’s bag wake effect is unverified'};
@@ -110,14 +115,14 @@ function poetDpsFor(id,role){
   const context={mana,vita,defenses:reference.defenses,targets:reference.roomTargets,armorSensitiveDps:reference.armorSensitiveDps};
   const spec=poetProcHitSpecs[family];
   const canOvercharge=!!spec||Object.hasOwn(poetForced,family);
-  const rolls=reference.rollsPerSecond-(canOvercharge?1/(8+49/reference.rollsPerSecond):0);
+  const rolls=reference.rollsPerSecond-(canOvercharge?1/reference.overchargeInterval:0);
   const rate=effect?.chance>0?1/(effect.icdMs/1000+(1/effect.chance-1)/rolls):0;
   const naturalHit=poetNatural[family]?.(context)??(spec?poetStandardHit(family,context)*Math.min(spec[2],context.targets):0);
   const forcedContext={...context,defenses:reference.overchargeDefenses};
   const forcedHit=poetForced[family]?.(forcedContext)??(spec?poetStandardHit(family,forcedContext):0);
   const natural=actual?actual.natural/reference.seconds:naturalHit*rate;
   const overcharge=actual?actual.overcharge/reference.seconds:canOvercharge?
-    Math.max(forcedHit,poetProcHit(forcedContext,.75,.3,.08,'either'))*reference.overchargeTargets/(8+49/reference.rollsPerSecond):0;
+    Math.max(forcedHit,poetProcHit(forcedContext,.75,.3,.08,'either'))*reference.overchargeTargets/reference.overchargeInterval:0;
   const buffDps=tierBuffDps(family,{targets:context.targets,spellDps:reference.spellDps,
     recruits:3,chargeHit:mana*.25*reference.will*.25},rate);
   const support=actual?actual.support/reference.seconds:
@@ -125,6 +130,17 @@ function poetDpsFor(id,role){
   const total=natural+overcharge+support+(gear?.gearDps??0);
   const incomplete=family==='life_lance';
   const delta=held&&!incomplete?total-(referenceEffects+gear.referenceGearDps):null;
-  const basis=actual?(held?'Recorded weapon hits and modeled gear DPS':'Recorded in the reference hunt'):incomplete?'Partial estimate':effect||poetSupport[family]||tierArmorEffects[family]?'Modeled':'Gear only';
-  return {natural,overcharge,support,total,...gear,delta,basis,incomplete,mana,vita,flatMana:pools.flatMana,note:poetConditionalNotes[family]};
+  const basis=actual?(held?'Pre-patch weapon hits and modeled gear DPS':'Recorded before the patch with one active relic'):incomplete?'Partial estimate':effect||poetSupport[family]||tierArmorEffects[family]?'Modeled':'Gear only';
+  const effective=Number.isFinite(actual?.effective)?actual.effective/reference.seconds:null;
+  return {natural,overcharge,support,total,effective,...gear,delta,basis,incomplete,mana,vita,flatMana:pools.flatMana,
+    edition:held?(pools.reference?'sa_san_dark_staff_ppp':edition):undefined,note:poetConditionalNotes[family]};
+}
+function poetRecommendedHeld(id){
+  const effect=tierFamily(id),estimate=poetDpsFor(id,'held');
+  const unpriced=estimate?.basis==='Gear only'&&weaponJudgments[effect]&&!tierDebuffLabel(effect);
+  if(!estimate||estimate.incomplete||unpriced)
+    return {effect,grade:null,reason:estimate?.note||'The Scales 6 model needs an estimate for the remaining weapon effect.'};
+  const score=1+estimate.delta/poetDpsReference.partyDps;
+  const dps=Math.round(estimate.delta).toLocaleString(undefined,{signDisplay:'exceptZero'});
+  return {effect,grade:tierLabel(score),score,reason:'Modeled at the Dec 2 Scales 6 reference. '+dps+' party DPS against Sa san Dark Staff+++.'};
 }

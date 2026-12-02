@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
 const ctx=vm.createContext({});
-for(const file of ['database','performance','weapon-data','tier-catalog','held-model','role-ratings','tier-model','tier-cycle'])
+for(const file of ['database','performance','weapon-data','tier-catalog','held-model','role-ratings','tier-model','poet-dps','tier-cycle'])
   vm.runInContext(fs.readFileSync('IdleTK-Browser-Meter/'+file+'.js','utf8'),ctx);
 
 function hunt(number,{duration=60000,finished=false,room='Sentry',segment='room',size=4}={}){
@@ -92,6 +92,44 @@ test('the held weapon and active bag relic get only their own credited damage',(
   const data=results([r]).catalog,bag=data.get('["bag","winter_scepter"]'),held=data.get('["held","dark_staff"]');
   assert.equal(bag.support,700);assert.equal(bag.recorded.support,700);assert.equal(bag.direct,100);
   assert.equal(held.support,0);assert.equal(held.recorded.support,0);assert.equal(held.direct,300);
+});
+
+test('relic swap grades keep the other active relic fixed and exclude pooled duplicate copies',()=>{
+  function swap(number,first,second,damage){
+    const [player,ally]=hunt(number,{finished:true,size:2});
+    const relics=[first,second];
+    const setup=[1e6,8e6,99,[],relics,[]];
+    Object.assign(player,{actor:'Sonia',role:'Player',weapon:'dark_staff',lfg:6,rawDamage:damage,damage,
+      bagReading:JSON.stringify(relics),heldControl:JSON.stringify(setup),
+      mana:{ms:player.duration,capMin:10e6,capMax:10e6},
+      stats:{bags:Object.fromEntries(relics.map(key=>[key,{ms:player.duration}])),
+        skills:{['proc:'+first]:{damage}}}});
+    return [player,ally];
+  }
+  const destiny=[1,2,3].flatMap(i=>swap(i,'destiny_spear','winter_scepter',1200));
+  const zibong=[4,5,6].flatMap(i=>swap(i,'zibong_staff','winter_scepter',960));
+  const different=[7,8,9].flatMap(i=>swap(i,'zibong_staff','spectral_leaf',1400));
+  const duplicate=[10,11,12].flatMap(i=>swap(i,'zibong_staff','zibong_staff',5000));
+  const read=rows=>results(rows).catalog.get('["bag","zibong_staff"]');
+  assert.equal(read([...destiny,...different,...duplicate]).tier,undefined);
+  const grade=read([...destiny,...zibong,...different,...duplicate]);
+  assert.equal(grade.score,.8);
+  assert.equal(grade.tier,'B');
+  assert.equal(grade.recorded.hunts,9);
+});
+
+test('held and bag copies of the same family require slot-tagged damage for individual credit',()=>{
+  const row=hunt(1,{finished:true})[0];
+  Object.assign(row,{actor:'Sonia',role:'Player',weapon:'dark_staff',rawDamage:500,damage:500,
+    bagReading:'["dark_staff","destiny_spear"]',
+    stats:{bags:{dark_staff:{ms:60000},destiny_spear:{ms:60000}},
+      skills:{'proc:dark_staff':{damage:400,slots:{main:250,bag:150}},'proc:destiny_spear':{damage:100}}}});
+  const read=role=>results([row]).catalog.get(JSON.stringify([role,'dark_staff']));
+  assert.equal(read('held').recorded.direct,250);
+  assert.equal(read('bag').recorded.direct,150);
+  delete row.stats.skills['proc:dark_staff'].slots;
+  assert.equal(read('held').recorded,undefined);
+  assert.equal(read('bag').recorded,undefined);
 });
 
 test('buff credit follows the provider and an unmeasured Vanish is distinct from a measured zero',()=>{

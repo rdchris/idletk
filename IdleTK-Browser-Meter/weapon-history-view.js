@@ -107,15 +107,16 @@ function weaponMechanics(family,hasEruption){
   const def=weaponData[family],curse={tainted_blade:12,cursed_blade:21,corrupted_blade:24,forsaken_blade:27}[family];
   const ordinary={
     winter_scepter:'Winter’s Spite strikes eligible enemies throughout the room for 8% of the wielder’s max vita plus 20% of max mana. It adds +8 enemy AC for 30 seconds. Another natural application refreshes the shared break.',
-    destiny_spear:'Spear Trap strikes throughout the room for 60% of max mana. It pins ordinary survivors for 2.5 seconds. A surviving boss takes three bleed ticks at 35% of max mana each.',
-    spectral_leaf:'The wielder grants each recruit three 25%-mana swing charges for eight seconds. A player wielder also strikes for 60% of max mana with a 12% adjacent splash and banks two more strikes.',
+    destiny_spear:'Spear Trap strikes throughout the room for 60% of max mana. Ordinary survivors stay pinned for 2.5 seconds and can take adjacent Hyun Moo Spite hits. A surviving boss takes up to three 35%-mana bleed ticks.',
+    spectral_leaf:'The wielder grants each recruit up to three 25%-mana swing charges for eight seconds. A new application refreshes the shared charges. A player wielder also strikes for 60% of max mana with a 12% adjacent splash and banks two more strikes.',
     sevenleaf_sword:'Death’s Door executes a non-boss at or below 35% vita. Otherwise its hit uses 160% max mana with a 12% non-boss max-vita floor.'
   }[family]||def?.summary||(curse?'A successful 4% roll spends mana to apply +'+curse+' enemy AC for ten seconds.':'The archive has no verified ordinary effect description for this item.');
   const extra={winter_scepter:'The eruption deals damage only. It neither applies nor refreshes Winter’s Spite.',
     destiny_spear:'Pin and boss bleed require a natural trap.',spectral_leaf:'Its weapon hit uses 150% mana with a 10.5% non-boss floor. It grants no Leaf charges.',
     sevenleaf_sword:'Its weapon hit uses 160% mana with a 12% non-boss floor. The execute requires a natural activation.'}[family]||'The ordinary effect’s status, charges and other riders require an ordinary activation.';
   const fired=eruptionWeapons.has(family)||hasEruption;
-  return {natural:(def?.chance?'Base roll '+weaponPercent(100*def.chance)+' · '+weaponHistoryFormat(def.icdMs/1000)+' s rest. ':'')+ordinary,
+  const staff=personalProcStaves.has(family)?' This proc is available to players. Recruits receive the staff’s rare gear bonus.':'';
+  return {natural:(def?.chance?'Base roll '+weaponPercent(100*def.chance)+' · '+weaponHistoryFormat(def.icdMs/1000)+' s rest. ':'')+ordinary+staff,
     forced:fired?'One damage hit per eligible living enemy within ten tiles of the wielder, including diagonals. The game uses the stronger of the weapon’s Overcharge hit and the common hit (75% mana or 30% max vita, with an 8% non-boss max-vita floor). '+extra:
     def||curse?'This effect has no damage Overcharge. Retribution can still reset a recruit’s ordinary weapon cooldown.':'Overcharge eligibility is unknown for this item.'};
 }
