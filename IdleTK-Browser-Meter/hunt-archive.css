@@ -21,7 +21,7 @@
 #archiveXpLeaders .archiveRankMethod { margin: 0 0 8px; }
 #archiveXpTable :is(th,td) { text-align: right; font-variant-numeric: tabular-nums; }
 #archiveXpTable tr > :nth-child(-n+2) { text-align: left; }
-.archiveXpLink { color: #593a25; text-underline-offset: 3px; }
+.archiveXpLink { color: var(--green); text-underline-offset: 3px; }
 .archiveXpLink time { display: block; font-weight: 400; }
 .archiveXpRate { font-weight: 700; }
 #recentReports .archiveHuntRows { padding: 8px; }
@@ -155,7 +155,7 @@
 .archiveCaveArt { display: block; overflow: hidden; background: #41372b; }
 .archiveCaveArt img { width: 100%; height: 100%; display: block; object-fit: cover; image-rendering: pixelated; }
 
-.archiveCaveGrid { display: grid; grid-template-columns: repeat(auto-fill,minmax(min(155px,100%),1fr)); gap: 10px; }
+.archiveCaveGrid { display: grid; align-items:start; grid-template-columns: repeat(auto-fill,minmax(min(155px,100%),1fr)); gap: 10px; }
 .archiveCaveCard {
   display: grid;
   overflow: hidden;
@@ -164,9 +164,15 @@
   border: 1px solid #947653;
   border-radius: 4px;
   text-decoration: none;
-  background: #f2e2bd;
+  background: #f9f4e6;
 }
-.archiveCaveCard:hover { background: #fff0ca; border-color: #6f4828; }
+.archiveCaveCard:hover { background: #fff9eb; border-color: var(--green); }
+.archiveCaveCard:has(.archiveCaveArt:empty) {grid-template-rows:auto;border-inline-start:3px solid #76937d}
+.archiveCaveArt:empty {display:none}
+.archiveHistoryBody:has(>#archiveEmpty:not([hidden]))>.archiveRankMethod {display:none}
+#archiveEmpty,#recentStatus {margin:0;line-height:1.6}
+#archiveXpTable tbody tr:last-child th {border-bottom:0}
+.archiveXpLink time {color:#615d50;font-size:12px}
 .archiveCaveCaption { display: grid; gap: 3px; padding: 9px 11px; }
 .archiveCaveCaption strong { font: 700 16px Georgia, serif; }
 .archiveCaveCaption > span { font-size: 12px; }

@@ -1,5 +1,16 @@
 const archiveFrame=$('archiveView');
 const libraryBar=document.querySelector('.libraryBar');
+const archiveRefresh=$('archiveRefresh');
+archiveFrame.addEventListener('load',()=>{
+  archiveRefresh.disabled=!archiveFrame.contentDocument?.getElementById('refresh');
+});
+archiveRefresh.onclick=()=>archiveFrame.contentDocument?.getElementById('refresh')?.click();
+$('idleArchive').addEventListener('click',event=>{
+  if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+  event.preventDefault();
+  selectView('history');
+  archiveFrame.focus();
+});
 const meterNavigation=createLedgerNavigation(libraryBar,{meter:true,openView:selectView});
 new ResizeObserver(([entry])=>{
   $('combatBreakdown').style.setProperty('--ledger-nav-height',entry.borderBoxSize[0].blockSize+'px');
@@ -21,6 +32,7 @@ function selectView(view,huntId){
   const live=view==='live';
   $('liveView').hidden=!live;
   archiveFrame.hidden=live;
+  archiveRefresh.hidden=live;
   document.body.classList.toggle('browsing',!live);
   const skip=document.querySelector('.skip');
   skip.href=live?'#main':'#archiveView';

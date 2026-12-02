@@ -49,7 +49,7 @@ async function refresh(){
   }
   profiles.clear();for(const [name,p] of next)profiles.set(name,p);
   comparisonRoster=null;
-  directory();note(profiles.size+' characters on this device');
+  directory();$('directoryCount').textContent=profiles.size+' characters on this device';
   profilesLoaded=true;comparisonDirty=true;
   await syncArchiveComparison();
 }

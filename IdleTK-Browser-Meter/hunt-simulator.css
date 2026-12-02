@@ -5,7 +5,9 @@
 .evidenceTiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,6.2rem),1fr));align-content:start;gap:5px;max-height:15rem;overflow:auto;padding:3px}
 .evidenceTiles:has(.pixelPortrait){grid-template-columns:repeat(auto-fill,minmax(min(100%,144px),1fr))}
 .evidenceTile{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:3px;padding:4px;min-height:42px;line-height:1.2;font-size:.85rem;overflow-wrap:anywhere}
-.evidenceTile[aria-pressed=true]{background:#f9dea1;color:#31200f;border-color:#553819;box-shadow:inset 0 0 0 2px #976337;font-weight:700}
+.evidenceTile {border-color:#c7bda6;background:#fffbef;color:#38382e}
+.evidenceTile:hover {border-color:#879886;background:#eeeedd}
+.evidenceTile[aria-pressed=true]{background:#e2ebdc;color:#203c2f;border-color:var(--green);box-shadow:inset 0 0 0 1px var(--green);font-weight:700}
 .evidenceTile:focus-visible{outline:3px solid #1b6791;outline-offset:0}
 .duel .evidenceTile img{float:none;margin:0}
 .weaponArt{display:grid;place-items:center;width:32px;height:32px;font:700 1.2rem var(--display)}

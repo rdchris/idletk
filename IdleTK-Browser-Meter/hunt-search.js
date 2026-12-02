@@ -364,7 +364,7 @@ function renderArchiveCaves(){
 }
 function renderArchiveCaveHunts(){
   const cave=huntArchive?.caves.find(c=>c.key===selectedArchiveCave);
-  $('archiveCaveLibrary').hidden=!!cave;
+  $('archiveCaveLibrary').hidden=!!cave||!huntArchive?.caves.length;
   $('archiveCavePanel').hidden=!cave;
   if(!cave)return;
   $('archiveCaveTitle').textContent=cave.name;
@@ -388,7 +388,7 @@ function renderHuntArchive(){
     scope.value=option.disabled?'all':preferredRecentScope;
     const {recent}=huntArchive.recentScopes[scope.value];
     $('recentStatus').hidden=!!focus;
-    $('recentStatus').textContent=focus?'':'No completed hunts yet.';
+    $('recentStatus').textContent=focus?'':'Completed hunts will appear here when you finish a hunt with the meter connected.';
     $('recentReports').hidden=!recent.length;
     $('recentCaveTitle').textContent=recent.length?'Last '+recent.length+(recent.length===1?' hunt':' hunts')+
       (scope.value==='cave'?' in '+focus.caveName:' across all caves'):'Recent hunt reports';

@@ -106,7 +106,7 @@ function cells(tr,values){for(const value of values){tr.insertCell().textContent
 function tdButton(tr,label,key,action,portrait){
   const td=tr.insertCell(),b=document.createElement('button');b.className='link';b.type='button';
   if(portrait){const im=document.createElement('img');im.className='portrait';showPortrait(im,portrait);im.alt='';im.title=portrait.startsWith('data:')?'Character’s in-game sprite':'Illustrated class icon';b.append(im)}
-  const sw=document.createElement('i');sw.className='swatch';sw.style.setProperty('--c',color(key));
+  const sw=document.createElement('i');sw.className='swatch';tr.style.setProperty('--c',color(key));
   const name=document.createElement('span');name.className='rankName';name.append(sw,document.createTextNode(label));
   b.append(name);b.onclick=action;td.append(b);return b;
 }
@@ -361,6 +361,10 @@ function draw(force=false){
   const sec=Math.floor(elapsed()/1000);
   if(!force&&!updated&&sec===sampleSecond)return;
   updated=false;sampleSecond=sec;
+  const idle=!ready && !live.elapsed && !live.rows.size && !live.people.size;
+  $('meterIdle').hidden=!idle;
+  $('huntDashboard').hidden=idle;
+  if(idle)return;
   const hunt=snapshot(false),side='Outgoing',view=damageView(hunt.rows,side);
   const {total}=view;
   const absent=Object.entries(hunt.people).filter(([name,meta])=>meta.roster&&!view.byActor.has(name));
