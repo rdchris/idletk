@@ -4,7 +4,7 @@ const path=require('node:path');
 const vm=require('node:vm');
 const test=require('node:test');
 const env=vm.createContext({});
-for(const file of ['weapon-data','role-ratings','tier-model','cave-catalog','cave-labels','database','shared-store','weapon-history','weapon-history-view']){
+for(const file of ['weapon-data','role-ratings','tier-model','cave-catalog','cave-labels','database','shared-store','evidence-pickers','weapon-history','weapon-history-view','weapon-records']){
   vm.runInContext(fs.readFileSync(path.join(__dirname,'../IdleTK-Browser-Meter',file+'.js'),'utf8'),env);
 }
 function run(hunt,segment,actor,weapon,stats,extra={}){
@@ -72,4 +72,60 @@ test('weighted median retains live-meter behavior for even samples and weights s
   assert.match(env.weaponMechanics('winter_scepter',false).forced,/neither applies nor refreshes/);
   assert.match(env.weaponMechanics('winter_scepter',false).natural,/30 seconds/);
   assert.match(env.weaponMechanics('ilbon_knife',false).forced,/no damage Overcharge/);
+});
+
+test('slot records pool counts by wielder time and choose distinct peak hunts for PPM and contributed damage',()=>{
+  function proc(amount,support,casts){
+    return {skills:{'proc:winter_scepter':{damage:amount},'Weapon support · winter scepter':{damage:support}},
+      procs:{natural:{casts,damage:amount},'natural|winter_scepter':{casts,damage:amount}}};
+  }
+  const first=env.summarizeWeaponRecordHunt([
+    run('A','a','Sonia','winter_scepter',proc(60,20,2)),
+    run('A','a','One','winter_scepter',proc(35,20,3)),
+    run('A','a','Two','sa_san_winter_scepter_pp',proc(30,15,3)),
+    run('A','b','One','winter_scepter',proc(30,20,2),{cave:'Dragon 5'}),
+    run('A','b','Sonia','dark_staff',{...proc(12,18,2),bags:{winter_scepter:{ms:30000,natural:2,overcharges:0}}},{bagReading:'["winter_scepter"]'})
+  ]);
+  const second=env.summarizeWeaponRecordHunt([run('B','x','One','winter_scepter',proc(15,5,7),{duration:30000})]);
+  const groups=env.collectWeaponRecords([first,second]),recruit=groups.find(w=>w.slot==='recruit');
+  assert.equal(recruit.hunts.length,2);
+  assert.equal(env.recordDamage(recruit),170);
+  assert.equal(recruit.support,60);
+  assert.equal(recruit.natural,15);
+  assert.equal(env.recordPpm(recruit),15/3.5);
+  assert.equal(recruit.bestDamage.id,'A');assert.equal(recruit.bestPpm.id,'B');
+  assert.equal(env.recordDamage(recruit.bestDamage),150);assert.equal(env.recordPpm(recruit.bestPpm),14);
+  assert.equal(env.recordDamage(groups.find(w=>w.slot==='main'&&w.family==='winter_scepter')),80);
+  const bag=groups.find(w=>w.slot==='bag');
+  assert.equal(env.recordDamage(bag),30);assert.equal(env.recordPpm(bag),4);
+  assert.equal(env.recordDamage(env.collectWeaponRecords([first,second],'Dragon 5')[0]),50);
+});
+
+test('timing-only, missing and unattributable readings remain distinct from measured zero',()=>{
+  const hunt=env.summarizeWeaponRecordHunt([
+    run('A','a','One','winter_scepter',undefined),
+    run('A','a','Two','ice_sabre',empty()),
+    run('A','a','Sonia','Effect · dark_staff',{skills:{'proc:dark_staff':{damage:10}}}),
+    run('A','b','Three','do',{skills:{'Leaf charge':{damage:100}},procs:{}})
+  ]);
+  const groups=env.collectWeaponRecords([hunt]),get=key=>groups.find(w=>w.family===key);
+  assert.equal(env.recordDamage(get('winter_scepter')),null);assert.equal(env.recordPpm(get('winter_scepter')),null);
+  assert.equal(env.recordDamage(get('ice_sabre')),0);assert.equal(env.recordPpm(get('ice_sabre')),0);
+  assert.equal(get('dark_staff').slot,'unknown');assert.equal(env.recordDamage(get('dark_staff')),10);
+  assert.equal(get('spectral_leaf'),undefined);
+});
+
+test('one effect in both Poet slots credits shared damage once and keeps independent slot counters',()=>{
+  for(const held of ['winter_scepter','rare_staff']){
+    const row=run('A','a','Sonia',held,{
+      skills:{'proc:winter_scepter':{damage:200},'Weapon support · winter scepter':{damage:50}},
+      procs:{'natural|winter_scepter':{casts:8},'forced|winter_scepter':{casts:4}},
+      bags:{winter_scepter:{ms:30000,natural:3,overcharges:1}}
+    },{bagReading:'["sa_san_winter_scepter"]',weaponCheck:{item:held,key:'winter_scepter'}});
+    const groups=env.collectWeaponRecords([env.summarizeWeaponRecordHunt([row])]);
+    const main=groups.find(w=>w.slot==='main'),bag=groups.find(w=>w.slot==='bag'),unknown=groups.find(w=>w.slot==='unknown');
+    assert.equal(main.family,held);assert.equal(env.recordPpm(main),8);assert.equal(env.recordPpm(bag),8);
+    assert.equal(env.recordDamage(main),null);assert.equal(env.recordDamage(bag),null);
+    assert.equal(env.recordDamage(unknown),250);assert.equal(env.recordPpm(unknown),null);
+  }
 });

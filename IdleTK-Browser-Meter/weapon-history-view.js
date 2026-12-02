@@ -1,5 +1,5 @@
 const weaponHistoryName=key=>damageItemNames.get(key)||readableItem(key);
-const weaponHistoryCache='weapon-history-v1';
+const weaponHistoryCache='weapon-history-v2';
 let weaponHistoryRecords=[],weaponHistoryLoading=false,weaponHistoryDirty=false,weaponSelection='',weaponDetailRequest=0;
 
 function weaponArchiveValues(store,index,range){

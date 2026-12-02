@@ -35,16 +35,20 @@ function weaponActorEvidence(row){
     if(!families.has(family))families.set(family,{natural:0,forced:0,bag:false,held:false,items:[],slots:[]});
     return families.get(family);
   }
-  const held=historyWeaponKey(row.weaponCheck?.item||row.weapon);
+  const item=row.weaponCheck?.item||row.weapon;
+  const held=identifiedPartyWeapon(item)?historyWeaponKey(item):'';
   const proc=historyWeaponKey(row.weaponCheck?.key);
   if(held){
     const e=entry(held);
     e.held=true;e.items.push(row.weaponCheck?.item||row.weapon);e.slots.push(row.role==='Player'?'Main hand':'Held');
   }
-  if(row.activeProc&&!held)entry(historyWeaponKey(row.activeProc));
+  if(!held){
+    const effect=historyWeaponKey(row.activeProc||(item?.startsWith('Effect · ')?item:''));
+    if(effect)entry(effect);
+  }
   // An item whose catalog proc has a different name still owns its measured hits.
-  const familyOf=key=>historyWeaponKey(key)===proc&&held?held:historyWeaponKey(key);
-  for(const item of recordedBagItems(row)||[]){
+  const familyOf=key=>historyWeaponKey(key)===proc&&held&&!families.get(proc)?.bag?held:historyWeaponKey(key);
+  for(const item of recordedBagItems(row,true)||[]){
     const family=historyWeaponKey(item);if(!family)continue;
     const e=entry(family);e.bag=true;e.items.push(item);e.slots.push('Bag');
   }
@@ -53,6 +57,8 @@ function weaponActorEvidence(row){
     const e=entry(family);e.bag=true;e.bagStats=b;addHistoryLabel(e.slots,'Bag');
   }
   for(const [label,skill] of Object.entries(stats?.skills||{})){
+    // A recipient's Leaf swing cannot identify the provider. Use the named support bucket.
+    if(label==='Leaf charge')continue;
     const bucket=tierWeaponBucket(label);
     if(!bucket||!Number.isFinite(skill.damage))continue;
     const e=entry(familyOf(bucket.id)),field=bucket.support?'support':'direct';
@@ -63,20 +69,26 @@ function weaponActorEvidence(row){
     if(!item||!['natural','forced'].includes(origin))continue;
     const e=entry(familyOf(item));
     if(Number.isFinite(p.casts))e[origin]+=p.casts;
+    if(Number.isFinite(p.damage))e.procDamage=(e.procDamage||0)+p.damage;
   }
   for(const [key,sample] of Object.entries(stats?.activations||{})){
     const [origin,item]=key.split('|');if(!item)continue;
     const e=entry(familyOf(item)),field=['Overcharge','Retribution'].includes(origin)?'sampleForced':'sampleNatural';
     e[field]=(e[field]||0)+(sample.count||0);
+    if(origin==='Bag natural'){e.bag=true;addHistoryLabel(e.slots,'Bag')}
   }
   const unnamed=stats?.procs&&!Object.keys(stats.procs).some(k=>k.includes('|'))&&
     (stats.procs.natural||stats.procs.forced);
   for(const [family,e] of families){
     const b=e.bagStats;
+    e.sharedEffect=family===proc&&proc!==held&&!!held&&e.bag;
+    e.sharedHeld=family===held&&proc!==held&&families.get(proc)?.bag;
     const unambiguous=unnamed&&family===held&&families.size===1&&row.role!=='Player'&&row.actor!==row.player&&!isSoniaName(row.actor);
+    if(unambiguous)e.procDamage=(stats.procs.natural?.damage||0)+(stats.procs.forced?.damage||0);
     e.natural=Math.max(e.natural,e.sampleNatural||0,b?.natural||0,unambiguous?unnamedCount('natural'):0);
     e.forced=Math.max(e.forced,e.sampleForced||0,b?.overcharges||0,unambiguous?unnamedCount('forced'):0);
-    e.timed=!!((stats?.procs&&(!unnamed||unambiguous))||b||e.sampleNatural||e.sampleForced);
+    e.counted=!!(stats?.procs&&(!unnamed||unambiguous));
+    e.timed=!!(e.counted||b||e.sampleNatural||e.sampleForced);
     // Bag time is sampled directly. Older explicit loadouts still establish segment exposure.
     e.ms=e.bag&&!e.held&&Number.isFinite(b?.ms)?b.ms:row.duration;
   }

@@ -322,8 +322,9 @@ function scanArchive(store,actor,visit){
 function readableItem(value){return String(value||'Unknown weapon').replaceAll('_',' ')}
 
 // An empty array is an observed empty active slot. Missing evidence stays unknown.
-function recordedBagItems(row){
-  if((row.actor||row.name)?.toLowerCase()!=='sonia')return;
+function recordedBagItems(row,includePlayer=false){
+  if((row.actor||row.name)?.toLowerCase()!=='sonia'&&
+    !(includePlayer===true&&(row.role==='Player'||(row.actor&&row.actor===row.player))))return;
   let items;
   try{
     if(row.bagReading!==undefined)items=JSON.parse(row.bagReading);

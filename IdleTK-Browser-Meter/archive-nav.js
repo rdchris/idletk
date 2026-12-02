@@ -55,6 +55,8 @@ function openArchivePage(){
   }
   if(active==='xp-progress')refreshXpProgress();
   if(active==='weapon-data')refreshWeaponHistory();
+  if(active==='weapon-records')refreshWeaponRecords();
+  else if($('wrDialog').open)$('wrDialog').close();
   syncSimulatorCasts();
   syncArchiveComparison().catch(fail);
   archiveNavigation.mark(active);
@@ -63,4 +65,5 @@ window.addEventListener('hashchange',openArchivePage);
 setupCaveRankings();
 setupXpProgress();
 setupWeaponHistory();
+setupWeaponRecords();
 openArchivePage();
