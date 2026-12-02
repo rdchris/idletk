@@ -23,11 +23,12 @@ function showPortrait(image,source,align='center',frame=128){
 function soniaBagBadge(items,source='Recorded bag'){
   const badge=document.createElement('span');
   badge.className='soniaBag';
+  const contents=document.createElement('span');contents.className='bagItems';
   const pouch=document.createElement('img');
   pouch.className='bagPouch';pouch.src='icons/relic-pouch.png';pouch.alt='';
-  badge.append(pouch);
+  badge.append(contents,pouch);
   if(source==='Last observed bag'&&items){
-    const hint=document.createElement('small');hint.className='bagSource';hint.textContent='Last seen';badge.append(hint);
+    const hint=document.createElement('small');hint.className='bagSource';hint.textContent='Last seen';contents.append(hint);
   }
   const texts=[];
   for(const item of items?.length?items:[items?'':null]){
@@ -39,7 +40,8 @@ function soniaBagBadge(items,source='Recorded bag'){
       sprite.loading='lazy';sprite.onerror=()=>sprite.remove();row.append(sprite);
     }
     const label=weapon?.label||(item===null?'Unrecorded':'No active relic');
-    row.append(document.createTextNode(label));badge.append(row);texts.push(label);
+    const name=document.createElement('span');name.className='bagItemLabel';name.textContent=label;
+    row.append(name);contents.append(row);texts.push(label);
   }
   badge.title=source+' · '+texts.join(' / ');
   badge.setAttribute('role','img');badge.setAttribute('aria-label',badge.title);

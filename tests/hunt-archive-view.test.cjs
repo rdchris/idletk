@@ -182,7 +182,9 @@ test('Recent hunts shows the bag recorded for each party while the reports are c
   const labels=rows.map(row=>{
     const bag=row.children[1].children[1];
     assert.equal(bag.children[0].textContent,'Sonia’s bag');
-    return bag.children[1].children.filter(item=>item.className==='bagItem').map(item=>item.children.at(-1).textContent);
+    const [items,pouch]=bag.children[1].children;
+    assert.equal(pouch.className,'bagPouch');
+    return items.children.filter(item=>item.className==='bagItem').map(item=>item.children.at(-1).textContent);
   });
   assert.deepEqual(labels,[['Ee San Spectral leaf+','Winter scepter'],['No active relic'],['Unrecorded']]);
 });
