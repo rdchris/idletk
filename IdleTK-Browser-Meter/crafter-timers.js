@@ -108,7 +108,8 @@ function xpTimerRow(reading) {
 }
 
 function renderCrafterTimers() {
-  const panel=$('crafterTimers'), list=$('crafterJobs'), empty=$('crafterEmpty');
+  if ($('liveView').hidden || $('crafterTimers').hasAttribute('data-screen-hidden')) return;
+  const list=$('crafterJobs'), empty=$('crafterEmpty');
   const now=Date.now();
   const reading=ready && crafterReading?.generation===generation && now-crafterReading.at<=8000 ? crafterReading : null;
   const jobs=reading?.jobs;
@@ -116,20 +117,6 @@ function renderCrafterTimers() {
     if (job.remaining===null) return null;
     return Math.max(0,job.remaining-(job.status==='Paused'?0:Math.max(0,now-reading.at)));
   }
-  const readyCount=jobs?.filter(job=>job.status==='Ready to collect' || job.status==='Report ready').length;
-  const next=jobs?.filter(job=>job.status==='In progress' && job.remaining!==null)
-    .sort((a,b)=>a.remaining-b.remaining)[0];
-  const summaryParts=[];
-  if (jobs?.length) {
-    summaryParts.push(jobs.length+(jobs.length===1?' job':' jobs'));
-    if (readyCount) summaryParts.push(readyCount+' ready');
-  } else {
-    summaryParts.push(!ready?'Disconnected':!jobs?'Awaiting timers':'No active jobs');
-  }
-  setText($('crafterCount'),summaryParts.join(' · '));
-  const nextLabel=next && (remaining(next)>0 ? next.worker+' in '+crafterCountdown(remaining(next)) : next.worker+' finishing…');
-  setText($('crafterNext'),nextLabel ? ' · '+nextLabel : '');
-  if (panel.hidden) return;
   empty.hidden=!!jobs?.length;
   if (!empty.hidden) setText(empty,!ready?'Connect to IdleTK to see your character’s timers.':
     !jobs?'Waiting for the game to report your character’s jobs.':'No crafting or digging jobs for this character.');
@@ -161,9 +148,3 @@ function renderCrafterTimers() {
   }
   while (list.children.length>rows.length) list.lastElementChild.remove();
 }
-$('crafterToggle').addEventListener('click',event=>{
-  const panel=$('crafterTimers');
-  panel.hidden=!panel.hidden;
-  event.currentTarget.setAttribute('aria-expanded',String(!panel.hidden));
-  renderCrafterTimers();
-});

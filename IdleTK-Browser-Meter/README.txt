@@ -6,7 +6,11 @@ POet companion • Chrome
 3. In your existing play.idletk.com game tab, open the Extensions menu and click POet companion.
 4. In the separate meter window, click Connect to IdleTK. Chrome requires debugger permission when loading the extension.
    The game tab can stay open throughout. Chrome displays its debugging banner while attached.
-5. Switch between Live meter, Hunt archive and Tier lists in the meter window. The Live hunt clock measures observed time in the current cave across room changes. Connecting partway through a hunt starts timing from connection.
+5. Switch between Live Dashboard, Hunt archive and Tier lists in the meter window. The Live hunt clock measures observed time in the current cave across room changes. Connecting partway through a hunt starts timing from connection.
+
+On Live Dashboard, use Screens to choose which sections appear. Crafting timers appear below party damage, loot and consumables. Your selections are saved in this Chrome profile.
+
+Same setup in this cave averages the five latest completed hunts with the exact build in that cave tier, or all matching hunts when fewer than five are available. The badge counts all verified matching hunts. It is red below five, yellow at five, green above five when all five sampled hunts finished within 24 hours, and yellow when any of those five is older.
 6. Select a combatant to see their outgoing damage for the current hunt. Click Disconnect or close the meter to stop.
    Disconnect to checkpoint your measurements before closing.
 
@@ -284,5 +288,5 @@ Sonia hunts and sends new captures automatically. See the repository README for 
 
 Dragon 6 target formations are recorded with eligible four-person hunts for offline analysis.
 
-Options → Display preferences controls overkill accounting and live party portraits. Full damage includes the entire hit. Damage without overkill counts up to the enemy's remaining HP on that hit. Direct damage uses the available HP first. When multiple support effects share the rest, their shares keep the recorded proportions. Sentry and whole-hunt readings keep their original clocks.
+Include overkill, next to Options, switches damage and DPS between full hits and damage capped at the enemy’s remaining HP. Direct damage uses the available HP first. When multiple support effects share the rest, their shares keep the recorded proportions. Sentry and whole-hunt readings keep their original clocks.
 The archive retains full damage and the HP-capped amounts together. Earlier positive totals without target HP have no exact capped value. The coverage count under Options includes historical and restored records. Backups and private sync keep the original evidence in either display mode.

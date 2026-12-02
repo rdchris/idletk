@@ -99,41 +99,50 @@ function observeTrialFrame(frame, info, id, epoch, time, totals) {
 function trialCheckpoint(id, player, complete, ended) {
   const trial = liveTrial?.id === id ? liveTrial : null;
   const result = {player:player || trial?.player, ended};
-  if (complete && trial && !trial.invalid && trial.current && trial.ms > 60000) {
+  if (complete && trial && !trial.invalid && trial.current) {
     Object.assign(result, trial.current, {ms:trial.ms, damage:trial.damage, effective:trial.effective});
   }
   return result;
 }
 
-// One archived hunt contributes one rate. A return to a previous setup resumes its window.
-function rollingLoadouts(meta, effective = false) {
-  const groups = new Map(), latest = new Map();
-  const sorted = meta.filter(m => m.trial?.player).sort((a,b) =>
-    b.trial.ended - a.trial.ended || b.id.localeCompare(a.id));
-  for (const {id, trial, excluded} of sorted) {
-    const key = excluded ? null : trial.key;
-    if (!latest.has(trial.player)) latest.set(trial.player, {key, streak:0, counting:true});
-    const recent = latest.get(trial.player);
-    if (!key || key !== recent.key) recent.counting = false;
-    if (recent.counting) recent.streak++;
-    if (!key || !(trial.ms > 60000)) continue;
+// A return to the same setup and cave resumes its rolling window.
+function rollingLoadouts(meta, effective = false, now = Date.now()) {
+  const groups = new Map();
+  const sorted = meta.filter(({trial, excluded}) => !excluded && trial?.key && trial.ended > 0 && trial.ended <= now)
+    .sort((a,b) => b.trial.ended - a.trial.ended || b.id.localeCompare(a.id));
+  for (const {id, trial} of sorted) {
+    const {key, ended, ms} = trial;
     if (!groups.has(key)) groups.set(key, {...trial, samples:[], matches:0});
     const group = groups.get(key);
-    const amount = effective ? trial.effective : trial.damage;
     group.matches++;
     if (group.samples.length < loadoutWindow) {
-      group.samples.push({id, ended:trial.ended, rate:Number.isFinite(amount) ? amount * 60000 / trial.ms : null});
+      const amount = effective ? trial.effective : trial.damage;
+      group.samples.push({id, ended, rate:ms > 60000 && Number.isFinite(amount) ? amount * 60000 / ms : null});
     }
   }
   for (const group of groups.values()) {
-    const rates = group.samples.map(s => s.rate).filter(Number.isFinite).sort((a,b) => a-b);
-    group.measured = rates.length;
-    if (rates.length !== group.samples.length) continue;
+    const rates = group.samples.map(s => s.rate).sort((a,b) => a-b);
+    if (!rates.every(Number.isFinite)) continue;
     group.mean = rates.reduce((sum,n) => sum+n,0) / rates.length;
     const middle = Math.floor(rates.length/2);
     group.median = (rates[middle] + rates[Math.floor((rates.length-1)/2)]) / 2;
     group.low = rates[0]; group.high = rates.at(-1);
   }
-  return {groups, latest};
+  return groups;
 }
 
+async function readRollingLoadouts(effective) {
+  let rows;
+  await transact('huntRevisions','readonly',store => {
+    const read = store.getAll();
+    read.onsuccess = () => {rows = read.result};
+  });
+  return rollingLoadouts(rows,effective);
+}
+
+function loadoutSampleTone(group, now = Date.now()) {
+  const count = group?.matches ?? 0;
+  if (count < loadoutWindow) return 'low';
+  if (count > loadoutWindow && now - group.samples.at(-1).ended <= 24 * 60 * 60 * 1000) return 'fresh';
+  return 'aged';
+}

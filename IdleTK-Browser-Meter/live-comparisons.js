@@ -1,44 +1,35 @@
-// One completed hunt supplies all eight reference readings in each comparison.
-function livePartyReference(hunt){
-  const gear=Object.entries(hunt.people).filter(([,member])=>member.roster)
-    .map(([name,member])=>[name,member.equipped||'']).sort(([a],[b])=>a.localeCompare(b));
-  return {gear,control:live.partySetup||''};
-}
-
-function differentRecordedSetup(hunt,segments,current){
-  const timed=[...segments.values()].filter(segment=>segment.duration>0);
-  if(!timed.length)return false;
-  const controls=new Set(timed.map(segment=>segment.control).filter(Boolean));
-  if(controls.size>1)return false;
-  if(current.control&&controls.size&&timed.every(segment=>segment.control)){
-    return !controls.has(current.control);
-  }
-  // Legacy captures can still prove a change of member or held weapon.
-  if(!current.gear.length||!timed.every(segment=>segment.size===hunt.members.size))return false;
-  if(hunt.members.size!==current.gear.length||current.gear.some(([name])=>!hunt.members.has(name)))return true;
-  return current.gear.some(([name,weapon])=>{
-    const items=hunt.members.get(name);
-    return identifiedPartyWeapon(weapon)&&items.size===1&&[...items].every(item=>
-      identifiedPartyWeapon(item)&&item!==readableItem(weapon));
-  });
-}
-
-async function readLiveReferences(current,id,start){
-  let last=null,best=null;
+async function readBestHunt(id,effective){
+  let best=null;
   const now=Date.now();
-  await visitHuntSummaries((h,segments)=>{
-    if(!h.complete||h.excluded||h.id===id||!(h.ms>0)||!(h.ended>0)||h.ended>now)return;
-    if(h.ended<=start&&(!last||newestHunt(h,last)<0)&&differentRecordedSetup(h,segments,current))last=h;
+  await visitHuntSummaries(h=>{
+    if(!h.complete||h.excluded||h.id===id||!(h.ended>0)||h.ended>now)return;
     if(meetsPartyRankMinimum(h.confirmedSentryMs)&&Number.isFinite(h.standardDps)&&
       (!best||h.standardDps>best.standardDps||(h.standardDps===best.standardDps&&newestHunt(h,best)<0)))best=h;
-  },true,{includeExcluded:false});
-  const withRoster=h=>h&&{...h,members:rankedHuntRoster(h)};
+  },true,{includeExcluded:false,effective});
+  if(!best)return null;
+  const hunt={...best,members:rankedHuntRoster(best)};
   const profiles=new Map();
-  last=withRoster(last);
-  best=withRoster(best);
-  // Class sprites remain available if an older hunt has no portrait and its profile cannot be read.
-  await loadLineupProfiles([last?.members||[],best?.members||[]],profiles).catch(()=>{});
-  return {last,best,profiles};
+  await loadLineupProfiles([hunt.members],profiles).catch(()=>{});
+  return {hunt,profiles};
+}
+
+async function readSetupHunts(group,effective){
+  const hunts=new Map();
+  await visitHuntSummaries(hunt=>{if(hunt.complete&&!hunt.excluded)hunts.set(hunt.id,hunt)},true,{
+    includeExcluded:false,effective,ids:group.samples.map(sample=>sample.id)
+  });
+  return hunts;
+}
+
+function meanSetupReadings(group,hunts,bar){
+  const readings=group.samples.map(sample=>{
+    const hunt=hunts.get(sample.id);
+    return hunt?referenceReadings(hunt,bar):null;
+  });
+  return Object.fromEntries(Object.keys(referenceReadings({},bar)).map(key=>{
+    const values=readings.map(reading=>reading?.[key]);
+    return [key,values.every(Number.isFinite)?values.reduce((sum,value)=>sum+value,0)/values.length:null];
+  }));
 }
 
 function referenceReadings(hunt,bar){
@@ -83,70 +74,123 @@ function createComparisonCells(grid){
   return cells;
 }
 
-const liveComparisonPanels=[
-  {key:'last',root:$('lastSetupComparison')},
-  {key:'best',root:$('bestHuntComparison')}
-];
-let liveReferenceRequest=null;
-function showLiveComparisons(readings,hunt){
-  const party=livePartyReference(hunt);
-  const waiting=!(hunt.elapsed>0)?'Waiting for this hunt to start.':
-    isPalaceRun(hunt)?'Tiger Palace hunts are excluded from comparisons.':'';
-  const key=JSON.stringify([huntId,started,party,hideOverkill]);
-  if(!waiting&&liveReferenceRequest?.key!==key){
-    const request={key};
-    liveReferenceRequest=request;
-    readLiveReferences(party,huntId,started).then(result=>{request.result=result},()=>{
-      request.error='Could not read the hunt archive. Reopen the comparison to retry.';
-    }).finally(()=>{if(liveReferenceRequest===request)draw(true)});
-  }
-  for(const panel of liveComparisonPanels){
-    if(!panel.root.open)continue;
-    const grid=panel.root.querySelector('.meterGroups'),note=panel.root.querySelector('.comparisonSource');
-    const ref=liveReferenceRequest?.result?.[panel.key];
-    let status=waiting||liveReferenceRequest?.error;
-    if(!status&&!liveReferenceRequest?.result)status='Reading completed hunts…';
-    if(!status&&!ref)status=panel.key==='best'?'No completed hunt with recorded Total DPS and 10 minutes of confirmed Sentry time.':
-      !party.gear.length&&!party.control?'Waiting for the current party setup.':'No earlier completed hunt with a confirmed different setup.';
-    grid.hidden=!!status;
-    const partySlot=panel.root.querySelector('.comparisonParty');
-    if(status){
-      setText(note,status);
-      if(panel.reference){partySlot.replaceChildren();panel.reference=null}
-      continue;
-    }
-    if(panel.reference!==ref){
-      partySlot.replaceChildren();
-      renderHuntParty(partySlot,ref,liveReferenceRequest.result.profiles,undefined,{compact:true});
-      panel.reference=ref;
-    }
-    const source=[huntDateFormat.format(ref.ended),ref.cave].filter(Boolean).join(' · ');
-    const reason=panel.key==='best'?'Highest Total DPS with 10+ minutes in Sentry Rooms':'Most recent completed hunt with a different setup';
-    setText(note,reason+' · '+source+'. XP bar estimates use your current bar at each pace. Capture time shows duration only.');
-    panel.cells??=createComparisonCells(grid);
-    const reference=referenceReadings(ref,hunt.xpBar);
-    for(const [key,{cell,delta,baseline}] of panel.cells){
-      const current=readings[key],prior=reference[key];
-      const {text,tone}=liveDifference(key,current,prior);
-      setText(delta,text);
-      if(delta.dataset.tone!==tone)delta.dataset.tone=tone;
-      const priorText=comparisonReading(key,prior);
-      setText(baseline,'vs '+priorText);
-      cell.title='This hunt '+comparisonReading(key,current)+' · Reference '+priorText+' · Difference '+text;
-    }
+const rollingSetupPanel=$('rollingSetupComparison'),bestHuntPanel=$('bestHuntComparison');
+let setupIndex=null, setupRequest=null, bestRequest=null;
+
+function renderComparisonReadings(panel,readings,reference,label){
+  const grid=panel.querySelector('.meterGroups');
+  grid.hidden=!reference;
+  if(!reference)return;
+  panel.comparisonCells??=createComparisonCells(grid);
+  for(const [key,{cell,delta,baseline}] of panel.comparisonCells){
+    const current=readings[key],prior=reference[key];
+    const {text,tone}=liveDifference(key,current,prior);
+    const priorText=comparisonReading(key,prior);
+    const showAverage=panel===rollingSetupPanel;
+    setText(delta,showAverage?priorText:text);
+    const change=showAverage?baseline:delta;
+    if(change.dataset.tone!==tone)change.dataset.tone=tone;
+    setText(baseline,showAverage?'Live Δ '+text:label+' '+priorText);
+    cell.title='This hunt '+comparisonReading(key,current)+' · '+label+' '+priorText+' · Difference '+text;
   }
 }
 
-for(const {root} of liveComparisonPanels){
-  root.addEventListener('toggle',()=>{
-    if(!root.open)return;
-    if(liveReferenceRequest?.error)liveReferenceRequest=null;
-    draw(true);
-  });
+function showRollingSetup(readings,bar,waiting){
+  const badge=$('matchingHunts');
+  const setup=liveTrial?.id===huntId?liveTrial.current:null;
+  const key=JSON.stringify([setup?.key,hideOverkill]);
+  let status=waiting||(!setup?'Waiting for a verified setup.':'');
+  if(!status&&setupRequest?.key!==key){
+    const effective=hideOverkill, request={key};
+    setupRequest=request;
+    const index=setupIndex??=readRollingLoadouts(false);
+    index.then(async groups=>{
+      if(setupRequest!==request)return;
+      request.group=groups.get(setup.key)??null;
+      if(request.group)request.hunts=await readSetupHunts(request.group,effective);
+    }).catch(()=>{
+      request.error=true;
+      if(setupIndex===index)setupIndex=null;
+    }).finally(()=>{if(setupRequest===request)draw(true)});
+  }
+  const request=!status?setupRequest:null;
+  const group=request?.group;
+  badge.hidden=group===undefined;
+  if(!badge.hidden){
+    const count=group?.matches??0,tone=loadoutSampleTone(group);
+    setText(badge,count.toLocaleString()+(count===1?' matching hunt':' matching hunts'));
+    badge.dataset.tone=tone;
+    badge.title=tone==='low'?'Fewer than five completed hunts':tone==='fresh'?'Latest five hunts finished within 24 hours':
+      count===loadoutWindow?'Five completed hunts':'At least one of the latest five hunts is over 24 hours old';
+  }
+  if(!rollingSetupPanel.open)return;
+  let average=null;
+  if(!status){
+    if(request.error)status='Could not read the hunt archive. Reopen the comparison to retry.';
+    else if(group===null)status='No completed hunts with this exact setup in '+setup.cave+'.';
+    else if(!request.hunts)status='Reading completed hunts…';
+    else{
+      const count=group.samples.length;
+      status='Average of '+(count===1?'the latest matching hunt':'the latest '+count+' matching hunts')+' in '+group.cave+'. Each hunt counts equally.';
+      average=meanSetupReadings(group,request.hunts,bar);
+    }
+  }
+  setText(rollingSetupPanel.querySelector('.comparisonSource'),status);
+  renderComparisonReadings(rollingSetupPanel,readings,average,'Avg');
 }
+
+function showBestHunt(readings,bar,waiting){
+  if(!bestHuntPanel.open)return;
+  const key=JSON.stringify([huntId,hideOverkill]);
+  if(!waiting&&bestRequest?.key!==key){
+    const request={key};
+    bestRequest=request;
+    readBestHunt(huntId,hideOverkill).then(result=>{request.result=result},()=>{request.error=true})
+      .finally(()=>{if(bestRequest===request)draw(true)});
+  }
+  const result=!waiting?bestRequest.result:null, note=bestHuntPanel.querySelector('.comparisonSource');
+  const party=bestHuntPanel.querySelector('.comparisonParty');
+  if(bestHuntPanel.rendered!==result){
+    bestHuntPanel.rendered=result;party.replaceChildren();
+    if(result)renderHuntParty(party,result.hunt,result.profiles,undefined,{compact:true});
+  }
+  let status=waiting;
+  if(!status){
+    if(bestRequest.error)status='Could not read the hunt archive. Reopen the comparison to retry.';
+    else if(result===undefined)status='Reading completed hunts…';
+    else if(!result)status='No completed hunt with recorded Total DPS and 10 minutes of confirmed Sentry time.';
+    else{
+      const {ended,cave}=result.hunt;
+      const source=[huntDateFormat.format(ended),cave].filter(Boolean).join(' · ');
+      status='Highest Total DPS with 10+ minutes in Sentry Rooms · '+source+
+        '. XP bar estimates use your current bar at each pace. Capture time shows duration only.';
+    }
+  }
+  setText(note,status);
+  renderComparisonReadings(bestHuntPanel,readings,result?referenceReadings(result.hunt,bar):null,'Best');
+}
+
+function showLiveComparisons(readings,hunt){
+  if(rollingSetupPanel.parentElement.hasAttribute('data-screen-hidden'))return;
+  const waiting=!(hunt.elapsed>0)?'Waiting for this hunt to start.':
+    isPalaceRun(hunt)?'Tiger Palace hunts are excluded from comparisons.':'';
+  showRollingSetup(readings,hunt.xpBar,ready&&activeCave?waiting:'Waiting for an active hunt.');
+  showBestHunt(readings,hunt.xpBar,waiting);
+}
+
+rollingSetupPanel.addEventListener('toggle',()=>{
+  if(!rollingSetupPanel.open)return;
+  if(setupRequest?.error)setupRequest=null;
+  draw(true);
+});
+bestHuntPanel.addEventListener('toggle',()=>{
+  if(!bestHuntPanel.open)return;
+  if(bestRequest?.error)bestRequest=null;
+  draw(true);
+});
 const liveComparisonUpdates=new BroadcastChannel(partyCheckpointChannel);
 liveComparisonUpdates.onmessage=({data})=>{
   if(!data?.finished&&(!data?.changedHunts?.length||Object.hasOwn(data,'liveHunt')))return;
-  liveReferenceRequest=null;
-  if(liveComparisonPanels.some(panel=>panel.root.open))draw(true);
+  setupIndex=null;setupRequest=null;bestRequest=null;
+  draw(true);
 };

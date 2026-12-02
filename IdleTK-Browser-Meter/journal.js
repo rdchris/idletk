@@ -237,7 +237,6 @@ function journalState(s){
   segmentTargetRules=s.targetRules;
   heldControl=s.heldControl||'';heldVita=s.maxVita??null;
   loadoutSignature=signature;
-  live.partySetup=signature;
   observeBagTime(s.name,s.bags||[],time);
   context=s.room;lineup=names;partySize=s.roster.length;
   recordLevelProgress(s.name,s.level,s.ascension,s.max,time);

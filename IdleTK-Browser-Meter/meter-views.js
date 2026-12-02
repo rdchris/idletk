@@ -1,7 +1,10 @@
+const syncOverkillToggle=bindOverkillToggle(()=>{
+  syncMeterPreferences();updated=true;draw(true);
+});
 function syncMeterPreferences(){
+  syncOverkillToggle();
   const portraits=localStorage.getItem('ledger-party-portraits')!=='false';
   document.body.classList.toggle('hidePortraits',!portraits);
-  document.body.classList.toggle('hideOverkill',hideOverkill);
 }
 syncMeterPreferences();
 window.addEventListener('storage',event=>{
@@ -26,6 +29,36 @@ $('idleArchive').addEventListener('click',event=>{
   archiveFrame.focus();
 });
 const meterNavigation=createLedgerNavigation(libraryBar,{meter:true,openView:selectView});
+const screenPicker=$('screenPicker'),screenPreference='ledger-dashboard-screens';
+const screenControls=[...screenPicker.querySelectorAll('input')];
+const dashboardScreens=[...document.querySelectorAll('[data-dashboard-screen]')];
+function showDashboardScreens(){
+  let saved;
+  try{saved=JSON.parse(localStorage.getItem(screenPreference))}catch{}
+  const visible=new Map(screenControls.map(input=>{
+    input.checked=saved?.[input.value]??input.defaultChecked;
+    return [input.value,input.checked];
+  }));
+  for(const screen of dashboardScreens)screen.toggleAttribute('data-screen-hidden',!visible.get(screen.dataset.dashboardScreen));
+  renderCrafterTimers();
+  draw(true);
+}
+screenPicker.addEventListener('change',()=>{
+  localStorage.setItem(screenPreference,JSON.stringify(Object.fromEntries(screenControls.map(input=>[input.value,input.checked]))));
+  showDashboardScreens();
+});
+screenPicker.addEventListener('keydown',event=>{
+  if(event.key!=='Escape'||!screenPicker.open)return;
+  screenPicker.open=false;
+  screenPicker.querySelector('summary').focus();
+});
+document.addEventListener('click',event=>{
+  if(screenPicker.open&&!screenPicker.contains(event.target))screenPicker.open=false;
+});
+window.addEventListener('storage',event=>{
+  if(event.key===screenPreference||event.key===null)showDashboardScreens();
+});
+showDashboardScreens();
 new ResizeObserver(([entry])=>{
   $('combatBreakdown').style.setProperty('--ledger-nav-height',entry.borderBoxSize[0].blockSize+'px');
 }).observe(libraryBar);
@@ -45,6 +78,8 @@ function selectView(view,huntId){
   if(!meterNavigation.views.has(view))return;
   const live=view==='live';
   $('liveView').hidden=!live;
+  $('dashboardTools').hidden=!live;
+  if(!live)screenPicker.open=false;
   archiveFrame.hidden=live;
   archiveRefresh.hidden=live;
   document.body.classList.toggle('browsing',!live);

@@ -36,7 +36,9 @@ function effectiveStats(stats){
   return result;
 }
 function displayRun(row){
-  if(!hideOverkill)return row;
+  return hideOverkill?effectiveRun(row):row;
+}
+function effectiveRun(row){
   const result=projectDamageEntry(row);
   result.stats=effectiveStats(row.stats);
   if(row.weaponStats)result.weaponStats=effectiveStats(row.weaponStats);
@@ -339,7 +341,7 @@ async function visitCompactEvidenceHunts(visit,{includeExcluded=false,ids,effect
   });
   for(const {meta,rows} of snapshot){
     compactEvidenceCache.set(meta.id,{revision:meta.revision,rows});
-    visit(effective?rows.map(displayRun):rows,effective?{...meta,revision:meta.revision+'-effective'}:meta);
+    visit(effective?rows.map(effectiveRun):rows,effective?{...meta,revision:meta.revision+'-effective'}:meta);
   }
 }
 function isDragonSix(cave){

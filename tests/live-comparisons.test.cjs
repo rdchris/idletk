@@ -6,58 +6,53 @@ const vm=require('node:vm');
 
 function meter(history=[]){
   const ctx=vm.createContext({
-    $:()=>({addEventListener(){}}), BroadcastChannel:class {}
+    $:()=>({addEventListener(){}}), BroadcastChannel:class {},
+    meterBarEstimates:(_,rate)=>({xpRemaining:rate>0?600000/rate:null,xpFullTime:null})
   });
   for(const file of ['database','hunt-summary','previous-hunt','live-comparisons']){
     vm.runInContext(fs.readFileSync(path.join(__dirname,'../IdleTK-Browser-Meter',file+'.js'),'utf8'),ctx);
   }
-  ctx.visitHuntSummaries=async visit=>history.forEach(([hunt,segments])=>visit(hunt,segments));
+  ctx.visitHuntSummaries=async (visit,_,{ids})=>history.filter(hunt=>!ids||ids.includes(hunt.id)).forEach(visit);
   return ctx;
 }
 
-function hunt(id,ended,score,controls,options={}){
-  return [{id,ended,standardDps:score,ms:900000,confirmedSentryMs:600000,complete:true,
-    actors:new Map(),models:new Map(),members:new Map([['Sonia',new Set(['staff'])]]),...options},
-    new Map(controls.map((control,i)=>[i,{duration:1000,control,size:1}]))];
+function hunt(id,ended,score,options={}){
+  return {id,ended,standardDps:score,ms:900000,confirmedSentryMs:600000,complete:true,
+    actors:new Map(),models:new Map(),members:new Map([['Sonia',new Set(['staff'])]]),...options};
 }
 
-test('last setup skips repeats and mixed hunts; the all-time comparison uses one eligible DPS record',async()=>{
+test('the all-time comparison uses one eligible completed DPS record and its saved lineup',async()=>{
   const ctx=meter([
-    hunt('record',100,150,['A']),hunt('last',200,90,['B']),hunt('repeat',250,95,['C']),
-    hunt('mixed',300,80,['C','B']),hunt('in-progress',301,600,['D'],{complete:false}),
-    hunt('excluded',302,300,['E'],{excluded:true}),hunt('current',303,900,['C']),
-    hunt('later-completion',400,160,['C']),hunt('short',450,800,['C'],{confirmedSentryMs:599999})
+    hunt('record',100,150),hunt('in-progress',301,600,{complete:false}),
+    hunt('excluded',302,300,{excluded:true}),hunt('current',303,900),
+    hunt('later-completion',400,160,{
+      members:new Map([['Sonia',new Set(['dark staff','war axe'])]]),
+      models:new Map([['Sonia',{role:'Player',portrait:'saved Sonia'}]])
+    }),
+    hunt('short',450,800,{confirmedSentryMs:599999})
   ]);
-  const refs=await ctx.readLiveReferences({control:'C',gear:[['Sonia','staff']]},'current',350);
-  assert.equal(refs.last.id,'last');
-  assert.equal(refs.best.id,'later-completion');
+  ctx.loadLineupProfiles=async()=>{};
+  const result=await ctx.readBestHunt('current',false);
+  assert.equal(result.hunt.id,'later-completion');
+  assert.deepEqual(Array.from(result.hunt.members,m=>[m.name,m.portrait,Array.from(m.items)]),
+    [['Sonia','saved Sonia',['dark staff','war axe']]]);
 });
 
-test('older captures need evidence of a party change when a full setup signature is missing',()=>{
-  const ctx=meter(),[old,segments]=hunt('legacy',100,20,['']);
-  assert.equal(ctx.differentRecordedSetup(old,segments,{gear:[['Sonia','staff']]}),false);
-  assert.equal(ctx.differentRecordedSetup(old,segments,{gear:[['Sonia','mace']]}),true);
-  assert.equal(ctx.differentRecordedSetup(old,segments,{gear:[['Solace','staff']]}),true);
-  segments.get(0).size=undefined;
-  assert.equal(ctx.differentRecordedSetup(old,segments,{gear:[['Solace','staff']]}),false);
-});
-
-test('each reference keeps its own recorded members, portraits and weapon changes',async()=>{
-  const best=hunt('best',100,150,['A'],{
-    members:new Map([['Sonia',new Set(['dark staff'])]]),
-    models:new Map([['Sonia',{role:'Player',portrait:'saved Sonia'}]])
-  });
-  const last=hunt('last',200,90,['B'],{
-    members:new Map([['Kardov',new Set(['war axe','flameblade'])],['Issar',new Set(['Unknown weapon'])]]),
-    models:new Map([['Kardov',{role:'Warrior',portrait:'saved Kardov'}]])
-  });
-  const ctx=meter([best,last]),requests=[];
-  ctx.transact=async(store,mode,read)=>read({get(name){requests.push(name);return {}}});
-  const refs=await ctx.readLiveReferences({control:'C',gear:[]},'current',350);
-  const lineup=ref=>Array.from(ref.members,m=>[m.name,m.portrait,Array.from(m.items)]);
-  assert.deepEqual(lineup(refs.best),[['Sonia','saved Sonia',['dark staff']]]);
-  assert.deepEqual(lineup(refs.last),[['Issar',undefined,['Unknown weapon']],['Kardov','saved Kardov',['war axe','flameblade']]]);
-  assert.deepEqual(requests,['Issar']);
+test('the rolling dashboard uses the selected window and gives each hunt equal weight',async()=>{
+  const ctx=meter([
+    hunt('new',300,100,{ms:30000,sentryDps:null,rate:40}),
+    hunt('old',250,300,{ms:120000,sentryDps:400,rate:20}),
+    hunt('other',200,1000)
+  ]);
+  const group={samples:[{id:'new'},{id:'old'}]};
+  const hunts=await ctx.readSetupHunts(group,true);
+  assert.deepEqual([...hunts.keys()],['new','old']);
+  const averaged=ctx.meanSetupReadings(group,hunts,{});
+  assert.equal(averaged.totalDps,200);
+  assert.equal(averaged.dps,null);
+  assert.equal(averaged.elapsed,75000);
+  assert.equal(averaged.xpPerHour,30);
+  assert.equal(averaged.xpRemaining,22500);
 });
 
 test('comparison deltas handle zero, missing readings, timer direction and percentage points',()=>{

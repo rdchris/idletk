@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>POet companion &middot; Offline database</title><link rel="icon" type="image/png" sizes="16x16" href="icons/charm-window-16.png"><link rel="icon" type="image/png" sizes="32x32" href="icons/charm-window-32.png"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="ledger.css"><link rel="stylesheet" href="power-board.css"><link rel="stylesheet" href="hunt-simulator.css"><link rel="stylesheet" href="hunt-archive.css"><link rel="stylesheet" href="weapon-records.css"><script src="historical-targeting.js"></script><script defer src="app-version.js"></script></head><body class="archive"><a class="skip" href="#main">Skip to archive</a>
-<header><img src="icons/charm-header.png" width="40" height="40" alt=""><h1>POet companion <small class="appVersion" id="appVersion" title="Extension version"></small></h1><button id="refresh">Refresh archive</button></header><nav id="archiveNav" aria-label="Archive sections"></nav><main id="main" tabindex="-1">
+<header><img src="icons/charm-header.png" width="40" height="40" alt=""><h1>POet companion <small class="appVersion" id="appVersion" title="Extension version"></small></h1><button id="refresh">Refresh archive</button></header><nav id="archiveNav" aria-label="Archive sections"><label class="overkillToggle"><input type="checkbox" id="includeOverkill"> Include overkill</label></nav><main id="main" tabindex="-1">
 <p id="notice" role="status"></p>
 <p class="damageBasis" id="damageBasis" hidden>Recorded damage and DPS exclude overkill.</p>
 <section id="weapon-records" hidden aria-labelledby="wrTitle">
@@ -214,7 +214,6 @@
   </div>
   <button type="button" id="podiumPlay" hidden>Play level-up sound</button>
 </div>
-<section id="trialRecap" class="trialRecap" hidden><h3>Party composition comparison</h3><p></p><a href="#loadout-trials">Compare party setups</a></section>
 <p id="recentStatus" role="status">Reading completed hunts…</p>
 <section id="recapRuns" class="recapRuns" aria-labelledby="recapRunsTitle" hidden><h3 id="recapRunsTitle">Compare hunts</h3>
 <div class="archiveFilters">
@@ -264,9 +263,7 @@
 <div id="simCastResults" class="tablewrap"></div></details>
 </details><section id="options" class="ledgerOptions" hidden aria-labelledby="optionsTitle">
 <h2 id="optionsTitle">Display preferences</h2>
-<label><input type="checkbox" id="hideOverkill"> Hide overkill damage</label>
-<p>Count only the HP each outgoing hit removes. Party comparisons show both readings by default. Turning this on uses the HP-capped reading throughout recorded damage reports.</p>
-<label><input type="checkbox" id="showPortraits"> Show party portraits in the live meter</label>
+<label><input type="checkbox" id="showPortraits"> Show party portraits on the Live Dashboard</label>
 <form id="supplyOptions">
   <fieldset><legend>Consumable supply levels</legend>
     <p>Set the hours remaining for EXP charms, mana foods, and meals.</p>

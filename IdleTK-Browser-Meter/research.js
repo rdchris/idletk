@@ -90,7 +90,7 @@ function snapshot(includeAnalysis=true){
 }
 function group(rows,field){
   const map=new Map();
-  for(const row of rows){const key=row[field],entry=map.get(key)||{name:key,damage:0,supportDamage:0,hits:0,peak:0};entry.supportDamage=addSupportDamage(entry.supportDamage,supportDamageForRow(row));addEffective(entry,'effectiveDamage',effectiveValue(row));entry.damage+=row.damage;entry.hits+=row.hits;entry.peak=Math.max(entry.peak,row.peak);map.set(key,entry)}
+  for(const row of rows){const key=row[field],entry=map.get(key)||{name:key,damage:0,supportDamage:0,hits:0,peak:0};entry.supportDamage=addSupportDamage(entry.supportDamage,supportDamageForRow(row));entry.damage+=row.damage;entry.hits+=row.hits;entry.peak=Math.max(entry.peak,row.peak);map.set(key,entry)}
   return [...map.values()].sort((a,b)=>b.damage-a.damage||a.name.localeCompare(b.name));
 }
 const damageViewsByRows=new WeakMap(),noDamageRows=[];
@@ -320,17 +320,7 @@ function rankTable(body,entries,{prefix,total,ms,meta,selectedName,action,side})
     const percent=total?100*item.damage/total:0;
     if(party){
       const totals=$('rosterUnit').value==='damage',offset=totals?3:0;
-      damageMetrics(item.damage,item.supportDamage,ms).slice(offset,offset+3).forEach((value,i)=>{
-        const cell=tr.cells[i+1];
-        if(!hideOverkill&&i===0){
-          let main=cell.querySelector('span'),sub=cell.querySelector('small');
-          if(!main){main=document.createElement('span');sub=document.createElement('small');cell.replaceChildren(main,sub)}
-          setNumber(main,value);
-          const effective=effectiveValue(item);
-          setNumber(sub,totals?effective:Number.isFinite(effective)&&ms>0?effective*1000/ms:null);
-          sub.className='effectiveReading';sub.title+=' without overkill';
-        }else setNumber(cell,value);
-      });
+      damageMetrics(item.damage,item.supportDamage,ms).slice(offset,offset+3).forEach((value,i)=>setNumber(tr.cells[i+1],value));
     }else{
       setNumber(tr.cells[1],rate(item.damage,ms));setNumber(tr.cells[2],item.damage);setNumber(tr.cells[4],item.hits);
     }
@@ -437,25 +427,21 @@ function draw(force=false){
   const idle=!ready && !live.elapsed && !live.rows.size && !live.people.size;
   $('meterIdle').hidden=!idle;
   $('huntDashboard').hidden=idle;
+  $('huntDetails').hidden=idle;
   if(idle)return;
   const hunt=snapshot(false),side='Outgoing',view=damageView(hunt.rows,side);
   const {total}=view;
   const absent=Object.entries(hunt.people).filter(([name,meta])=>meta.roster&&!view.byActor.has(name));
-  const party=absent.length?[...view.party,...absent.map(([name])=>({name,damage:0,effectiveDamage:0,supportDamage:0,hits:0,peak:0}))]:view.party;
+  const party=absent.length?[...view.party,...absent.map(([name])=>({name,damage:0,supportDamage:0,hits:0,peak:0}))]:view.party;
   if(selected&&!party.some(p=>p.name===selected)){selected='';skillFilter=''}
   renderExpCharms(live.charmMeter,hunt.elapsed,live.manaFoods,live.mealSupply);
   renderLiveUptime(hunt.elapsed);
   const sentry=hideOverkill?sentryPartyTotals(hunt.elapsed,true):hunt.sentryParty;
   const sentryDps=sentry?.ms>0?rate(sentry.damage,sentry.ms):null;
-  const partyEffective=hideOverkill?total:party.reduce((sum,row)=>sum+(effectiveValue(row)??NaN),0);
-  setNumber($('partyGrossDamage'),total);
-  setNumber($('partyEffectiveDamage'),partyEffective);
-  setNumber($('partyEffectiveDps'),hunt.elapsed>0?rate(partyEffective,hunt.elapsed):null);
-  const cappedSentry=sentryPartyTotals(hunt.elapsed,true);
-  setNumber($('sentryEffectiveDps'),cappedSentry.ms>0?rate(cappedSentry.damage,cappedSentry.ms):null);
+  setNumber($('partyDamage'),total);
   const readings=renderMeterMetrics($,{totalDamage:total,sentryDps,xp:hunt.xp,charmXp:hunt.charmXp,xpBar:hunt.xpBar,
     ms:hunt.elapsed,sentryMs:snapshotSentryMs(hunt)});
-  if($('lastSetupComparison').open||$('bestHuntComparison').open)showLiveComparisons(readings,hunt);
+  showLiveComparisons(readings,hunt);
   renderHuntLoot($('liveLoot'),hunt);
   syncCombatPanels(party);
   if(combatPanel==='partyPanel'){

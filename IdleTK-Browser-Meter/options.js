@@ -1,12 +1,8 @@
-const damageOption=$('hideOverkill'),portraitOption=$('showPortraits');
-damageOption.checked=hideOverkill;
+const portraitOption=$('showPortraits');
 $('damageBasis').hidden=!hideOverkill;
 portraitOption.checked=localStorage.getItem('ledger-party-portraits')!=='false';
-damageOption.onchange=()=>{
-  localStorage.setItem(overkillPreference,String(damageOption.checked));
-  // The archive has several page-local ranking caches. Only this archive document reloads.
-  location.reload();
-};
+// Archive rankings initialize their damage-basis caches when this document loads.
+bindOverkillToggle(()=>location.reload());
 portraitOption.onchange=()=>localStorage.setItem('ledger-party-portraits',String(portraitOption.checked));
 const supplyForm=$('supplyOptions'),goodHoursInput=$('supplyGoodHours'),lowHoursInput=$('supplyLowHours');
 function updateSupplyRange(){

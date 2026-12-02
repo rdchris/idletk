@@ -7,7 +7,7 @@ const compositionMetrics = [
   ['Experience and kills','rankRate','XP/hour without charms'], ['Experience and kills','killCount','Kills'], ['Experience and kills','kills','Kills/min'],
   ['Time and loot','ms','Hunt duration','time'], ['Time and loot','sentryMs','Sentry time','time'],
   ['Time and loot','sentryPct','Sentry time %','percent'], ['Time and loot','debuffPct','Debuff uptime','percent'], ['Time and loot','gatheredGold','Gold gathered'],
-  ['Time and loot','ambers','Amber drops'], ['Activity','count','Sample size'], ['Activity','ended','Last hunted','date']
+  ['Time and loot','ambers','Amber drops'], ['Activity','count','Matching hunts'], ['Activity','ended','Last hunted','date']
 ];
 
 function compositionRoster(gear, models = new Map()) {
@@ -31,7 +31,7 @@ function compositionReadings(hunt,segments) {
 
 function compositionScores(group, hunts) {
   const {mean,median,low,high,samples,ended,gear}=group;
-  const result={mean,median,low,high,ended,count:samples.length,
+  const result={mean,median,low,high,ended,count:group.matches,
     sentryDps:Number.isFinite(mean)?mean/60:null,
     perMana:Number.isFinite(mean)&&gear.mana>0?mean/60*1e6/gear.mana:null};
   const readings=samples.map(s=>hunts.get(s.id));
@@ -125,7 +125,7 @@ function createCompositionComparison() {
     const [,key,label,type]=score;
     lineupElement(values,'strong','',display(entry.scores[key],type));
     lineupElement(values,'span','',label);
-    lineupElement(values,'small','',group.samples.length+'/5 hunts · '+dateFormat.format(group.ended));
+    lineupElement(values,'small','','Latest '+group.samples.length+' of '+group.matches+' matching hunts · '+dateFormat.format(group.ended));
     const details=lineupElement(root,'details','archivePastRuns compositionDetails');
     details.open=!!wasOpen;
     lineupElement(details,'summary','','Build and sampled hunts');
@@ -212,7 +212,7 @@ function createCompositionComparison() {
       for(const [field,,kind] of headers.slice(1)){
         const value=read(entry,field),cell=row.insertCell();
         cell.textContent=field==='change'?(entry===a?'Baseline':difference(entry.scores[key],a.scores[key],type)):
-          field==='count'?value+'/5':display(value,kind);
+          display(value,kind);
         if(typeof value==='number'&&kind!=='date')cell.title=format(value);
       }
     }
@@ -273,7 +273,7 @@ function createCompositionComparison() {
     contexts=Map.groupBy([...groups.values()],compositionScope);
     controls.hidden=!contexts.size;
     if(!contexts.size){
-      body.hidden=true;status.hidden=false;status.textContent='Waiting for the first completed hunt with a verified setup and more than one minute in a Sentry Room.';
+      body.hidden=true;status.hidden=false;status.textContent='Waiting for the first completed hunt with a verified setup.';
       return;
     }
     scope.replaceChildren(...Array.from(contexts,([key,[g]])=>new Option(g.cave+' · '+g.gear.mode+' · '+g.player,key)));

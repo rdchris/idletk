@@ -1,6 +1,6 @@
 const ledgerSections = {
   Hunts: [
-    ['live', 'Live meter'],
+    ['live', 'Overview'],
     ['recent-hunts', 'Recent hunts'],
     ['loadout-trials', 'Party composition comparison'],
     ['history', 'Hunt archive'],
@@ -26,20 +26,24 @@ const ledgerSections = {
 };
 
 function createLedgerNavigation(nav, {meter = false, openView}) {
+  const top = document.createElement('div');
+  top.className = 'navigationTop';
   const tabList = document.createElement('div');
   tabList.className = 'sectionTabs';
   tabList.setAttribute('role', 'tablist');
   tabList.setAttribute('aria-label', 'Sections');
-  nav.prepend(tabList);
+  top.append(tabList, nav.querySelector('.overkillToggle'));
+  nav.prepend(top);
 
   const views = new Map();
   const groups = [];
   let current;
   for (const [title, pages] of Object.entries(ledgerSections)) {
+    const label = meter && title === 'Hunts' ? 'Live Dashboard' : title;
     const tab = document.createElement('button');
     tab.type = 'button';
     tab.id = 'tab-' + title.toLowerCase();
-    tab.textContent = title;
+    tab.textContent = label;
     tab.setAttribute('role', 'tab');
     tabList.append(tab);
 
@@ -52,7 +56,7 @@ function createLedgerNavigation(nav, {meter = false, openView}) {
     nav.append(panel);
 
     const picker = document.createElement('select');
-    picker.setAttribute('aria-label', title + ' page');
+    picker.setAttribute('aria-label', label + ' page');
     picker.onchange = () => openView(picker.value);
     panel.append(picker);
     const group = {tab, panel, picker, lastView: null};
@@ -112,4 +116,16 @@ function createLedgerNavigation(nav, {meter = false, openView}) {
   }
   mark(meter ? 'live' : 'history');
   return {views, mark, get current() { return current; }};
+}
+
+function bindOverkillToggle(onChange) {
+  const option = document.getElementById('includeOverkill');
+  const sync = () => {option.checked = !hideOverkill};
+  option.addEventListener('change', () => {
+    hideOverkill = !option.checked;
+    localStorage.setItem(overkillPreference, String(hideOverkill));
+    onChange();
+  });
+  sync();
+  return sync;
 }
