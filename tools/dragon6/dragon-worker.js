@@ -1,5 +1,5 @@
 importScripts('weapon-data.js','cave-catalog.js','cave-labels.js','database.js','performance.js',
-  'previous-hunt.js','tier-catalog.js','held-model.js','role-ratings.js','tier-model.js','party-plans.js',
+  'previous-hunt.js','tier-catalog.js','held-model.js','role-ratings.js','tier-model.js',
   'hunt-simulator.js','simulator-records.js','dragon-gear-catalog.js','dragon-gear.js','dragon-evidence.js',
   'dragon-study.js','dragon-priority.js');
 

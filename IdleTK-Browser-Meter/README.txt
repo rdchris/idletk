@@ -51,7 +51,7 @@ Older hunts with unknown charm contributions qualify for the inclusive XP view a
 The meter measures charge spent over the last three minutes, with the first estimate after ten seconds of observation and measured drain. Supply estimates of 24 hours or more use days and whole hours.
 Mana foods in bag lists each mana consumable you currently carry. Stacks of the same food share a count and an estimated time remaining based on observed use. The estimate starts fresh for that food when you restock it. The last serving disappearing removes the food from the list.
 Meal time includes the active portion and bag servings of your standing meal at your farming rank. With no standing meal selected, it shows the time available from eating your bag meals manually. A supply turns red and shows “Low” when its estimated time drops below 10 hours.
-Both leaderboards show character models alongside each score. Party recommendations show an avatar beside every selected and ranked character.
+Both leaderboards show character models alongside each score. Under Party Leaderboards, expand Top 10 characters to see average Sentry DPS from each character’s ten most recent completed Dragon 6 or Hill Ogres 6 hunts.
 
 Last-interval DPS uses complete timeline buckets in the selected damage direction. A new hunt
 needs one full interval for the rate and two for a change. The usual interval is 60 seconds.
@@ -171,9 +171,8 @@ history and can be compared by turning off the mana filter. Local backups includ
 
 Hunt reviews and all-time records (1.5.0)
 New hunts rebuild the live party list from the current game roster. Old runs stay in the archive.
-All connected hunts save automatically. After each timed hunt, the meter shows a party recommendation
-review and weapon and skill tier changes, including when the existing recommendations hold. Short
-hunts get the recommendation review. Open View hunt report for the detailed analysis. The full
+All connected hunts save automatically. Completed, timed hunts count toward the next weapon and
+skill tier review. Open View hunt report for the detailed analysis. The full
 performance report requires 15 minutes. Historical baselines only use preceding, non-overlapping
 captures at the same stable maximum mana with at least 95% mana coverage. Loadout baselines also
 match character, weapon and skill kit. Party baselines match room, party size and LFG rank.
@@ -245,11 +244,6 @@ charm bonuses. Cave rankings also include them by default. The meter caches cave
 
 The navigation below the meter title switches views inside the meter window. Clicking the extension on a non-game tab opens Hunt history.
 
-Party recommendations opens with three recruits and their weapons for Sonia's four-person Dragon 6
-group. It uses the selected recommendation basis and labels provisional picks. Each eligible hunt
-counts toward the next weapon tier review and triggers a lineup review. Tier lists shows progress,
-the latest review time, and grade decisions.
-
 Build explorer (1.9.0)
 Open Build explorer from the meter or the offline archive. Select a class, recruit, room and
 weapon to see all eight three-slot recruit kits. Captured damage and duration are pooled for
@@ -269,11 +263,7 @@ changes by role and their supporting comparisons. Testing that confirms a predic
 grade is marked Confirmed. Existing archives keep their published cutoff on upgrade. Checkpoints
 and room changes do not count toward the next review.
 
-Party recommendations (1.45)
-Choose a four-person party, a nine-person raid or a clan raid of Sonia plus nine recruits. Each raid keeps a rotating recruit slot. Start with the current lineup and the suggested trial, then search all observed Dragon 6 recruits. Pin recruits you want to revisit and mark who is unavailable. Use Compare to review the incumbent and a challenger or open their source hunts. Expand Sonia's setup for Restless Relic and Wayfare recommendations.
-The default comparison goal is whole-party kill XP per hour excluding charm bonuses. Choose Party Sentry DPS to evaluate damage instead. The meter shows a provisional lineup until one has three qualifying hunts. Promotion requires a single changed recruit or weapon, at least three independent matched pairs, a median gain of at least 5%, and wins in at least two thirds of the pairs. The pairing uses nearby hunts with the same room, stable Sonia max mana, LFG rank, comparable setup and raid tester. The screen labels the assumed LFG rank where the capture lacks an observed value. Match details link to both hunts and show supporting metrics when recorded.
-Recruit evidence gives preference to the requested party size and shows credited Sentry DPS, separate personal and support contributions, timed minutes, sample range, last seen, and available healing and buff measurements. Four-person adjustments use verified mana-dependent damage from samples with recorded mana. Observed values also include samples without mana. Untimed and live observations can inform trials. Recruit weapons need distinct families, and Sonia can share a recruit's family.
-Tiger Palace (the Tiger’s Steps tower floors) is archived for inspection. An entire hunt containing a palace segment is excluded from the evidence used for party choices, tiers, records, comparisons, and post-hunt advice.
+Tiger Palace (the Tiger’s Steps tower floors) is archived for inspection. An entire hunt containing a palace segment is excluded from the evidence used for tiers, records, comparisons, and post-hunt advice.
 
 Private GitLab hunt sync
 Open Offline database > Backups > Private GitLab hunt sync. Enter the ID of your own private

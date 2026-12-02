@@ -270,50 +270,15 @@ function renderTierReview(box,review){
     }
     section.append(list);
   }
-  openRecommendation(section,'tiers','View tier lists');
-  box.append(section);
-}
-function openRecommendation(root,view,label){
-  const button=document.createElement('button');button.type='button';button.textContent=label;
-  button.onclick=()=>{location.hash=view};
-  root.append(button);
-}
-function renderPartyReview(box,review){
-  if(!review)return;
-  const section=document.createElement('section'),title=document.createElement('h3');
-  title.textContent='Party recommendation review';section.append(title);
-  const changed=new Set([...review.initialSizes,...review.changes.map(change=>change.size)]);
-  const sizes=review.four?review.sizes.filter(size=>size!==4):review.sizes;
-  const initial=review.four?review.initialSizes.filter(size=>size!==4):review.initialSizes;
-  if(review.four){
-    const {cap,members,changed:picksChanged}=review.four;
-    const note=document.createElement('p');
-    const basis=cap>0?' at '+cap.toLocaleString()+' max mana':'';
-    note.textContent='Four-person picks'+basis+(picksChanged?' updated.':' held.')+
-      (members.length?' '+members.map(m=>m.actor+' ('+readableItem(m.weapon)+')').join(', ')+'.':'');
-    section.append(note);
-  }
-  if(initial.length){
-    const note=document.createElement('p');
-    note.textContent='Started provisional lineups for '+initial.map(partyFormat).join(', ')+'.';section.append(note);
-  }
-  const held=sizes.filter(size=>!changed.has(size)).map(partyFormat);
-  if(held.length||(!review.four&&!sizes.length)){
-    const note=document.createElement('p');
-    note.textContent=held.length?'Lineups held for '+held.join(', ')+'.':
-      'No lineup qualified for an update. A sample needs at least one captured minute in Dragon 6 with a complete lineup and identified weapons in a supported party format.';
-    section.append(note);
-  }
-  for(const change of review.changes)renderPartyChange(section,change);
-  openRecommendation(section,'parties','View party recommendations');
-  box.append(section);
+  const button=document.createElement('button');button.type='button';button.textContent='View tier lists';
+  button.onclick=()=>{location.hash='tiers'};
+  section.append(button);box.append(section);
 }
 function renderPerformance(box,report,comparisonRoot=box){
   if(report.excluded){
     const note=document.createElement('p');
     note.textContent='This hunt is excluded from rankings, comparisons and recommendations.';box.append(note);
   }else{
-    renderPartyReview(box,report.partyReview);
     renderTierReview(box,report.tierReview);
   }
   if(!meetsHuntMinimum(report.duration)){
@@ -370,16 +335,11 @@ function renderPerformance(box,report,comparisonRoot=box){
   const method=document.createElement('small');method.textContent='Party expectations match encounter conditions across lineups. Loadout expected DPS is total damage divided by total time in earlier captures with the same character, weapon, kit, room, party size, LFG rank and stable maximum mana. One prior hunt is a preliminary estimate. Current mana and supporting recruits may differ.';box.append(method);
 }
 
-async function reviewPartyForHunt(report){
-  const study=await loadPartyRecommendations(report.ended,report.id);
-  return {sizes:study.reviewedSizes,initialSizes:study.initialSizes,changes:study.decisions.get(report.id)||[],four:study.fourReview};
-}
 async function saveHuntReview(id){
   const report=await huntPerformance(id);
   if(report.completed&&report.duration>0&&!report.excluded){
     const cycle=await trackTierCompletion(id,report);
     report.tierReview=cycle?.last?.metric===tierReviewMetric&&cycle.last.batch.at(-1)===id?cycle.last:await reviewForTierHunt(id,report);
-    report.partyReview=await reviewPartyForHunt(report);
   }
   if(report.rows.length)await transact('reviews','readwrite',store=>store.put({id,report}));
   if(report.rows.length){const channel=new BroadcastChannel('idletk-hunt-reviews');channel.postMessage(id);channel.close()}
@@ -398,6 +358,5 @@ async function readHuntReview(id,total,duration){
   }
   const report=await huntPerformance(id);
   report.tierReview=await reviewForTierHunt(id,report);
-  if(!report.excluded&&report.completed&&report.duration>0)report.partyReview=await reviewPartyForHunt(report);
   return withPreviousHunt(report);
 }

@@ -18,7 +18,7 @@ test('an invalid backup after a full batch leaves the archive untouched', async 
     note: message => { notice = message; },
     recordProfiles: async rows => writes.push(...rows),
     writeRuns: async rows => writes.push(...rows),
-    refresh: async () => {}, updateTiers() {}, refreshPartyPlans: async () => {}, readTierCycle: async () => {}
+    refresh: async () => {}, updateTiers() {}, readTierCycle: async () => {}
   });
   load(context, 'backup.js');
   const header = JSON.stringify({format: 'idletk-archive', version: 2});

@@ -113,13 +113,12 @@ function dragonSession(rows) {
       addDragonValue(room.settings, 'mana', stableMana(leader) || NaN, leader.duration);
       if (leader.maxVita > 0) addDragonValue(room.settings,'vita',leader.maxVita,leader.duration);
     }
-    const part = partySegment(group);
+    const part = simPartySegment(group);
     if (part && part.lfg === 6) {
       if(part.size===4){
         const builds=part.members.slice(1).map(r=>{const kit=orderedHuntKit(r.role,r.kit);return kit&&dragonBuildId(r.role,kit,tierFamily(r.weapon))});
         if(builds.every(Boolean))lineups.set(JSON.stringify(builds.slice().sort()),builds);
       }
-      part.partyDamage = group.reduce((n, r) => n + r.damage, 0);
       const conditions = simLoadout({parts: [part], ms: part.ms}).conditions;
       for (const [field, value] of Object.entries(conditions)) {
         if (field !== 'mana' && field !== 'vita') addDragonValue(room.settings, field, value, duration);

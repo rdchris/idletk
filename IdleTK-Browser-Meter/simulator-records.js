@@ -1,3 +1,20 @@
+const simPartySizes=[4,9,10];
+
+function simPartySegment(rows){
+  const first=rows[0],size=first.size;
+  const player=rows.find(r=>r.role==='Player')||rows.find(r=>r.actor.toLowerCase()==='sonia');
+  if(!player||!simPartySizes.includes(size)||!first.room||!(first.duration>0))return null;
+  const recruits=(first.lineup||'').split(' / ').filter(Boolean).sort();
+  if(recruits.length!==size-1||new Set([player.actor,...recruits]).size!==size)return null;
+  const byName=new Map(rows.map(row=>[row.actor,row]));
+  const members=[player,...recruits.map(name=>byName.get(name))];
+  if(members.some(r=>!r||r.duration!==first.duration||r.lineup!==first.lineup||r.size!==size||
+      !Number.isFinite(r.damage)||r.damage<0||!identifiedPartyWeapon(r.weapon)))return null;
+  if(new Set(members.slice(1).map(row=>tierFamily(row.weapon))).size!==recruits.length)return null;
+  return {members,cap:stableMana(player),lfg:player.lfg,ms:first.duration,size,
+    partyDamage:rows.reduce((total,row)=>total+row.damage,0)};
+}
+
 // Reduce one archived hunt at a time. Every segment contributes elapsed time once.
 function huntSimRecord(rows) {
   if(!rows.some(r=>r.huntComplete===true)||rows.some(isPalaceRun))return null;
@@ -11,12 +28,11 @@ function huntSimRecord(rows) {
     segments.get(key).push(r);
   }
   const h=summarizeHunt(summary),size=[...sizes][0],cave=[...caves][0];
-  if(h.damageMs<60000||sizes.size!==1||!partySizes.includes(size)||caves.size!==1||!cave)return null;
+  if(h.damageMs<60000||sizes.size!==1||!simPartySizes.includes(size)||caves.size!==1||!cave)return null;
   const configs=new Map();
   for(const group of segments.values()){
-    const part=partySegment(group);
+    const part=simPartySegment(group);
     if(!part||part.lfg!==6)continue;
-    part.partyDamage=group.reduce((sum,r)=>sum+r.damage,0);
     const key=JSON.stringify(part.members.map(r=>[r.actor,r.role,r.weapon,r.kit]));
     let config=configs.get(key);
     if(!config){config={ms:0,parts:[]};configs.set(key,config)}

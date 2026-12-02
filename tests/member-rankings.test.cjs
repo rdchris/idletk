@@ -1,6 +1,7 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),vm=require('node:vm');
+const {compactArchive}=require('./support/compact-archive.cjs');
 
 test('rank each Sentry lineup on one shared clock and distinguish missing support from zero',()=>{
   const env=vm.createContext({roomLabel:room=>room,readableItem:item=>item});
@@ -18,4 +19,39 @@ test('rank each Sentry lineup on one shared clock and distinguish missing suppor
   const rows=env.rankedMemberRows(first,1000);
   assert.deepEqual(Array.from(rows,r=>[r.name,...Array.from({length:3},(_,i)=>r.ranks[i]??null)]),
     [['Sonia',1,null,null],['A',2,2,1],['B',2,1,2],['C',null,null,null]]);
+});
+
+test('top characters average each of their latest ten Sentry hunt rates across both caves',async()=>{
+  const ctx=vm.createContext({});
+  for(const file of ['database','hunt-simulator','member-rankings']){
+    vm.runInContext(fs.readFileSync('IdleTK-Browser-Meter/'+file+'.js','utf8'),ctx);
+  }
+  const sonia={actor:'Sonia',role:'Player'},staff={actor:'Staff',role:'mage'},leaf={actor:'Leaf',role:'mage'};
+  function capture(n,members,{dps=100,cave='Dragon 6',duration=60000,sentryRoom=true,complete=true,part=0}={}){
+    return [sonia,...members].map((member,index)=>({...member,hunt:'hunt'+n,source:'Capture',date:n*1e6+duration+part,
+      lineup:members.map(m=>m.actor).join(' / '),cave,duration,sentryRoom,archiveSentryOnly:true,
+      damage:dps*duration/1000/(members.length+1),huntComplete:complete&&index===0}));
+  }
+  const groups=[capture(1,[staff],{dps:10000})];
+  for(let n=2;n<=11;n++){
+    const cave=n%2?'Hill Ogres 6':'Dragon 6';
+    groups.push(capture(n,[staff],{cave,dps:20*n}));
+  }
+  groups.push(capture(11,[staff],{cave:'Hill Ogres 6',dps:1000,duration:120000,part:1,sentryRoom:false}));
+  groups.push(capture(11,[staff],{cave:'hamecho_6',dps:40,duration:120000,part:2}));
+  groups.push(capture(12,[staff],{cave:'Hill Ogres 5',dps:50000}));
+  groups.push(capture(13,[staff],{cave:'Hill Ogres 6',dps:50000,complete:false}));
+  groups.push(capture(14,[staff],{cave:'Tiger Palace',dps:50000}));
+  groups.push(capture(15,[staff],{cave:'Hill Ogres 6',dps:50000,sentryRoom:false}));
+  groups.push(capture(16,[leaf],{dps:600}));
+  for(let i=0;i<10;i++)groups.push(capture(17+i,[{actor:'Low'+i,weapon:'sword',role:'warrior'}],{dps:2*i}));
+  ctx.visitCompactEvidenceHunts=compactArchive(()=>groups.flat());
+  const top=Array.from(await ctx.recentCharacterRanks());
+  assert.equal(top.length,10);
+  assert.equal(top[0].actor,'Leaf');
+  assert.equal(top[0].hunts,1);
+  assert.equal(top[1].actor,'Staff');
+  assert.equal(top[1].hunts,10);
+  assert.equal(top[1].dps,59);
+  assert.ok(top.every((row,i)=>i===0||top[i-1].dps>=row.dps));
 });

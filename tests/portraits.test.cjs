@@ -62,7 +62,7 @@ test('character portraits use the largest whole multiple that fits the shared 12
 });
 
 test('responsive styles leave portrait dimensions under the pixel renderer’s control', () => {
-  for (const file of ['style.css', 'ledger.css', 'hunt-archive.css', 'hunt-simulator.css', 'party-recommendations.css']) {
+  for (const file of ['style.css', 'ledger.css', 'hunt-archive.css', 'hunt-simulator.css']) {
     for (const rule of read(file).matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
       if (/(?:\.portrait\b|\.pixelPortrait\b|\.selectedHero\s+img|\.duel\s+img)/.test(rule[1])) {
         assert.doesNotMatch(rule[2], /(?:^|;)\s*(?:width|height|inline-size|block-size)\s*:/, rule[1]);

@@ -6,7 +6,7 @@ function load(file,stop){
   const source=fs.readFileSync('IdleTK-Browser-Meter/'+file+'.js','utf8');
   vm.runInContext(stop?source.slice(0,source.indexOf(stop)):source,ctx);
 }
-for(const f of ['database','weapon-data','role-ratings','tier-model','cave-catalog','cave-labels','performance','party-roster','party-plans','previous-hunt','hunt-simulator','simulator-records'])load(f);
+for(const f of ['database','weapon-data','role-ratings','tier-model','cave-catalog','cave-labels','performance','previous-hunt','hunt-simulator','simulator-records'])load(f);
 if(fs.existsSync('IdleTK-Browser-Meter/hunt-summary.js'))load('hunt-summary');
 else load('hunt-search','function matches');
 const defaults=vm.runInContext('({...huntSimDefaults})',ctx);

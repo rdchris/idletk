@@ -173,7 +173,32 @@ function renderHuntRanks(){
   $('rankDirection').textContent=rankDescending?'Descending':'Ascending';
   $('rankStatus').textContent=eligible.length?rows.length+' of '+eligible.length+' qualifying hunts':rankedHunts.length?'No completed hunts have the measurements for this ranking.':'No completed hunts with at least 10 minutes of confirmed Sentry time.';
 }
-function refreshHuntRanks(){if($('leaderboard').open)loadHuntRanks().catch(fail)}
+let characterRankVersion=0;
+async function refreshCharacterRanks(){
+  const version=++characterRankVersion;
+  if(!$('leaderboard').open||!$('recentCharacterRanks').open)return;
+  const rows=await recentCharacterRanks();
+  if(version!==characterRankVersion)return;
+  const profiles=new Map();
+  await loadLineupProfiles([rows.map(r=>({name:r.actor}))],profiles);
+  if(version!==characterRankVersion)return;
+  const root=$('recentCharacterTable');
+  root.replaceChildren();
+  if(!rows.length){root.textContent='No completed Dragon 6 or Hill Ogres 6 hunts with measured Sentry DPS.';return}
+  metricTable(root,['Rank','Character','Avg. Sentry DPS','Hunts'],rows.map((r,i)=>[
+    i+1,r.actor,leaderboardScore(r.dps),r.hunts
+  ]),{skip:[0,1,2,3]});
+  for(const [i,tr] of [...root.querySelectorAll('tbody tr')].entries()){
+    const name=rows[i].actor,profile=profiles.get(name);
+    tr.cells[1].prepend(memberAvatar({name,bagItems:latestBagItems(name,profile),bagSource:'Last observed bag'},profile));
+    tr.cells[2].title=Math.round(rows[i].dps).toLocaleString()+' DPS';
+  }
+}
+$('recentCharacterRanks').ontoggle=()=>refreshCharacterRanks().catch(fail);
+function refreshHuntRanks(){
+  if($('leaderboard').open)loadHuntRanks().catch(fail);
+  refreshCharacterRanks().catch(fail);
+}
 $('leaderboard').ontoggle=refreshHuntRanks;
 $('rankIncludeCharms').onchange=()=>{rankLimit=30;renderHuntRanks()};
 $('refresh').addEventListener('click',refreshHuntRanks);

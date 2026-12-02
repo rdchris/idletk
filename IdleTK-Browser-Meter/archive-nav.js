@@ -1,4 +1,4 @@
-const archivePages=['history','recent-hunts','parties','leaderboard','cave-rankings','xp-progress','power-board','records','weapon-data','simulator','tiers','backups'];
+const archivePages=['history','recent-hunts','leaderboard','cave-rankings','xp-progress','power-board','records','weapon-data','simulator','tiers','backups'];
 const embeddedArchive=window.parent!==window;
 document.body.classList.toggle('embeddedArchive',embeddedArchive);
 function openArchivePage(){

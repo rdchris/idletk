@@ -482,7 +482,6 @@ body.meter {max-width:1600px}
 .soniaBag .bagSource {grid-column:2;color:#eed0a0;font-size:10px}
 .archiveStandingModel .soniaPortrait {max-width:100%;flex-wrap:wrap}
 .huntParty .huntMember:has(.soniaPortrait) {flex-basis:236px}
-.recommendedIdentity .soniaPortrait {max-width:100%;flex-wrap:wrap}
 .evidenceTile .soniaPortrait {flex-direction:column;align-items:center;max-width:100%}
 .evidenceTile .soniaBag {max-width:100%}
 .selectedHero .soniaPortrait {display:inline-flex}

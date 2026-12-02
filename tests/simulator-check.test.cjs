@@ -1,6 +1,6 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const ctx=vm.createContext({});
-for(const f of ['database','weapon-data','cave-catalog','cave-labels','previous-hunt','performance','party-roster','role-ratings','tier-model','hunt-simulator','simulator-check','simulator-records'])
+for(const f of ['database','weapon-data','cave-catalog','cave-labels','previous-hunt','performance','role-ratings','tier-model','hunt-simulator','simulator-check','simulator-records'])
   vm.runInContext(fs.readFileSync('IdleTK-Browser-Meter/'+f+'.js','utf8'),ctx);
 const settings=vm.runInContext('({...huntSimDefaults})',ctx);
 const kit=['Inferno','Hailstorm','Ju Jak Ascent'],slot={role:'mage',weapon:'spectral_leaf',kit};
