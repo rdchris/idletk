@@ -88,16 +88,41 @@ async function showHunt(id,{actor}={}){
   });
   if(token!==detailVersion)return;
   const box=$('huntDetails');box.replaceChildren();
+  if(!actors.size){
+    lineupElement(box,'p','archiveEmptyState','This hunt is unavailable in the local archive.');
+    return;
+  }
   const slices=[...segments.values()],ms=slices.reduce((a,b)=>a+b.ms,0),parts=slices.map(s=>s.mana).filter(Boolean);
   const time=parts.reduce((a,b)=>a+b.ms,0),avg=time?parts.reduce((a,b)=>a+b.ms*b.mean,0)/time:parts[0]?.mean;
   const mp=parts.length?'Sonia’s current mana '+format(avg)+' avg ('+format(Math.min(...parts.map(m=>m.min)))+'–'+format(Math.max(...parts.map(m=>m.max)))+'). Max mana '+format(Math.min(...parts.map(m=>m.capMin)))+'–'+format(Math.max(...parts.map(m=>m.capMax)))+'. Coverage '+format(time/1000)+' s.':'Sonia’s mana was unavailable for this hunt.';
   const xp=huntExperience(slices);
   const withCharms=killXpPerHour(xp,ms),withoutCharms=killXpPerHour(huntExperience(slices,true),ms);
+  const damageMs=slices.reduce((n,s)=>n+s.damageMs,0),sentryMs=totalSentryMs(slices),sentry=formatSentryPercent(sentryPercent(sentryMs,ms));
+  const identity=lineupElement(box,'div','huntReportIdentity');
+  const caves=new Set(slices.map(s=>caveLabel(s.room,s.cave,s.roomName)));
+  lineupElement(identity,'h3','',[...caves].join(' / '));
+  const start=slices.reduce((earliest,s)=>s.start>0?Math.min(earliest,s.start):earliest,Infinity);
+  if(Number.isFinite(start)){
+    const date=lineupElement(identity,'div','huntReportStarted','Started');
+    archiveHuntTimestamp(date,start);
+  }
+  const metrics=lineupElement(box,'dl','reportMetrics');
+  for(const [label,value,exact] of [
+    ['Capture time',formatSentryDuration(ms)],
+    ['Sentry Room time',sentry==='—'?sentry:formatSentryDuration(sentryMs)+' · '+sentry],
+    ['Kill XP',archiveNumber(xp),xp],
+    ['XP/hour with charms',archiveNumber(withCharms),withCharms],
+    ['XP/hour without charms',archiveNumber(withoutCharms),withoutCharms]
+  ]){
+    const metric=lineupElement(metrics,'div');
+    lineupElement(metric,'dt','',label);
+    const reading=lineupElement(metric,'dd','',value);
+    if(Number.isFinite(exact))reading.title=format(exact);
+  }
+  lineupElement(box,'p','huntReportMana',mp);
   const loot=document.createElement('details');loot.className='huntLoot';box.append(loot);
   renderHuntLoot(loot,huntLootTotals(slices),'detail:'+id);
-  const damageMs=slices.reduce((n,s)=>n+s.damageMs,0),sentryMs=totalSentryMs(slices),sentry=formatSentryPercent(sentryPercent(sentryMs,ms));
-  const pace=withCharms===null?'':' · '+format(withCharms)+' XP/hour with charms · '+(withoutCharms===null?'—':format(withoutCharms))+' XP/hour without charms';
-  const head=document.createElement('p');head.textContent=(xp===null?'Kill XP unavailable':format(xp)+' kill XP')+pace+' · '+format(ms/1000)+' s captured · Sentry time '+sentry+(sentry==='—'?'':' ('+comparisonDuration(sentryMs)+')')+' · '+mp;box.append(head);
+  const comparisons=lineupElement(box,'div','huntReportComparisons');
   if(legacyTiming){const note=document.createElement('p');note.textContent='Some older segments have timing and XP only because their Sentry damage could not be verified.';box.append(note)}
   lineupElement(box,'small','archiveTargeting',huntTargetingText(targetReadings));
   if(wayfare.size){
@@ -108,6 +133,8 @@ async function showHunt(id,{actor}={}){
   }
   if(legacySplit){const note=document.createElement('p');note.textContent='This hunt includes older records. Support reflects the effects those records tracked. A dash means the damage breakdown is unavailable.';box.append(note)}
   const party=[...actors.values()].sort((a,b)=>b.damage-a.damage),total=party.reduce((a,p)=>a+p.damage,0);
+  const colors=distinctPartyColors(party);
+  for(const member of party)member.sliceColor=colors.get(member.name);
   const shares=archivedShareCharts(party,total,inspect,highlightSkill);
   if(total)box.append(shares.panel);
   if(hideOverkill&&party.some(p=>!Number.isFinite(p.damage))){
@@ -124,11 +151,11 @@ async function showHunt(id,{actor}={}){
       button.closest('tr').classList.toggle('selected',key===selected);
     }
   }
-  function shareButton(cell,name,prefix,action){
+  function shareButton(cell,name,sliceColor,action){
     const button=document.createElement('button'),swatch=document.createElement('i');
     button.type='button';button.className='archiveShareButton';button.onclick=action;
     swatch.className='swatch';swatch.setAttribute('aria-hidden','true');
-    swatch.style.setProperty('--c',color(prefix+name));
+    swatch.style.setProperty('--c',sliceColor);
     button.append(swatch,document.createTextNode(name));cell.replaceChildren(button);
     return button;
   }
@@ -159,7 +186,7 @@ async function showHunt(id,{actor}={}){
         formatReportNumber(v.damage),p.damage>0&&Number.isFinite(v.damage)?format(100*v.damage/p.damage)+'%':'—',formatReportNumber(v.hits),v.peak?format(v.peak):'—']));
       for(const row of detail.querySelector('tbody').rows){
         const cell=row.cells[0],skill=cell.textContent;
-        skillButtons.set(skill,shareButton(cell,skill,'skill',()=>highlightSkill(skill)));
+        skillButtons.set(skill,shareButton(cell,skill,color('skill'+skill),()=>highlightSkill(skill)));
       }
       markSelection(skillButtons,skills[0][1].damage>0?skills[0][0]:null);
     }
@@ -168,7 +195,7 @@ async function showHunt(id,{actor}={}){
   }
   [...box.querySelectorAll('tbody tr')].forEach((row,i)=>{
     const member=party[i];
-    const button=shareButton(row.cells[0],member.name,'actor',()=>inspect(member));
+    const button=shareButton(row.cells[0],member.name,member.sliceColor,()=>inspect(member));
     button.prepend(memberAvatar(member,profiles.get(member.name)));
     memberButtons.set(member,button);
   });
@@ -191,5 +218,7 @@ async function showHunt(id,{actor}={}){
   }
   if(!(ms>0))return;
   const report=await readHuntReview(id,total,ms);if(token!==detailVersion||(!report.completed&&!meetsHuntMinimum(ms)))return;
-  const review=document.createElement('section');if(total)shares.panel.after(review);else box.prepend(review);renderPerformance(review,{...report,roomYields:roomYields(slices)},box);
+  const review=document.createElement('section');
+  (total?shares.panel:comparisons).after(review);
+  renderPerformance(review,{...report,roomYields:roomYields(slices)},comparisons);
 }

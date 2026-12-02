@@ -13,6 +13,8 @@ function setNumber(node,value){
   if(node.title!==exact)node.title=exact;
 }
 const LIMIT={actors:96,rows:4096,bins:720};
+const compactRoster=globalThis.matchMedia?.('(max-width:560px)');
+compactRoster?.addEventListener('change',()=>draw(true));
 const blank=()=>({rows:new Map(),people:new Map(),trend:new Map(),effectiveTrend:new Map(),activityIds:new Map(),activityKeys:[],activityBins:[],damageData:null,binSeconds:5,elapsed:0});
 let combatPanel='partyPanel',trendPoint=null,trendIndex=null;
 let live=blank(),since=null,selected='',skillFilter='',sampleSecond=-1;
@@ -170,7 +172,7 @@ $('liveUptime').ontoggle=()=>{if($('liveUptime').open)renderLiveUptime(elapsed()
 function cells(tr,values){for(const value of values){tr.insertCell().textContent=value}}
 function tdButton(tr,label,key,action,portrait){
   const td=tr.insertCell(),b=document.createElement('button');b.className='link';b.type='button';
-  if(portrait){const im=document.createElement('img');im.className='portrait';showPortrait(im,portrait,'center',48);im.alt='';b.append(im)}
+  if(portrait){const im=document.createElement('img');im.className='portrait';im.alt='';b.append(im)}
   const sw=document.createElement('i');sw.className='swatch';tr.style.setProperty('--c',color(key));
   const name=document.createElement('span');name.className='rankName';name.append(sw,document.createTextNode(label));
   b.append(name);b.onclick=action;td.append(b);return b;
@@ -269,7 +271,7 @@ function syncCombatPanels(party){
 }
 function chooseSkill(name){skillFilter=skillFilter===name?'':name;updated=true;draw(true)}
 // Keep controls and portraits mounted while values change during capture.
-function rankTable(body,entries,{prefix,total,ms,meta,selectedName,action,side}){
+function rankTable(body,entries,{prefix,total,ms,meta,selectedName,action,side,colors}){
   const party=prefix==='actor';
   const old=new Map([...body.rows].map(tr=>[tr.dataset.key,tr]));
   let cursor=body.firstElementChild;
@@ -308,9 +310,10 @@ function rankTable(body,entries,{prefix,total,ms,meta,selectedName,action,side})
     cursor=tr.nextElementSibling;
     const button=tr.cells[0].firstChild;
     if(party){
+      tr.style.setProperty('--c',colors.get(name)??color('actor'+name));
       const im=button.firstChild;
       updatePortraitBag(im,name,recordedBagItems(person));
-      showPortrait(im,portrait,'center',48);
+      showPortrait(im,portrait,'center',compactRoster?.matches?32:48);
       im.title=portrait.startsWith('data:')?'Character’s in-game sprite':'Illustrated class icon';
     }else{
       const description=formula(name,person,'skill',side);
@@ -346,7 +349,8 @@ function renderDamageTotals(list,total,support,ms){
 
 function drawRoster(hunt,side,view,party){
   const body=$('party'),total=view.total;
-  rankTable(body,party,{prefix:'actor',total,ms:hunt.elapsed,meta:hunt.people,action:chooseActor,side});
+  const {colors}=partyShareReading(view,'total');
+  rankTable(body,party,{prefix:'actor',total,ms:hunt.elapsed,meta:hunt.people,action:chooseActor,side,colors});
   if(!party.length)empty(body,'Party members appear here when a hunt is captured.');
   $('shareOverview').hidden=!total;
   if(total)drawPartyShare(view,hunt.people);
@@ -426,13 +430,18 @@ function draw(force=false){
   const sec=Math.floor(elapsed()/1000);
   if(!force&&!updated&&sec===sampleSecond)return;
   updated=false;sampleSecond=sec;
-  const idle=!ready && !live.elapsed && !live.rows.size && !live.people.size;
+  const hasHunt=Boolean(live.elapsed||live.rows.size||live.people.size);
+  const idle=ready?!activeCave&&!live.rows.size:!hasHunt;
   $('meterIdle').hidden=!idle;
   $('huntDashboard').hidden=idle;
   $('huntDetails').hidden=idle;
   $('lootPanel').hidden=idle;
   renderExpCharms(live.charmMeter,elapsed(),live.manaFoods,live.mealSupply,live.vitaFoods,live.vitaFoodUsed,tracksVitaFood);
-  if(idle)return;
+  if(idle){
+    setText($('meterIdleTitle'),ready?'Waiting for your next hunt':'Ready for your next hunt');
+    setText($('meterIdleMessage'),ready?'Enter a cave in IdleTK to start tracking this hunt.':'Connect to IdleTK to track party damage, XP and loot.');
+    return;
+  }
   const hunt=snapshot(false),side='Outgoing',view=damageView(hunt.rows,side);
   const {total}=view;
   const absent=Object.entries(hunt.people).filter(([name,meta])=>meta.roster&&!view.byActor.has(name));

@@ -42,8 +42,8 @@
 .podiumPlace { color: var(--medal); font: 700 13px/1.4 Georgia, serif; letter-spacing: .04em; }
 .archiveHistoryBody .recentPodium h3 { margin: 2px 0; color: #fff4de; font: 700 clamp(21px,3vw,28px)/1.15 Georgia, serif; }
 .recentPodium p { margin: 5px 0 0; font-size: 13px; line-height: 1.4; color: #eadcc9; }
-#archiveXpLeaders,.recapRuns { margin: 0; border: 0; box-shadow: none; background: transparent; }
-#archiveXpLeaders { margin-bottom: 20px; }
+#archiveXpLeaders,.archiveBrowse,.recapRuns { margin: 0; border: 0; box-shadow: none; background: transparent; }
+#archiveXpLeaders { margin-top: 22px; padding-top: 16px; border-top: 1px solid #ceb184; border-radius: 0; }
 #archiveXpLeaders .archiveRankMethod { margin: 0 0 8px; }
 #archiveXpTable :is(th,td) { text-align: right; font-variant-numeric: tabular-nums; }
 #archiveXpTable tr > :nth-child(-n+2) { text-align: left; }
@@ -209,18 +209,18 @@
 .archiveCaveArt { display: block; overflow: hidden; background: #41372b; }
 .archiveCaveArt img { width: 100%; height: 100%; display: block; object-fit: cover; image-rendering: pixelated; }
 
-.archiveCaveGrid { display: grid; align-items:start; grid-template-columns: repeat(auto-fill,minmax(min(155px,100%),1fr)); gap: 10px; }
+.archiveCaveGrid { display: grid; align-items:stretch; grid-template-columns: repeat(auto-fill,minmax(min(150px,100%),1fr)); gap: 10px; }
 .archiveCaveCard {
   display: grid;
   overflow: hidden;
   grid-template-rows: 82px auto;
   color: #3d2b20;
   border: 1px solid #947653;
-  border-radius: 4px;
+  border-radius: 7px;
   text-decoration: none;
-  background: #f9f4e6;
+  background: #f9f1df;
 }
-.archiveCaveCard:hover { background: #fff9eb; border-color: var(--accent); }
+.archiveCaveCard:hover { background: #fff9eb; border-color: var(--accent); box-shadow:0 2px 8px #70472524; }
 .archiveCaveCard:has(.archiveCaveArt:empty) {grid-template-rows:auto;border-inline-start:3px solid #91683c}
 .archiveCaveArt:empty {display:none}
 .archiveHistoryBody:has(>#archiveEmpty:not([hidden]))>.archiveRankMethod {display:none}
@@ -236,6 +236,20 @@
 .archiveCaveHeading label { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
 #archiveMoreHunts { margin-top: 8px; }
 #huntDetails:not([hidden]) { margin-top: 14px; border-top: 1px solid #a98c63; }
+#history[data-report] .archiveHistoryBody > :not(#archiveReportBack,#huntDetails) { display:none; }
+#archiveReportBack { display:inline-flex; align-items:center; min-height:36px; color:#573822; text-underline-offset:4px; }
+#huntDetails[aria-busy=true],.archiveEmptyState { color:#5c452f; }
+.archiveEmptyState { margin:6px 0; }
+.huntReportIdentity { display:flex; align-items:baseline; flex-wrap:wrap; gap:5px 16px; margin:8px 0 12px; }
+.archive #huntDetails .huntReportIdentity h3 { margin:0; padding:0; }
+.huntReportStarted,.huntReportIdentity time { display:flex; flex-wrap:wrap; gap:5px 9px; color:#5c452f; }
+.huntReportMana { color:#5c452f; line-height:1.5; }
+#huntDetails > .reportMetrics { grid-template-columns:repeat(5,minmax(0,1fr)); }
+#huntDetails > .reportMetrics dd { overflow-wrap:anywhere; }
+@media (max-width:680px) {
+  #huntDetails > .reportMetrics { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  #huntDetails > .reportMetrics > div:last-child { grid-column:1/-1; }
+}
 .archiveRankMethod { margin: 12px 0 0; }
 
 @media (max-width: 740px) {

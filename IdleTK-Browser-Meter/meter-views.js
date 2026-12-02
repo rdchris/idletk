@@ -129,6 +129,11 @@ function markView(view,board){
   $('meterOverkill').hidden=!viewUsesDamage(screen.searchParams.get('board')==='power'?'power-board':view);
   meterNavigation.mark(view);
 }
+function setArchiveRoute(hash){
+  const frame=archiveFrame.contentWindow;
+  if(typeof frame.navigateArchiveView==='function')frame.navigateArchiveView(hash.slice(1));
+  else archiveFrame.src='archive.html'+hash;
+}
 function selectView(view,huntId){
   if(!meterNavigation.views.has(view))return;
   const live=view==='live';
@@ -144,13 +149,14 @@ function selectView(view,huntId){
   if(view==='history'&&huntId){
     const hash='#history/hunt/'+encodeURIComponent(huntId),frame=archiveFrame.contentWindow;
     if(frame.location.hash===hash)frame.openArchivedHunt(huntId).catch(frame.fail);
-    else archiveFrame.src='archive.html'+hash;
+    else setArchiveRoute(hash);
     return;
   }
   const power=view==='leaderboard'&&new URL(location.href).searchParams.get('board')==='power';
   const hash='#'+view+(power?'/power':view==='recent-hunts'&&huntId?'/'+encodeURIComponent(huntId):'');
   const current=archiveFrame.contentWindow.location.hash;
-  if(view==='recent-hunts'?current!==hash:current.split('/')[0]!=='#'+view)archiveFrame.src='archive.html'+hash;
+  const exact=view==='recent-hunts'||current.startsWith('#history/hunt/');
+  if(exact?current!==hash:current.split('/')[0]!=='#'+view)setArchiveRoute(hash);
 }
 function showCompletedHunt(id){
   if(!$('liveView').hidden||meterNavigation.current==='recent-hunts'){
@@ -185,7 +191,7 @@ function simulatorLiveCasts(){
 const restoredView=new URL(location.href).searchParams.get('view');
 const previousSimulatorTools={buffs:'buffs','compare-builds':'builds',explorer:'explorer',characters:'characters'};
 if(Object.hasOwn(previousSimulatorTools,restoredView)){
-  selectView('simulator');archiveFrame.src='archive.html#simulator/'+previousSimulatorTools[restoredView];
+  selectView('simulator');setArchiveRoute('#simulator/'+previousSimulatorTools[restoredView]);
 }else if(restoredView==='power-board'){
   markView('leaderboard','power');selectView('leaderboard');
 }else if(restoredView==='options')selectView('history');

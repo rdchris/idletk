@@ -40,7 +40,7 @@ function showTierHunts(details,samples,id){
     for(const s of [...samples].sort((a,b)=>(b.started||0)-(a.started||0))){
       const row=body.insertRow(),link=document.createElement('button');
       link.type='button';link.textContent=s.started?new Date(s.started).toLocaleString():'Open hunt';
-      link.onclick=async()=>{try{location.hash='history';openArchivePage();await showHunt(s.hunt);$('huntDetails').focus();$('huntDetails').scrollIntoView()}catch(error){fail(error)}};
+      link.onclick=()=>openArchivedHunt(s.hunt).catch(fail);
       row.insertCell().append(link);
       const dps=damage=>Math.round(damage*1000/s.ms).toLocaleString();
       for(const value of [readableItem(s.peer),(s.ms/60000).toFixed(1),dps(s.direct),dps(s.support),dps(s.direct+s.support),dps(s.peerDamage)])row.insertCell().textContent=value;

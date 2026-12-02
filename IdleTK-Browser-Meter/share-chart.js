@@ -1,6 +1,12 @@
 const palette=['#a34b36','#34796c','#a97820','#586d9d','#80547c','#417c94','#927349','#676ca2','#57854a','#ad5d72','#52736a','#8a623e'];
+const partyPalette=['#40788f','#a35337','#59814b','#a7772e','#875589','#287d70','#a75c7b','#5969a0','#7f783d','#a64e55','#5e757a','#8b674f'];
 const sharePieRadius=.472, sharePieStart=-Math.PI/2;
 function color(key){let h=0;for(const c of key)h=(31*h+c.charCodeAt(0))>>>0;return palette[h%palette.length]}
+
+function distinctPartyColors(members){
+  const names=members.map(member=>member.name).sort();
+  return new Map(names.map((name,index)=>[name,partyPalette[index%partyPalette.length]]));
+}
 
 function sharePieLabel(focus,total){
   if(!total)return 'No recorded damage';
@@ -45,7 +51,7 @@ function drawSharePie(canvas, rows, total, prefix) {
     if(!(row.damage>0&&total>0))continue;
     const end=angle+2*Math.PI*row.damage/total;
     ctx.beginPath();ctx.moveTo(center,center);ctx.arc(center,center,radius,angle,end);
-    ctx.closePath();ctx.fillStyle=color(prefix+row.name);ctx.fill();
+    ctx.closePath();ctx.fillStyle=row.sliceColor??color(prefix+row.name);ctx.fill();
     ctx.strokeStyle='#f1d297';ctx.lineWidth=size*.009;ctx.stroke();angle=end;
   }
   if(!total){

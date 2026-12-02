@@ -105,9 +105,14 @@ function createLedgerNavigation(nav, {meter = false, openView}) {
     const target = {ArrowLeft: (index + count - 1) % count, ArrowRight: (index + 1) % count, Home: 0, End: count - 1};
     if (!Object.hasOwn(target, event.key)) return;
     event.preventDefault();
+    for (const {tab} of groups) tab.tabIndex = -1;
     const {tab} = groups[target[event.key]];
+    tab.tabIndex = 0;
     tab.focus();
-    tab.click();
+  });
+  tabList.addEventListener('focusout', event => {
+    if (tabList.contains(event.relatedTarget)) return;
+    for (const group of groups) group.tab.tabIndex = group === views.get(current)?.group ? 0 : -1;
   });
 
   function mark(id) {

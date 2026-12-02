@@ -45,6 +45,17 @@ test('faces follow their slices across damage rank swaps and chart modes', () =>
   }
 });
 
+test('members with the same default swatch get distinct, consistent party colors', () => {
+  assert.equal(meter.color('actorSonia'), meter.color('actorLena'));
+  const sonia = {name: 'Sonia', damage: 70, supportDamage: 20};
+  const lena = {name: 'Lena', damage: 30, supportDamage: 10};
+  const first = {party: [sonia, lena], supportDamage: 30};
+  const reordered = {party: [lena, sonia], supportDamage: 30};
+  const swatches = (view, mode) => Array.from(meter.partyShareReading(view, mode).slices, row => row.sliceColor);
+  assert.equal(new Set(swatches(first, 'total')).size, 2);
+  assert.deepEqual(swatches(first, 'total'), swatches(reordered, 'support'));
+});
+
 test('an even eight-member pie gives every face the same size and distance from the center', () => {
   const party = Array.from({length:8}, (_, name) => ({name:String(name), damage:1}));
   const chart = reading({party}, 'total');

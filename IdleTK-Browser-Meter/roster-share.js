@@ -13,23 +13,22 @@ function partyShareReading(view,mode){
   const rows=mode==='total'?view.party:view.party.map(member=>({name:member.name,
     damage:measured?(mode==='support'?member.supportDamage:member.damage-member.supportDamage):null}));
   const total=measured?rows.reduce((sum,row)=>sum+row.damage,0):null;
-  const slices=[...rows].sort((a,b)=>a.name<b.name?-1:a.name>b.name?1:0);
-  const reading={rows,total,slices};
+  const colors=distinctPartyColors(view.party);
+  const byName=new Map(rows.map(row=>[row.name,row]));
+  const slices=[...colors].map(([name,sliceColor])=>({...byName.get(name),sliceColor}));
+  const reading={rows,total,slices,colors};
   cached.set(mode,reading);
   return reading;
 }
 function createShareMember(name){
   const item=document.createElement('li'),button=document.createElement('button');
   button.type='button';button.onclick=()=>chooseActor(name);item.append(button);
-  const sliceColor=color('actor'+name);
-  item.style.setProperty('--slice',sliceColor);
   const label=document.createElement('span');label.textContent=name;
   const amount=document.createElement('strong');
   const bar=document.createElement('i');bar.setAttribute('aria-hidden','true');
   button.append(label,amount,bar);
   const face=document.createElement('button');face.type='button';face.tabIndex=-1;face.className='partyFace';
   face.onclick=button.onclick;
-  face.style.setProperty('--slice',sliceColor);
   const image=document.createElement('img');image.alt='';image.className='faceThumb';face.append(image);
   $('partyFaces').append(face);
   return {item,button,amount,face,image};
@@ -62,7 +61,7 @@ function drawShareModel(member,source,position,plotWidth){
   return true;
 }
 function drawPartyShare(view,people){
-  const {rows,total,slices}=partyShareReading(view,partyShareMode);
+  const {rows,total,slices,colors}=partyShareReading(view,partyShareMode);
   const positions=partyFacePositions(slices,total);
   const plotWidth=$('partyPie').clientWidth;
   const legend=$('partyShareLegend');
@@ -82,6 +81,9 @@ function drawPartyShare(view,people){
     const {name}=row,person=people[name]||{};
     let member=partyShareMembers.get(name);
     if(!member)partyShareMembers.set(name,member=createShareMember(name));
+    const sliceColor=colors.get(name);
+    member.item.style.setProperty('--slice',sliceColor);
+    member.face.style.setProperty('--slice',sliceColor);
     if(member.item!==cursor){
       if(member.item.parentNode===legend&&legend.moveBefore)legend.moveBefore(member.item,cursor);
       else legend.insertBefore(member.item,cursor);

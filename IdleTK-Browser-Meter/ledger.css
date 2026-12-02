@@ -6,7 +6,7 @@
   --ink: #302115;
   --paper: #f0d4a3;
   --text: var(--ink);
-  --paper-face: #f0d4a3;
+  --paper-face: #f3e0bb;
   --frame: 0 2px 7px #10171226;
   --display: "Courier Prime", Consolas, monospace;
   --title: Georgia, "Times New Roman", serif;
@@ -25,7 +25,7 @@ body.embeddedArchive {padding:0;background:#17110e}
 #archiveView {margin-top:10px}
 header {
   position:relative;gap:12px;padding:13px 16px;
-  background:linear-gradient(110deg,#482c21,#2b1e17 72%);
+  background:linear-gradient(110deg,#452b21,#2b1e17 72%);
   border:1px solid #8f694d;border-radius:12px 12px 0 0;box-shadow:inset 0 1px #cb9c6f;
 }
 header img {width:40px;height:40px}
@@ -70,7 +70,11 @@ h2,summary {font-family:var(--title)}
 .libraryBar,#archiveNav {
   border:1px solid var(--hud-line);border-top:0;border-radius:0 0 10px 10px;background:#211811;
 }
-:is(.libraryBar,#archiveNav) {position:sticky;top:0;z-index:4}
+.libraryBar {position:sticky;top:0;z-index:4}
+@media(min-width:680px) and (min-height:540px) {
+  #archiveNav {position:sticky;top:0;z-index:4}
+  html:has(body.archive:not(.embeddedArchive)) {scroll-padding-top:100px}
+}
 .navigationTop {display:flex;flex-wrap:wrap;align-items:center;gap:3px 8px;padding:5px 8px}
 .sectionTabs {display:flex;flex-wrap:wrap;gap:3px}
 .sectionTabs button,.sectionPages :is(button,a) {
@@ -78,7 +82,7 @@ h2,summary {font-family:var(--title)}
   border:1px solid transparent;border-radius:6px;background:transparent;box-shadow:none;
   color:#ecdac0;text-decoration:none;line-height:1.2;
 }
-.sectionTabs button {min-height:38px;padding:4px 12px;font-weight:650}
+.sectionTabs button {min-height:38px;padding:4px 11px;font-size:13px;font-weight:650}
 .sectionTabs button:hover,.sectionPages :is(button,a):hover {background:#493527;color:#fff2d5}
 .sectionTabs button[aria-selected=true] {
   border-color:#856249;background:#402d21;color:#ffe4aa;
@@ -188,7 +192,7 @@ h2,summary {font-family:var(--title)}
   .meterGroups {grid-template-columns:minmax(0,1fr)}
   #meterMetrics {grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
   #meterMetrics .metrics {grid-template-columns:minmax(0,1fr);grid-auto-rows:max-content;padding:3px 8px 5px}
-  #meterMetrics h2 {padding:8px 8px 0}
+  #meterMetrics h3 {padding:8px 8px 0}
   #meterMetrics .metrics>div {display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:1px 5px;padding:5px 0}
   #meterMetrics .metrics>div+div {border-left:0;border-top:1px solid var(--hud-line)}
   #meterMetrics .metrics strong {margin:0;font-size:16px}
@@ -216,8 +220,8 @@ h2,summary {font-size:16px;line-height:1.25}
 .breakdown:has(canvas[hidden]) {display:block}
 .breakdown canvas {align-self:center}
 .tablewrap table {font-size:13px}
-.tablewrap table thead th {color:#554e3f;letter-spacing:.015em;font-weight:650;background:#dfbd89}
-.tablewrap td,.tablewrap th {border-bottom-color:#dfbd89}
+.tablewrap table thead th {color:#493b2e;letter-spacing:.015em;font-weight:650;background:#e7c99c}
+.tablewrap td,.tablewrap th {border-bottom-color:#dbc29c}
 .tablewrap tbody tr:nth-child(even) {background:#756b4510}
 .tablewrap tbody tr.selected {background:#f0d098;box-shadow:inset 3px 0 0 #734c2e}
 #party td,#skills td {padding:5px 7px}
@@ -281,6 +285,8 @@ td button.link:hover {text-decoration:underline}
 #simCastResults select,#simCastHunt {max-width:100%}
 .archive :is(#buildResults,#simResult,#tierRows,#skillsCompare,#comparison,#sampleStats) {max-width:100%;overflow-x:auto}
 .archive :is(#buildResults,#simResult) {padding:8px 14px}
+#buildResults thead th {white-space:normal;line-height:1.25;vertical-align:bottom}
+#buildResults .sortColumn {white-space:normal}
 #tiers .tierControls {padding:14px;gap:10px 16px}
 .tierControls label:last-child {flex:1 1 12rem;max-width:22rem}
 #tiers > .tierTools {margin:0 14px 8px;border:0;box-shadow:none;background:transparent}
@@ -330,7 +336,6 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible,su
   header {padding:9px;gap:7px}
   header img {width:32px;height:32px}
   .meter > header {display:grid;grid-template-columns:auto minmax(0,1fr)}
-  .meter > header #archiveRefresh {grid-column:1/-1}
   .meter header h1 {font-size:18px}
   #connect {padding:5px 7px;font-size:12px}
   .breakdown {padding:6px}
@@ -340,7 +345,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible,su
   :is(.libraryBar,#archiveNav) {position:static}
   .navigationTop {padding:4px 6px;gap:4px}
   .sectionTabs {width:100%;gap:2px}
-  .sectionTabs button {padding:3px 5px;font-size:12px;min-height:35px}
+  .sectionTabs button {padding:3px 5px;font-size:12px;min-height:38px}
   .meter .sectionTabs {display:grid;grid-template-columns:minmax(6.6rem,1.7fr) repeat(4,minmax(0,1fr))}
   .meter .sectionTabs button {padding-inline:1px;letter-spacing:-.01em}
   .sectionPages {padding:5px 8px}
@@ -352,8 +357,15 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible,su
   .huntClock {padding:0 3px 0 7px}
   .huntClock strong {font-size:15px}
 }
-@media(max-width:380px){
-  .meter .sectionTabs {grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:520px){
+  #meterControls {justify-content:flex-end}
+  #meterControls:has(> #archiveRefresh:not([hidden])) {width:100%}
+  .meter #archiveRefresh {margin-inline-end:auto}
+}
+@media(max-width:375px){
+  .meter .sectionTabs {grid-template-columns:repeat(6,minmax(0,1fr))}
+  .meter .sectionTabs button {grid-column:span 2}
+  .meter .sectionTabs button:nth-last-child(-n+2) {grid-column:span 3}
 }
 @media(max-height:400px){:is(.libraryBar,#archiveNav) {position:static}}
 #partyPanel td:not(:first-child),#skillPanel td:not(:first-child) {font-variant-numeric:tabular-nums}
@@ -401,7 +413,11 @@ body.hidePortraits #combatBreakdown img.portrait {display:none}
 #partyPanel .splitDps {font-variant-numeric:tabular-nums}
 #partyPanel :is(td,th):nth-child(2) {background-color:#a76c1814;font-weight:650}
 
-#combatBreakdown {--combat-inset:0px;margin:10px 0;padding:0;min-width:0;scroll-margin-top:var(--combat-inset)}
+#combatBreakdown {--combat-inset:0px;margin:12px 0;padding:0;min-width:0;scroll-margin-top:var(--combat-inset)}
+#combatBreakdown #combatTitle {
+  flex-basis:100%;margin:0;padding:3px 3px 0;
+  color:#f8e8cb;font:600 19px/1.2 var(--title)
+}
 @media(min-width:680px) and (min-height:401px){
   #combatBreakdown {--combat-inset:var(--ledger-nav-height,0px)}
 }
@@ -491,12 +507,14 @@ body:not(.hidePortraits) #combatBreakdown #party button.link:has(.soniaBag) {
   }
 }
 
-.rosterBody {display:grid;gap:12px;min-width:0}
-.rosterShare {display:grid;grid-template-columns:clamp(228px,24vw,300px) minmax(0,1fr);grid-template-areas:"plot heading" "plot legend";grid-template-rows:auto 1fr;align-items:center;gap:0 20px;padding:8px 16px 8px 8px;min-width:0;overflow:hidden;border:1px solid var(--hud-line);border-radius:6px;background:#2b1e16;color:#f8e6ca}
+.rosterBody {display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:12px;min-width:0}
+.rosterWrap {border:1px solid #ceac80;border-radius:6px;background:#f9ebd0}
+#partyPanel .rosterWrap table {margin:0}
+.rosterShare {display:grid;grid-template-columns:clamp(168px,22vw,220px) minmax(0,1fr);grid-template-areas:"heading heading" "plot legend";align-items:center;gap:8px 12px;padding:10px;min-width:0;border:1px solid var(--hud-line);border-radius:6px;background:#2b1e16;color:#f8e6ca}
 .rosterShareHeading {grid-area:heading;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:2px 0 7px;border-bottom:1px solid var(--hud-line)}
 #combatBreakdown .rosterShareHeading h3 {margin:0;color:#ffe5b7;font:600 17px/1.2 var(--title)}
 #partyShareModes {display:flex;gap:2px;padding:2px;background:#1e140f;border:1px solid #6e4a31;border-radius:5px}
-#partyShareModes button {min-height:28px;padding:3px 10px;border:0;background:transparent;color:#ebd3af;font-size:12px}
+#partyShareModes button {min-height:30px;padding:3px 10px;border:0;background:transparent;color:#ebd3af;font-size:12px}
 #partyShareModes button:focus-visible,#partyShareLegend button:focus-visible {outline:2px solid var(--amber);outline-offset:-2px}
 .rosterShareBody {display:contents}
 .partyPlot {grid-area:plot;position:relative;width:100%;aspect-ratio:1}
@@ -506,7 +524,7 @@ body:not(.hidePortraits) #combatBreakdown #party button.link:has(.soniaBag) {
 .partyFace .faceThumb,#partyShareLegend img {width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
 .partyFace img.classFace {position:absolute;left:-23%;top:-15%;width:146%;height:146%;max-width:none}
 #partyFaces [hidden],.rosterShare[hidden] {display:none}
-#partyShareLegend {grid-area:legend;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-self:start;align-content:start;gap:6px 24px;max-height:195px;overflow:auto;list-style:none;margin:0;padding:6px 0}
+#partyShareLegend {grid-area:legend;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-self:center;align-content:start;gap:6px 16px;max-height:195px;overflow:auto;list-style:none;margin:0;padding:4px 0}
 #partyShareLegend button {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:5px 8px;width:100%;padding:5px 2px;color:#f4dfbf;text-align:left;background:transparent;border:0;font-size:13px}
 #partyShareLegend button:hover {color:#fff4da;background:#3a291e}
 #partyShareLegend button>span {overflow-wrap:anywhere}
@@ -524,13 +542,22 @@ body.hidePortraits #combatBreakdown :is(#partyFaces,#partyShareLegend img) {visi
 #party button.link {text-decoration:none}
 #party button.link:hover .rankName {text-decoration:underline}
 #party .shareTrack {height:4px}
+@media(min-width:1000px){
+  .rosterBody:has(> .rosterShare:not([hidden])) {grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}
+  .rosterShare {grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
+  #partyShareLegend {grid-template-columns:minmax(0,1fr)}
+}
 @media(max-width:560px){
   .rosterShare {grid-template-columns:minmax(0,1fr);grid-template-areas:"heading" "plot" "legend";grid-template-rows:auto auto 1fr;padding:4px 8px;gap:6px}
   .partyPlot {width:min(100%,260px);justify-self:center}
   .rosterShareHeading {padding:4px 0}
   #partyShareModes button {padding:3px 7px}
   #partyShareLegend {gap:2px 12px;max-height:170px}
+  .rosterWrap table thead th {padding-inline:2px;font-size:11px}
+  .rosterWrap .sortColumn {gap:2px}
   .rosterWrap th:not([aria-sort]) .sortColumn::after {display:none}
+  .rosterWrap > table > thead > tr > th:first-child {width:33%}
+  #party .portrait {margin-inline-end:2px}
 }
 #rosterUnit {font-size:12px;min-height:34px}
 
@@ -861,8 +888,8 @@ body.hidePortraits #combatBreakdown :is(#partyFaces,#partyShareLegend img) {visi
 
 #meterIdle {
   display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:22px;
-  margin:12px 0 0;padding:clamp(20px,4vw,56px);border:1px solid #a77b50;border-radius:12px;
-  background:radial-gradient(ellipse at 86% 100%,#57422a 0,transparent 60%),#2d221a;
+  margin:12px 0 0;padding:clamp(20px,4vw,53px);border:1px solid #946e46;border-radius:12px;
+  background:radial-gradient(ellipse at 83% 105%,#5d452a 0,transparent 64%),linear-gradient(110deg,#36271e,#261b15);
   color:#f8ead1;
 }
 #meterIdleTitle {
@@ -870,16 +897,15 @@ body.hidePortraits #combatBreakdown :is(#partyFaces,#partyShareLegend img) {visi
   font:600 clamp(26px,4vw,44px)/1.08 var(--title);letter-spacing:-.025em;
 }
 #meterIdle p {max-width:48ch;margin:10px 0 19px;color:#eddbc1;font-size:1rem;line-height:1.5}
-#idleArchive {display:inline-flex;align-items:center;gap:5px;color:#ffdda3;font-weight:650;text-underline-offset:4px}
-#idleArchive {min-height:38px}
-#idleArchive:hover {color:#fff2cb}
+#idleArchive {display:inline-flex;align-items:center;gap:9px;min-height:40px;padding:5px 12px;border:1px solid #a47b51;border-radius:6px;background:#302116;color:#ffdda3;font-weight:650;text-decoration:none}
+#idleArchive:hover {background:#4b3323;color:#fff2cb}
 #idleArchive:focus-visible {outline:2px solid #ffdda3;outline-offset:3px;border-radius:2px}
 .idleParty {
-  display:flex;align-items:end;justify-content:center;gap:4px;
-  padding:12px 15px;border-bottom:1px solid #b48756;border-radius:10px;
-  background:radial-gradient(ellipse at bottom,#b9905755,transparent 74%);
+  display:flex;align-items:end;justify-content:center;gap:8px;
+  padding:24px 16px 14px;border-bottom:1px solid #ad8050;border-radius:50%;
+  background:radial-gradient(ellipse at 50% 84%,#bd8f5850,transparent 68%);
 }
-.idleParty img {width:64px;height:64px;image-rendering:pixelated}
+.idleParty img {width:64px;height:64px;image-rendering:pixelated;filter:drop-shadow(0 5px 3px #150d0a)}
 .metricGuide,.archive .buildMethod {
   border:0;background:none;box-shadow:none;margin:8px 0;color:#efdab6;
 }
@@ -933,8 +959,8 @@ body.hidePortraits #combatBreakdown :is(#partyFaces,#partyShareLegend img) {visi
 #backups #restore::file-selector-button {margin-right:6px;border:1px solid var(--rule);border-radius:3px;background:#efd4a7;color:#503724;cursor:pointer}
 @media(max-width:600px){
   #meterIdle {grid-template-columns:minmax(0,1fr);gap:14px}
-  .idleParty {width:max-content;max-width:100%;padding:4px 10px}
-  .idleParty img {width:32px;height:32px}
+  .idleParty {width:max-content;max-width:100%;padding:5px 10px}
+  .idleParty img {width:48px;height:48px}
   .archive>header>button {margin-inline-start:0}
 }
 .partyDamageTotal {

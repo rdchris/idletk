@@ -157,7 +157,7 @@
   <p id="recordNote">Loading hunt records…</p>
   <div id="recordTable"></div><button type="button" id="recordMore" hidden>Show more hunts</button>
 </div></section><section id="history" hidden aria-labelledby="archiveTitle">
-<h2 id="archiveTitle">Hunt archive</h2>
+<h2 id="archiveTitle" tabindex="-1">Hunt archive</h2>
 <div class="archiveHistoryBody">
 <div class="archiveDataTools">
   <details id="damageCoverage"><summary>Overkill coverage</summary><p id="healthCoverage" role="status"></p></details>
@@ -165,6 +165,10 @@
 </div>
 <p id="archiveEmpty" role="status" hidden>Open the meter from the IdleTK game tab, connect, and finish a hunt to see it here.</p>
 <div id="archiveCaveLibrary">
+<section class="archiveBrowse" aria-labelledby="archiveBrowseTitle">
+<h3 id="archiveBrowseTitle">Browse caves</h3>
+<div id="archiveCaves" class="archiveCaveGrid"></div>
+</section>
 <section id="archiveXpLeaders" aria-labelledby="archiveXpTitle" hidden>
 <h3 id="archiveXpTitle">Most XP per hour</h3>
 <p class="archiveRankMethod">Top five completed hunts by kill XP over the full captured time, including charm bonuses. Tiger Palace is excluded.</p>
@@ -173,8 +177,6 @@
 <table><thead><tr><th scope="col">Rank</th><th scope="col">Hunt</th><th scope="col">XP/hour</th><th scope="col">Kill XP</th><th scope="col">Captured</th><th scope="col">Sentry Room time</th></tr></thead>
 <tbody id="archiveXpRows"></tbody></table></div>
 </section>
-<h3>Browse caves</h3>
-<div id="archiveCaves" class="archiveCaveGrid"></div>
 </div>
 <div id="archiveCavePanel" hidden>
 <a class="archiveAllCaves" href="#history">← All caves</a>
@@ -186,7 +188,8 @@
 <button id="archiveMoreHunts" type="button" hidden>Show more hunts</button>
 <details id="huntDuel"><summary>Compare two hunts</summary><p>Set hunt A and hunt B above.</p><div id="huntPicks" aria-live="polite"></div><div id="huntDuelTable" class="tablewrap"></div></details>
 </div>
-<div id="huntDetails" class="tablewrap" tabindex="-1" hidden></div>
+<a class="archiveAllCaves" id="archiveReportBack" href="#history" hidden>← Hunt archive</a>
+<div id="huntDetails" class="tablewrap" role="region" aria-label="Hunt report" tabindex="-1" hidden></div>
 <p class="archiveRankMethod">Both XP/hour rates use the full captured hunt. Only the charm bonus is subtracted from XP/hour without charms. Cave ranks use DPS in confirmed Sentry Rooms. DPS per 1M Sonia max mana uses her time-weighted maximum mana in those rooms and requires 95% mana coverage.</p>
 </div>
 </section><section id="loadout-trials" aria-labelledby="trialHeading" hidden>
@@ -259,7 +262,7 @@
 <details id="explorer"><summary>Build explorer</summary>
 <h2>Recruit loadouts</h2><div class="archiveFilters"><label>Class<select id="buildClass"></select></label><label>Room<select id="buildRoom"></select></label></div>
 <div class="evidenceFilters"><div class="evidencePicker"><strong>Recruit</strong><select id="buildActor" hidden aria-label="Recruit"></select><div id="buildActorTiles" class="evidenceTiles" role="group" aria-label="Recruit"></div></div><div class="evidencePicker"><strong>Weapon</strong><select id="buildWeapon" hidden aria-label="Weapon"></select><div id="buildWeaponTiles" class="evidenceTiles" role="group" aria-label="Weapon"></div></div></div>
-<p id="buildNote" role="status"></p><div id="buildResults"></div>
+<p id="buildNote" role="status"></p><div id="buildResults" class="tablewrap" role="region" aria-label="Observed recruit loadouts" tabindex="0"></div>
 </details>
 <details id="simBuildComparison"><summary>Compare recorded builds</summary>
 <p>Match two loadouts by room and party size. Choose the same supporting recruits and Sonia’s maximum mana for the closest comparison. The head-to-head counts each completed hunt once after the recruits share a minute in the same Sentry segments. Comparisons across separate hunts need three independent pairs for a verdict.</p>

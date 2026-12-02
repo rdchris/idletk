@@ -208,17 +208,29 @@ async function pickArchivedHunt(side,id){
   pickHunt(side,hunt);
 }
 async function openArchivedHunt(id,{actor}={}){
-  if(location.hash.split('/')[0]!=='#history'){
-    location.hash='history';
-    openArchivePage();
-  }
+  const route='history/hunt/'+encodeURIComponent(id)+(actor?'/'+encodeURIComponent(actor):'');
+  const current=location.hash;
+  const source=(current.startsWith('#history/hunt/')?history.state?.archiveReportReturn:current)||'#history';
+  if(navigateArchiveView(route,{archiveReportReturn:source}))return;
+  await showArchivedHunt(id,{actor});
+}
+async function showArchivedHunt(id,{actor}={}){
   const target=$('huntDetails');
   target.hidden=false;
+  target.replaceChildren();
+  const loading=lineupElement(target,'p','archiveEmptyState','Reading hunt…');
+  loading.setAttribute('role','status');
+  target.setAttribute('aria-busy','true');
+  $('archiveTitle').focus({preventScroll:true});
+  window.scrollTo(0,0);
   const version=detailVersion+1;
-  await showHunt(id,{actor});
-  if(target.hidden||version!==detailVersion)return;
-  target.focus({preventScroll:true});
-  target.scrollIntoView({block:'start'});
+  try{await showHunt(id,{actor})}
+  finally{
+    if(version===detailVersion){
+      loading.remove();
+      target.removeAttribute('aria-busy');
+    }
+  }
 }
 const openRecordedHunt=openArchivedHunt;
 const mobDebuffPercent=new Intl.NumberFormat(undefined,{style:'percent',maximumFractionDigits:1});
@@ -362,6 +374,11 @@ function renderArchiveXpLeaders(){
     heading.scope='row';
     const link=lineupElement(heading,'a','archiveXpLink',run.locations.map(c=>c.name).join(' / '));
     link.href='#history/hunt/'+encodeURIComponent(run.id);
+    link.onclick=event=>{
+      if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+      event.preventDefault();
+      openArchivedHunt(run.id).catch(fail);
+    };
     const date=huntArchiveDate(run);
     if(date)archiveHuntTimestamp(link,date);
     lineupElement(row,'td','archiveXpRate',archiveNumber(run.rate)).title=format(run.rate);

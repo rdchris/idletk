@@ -1,7 +1,8 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Poet companion</title><link rel="icon" type="image/png" sizes="16x16" href="icons/charm-window-16.png"><link rel="icon" type="image/png" sizes="32x32" href="icons/charm-window-32.png"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="ledger.css"><script defer src="app-version.js"></script></head>
-<body class="meter"><a class="skip" href="#main">Skip to dashboard</a><header><img src="icons/charm-header.png" width="40" height="40" alt=""><div class="mastTitle"><h1>Poet companion <small class="appVersion" id="appVersion" title="Extension version"></small></h1><div id="status" role="status" data-live="false">Not recording</div></div><button type="button" id="archiveRefresh" hidden disabled>Refresh archive</button></header>
+<body class="meter"><a class="skip" href="#main">Skip to dashboard</a><header><img src="icons/charm-header.png" width="40" height="40" alt=""><div class="mastTitle"><h1>Poet companion <small class="appVersion" id="appVersion" title="Extension version"></small></h1><div id="status" role="status" data-live="false">Not recording</div></div></header>
 <nav class="libraryBar" aria-label="Poet companion views">
 <div id="meterControls" data-navigation-controls>
+<button type="button" id="archiveRefresh" aria-label="Refresh archive" hidden disabled>Refresh</button>
 <button type="button" id="connect" class="needsConnection">Connect to IdleTK</button>
 <label id="meterOverkill" class="overkillSwitch" title="Off caps damage at the target’s remaining HP.">
   <span>Overkill</span><input id="meterOverkillToggle" type="checkbox" role="switch" aria-label="Include overkill" checked>
@@ -41,7 +42,7 @@
 <section id="meterIdle" aria-labelledby="meterIdleTitle">
   <div>
     <h3 id="meterIdleTitle">Ready for your next hunt</h3>
-    <p>Follow your party’s damage, XP and loot in real time.</p>
+    <p id="meterIdleMessage">Connect to IdleTK to track party damage, XP and loot.</p>
     <a id="idleArchive" href="archive.html#history">Browse hunt archive <span aria-hidden="true">→</span></a>
   </div>
   <div class="idleParty" aria-hidden="true">
@@ -119,37 +120,10 @@
 </div>
 </div>
 <div id="huntDetails" hidden>
-<div id="uptimePanel" class="dashboardDisclosure" data-dashboard-panel="Buff and debuff uptime" data-restore-label="Uptime" data-compact-label="Up">
-<details id="liveUptime" class="huntUptime">
-  <summary>Buff and debuff uptime <span id="uptimeSummary" hidden></span></summary>
-  <div class="uptimeGroups">
-    <section aria-labelledby="buffUptimeHeading"><h3 id="buffUptimeHeading">Party buffs</h3>
-      <p id="buffCoverage"></p><ul id="buffUptimeList"></ul></section>
-    <section aria-labelledby="debuffUptimeHeading"><h3 id="debuffUptimeHeading">Enemy debuffs</h3>
-      <p id="debuffCoverage"></p><ul id="debuffUptimeList"></ul></section>
-  </div>
-</details>
-</div>
-<div class="comparisonList">
-<div id="sameSetupPanel" class="dashboardDisclosure" data-dashboard-panel="Same setup in this cave" data-restore-label="Same setup" data-compact-label="Same">
-<details class="meterComparison" id="rollingSetupComparison" open>
-  <summary>Same setup in this cave <span id="matchingHunts" role="status" hidden></span></summary>
-  <p class="comparisonSource"></p>
-  <div class="meterGroups" hidden></div>
-</details>
-</div>
-<div id="bestHuntPanel" class="dashboardDisclosure" data-dashboard-panel="Compare with all-time best hunt" data-restore-label="Best hunt" data-compact-label="Best">
-<details class="meterComparison" id="bestHuntComparison">
-  <summary>Compare with all-time best hunt</summary>
-  <p class="comparisonSource"></p>
-  <div class="comparisonParty"></div>
-  <div class="meterGroups" hidden></div>
-</details>
-</div>
-</div>
 <div id="combatPanel" data-dashboard-panel="Combat breakdown" data-restore-label="Combat" data-compact-label="Fight">
-<section id="combatBreakdown" class="combatPanels" aria-label="Combat breakdown">
+<section id="combatBreakdown" class="combatPanels" aria-labelledby="combatTitle">
   <div class="combatBar">
+    <h3 id="combatTitle">Combat breakdown</h3>
     <div id="combatTabs" role="tablist" aria-label="Combat breakdown">
       <button type="button" role="tab" id="tab-partyPanel" aria-controls="partyPanel" aria-selected="true">Roster</button>
       <button type="button" role="tab" id="tab-skillPanel" aria-controls="skillPanel" aria-selected="false" tabindex="-1">Skills</button>
@@ -165,6 +139,7 @@
   </div>
   <div id="partyPanel" role="tabpanel" aria-labelledby="tab-partyPanel">
     <div class="rosterBody">
+      <div class="tablewrap rosterWrap" role="region" aria-label="Character breakdown" tabindex="0"><table><thead><tr><th>Character</th><th title="Personal and support combined">Total</th><th title="Direct damage from attacks, skills and weapon procs">Personal</th><th title="Extra damage credited to tracked buffs and debuffs">Support</th><th>Share</th></tr></thead><tbody id="party"></tbody></table></div>
       <div id="shareOverview" class="rosterShare" hidden>
         <div class="rosterShareHeading"><h3 id="partyChartTitle">Damage share</h3>
           <div id="partyShareModes" role="group" aria-label="Damage share metric">
@@ -177,7 +152,6 @@
         </div><ul id="partyShareLegend" aria-label="Damage share by character"></ul></div>
         <p id="partyPieLabel"></p>
       </div>
-      <div class="tablewrap rosterWrap" role="region" aria-label="Character breakdown" tabindex="0"><table><thead><tr><th>Character</th><th title="Personal and support combined">Total</th><th title="Direct damage from attacks, skills and weapon procs">Personal</th><th title="Extra damage credited to tracked buffs and debuffs">Support</th><th>Share</th></tr></thead><tbody id="party"></tbody></table></div>
     </div>
     <p class="partyCreditNote">Personal includes direct weapon procs. Support is the extra damage credited to tracked buffs and debuffs.</p>
     <span id="artStatus" role="status"></span>
@@ -206,6 +180,34 @@
     <div id="advanced"><h3>Attribution, casts and weapon activations</h3><div class="tablewrap" id="advancedStats"></div></div>
   </div>
 </section><footer><details class="metricGuide"><summary>How damage is counted</summary><p>DPS uses the same connected capture time for every character, including idle time. Estimated weapon support appears under the caster in the skill breakdown. Shared venom is counted once in its own row. Percentages use the selected damage basis.</p></details></footer></div>
+<div id="uptimePanel" class="dashboardDisclosure" data-dashboard-panel="Buff and debuff uptime" data-restore-label="Uptime" data-compact-label="Up">
+<details id="liveUptime" class="huntUptime">
+  <summary>Buff and debuff uptime <span id="uptimeSummary" hidden></span></summary>
+  <div class="uptimeGroups">
+    <section aria-labelledby="buffUptimeHeading"><h3 id="buffUptimeHeading">Party buffs</h3>
+      <p id="buffCoverage"></p><ul id="buffUptimeList"></ul></section>
+    <section aria-labelledby="debuffUptimeHeading"><h3 id="debuffUptimeHeading">Enemy debuffs</h3>
+      <p id="debuffCoverage"></p><ul id="debuffUptimeList"></ul></section>
+  </div>
+</details>
+</div>
+<div class="comparisonList">
+<div id="sameSetupPanel" class="dashboardDisclosure" data-dashboard-panel="Same setup in this cave" data-restore-label="Same setup" data-compact-label="Same">
+<details class="meterComparison" id="rollingSetupComparison" open>
+  <summary>Same setup in this cave <span id="matchingHunts" role="status" hidden></span></summary>
+  <p class="comparisonSource"></p>
+  <div class="meterGroups" hidden></div>
+</details>
+</div>
+<div id="bestHuntPanel" class="dashboardDisclosure" data-dashboard-panel="Compare with all-time best hunt" data-restore-label="Best hunt" data-compact-label="Best">
+<details class="meterComparison" id="bestHuntComparison">
+  <summary>Compare with all-time best hunt</summary>
+  <p class="comparisonSource"></p>
+  <div class="comparisonParty"></div>
+  <div class="meterGroups" hidden></div>
+</details>
+</div>
+</div>
 </div>
 </section>
 <p id="journalStatus" role="status"></p></main></div>

@@ -4,19 +4,26 @@ document.querySelector('.skip').addEventListener('click',event=>{
   event.preventDefault();
   $('main').focus();
 });
-function navigateArchiveView(view){
-  if(location.hash==='#'+view)return;
+function navigateArchiveView(view,state=null){
+  if(location.hash==='#'+view)return false;
   // A native fragment jump moves focus out of the navigation while choosing a page.
   const oldURL=location.href;
-  history.pushState(null,'','#'+view);
+  history.pushState(state,'','#'+view);
   window.dispatchEvent(new HashChangeEvent('hashchange',{oldURL,newURL:location.href}));
+  return true;
 }
 const archiveNavigation=createLedgerNavigation($('archiveNav'),{openView:navigateArchiveView});
 const archivePages=[...archiveNavigation.views.keys(),'power-board'];
 const refreshCaveRankings=setupCaveRankings();
+const archiveReportBack=$('archiveReportBack');
+archiveReportBack.onclick=event=>{
+  if(!history.state?.archiveReportReturn||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+  event.preventDefault();
+  history.back();
+};
 let visibleArchivePage;
 function openArchivePage(){
-  const [key,tool,hunt]=location.hash.slice(1).split('/');
+  const [key,tool,hunt,actor]=location.hash.slice(1).split('/');
   if(key==='options'){location.replace('#history');return}
   if(key==='power-board'){location.replace('#leaderboard/power');return}
   const legacy={ 'compare-builds':'builds', buffs:'buffs', explorer:'explorer', characters:'characters' };
@@ -25,12 +32,30 @@ function openArchivePage(){
   const power=active==='leaderboard'&&tool==='power';
   const section=power?'power-board':active;
   $('archiveOverkill').hidden=!viewUsesDamage(section);
+  const report=active==='history'&&tool==='hunt'&&Boolean(hunt);
+  const wasReport=$('history').hasAttribute('data-report');
+  const returnFocus=wasReport&&!report&&
+    (document.activeElement===archiveReportBack||$('huntDetails').contains(document.activeElement)||document.activeElement===$('archiveTitle'));
+  $('history').toggleAttribute('data-report',report);
+  archiveReportBack.hidden=!report;
+  $('archiveTitle').textContent=report?'Hunt report':'Hunt archive';
+  if(!report&&wasReport){
+    $('huntDetails').hidden=true;
+    archiveHuntDetail=null;
+    detailVersion++;
+  }
   for(const link of $('boardNav').querySelectorAll('a')){
     if(link.hash===(power?'#leaderboard/power':'#leaderboard'))link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');
   }
   if(embeddedArchive)parent.postMessage({type:'archive-view',view:active,board:power?'power':''},location.origin);
   for(const id of archivePages)$(id).hidden=id!==section;
   for(const panel of document.querySelectorAll('[data-panel]'))panel.hidden=panel.dataset.panel!==active;
+  if(visibleArchivePage!==section||wasReport!==report)window.scrollTo(0,0);
+  if(returnFocus){
+    const heading=$(section).querySelector('h2');
+    heading.tabIndex=-1;
+    heading.focus({preventScroll:true});
+  }
   if(visibleArchivePage!==section){
     visibleArchivePage=section;
     if(section==='leaderboard')refreshHuntRanks();
@@ -41,7 +66,6 @@ function openArchivePage(){
   if(active==='simulator'){
     const routes={builds:'simBuildComparison',buffs:'simCastDetails',characters:'characters',explorer:'explorer'};
     const selected=Object.hasOwn(routes,tool)?tool:'builds';
-    const panel=$(routes[selected]);
     for(const link of document.querySelectorAll('#simulator .simTools a')){
       if(link.hash==='#simulator/'+selected)link.setAttribute('aria-current','location');else link.removeAttribute('aria-current');
     }
@@ -50,13 +74,15 @@ function openArchivePage(){
       toolPanel.hidden=!current;
       toolPanel.open=current;
     }
-    if(tool&&tool===selected)panel.scrollIntoView({block:'start'});
   }
   if(active==='history'){
-    if(tool==='hunt'&&hunt){
-      openHuntArchive();
-      try{openArchivedHunt(decodeURIComponent(hunt)).catch(fail)}catch(error){fail(error)}
-    }else{openHuntArchive(tool);refreshHuntDamageDetails()}
+    if(report){
+      const route=history.state?.archiveReportReturn||'#history';
+      const parent=route.slice(1).split('/')[0];
+      archiveReportBack.href=route;
+      archiveReportBack.textContent='← '+(archiveNavigation.views.get(parent)?.item.textContent||'Hunt archive');
+      try{showArchivedHunt(decodeURIComponent(hunt),{actor:actor&&decodeURIComponent(actor)}).catch(fail)}catch(error){fail(error)}
+    }else openHuntArchive(tool);
   }
   if(active==='recent-hunts'){
     recentHuntId='';
@@ -75,10 +101,10 @@ function openArchivePage(){
 function refreshArchiveDamage(){
   comparisonDirty=true;comparisonRoster=null;
   refreshHuntDuel().catch(fail);
-  if(visibleArchivePage==='history'||visibleArchivePage==='recent-hunts'){
+  if(visibleArchivePage==='history'&&$('history').hasAttribute('data-report'))refreshHuntDamageDetails();
+  else if(visibleArchivePage==='history'||visibleArchivePage==='recent-hunts'){
     refreshHuntArchive().catch(fail);
-    if(visibleArchivePage==='history')refreshHuntDamageDetails();
-    else refreshCharacterRanks().catch(fail);
+    if(visibleArchivePage==='recent-hunts')refreshCharacterRanks().catch(fail);
   }
   if(visibleArchivePage==='leaderboard')refreshHuntRanks();
   if(visibleArchivePage==='cave-rankings')refreshCaveRankings();
