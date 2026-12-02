@@ -944,7 +944,7 @@ body.hidePortraits #combatBreakdown :is(#partyFaces,#partyShareLegend img) {visi
   background:linear-gradient(90deg,var(--hud-line),transparent);
 }
 .timerPanels {
-  display:grid;grid-template-columns:clamp(105px,18%,190px) minmax(0,1fr);
+  display:grid;grid-template-columns:clamp(124px,21%,218px) minmax(0,1fr);
   gap:clamp(9px,1.4vw,16px);margin-top:10px;
 }
 .huntingTimer {
@@ -952,9 +952,43 @@ body.hidePortraits #combatBreakdown :is(#partyFaces,#partyShareLegend img) {visi
   border-inline-end:1px solid var(--hud-line);
 }
 .huntingTimer h3 {margin:0;color:#ffe5bb;font:600 16px/1.2 var(--title)}
-.huntingTimer span,.crafterTimers p {color:#e0ceb0}
-.huntingTimer span {font-size:12px}
+.huntingTimer > span,.crafterTimers p {color:#e0ceb0}
+.huntingTimer > span {font-size:12px}
 .huntingTimer strong {color:var(--amber);font:600 13px/1.4 var(--display)}
+.huntingEncounter {
+  display:grid;grid-template-columns:minmax(0,1.25fr) auto minmax(0,1fr);align-items:center;
+  gap:2px 4px;margin:2px 0 3px;padding:4px;border:1px solid #80583b;border-radius:6px;
+  background:radial-gradient(ellipse at 24% 68%,#4f6c563d,transparent 60%),
+    radial-gradient(ellipse at 78% 68%,#b7633e44,transparent 60%),#291a16;
+}
+.huntingEncounter:not([data-in-cave]),.hidePortraits .huntingEncounter {grid-template-columns:minmax(0,1fr)}
+.huntingEncounter:not([data-in-cave]) :is(.timerVersus,.timerBoss,figcaption),
+.hidePortraits .huntingEncounter :is(.timerParty,.timerVersus),
+.hidePortraits .huntingEncounter:not([data-in-cave]) {display:none}
+.huntingEncounter:not([data-in-cave]) .timerParty {width:min(100%,96px);justify-self:center}
+.timerParty,.timerBoss {position:relative;height:46px;min-width:0}
+.timerParty img {
+  position:absolute;left:var(--timer-party-x);bottom:9px;translate:-50% 0;
+  width:46%;height:63%;object-fit:contain;object-position:center bottom;image-rendering:pixelated;
+  filter:drop-shadow(0 1px #1b130f);
+}
+.timerParty img:not(.timerPartyLeader):nth-child(even) {bottom:15px}
+.timerParty img.timerPartyLeader {left:67%;bottom:1px;width:64%;height:90%;z-index:1}
+.timerParty img.timerPartyLeader:only-child {left:50%}
+.timerBoss {display:grid;place-items:center}
+.timerBoss img {width:100%;height:100%;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(0 1px #1b130f)}
+.timerBoss span {color:#ab8260;font:700 19px/1 var(--display)}
+.timerVersus {
+  display:grid;place-items:center;width:20px;height:17px;
+  background:#744327;color:#ffe2a0;font:900 11px/1 var(--display);letter-spacing:-.05em;
+  text-shadow:1px 1px #2e1a15;
+  clip-path:polygon(2px 0,calc(100% - 2px) 0,calc(100% - 2px) 2px,100% 2px,100% calc(100% - 2px),
+    calc(100% - 2px) calc(100% - 2px),calc(100% - 2px) 100%,2px 100%,2px calc(100% - 2px),0 calc(100% - 2px),0 2px,2px 2px);
+}
+.huntingEncounter figcaption {
+  grid-column:1/-1;overflow-wrap:anywhere;padding:3px 0 1px;border-top:1px solid #7b513e;
+  text-align:center;color:#ffdfab;font:600 11px/1.25 system-ui,sans-serif;
+}
 .craftingJobs {align-self:start;min-width:0;container-type:inline-size}
 .crafterTimers p {margin:6px 0}
 .crafterTimers ul {

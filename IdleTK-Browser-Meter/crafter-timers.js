@@ -127,6 +127,7 @@ function renderTimers() {
   const now=Date.now();
   const reading=ready && timerReading?.generation===generation && now-timerReading.at<=8000 ? timerReading : null;
   const jobs=reading?.jobs;
+  renderHuntingEncounter();
   setText($('huntingTimerValue'),huntingTimerValue(reading));
   empty.hidden=!!jobs?.length;
   if (!empty.hidden) setText(empty,!ready?'Connect to IdleTK to see your character’s crafting and digging jobs.':
