@@ -388,11 +388,10 @@ function drawSkills(hunt,side,ref,party,scopeDamage,skills,baseSkills){
 
 const drawSources=mountDamageViews($('damageViews'),()=>draw(true),displayValue,{activeKind:()=>$('sourceKind').value});
 function renderMeterMetrics(field,{dps,xp,xpBar,ms,sentryMs}){
-  const perMinute=ms>0&&Number.isFinite(xp)?xp*60000/ms:null;
-  const estimate=amount=>perMinute>0&&Number.isFinite(amount)?duration(Math.ceil(amount*60/perMinute)*1000):'—';
+  const perHour=ms>0&&Number.isFinite(xp)?xp*3600000/ms:null;
+  const estimate=amount=>perHour>0&&Number.isFinite(amount)?duration(Math.ceil(amount*3600/perHour)*1000):'—';
   setNumber(field('dps'),dps);
-  setNumber(field('xpRate'),perMinute);
-  setNumber(field('xpPerHour'),perMinute===null?null:perMinute*60);
+  setNumber(field('xpPerHour'),perHour);
   setText(field('xpRemaining'),xpBar?.remaining===0?'Full':estimate(xpBar?.remaining));
   setText(field('xpFullTime'),estimate(xpBar?.size));
   setNumber(field('xp'),xp);

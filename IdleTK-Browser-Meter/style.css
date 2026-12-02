@@ -24,7 +24,7 @@ input[type=checkbox]{min-height:0;accent-color:#825332}
 .tablewrap{max-width:100%}.tablewrap table th{font-size:12px;color:#4e3d2d}.tablewrap tbody tr:nth-child(even){background:#bda98529}
 .tablewrap td,.tablewrap th{padding:8px 7px}.tablewrap td button{min-height:32px}
 #huntDetails:empty{padding:0;margin:0}#huntDetails h3{padding:0 10px}
-.meter .metrics{grid-template-columns:repeat(8,minmax(0,1fr))}.metrics strong{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.metrics small{display:block;color:#e1d0ae;margin-top:2px}
+.meter .metrics{grid-template-columns:repeat(7,minmax(0,1fr))}.metrics strong{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.metrics small{display:block;color:#e1d0ae;margin-top:2px}
 @media(min-width:761px) and (max-width:1000px){.meter .metrics{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .toolbar #status{max-width:none;flex:1 1 240px}.toolbar #status[data-live=true]{color:#b5ddbb}
 @media(max-width:760px){.meter .metrics{grid-template-columns:repeat(3,minmax(0,1fr))}.archiveFilters label,.duel fieldset{min-width:0}header h1{font-size:24px}.archive main>.tablewrap{overflow-x:auto}}
