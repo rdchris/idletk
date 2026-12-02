@@ -288,5 +288,5 @@ Sonia hunts and sends new captures automatically. See the repository README for 
 
 Dragon 6 target formations are recorded with eligible four-person hunts for offline analysis.
 
-Include overkill, next to Options, switches damage and DPS between full hits and damage capped at the enemy’s remaining HP. Direct damage uses the available HP first. When multiple support effects share the rest, their shares keep the recorded proportions. Sentry and whole-hunt readings keep their original clocks.
+Under Options > Display preferences, use Damage and DPS to include overkill (full hits) or exclude it (damage capped at the enemy’s remaining HP). Direct damage uses the available HP first. When multiple support effects share the rest, their shares keep the recorded proportions. Sentry and whole-hunt readings keep their original clocks.
 The archive retains full damage and the HP-capped amounts together. Earlier positive totals without target HP have no exact capped value. The coverage count under Options includes historical and restored records. Backups and private sync keep the original evidence in either display mode.

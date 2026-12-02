@@ -31,7 +31,7 @@ function createLedgerNavigation(nav, {meter = false, openView}) {
   tabList.className = 'sectionTabs';
   tabList.setAttribute('role', 'tablist');
   tabList.setAttribute('aria-label', 'Sections');
-  top.append(tabList, nav.querySelector('.overkillToggle'));
+  top.append(tabList);
   if (meter) top.append(nav.querySelector('#meterControls'));
   nav.prepend(top);
 
@@ -129,16 +129,4 @@ function createLedgerNavigation(nav, {meter = false, openView}) {
   }
   mark(meter ? 'live' : 'history');
   return {views, mark, get current() { return current; }};
-}
-
-function bindOverkillToggle(onChange) {
-  const option = document.getElementById('includeOverkill');
-  const sync = () => {option.checked = !hideOverkill};
-  option.addEventListener('change', () => {
-    hideOverkill = !option.checked;
-    localStorage.setItem(overkillPreference, String(hideOverkill));
-    onChange();
-  });
-  sync();
-  return sync;
 }

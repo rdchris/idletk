@@ -1,17 +1,19 @@
-const portraitOption=$('showPortraits');
-$('damageBasis').hidden=!hideOverkill;
-portraitOption.checked=localStorage.getItem('ledger-party-portraits')!=='false';
+const overkillMode=$('overkillMode');
+overkillMode.value=hideOverkill?'exclude':'include';
 // Archive rankings initialize their damage-basis caches when this document loads.
-bindOverkillToggle(()=>{
+overkillMode.onchange=()=>{
+  localStorage.setItem(overkillPreference,String(overkillMode.value==='exclude'));
   history.replaceState({...history.state,focusOverkill:true},'');
   location.reload();
-});
+};
 if(history.state?.focusOverkill){
   const restoredState={...history.state};
   delete restoredState.focusOverkill;
   history.replaceState(restoredState,'');
-  $('includeOverkill').focus({preventScroll:true});
+  overkillMode.focus({preventScroll:true});
 }
+const portraitOption=$('showPortraits');
+portraitOption.checked=localStorage.getItem('ledger-party-portraits')!=='false';
 portraitOption.onchange=()=>localStorage.setItem('ledger-party-portraits',String(portraitOption.checked));
 const supplyForm=$('supplyOptions'),goodHoursInput=$('supplyGoodHours'),lowHoursInput=$('supplyLowHours');
 function updateSupplyRange(){

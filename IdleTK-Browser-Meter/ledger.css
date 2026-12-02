@@ -92,11 +92,7 @@ h2,summary {font-family:var(--title)}
 .sectionPages [aria-current=page]:hover {background:#f7e3bb;color:#302115}
 .sectionPages select {display:none}
 :is(.libraryBar,#archiveNav) :focus-visible {outline:2px solid #ffe0a7;outline-offset:-2px}
-.overkillToggle {
-  display:flex;align-items:center;gap:6px;min-height:36px;padding:4px 8px;
-  color:#ebd7ba;font-size:13px;cursor:pointer;
-}
-.overkillToggle input,.screenChoices input {margin:0;accent-color:#a66438}
+.screenChoices input {margin:0;accent-color:#a66438}
 #meterControls {display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-inline-start:auto;min-width:0}
 #dashboardTools {display:flex;align-items:center;min-width:0}
 #screenPicker {position:relative;margin:0;border:0;box-shadow:none;background:transparent;color:#f0dabb}
@@ -316,7 +312,6 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible,su
   .sectionTabs button {padding:3px 5px;font-size:12px;min-height:35px}
   .meter .sectionTabs {display:grid;grid-template-columns:minmax(6.6rem,1.7fr) repeat(5,minmax(0,1fr))}
   .meter .sectionTabs button {padding-inline:1px;letter-spacing:-.01em}
-  .overkillToggle {padding-inline:5px}
   .sectionPages {padding:5px 8px}
   .sectionPages [data-view] {display:none}
   .sectionPages select {
@@ -876,6 +871,11 @@ body.hidePortraits #combatBreakdown :is(#partyFaces,#partyShareLegend img) {visi
 .settingsBody p {margin:8px 0;line-height:1.55}
 .settingsBody label {display:flex;align-items:center;gap:7px;min-height:34px;font-weight:650}
 #options .settingsBody {max-width:48rem}
+.damagePreference {margin-bottom:12px}
+.damagePreference label {min-height:0;margin-bottom:6px}
+.damagePreference select {
+  min-height:36px;max-width:100%;border-color:#ad8a5d;background:#fff3db;color:#302115;color-scheme:light;
+}
 #supplyOptions fieldset {
   min-width:0;margin:1rem 0 1.4rem;padding:10px 14px 14px;border:1px solid #ad8a5d;
   border-radius:8px;background:#fbedce;

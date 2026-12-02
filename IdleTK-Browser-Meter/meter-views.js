@@ -1,8 +1,4 @@
-const syncOverkillToggle=bindOverkillToggle(()=>{
-  syncMeterPreferences();updated=true;draw(true);
-});
 function syncMeterPreferences(){
-  syncOverkillToggle();
   const portraits=localStorage.getItem('ledger-party-portraits')!=='false';
   document.body.classList.toggle('hidePortraits',!portraits);
 }

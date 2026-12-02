@@ -23,6 +23,7 @@ function openArchivePage(){
   const active=archivePages.includes(key)?key:'history';
   const power=active==='leaderboard'&&tool==='power';
   const section=power?'power-board':active;
+  $('damageBasis').hidden=!hideOverkill||active==='options';
   for(const link of $('boardNav').querySelectorAll('a')){
     if(link.hash===(power?'#leaderboard/power':'#leaderboard'))link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');
   }
