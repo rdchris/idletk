@@ -423,7 +423,7 @@ function draw(force=false){
   const prior=ref?sentryPercent(snapshotSentryMs(ref),ref.elapsed):null;
   const change=$('sentryChange');
   change.hidden=!ref;
-  if(ref)setText(change,prior===null||share===null?'Comparison unavailable':signedHuntNumber(share-prior)+' pp vs. snapshot');
+  if(ref)setText(change,prior===null||share===null?'Sentry time comparison unavailable':'Sentry time '+signedHuntNumber(share-prior)+' pp vs. snapshot');
   $('export').disabled=!hunt.rows.length;$('save').disabled=!live.rows.size;
   syncCombatPanels(party);
   if(combatPanel==='partyPanel'){

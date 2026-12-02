@@ -88,11 +88,20 @@ header h1 {font-size:clamp(19px,3.3vw,30px);letter-spacing:.02em;line-height:1.0
 #snapshotTools summary {width:fit-content}
 #snapshotTools .filters {gap:8px;padding:10px;background:#292017;border:1px solid #74593c;margin-top:4px}
 #export {margin:0}
-.metrics {border:2px ridge #a47746;background:#6e4d2d;margin:9px 0}
+.metrics {align-items:stretch;border:2px ridge #a47746;background:#6e4d2d;margin:9px 0}
 .metrics>div,.reportMetrics>div {background:linear-gradient(#2e2419,#211a13);color:#fff0cb;min-width:0}
-.metrics span {color:#dfc99d}
+.metrics>div {padding:5px 8px}
+.metrics span {color:#dfc99d;white-space:nowrap}
 .metrics .dpsMetric {box-shadow:inset 0 3px #d0a355}
-.metrics strong {line-height:1.15;font-size:clamp(17px,2.6vw,24px);font-weight:700}
+.metrics strong {margin-top:2px;line-height:1.15;font-size:clamp(17px,2vw,24px);font-weight:700;white-space:nowrap}
+.metrics>small:not([hidden]) {grid-column:1/-1;margin:0;padding:3px 8px;background:#211a13;text-align:right}
+.metrics>small[hidden] {display:none}
+@media(min-width:1001px) {
+  .meter .metrics {grid-template-columns:repeat(8,minmax(min-content,1fr))}
+}
+@media(max-width:310px) {
+  .meter .metrics {grid-template-columns:1fr}
+}
 section,details,.archive main>section,.archive main>details {
   border:2px solid #8e5c32;border-radius:1px;background:var(--paper-face);
   color:var(--ink);box-shadow:var(--frame),0 2px 4px #100b0744;
@@ -189,8 +198,6 @@ td button.link:hover {text-decoration:underline}
 button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible {outline:3px solid #2375a5;outline-offset:2px}
 @media(max-width:600px){
   .filters select {min-width:0;max-width:150px}
-  .meter .metrics {grid-template-columns:repeat(3,minmax(0,1fr))}
-  .metrics div {padding:7px 8px}
   .tablewrap td,.tablewrap th,#party td,#skills td {padding:5px 4px}
   .shareCell {min-width:44px}
   #buffContent table {font-size:12px}
