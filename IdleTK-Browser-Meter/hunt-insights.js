@@ -23,7 +23,12 @@ const wayfareProbe={kind:'wayfare-cast',prefix:',',
 function insightSites(source=''){
   const anchor=wayfareProbe.prefix+wayfareProbe.anchor;
   const wayfare=source.includes(anchor)&&source.indexOf(anchor)===source.lastIndexOf(anchor);
+  // Match the positive kill payout at the wallet credit. Item liquidation and chests use separate credits.
+  const goldAwards=[...source.matchAll(/([\w$]+)>0&&\((this\.player\.gold\+=\1,[\w$]+\|\|this\.addChatMessage\(`You receive \$\{\1\} gold\.`)/g)];
+  const gold=goldAwards.length===1?goldAwards[0]:null;
   return [
+  ...(gold?[{kind:'raw-gold',resolved:true,prefix:gold[1]+'>0&&(',anchor:gold[2],
+    when:gold[1]+'>0',args:roomFor('this')+','+gold[1]}]:[]),
   ...(wayfare?[wayfareProbe]:[]),
   {kind:'kill-count',prefix:'this._recordBossKillIfCapped(e),',anchor:'this.player.totalKills++',when:'true',args:roomFor('this')},
   {kind:'amber-drops',prefix:'',anchor:'this.noteKeyGrants(O),R&&this.addChatMessage',when:'I.some(x=>/^(?:(?:white|yellow|dark|green|tarnished)_)?amber$/.test(x.item?.identifier))',args:roomFor('this')+',I.reduce((n,x)=>n+(/^(?:(?:white|yellow|dark|green|tarnished)_)?amber$/.test(x.item?.identifier)?x.amount:0),0)'},

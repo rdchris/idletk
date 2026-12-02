@@ -87,6 +87,8 @@ async function showHunt(id,{actor}={}){
   const time=parts.reduce((a,b)=>a+b.ms,0),avg=time?parts.reduce((a,b)=>a+b.ms*b.mean,0)/time:parts[0]?.mean;
   const mp=parts.length?'Sonia’s current mana '+format(avg)+' avg ('+format(Math.min(...parts.map(m=>m.min)))+'–'+format(Math.max(...parts.map(m=>m.max)))+'). Max mana '+format(Math.min(...parts.map(m=>m.capMin)))+'–'+format(Math.max(...parts.map(m=>m.capMax)))+'. Coverage '+format(time/1000)+' s.':'Sonia’s mana was unavailable for this hunt.';
   const xp=huntExperience(slices);
+  const loot=document.createElement('div');loot.className='huntLoot';box.append(loot);
+  renderHuntLoot(loot,huntLootTotals(slices));
   const damageMs=slices.reduce((n,s)=>n+s.damageMs,0),sentryMs=totalSentryMs(slices),sentry=formatSentryPercent(sentryPercent(sentryMs,ms));
   const head=document.createElement('p');head.textContent=(xp===null?'Kill XP unavailable':format(xp)+' kill XP'+(ms?' · '+format(xp*3600000/ms)+' XP/hr':''))+' · '+format(ms/1000)+' s captured · Sentry time '+sentry+(sentry==='—'?'':' ('+comparisonDuration(sentryMs)+')')+' · '+mp;box.append(head);
   if(legacyTiming){const note=document.createElement('p');note.textContent='Some older segments have timing and XP only because their Sentry damage could not be verified.';box.append(note)}

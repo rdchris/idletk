@@ -73,3 +73,17 @@ test('a recruit summon owns one forwarded hit even when a free troop deals ident
   owned();
   assert.equal(forward([frames[1], {scriptId:'other',functionName:'Ek'}]).actor, 'Troops');
 });
+
+test('raw gold observes only direct kill credits and requires a unique award site', () => {
+  vm.runInContext(readFileSync(path.join(__dirname,'..','IdleTK-Browser-Meter','hunt-insights.js'),'utf8'),meter);
+  const kill='n>0&&(this.player.gold+=n,r||this.addChatMessage(`You receive ${n} gold.`,"#ffe566"))';
+  const other='this.player.gold+=s,stats.recordGoldGain(s,"chest")';
+  function site(source){return meter.insightSites(source).find(p=>p.kind==='raw-gold')}
+  const gold=site(other+';'+kill);
+  assert.ok(kill.includes(gold.prefix+gold.anchor));
+  assert.equal(gold.resolved,true);
+  assert.equal(gold.when,'n>0');
+  assert.equal(vm.runInNewContext('(function(n){return ['+gold.args+']}).call({_mapId:"sentry"},37)')[1],37);
+  assert.equal(site(other),undefined);
+  assert.equal(site(kill+';'+kill),undefined);
+});

@@ -66,12 +66,8 @@ chrome.debugger?.onEvent.addListener((t,method,p)=>{
     }
     return;
   }
-  if(values[1]==='kill-count'||values[1]==='amber-drops'){
-    observeBoundary(values[2],0,elapsed());
-    if(activeCave!==''){
-      if(values[1]==='kill-count'){segmentKills++;huntKills++}else segmentAmbers+=values[3];
-      revision++;updated=true;
-    }
+  if(values[1]==='kill-count'||values[1]==='amber-drops'||values[1]==='raw-gold'){
+    recordKillEvent(values[1],values[2],values[3]);
     return;
   }
   if(['activation-sample','bag-roll','bag-overcharge'].includes(values[1])){observeActivation(values.slice(1));return}
@@ -159,6 +155,7 @@ async function connect(){
       if(actualLocation.lineNumber!==start.lineNumber||actualLocation.columnNumber>=end.columnNumber)throw Error('Trace location mismatch for '+p.kind);
     }
     if(token!==generation)return;
+    tracksRawGold=plan.sites.some(site=>site.kind==='raw-gold');
     ready=true;newHuntIdentity();resetLiveHunt();began=0;startTimer();pending=false;controls();status('Live · collecting combat events');pollHunt();
   }catch(e){await disconnect('Connection stopped · '+e.message)}
 }

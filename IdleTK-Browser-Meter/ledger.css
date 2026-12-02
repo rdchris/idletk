@@ -125,6 +125,11 @@ td button.link:hover {text-decoration:underline}
 .loadout {line-height:1.8;color:#51351e}
 .formula-label {background:#f4daaa;color:#422a18;border:1px solid #af844d;min-height:28px}
 .reportMetrics {border-color:#93693d;border-radius:1px;background:#805d35;line-height:1.15}
+.huntLoot {display:flex;flex-wrap:wrap;align-items:center;gap:4px 18px;margin:6px 0;font-size:13px;font-variant-numeric:tabular-nums}
+.huntLoot[hidden] {display:none}
+.huntLoot>span {display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.huntLoot img {width:auto;height:auto;max-width:24px;max-height:24px;image-rendering:pixelated}
+#liveLoot {color:#f5dfac}
 .reportMetrics dd {font-size:clamp(14px,2vw,18px);overflow-wrap:anywhere}
 .roomYield p {line-height:1.45;margin:.7em 0}
 .roomYield>div,.roomYield>p {margin:10px 12px}

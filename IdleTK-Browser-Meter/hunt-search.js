@@ -276,6 +276,7 @@ function renderArchiveHunt(parent,run,recent){
   const rankLabel=lineupElement(identity,'span','archiveHuntRank',rank);
   if(run.caveRank)rankLabel.title='Rank by total Sentry DPS in '+run.caveName;
   lineupElement(identity,'small','archiveTargeting',run.targeting);
+  renderHuntLoot(lineupElement(identity,'div','huntLoot'),run);
   const sonia=run.roster.find(m=>m.name.toLowerCase()==='sonia');
   if(sonia){
     const bag=lineupElement(meta,'div','archiveBag');
@@ -467,6 +468,7 @@ function renderRecentComparison(){
     const detailCell=lineupElement(detailRow,'td');
     detailCell.colSpan=row.children.length;
     renderMobDebuffs(detailCell,run);
+    if(current)renderHuntLoot(lineupElement(detailCell,'div','huntLoot'),run);
   }
 }
 async function refreshHuntArchive(){

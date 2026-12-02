@@ -7,7 +7,8 @@ function view(preferences = new Map()) {
   const elements = new Map(), channels = new Map();
   const element = tag => ({
     tag, children: [], textContent: '', style:{setProperty(k,v){this[k]=v;}},
-    append(child) { this.children.push(child); },
+    append(...children) { this.children.push(...children); },
+    get lastElementChild() { return this.children.at(-1); },
     replaceChildren(...children) { this.children = children; },
     addEventListener() {},
     setAttribute(name, value) { this[name] = value; },
@@ -24,7 +25,7 @@ function view(preferences = new Map()) {
   $('recentMetric').value = archiveHtml.match(/<select id="recentMetric">\s*<option value="([^"]+)"/)[1];
   const env = vm.createContext({
     localStorage: {getItem: key => preferences.get(key), setItem: (key,value) => preferences.set(key,value)},
-    $, document: {createElement: element}, format: String, fail: error => { throw error; },
+    $, document: {createElement: element,createTextNode: text => ({textContent:text})}, format: String, fail: error => { throw error; },
     loadLineupProfiles: async () => {},
     memberAvatar: (member, profile, align, bag, frame) => ({portrait: member.portrait||profile?.portrait, align,bag,frame}),
     soniaBagBadge:()=>element('bag'), tierRecord:async()=>null, simReviewVersion:1,reviewSimHunt:async()=>({groups:[]}),

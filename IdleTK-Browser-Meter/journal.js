@@ -2,6 +2,7 @@ const buffNames=['Ascent','Berserk','Stealth','Venom','Immunity'];
 let heldControl='',heldVita=null;
 let closedSentryMs=0, confirmedSentryMs=0, closedSentryDamage=0;
 let segmentCharmXp=0,segmentXp=0,huntXp=0,segmentKills=0,huntKills=0,segmentAmbers=0;
+let tracksRawGold=false,segmentRawGold=null,huntRawGold=null,huntAmbers=null;
 let combatMs=0,lastCombat=null,loadoutSignature='',bagObservation=null;
 let previousDebuffFrame=null,segmentDebuffs=null,segmentXpProgress=null;
 let segmentTargetRules;
@@ -82,7 +83,7 @@ const bench=new Map(), huntAnalysis=new Map();
 let segmentId=crypto.randomUUID(), huntId=makeHuntId(), context='',lineup='',partySize=0,began=0,revision=0,written=-1,busy=false;
 let started=Date.now(),activeCave=null,mana=null,poetName='';
 function makeHuntId(){return Date.now().toString(36)+'-'+crypto.randomUUID()}
-function newHuntIdentity(){closedSentryMs=0;confirmedSentryMs=0;closedSentryDamage=0;state.retribution=null;huntKills=0;huntXp=0;huntId=makeHuntId();started=Date.now();activeCave=null;poetName=''}
+function newHuntIdentity(){closedSentryMs=0;confirmedSentryMs=0;closedSentryDamage=0;state.retribution=null;huntKills=0;huntXp=0;huntAmbers=0;segmentRawGold=huntRawGold=tracksRawGold?0:null;huntId=makeHuntId();started=Date.now();activeCave=null;poetName=''}
 function observeBoundary(room,stamp,time){
   if(!room||room==='|')return time;
   const [map,parent]=room.split('|');
@@ -95,6 +96,20 @@ function observeBoundary(room,stamp,time){
   }
   if(context&&room!==context)rotateSegment(time);
   return time;
+}
+function recordKillEvent(kind,room,amount){
+  observeBoundary(room,0,elapsed());
+  if(activeCave==='')return;
+  if(kind==='kill-count'){
+    segmentKills++;huntKills++;
+  }else if(!Number.isSafeInteger(amount)||amount<=0){
+    return;
+  }else if(kind==='amber-drops'){
+    segmentAmbers+=amount;huntAmbers+=amount;
+  }else if(kind==='raw-gold'&&tracksRawGold){
+    segmentRawGold+=amount;huntRawGold+=amount;
+  }else return;
+  revision++;updated=true;
 }
 function recordLevelProgress(name,level,ascension,max,time,xp=0){
   if(!activeCave||!name||!Number.isInteger(level)||!Number.isSafeInteger(ascension)||ascension<0)return;
@@ -276,7 +291,7 @@ function segmentRecords(time){
     id:segmentId+'|'+actor,hunt:huntId,actor,player:poetName||undefined,weapon:b.weapon||'Unknown weapon',kit:b.kit,role:b.role,
     portrait:live.people.get(actor)?.portrait||undefined,bagReading:b.bagReading,
     room:context==='|'?'':context,roomName:roomNames.get(context.split('|')[0])||'',lineup,size:partySize,duration,sentryRoom,sentryMs,supportDamage:b.supportDamage||0,damage:b.damage,rawDamage:b.rawDamage||0,hits:b.hits,
-    control:loadoutSignature,heldControl,maxVita:heldVita,kills:segmentKills,ambers:segmentAmbers,combatMs:combatAt(time),activeProc:b.activeProc,weaponCheck:b.weaponCheck,segment:segmentId,offsetMs:began,cave:currentCaveTitle()||null,xp:segmentXp,charmXp:segmentCharmXp,started,mana:manaSummary(time),other:sentryRoom?Object.values(b.other||{}):undefined,stats:sentryRoom?freezeStats(b.stats,time):b.stats,date:Date.now(),source:'Capture',lfg:6
+    control:loadoutSignature,heldControl,maxVita:heldVita,kills:segmentKills,ambers:segmentAmbers,rawGold:segmentRawGold,combatMs:combatAt(time),activeProc:b.activeProc,weaponCheck:b.weaponCheck,segment:segmentId,offsetMs:began,cave:currentCaveTitle()||null,xp:segmentXp,charmXp:segmentCharmXp,started,mana:manaSummary(time),other:sentryRoom?Object.values(b.other||{}):undefined,stats:sentryRoom?freezeStats(b.stats,time):b.stats,date:Date.now(),source:'Capture',lfg:6
   }));
 }
 function rotateSegment(time,finished=false,complete=false){
@@ -296,7 +311,7 @@ function rotateSegment(time,finished=false,complete=false){
   // A room or loadout change preserves the last level reading until the next observation.
   const player=segmentXpProgress?.player;
   segmentXpProgress=!finished&&player?{buckets:new Map(),player,at:Math.floor(started+time)}:null;
-  bench.clear();heldControl='';heldVita=null;segmentKills=0;segmentAmbers=0;combatMs=0;lastCombat=null;loadoutSignature='';bagObservation=null;segmentXp=0;segmentCharmXp=0;mana=null;partySize=0;context='';lineup='';began=time;segmentId=crypto.randomUUID();revision++;if(finished||pendingSegments.size>=8)flushJournal();
+  bench.clear();heldControl='';heldVita=null;segmentKills=0;segmentAmbers=0;segmentRawGold=tracksRawGold?0:null;combatMs=0;lastCombat=null;loadoutSignature='';bagObservation=null;segmentXp=0;segmentCharmXp=0;mana=null;partySize=0;context='';lineup='';began=time;segmentId=crypto.randomUUID();revision++;if(finished||pendingSegments.size>=8)flushJournal();
 }
 async function flushJournal(){
   if(busy||(!pendingSegments.size&&written===revision))return;

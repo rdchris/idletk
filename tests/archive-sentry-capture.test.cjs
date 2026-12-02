@@ -192,3 +192,42 @@ test('the completed hunt retains its own closing XP bar through checkpoints, sha
   env.addHuntRow(older, env.compactEvidenceRow({...final, endXpBar:undefined}));
   assert.equal(env.summarizeHunt(older).endXpBar, undefined);
 });
+
+test('loot totals survive room changes and checkpoints without multiplying by party size', () => {
+  const env=loadArchive();
+  const result=vm.runInContext(`
+    const caveMaps=new Map([['ordinary','Rat'],['sentry','Rat']]),state={};
+    let updated=false,now=0;
+    function elapsed(){return now}
+    tracksRawGold=true;newHuntIdentity();busy=true;
+    activeCave='Rat';context='ordinary|';benchActor('Sonia');benchActor('Recruit');
+    recordKillEvent('amber-drops',context,3);
+    recordKillEvent('raw-gold',context,14000);
+    const early=segmentRecords(1000);
+    recordKillEvent('amber-drops',context,2);now=2000;rotateSegment(now);
+    const first=[...pendingSegments.values()][0];
+    context='sentry|ordinary';benchActor('Sonia');benchActor('Recruit');
+    recordKillEvent('amber-drops',context,4);now=3000;
+    const last=segmentRecords(now);
+    const h=newHuntSummary('hunt'), reportSegments=new Map();
+    for(const r of [...first,...early,...last]){
+      const compact=compactEvidenceRow(r);
+      addHuntRow(h,compact);
+      addReportSegment(reportSegments,r.segment,r);
+    }
+    const archive=huntLootTotals(h.segments.values()), detail=huntLootTotals(reportSegments.values());
+    const liveTotals=[huntAmbers,huntRawGold];
+    activeCave='';caveMaps.set('outside','');recordKillEvent('raw-gold','outside|',30);
+    const afterExit=huntRawGold;
+    rotateSegment(now);newHuntIdentity();
+    ({archive,detail,liveTotals,afterExit,reset:[huntAmbers,huntRawGold],lastGold:last[0].rawGold})
+  `,env);
+  for(const view of [result.archive,result.detail])assert.deepEqual({...view},{ambers:9,rawGold:14000});
+  assert.deepEqual([...result.liveTotals],[9,14000]);
+  assert.deepEqual([...result.reset],[0,0]);
+  assert.equal(result.afterExit,14000);
+  assert.equal(result.lastGold,0);
+  assert.deepEqual({...env.huntLootTotals([{ambers:35},{ambers:328},{ambers:15}])},{ambers:378,rawGold:null});
+  assert.deepEqual({...env.huntLootTotals([{ambers:0,rawGold:0},{rawGold:0}])},{ambers:null,rawGold:0});
+  assert.deepEqual({...env.huntLootTotals([])},{ambers:null,rawGold:null});
+});

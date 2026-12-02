@@ -43,6 +43,36 @@ function huntTargetingText(readings){
   }
   return 'Targeting · '+(labels.join('  /  ')||'Not recorded');
 }
+// Each segment repeats its loot counters on every actor row.
+function huntLootTotals(segments){
+  let ambers=0,rawGold=0,count=0;
+  for(const segment of segments){
+    count++;
+    ambers=ambers!==null&&Number.isFinite(segment.ambers)?ambers+segment.ambers:null;
+    rawGold=rawGold!==null&&Number.isFinite(segment.rawGold)?rawGold+segment.rawGold:null;
+  }
+  return {ambers:count?ambers:null,rawGold:count?rawGold:null};
+}
+const lootMetrics=[
+  ['ambers','Amber drops','amber','Raw ambers of all colors, counted by quantity.'],
+  ['rawGold','Raw gold','raw-gold','Gold awarded directly by kills during this capture.']
+];
+const lootNumber=new Intl.NumberFormat();
+function renderHuntLoot(root,hunt){
+  if(!root.children.length){
+    for(const [,label,icon,description] of lootMetrics){
+      const item=document.createElement('span'),image=document.createElement('img');
+      image.src='icons/'+icon+'.png';image.alt='';
+      const amount=document.createElement('strong');
+      item.title=description;item.append(image,document.createTextNode(label+' '),amount);root.append(item);
+    }
+  }
+  lootMetrics.forEach(([key],i)=>{
+    const amount=root.children[i].lastElementChild;
+    const text=Number.isFinite(hunt[key])?lootNumber.format(hunt[key]):'Not recorded';
+    if(amount.textContent!==text)amount.textContent=text;
+  });
+}
 function newHuntSummary(id){
   return {id,targetReadings:new Map(),members:new Map(),models:new Map(),segments:new Map(),rooms:new Set(),roomKeys:new Set(),actors:new Map(),supportByActor:new Map(),caves:new Set(),complete:false,damage:0,ended:0,
     standardDamage:0,standardComplete:true,sentryOnly:false,sentry:{damage:0,actors:new Map(),supportByActor:new Map(),weapons:new Map()}};
@@ -87,7 +117,7 @@ function addHuntRow(h,r){
   }
   // Discard the heavy combat stats as soon as the cursor advances.
   if(segment.duration==null||r.duration>=segment.duration)Object.assign(segment,{
-    room:r.room,cave:r.cave,duration:r.duration,sentryMs,xp:r.xp,charmXp:r.charmXp,mana:r.mana,started:r.started,date:r.date
+    room:r.room,cave:r.cave,duration:r.duration,sentryMs,ambers:r.ambers,rawGold:r.rawGold,xp:r.xp,charmXp:r.charmXp,mana:r.mana,started:r.started,date:r.date
   });
   segment.hasDamage||=r.damage>0;
   if(r.source==='Capture'&&r.huntComplete===true){
@@ -146,7 +176,7 @@ function summarizeHunt({id,targetReadings,members,models,segments,rooms,roomKeys
   const sentryDpsPerMana=sentryDps!==null&&sentryCap!==null?sentryDps*1e6/sentryCap:null;
   const damageMs=sentryOnly?confirmedSentryMs:ms;
   const standardDps=standardComplete&&ms>0?standardDamage*1000/ms:null;
-  return {targeting:huntTargetingText(targetReadings),mobDebuffs:debuffs.observedMs?debuffs:null,endXpBar,standardDps,sentry,sentryOnly,damageMs,sentryDamage,sentryDps,sentryDpsPerMana,sentryCap,confirmedSentryMs,sentryMs,sentryPct:sentryPercent(sentryMs,ms),excluded,ended,models,damage,dps:damageMs?damage*1000/damageMs:null,complete,actors,supportByActor,cave:[...caves].join(', '),cap,id,date,roomKeys:[...roomKeys].join(' '),rooms:[...rooms].join(', '),members,incompleteMembers,xp,ms,rankXp,rankRate:rankXp!==null&&ms?rankXp*3600000/ms:null,rate:xp!==null&&ms?xp*3600000/ms:null,low,high,avg:coverage?area/coverage:null};
+  return {...huntLootTotals(segments.values()),targeting:huntTargetingText(targetReadings),mobDebuffs:debuffs.observedMs?debuffs:null,endXpBar,standardDps,sentry,sentryOnly,damageMs,sentryDamage,sentryDps,sentryDpsPerMana,sentryCap,confirmedSentryMs,sentryMs,sentryPct:sentryPercent(sentryMs,ms),excluded,ended,models,damage,dps:damageMs?damage*1000/damageMs:null,complete,actors,supportByActor,cave:[...caves].join(', '),cap,id,date,roomKeys:[...roomKeys].join(' '),rooms:[...rooms].join(', '),members,incompleteMembers,xp,ms,rankXp,rankRate:rankXp!==null&&ms?rankXp*3600000/ms:null,rate:xp!==null&&ms?xp*3600000/ms:null,low,high,avg:coverage?area/coverage:null};
 }
 const cachedHuntSummaries=new Map();
 async function visitHuntSummaries(visit,capturedOnly=false,options={}){
