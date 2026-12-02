@@ -119,7 +119,7 @@ function renderRecruitBests(root,ranked,rank){
   for(const member of ranked.slice(0,bestLimit)){
     const link=lineupElement(root,'a','recordCard');
     link.href='#records/recruits/'+encodeURIComponent(member.name);
-    link.append(memberAvatar(member,profiles.get(member.name),undefined,false,40));
+    link.append(memberAvatar(member,profiles.get(member.name),undefined,false));
     const identity=lineupElement(link,'span');
     lineupElement(identity,'strong','',member.name);
     const count=member.hunts+(member.hunts===1?' hunt':' hunts');

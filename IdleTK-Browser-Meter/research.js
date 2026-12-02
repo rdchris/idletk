@@ -13,8 +13,6 @@ function setNumber(node,value){
   if(node.title!==exact)node.title=exact;
 }
 const LIMIT={actors:96,rows:4096,bins:720};
-const compactRoster=globalThis.matchMedia?.('(max-width:560px)');
-compactRoster?.addEventListener('change',()=>draw(true));
 const blank=()=>({rows:new Map(),people:new Map(),trend:new Map(),effectiveTrend:new Map(),activityIds:new Map(),activityKeys:[],activityBins:[],damageData:null,binSeconds:5,elapsed:0});
 let combatPanel='partyPanel',trendPoint=null,trendIndex=null;
 let live=blank(),since=null,selected='',skillFilter='',sampleSecond=-1;
@@ -313,7 +311,7 @@ function rankTable(body,entries,{prefix,total,ms,meta,selectedName,action,side,c
       tr.style.setProperty('--c',colors.get(name)??color('actor'+name));
       const im=button.firstChild;
       updatePortraitBag(im,name,recordedBagItems(person));
-      showPortrait(im,portrait,'center',compactRoster?.matches?32:48);
+      showPortrait(im,portrait);
       im.title=portrait.startsWith('data:')?'Character’s in-game sprite':'Illustrated class icon';
     }else{
       const description=formula(name,person,'skill',side);
@@ -363,7 +361,7 @@ function drawSkills(hunt,side,party,scopeDamage,skills){
   if(selected){
     const role=String(meta.role||'').toLowerCase(),im=$('selectedPortrait');
     const src=(meta.pose==='front-idle'&&meta.portrait)||(['warrior','rogue','mage','poet'].includes(role)?role:'ally')+'.png';
-    showPortrait(im,src,'center',64);
+    showPortrait(im,src);
     updatePortraitBag(im,selected,recordedBagItems(meta));
     setText($('selectedName'),selected);setText($('selectedRole'),meta.role||'');
     const procLine=$('selectedProc'),observed=!!meta.weaponCheck||typeof meta.activeProc==='string';

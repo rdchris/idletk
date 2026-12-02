@@ -20,7 +20,7 @@ function renderHuntParty(parent,run,profiles,dpsLabel='DPS',{compact=false,bagBe
   const members=[...run.members].sort((a,b)=>Number(b.role==='Player')-Number(a.role==='Player')||a.name.localeCompare(b.name));
   for(const member of members){
     const tile=lineupElement(party,'figure','huntMember'),art=lineupElement(tile,'div','huntModel');
-    art.append(memberAvatar(member,profiles.get(member.name),undefined,!bagBelowWeapon,compact?56:undefined));
+    art.append(memberAvatar(member,profiles.get(member.name),undefined,!bagBelowWeapon));
     const caption=lineupElement(tile,'figcaption');
     lineupElement(caption,'strong','',member.name);
     const items=member.items.filter(identifiedPartyWeapon);

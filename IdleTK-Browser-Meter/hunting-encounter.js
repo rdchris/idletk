@@ -62,7 +62,6 @@ function huntingBossArt(cave) {
 function renderIdleParty() {
   const lineup=$('idleParty');
   const members=displayedParty().filter(member=>member.portrait);
-  const frame=matchMedia('(max-width:600px)').matches?48:64;
   for (const [index,member] of members.entries()) {
     let image=lineup.children[index];
     if (!image) {
@@ -70,7 +69,7 @@ function renderIdleParty() {
       lineup.append(image);
     }
     if (image.alt!==member.name) image.alt=member.name;
-    showPortrait(image,member.portrait,'bottom',frame);
+    showPortrait(image,member.portrait,'bottom');
   }
   while (lineup.children.length>members.length) lineup.lastElementChild.remove();
   lineup.hidden=!members.length;
@@ -78,28 +77,20 @@ function renderIdleParty() {
 
 function renderHuntingParty() {
   const formation=$('huntingTimerParty');
-  const [leader,...roster]=displayedParty();
-  const followers=roster.filter(member=>member.portrait);
-  const members=[...followers];
-  if (leader?.boredPortrait || leader?.portrait) members.push(leader);
+  const party=displayedParty(),leader=party[0];
+  const members=party.filter(person=>person.portrait || (person===leader && person.boredPortrait));
   for (const [index,person] of members.entries()) {
-    const front=person===leader;
     let image=formation.children[index];
     if (!image) {
       image=document.createElement('img');
       image.alt='';
       formation.append(image);
     }
-    const source=(front && person.boredPortrait) || person.portrait;
-    if (image.getAttribute('src')!==source) image.src=source;
-    image.classList.toggle('timerPartyLeader',front);
-    if (!front) {
-      const x=followers.length===1 ? 32 : 18+index*36/(followers.length-1);
-      image.style.setProperty('--timer-party-x',x+'%');
-    }
+    const source=(person===leader && person.boredPortrait) || person.portrait;
+    showPortrait(image,source,'bottom');
   }
   while (formation.children.length>members.length) formation.lastElementChild.remove();
-  const names=members.map(person=>person.name+(person===leader && person.boredPortrait?' (Bored)':'')).reverse().join(', ');
+  const names=members.map(person=>person.name+(person===leader && person.boredPortrait?' (Bored)':'')).join(', ');
   if (formation.getAttribute('aria-label')!==names) {
     formation.setAttribute('aria-label',names);
     formation.title=names;

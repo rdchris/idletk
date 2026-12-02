@@ -52,7 +52,7 @@ function renderRecentPodium(run, rank, metric, weighted, includeCharms, scope) {
     podiumHunt = run.id;
     podiumNeedsGesture = false;
     podiumPlay.hidden = true;
-    const sprite = memberAvatar(player || {role:'Player'}, huntArchiveProfiles.get(player?.name), 'center', false, 56);
+    const sprite = memberAvatar(player || {role:'Player'}, huntArchiveProfiles.get(player?.name), 'center', false);
     const scene = document.createElement('span');
     scene.className = 'podiumScene';
     scene.append(sprite);

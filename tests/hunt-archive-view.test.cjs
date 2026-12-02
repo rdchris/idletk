@@ -42,7 +42,7 @@ function view(preferences = new Map()) {
     'hunt-lineups', 'hunt-archive-ranks', 'hunt-celebration', 'hunt-pair', 'hunt-pair-view', 'hunt-search', 'hunt-history', 'hunt-leaderboard']) {
     vm.runInContext(fs.readFileSync('IdleTK-Browser-Meter/' + name + '.js', 'utf8'), env);
   }
-  env.memberAvatar=(member,profile,align,bag,frame)=>({portrait:member.portrait||profile?.portrait,align,bag,frame});
+  env.memberAvatar=(member,profile,align,bag)=>({portrait:member.portrait||profile?.portrait,align,bag});
   env.loadCaveArt=async caves=>new Map(caves.map(name=>[name,{rooms:[{ground:'data:image/png;base64,terrain'}],monster:'data:image/png;base64,monster'}]));
   function capture(id, date, damage, cap, cave, duration=1000) {
     const hunt = env.newHuntSummary(id);
@@ -605,8 +605,8 @@ test('Recent hunts highlights the selected all-time ranks alongside the latest h
   assert.deepEqual(rows().map(huntId),['short','old','other','charmed','tied','efficient','legacy',
     'filler-8','filler-7','filler-6','filler-5','filler-4']);
   const old=rows()[1],figures=old.children[1].children[0].children[0].children[0].children;
-  assert.deepEqual(figures.map(figure=>[figure.children[1].textContent,figure.children[0].children[0].frame]),
-    [['Sonia',56],['#1 Ari',56],['Mina',56]]);
+  assert.deepEqual(figures.map(figure=>[figure.children[1].textContent,figure.children[0].children[0].align]),
+    [['Sonia','bottom'],['#1 Ari','bottom'],['Mina','bottom']]);
   assert.equal(figures[2].children[0].children[0].portrait,'data:image/png;base64,Mina');
   const xpCells=id=>rows().find(row=>huntId(row)===id).children.slice(-3).map(cell=>cell.textContent);
   $('recentBasis').value='raw';$('recentMetric').value='rate';$('recentMetric').onchange();

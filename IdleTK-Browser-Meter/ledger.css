@@ -173,8 +173,6 @@ h2,summary {font-family:var(--title)}
 .meterComparison[open]>summary {color:var(--amber)}
 .comparisonSource {margin:2px 11px 8px;color:#efdab6;font-size:12px}
 .comparisonParty .huntParty {justify-content:flex-start;gap:4px 10px;margin:0 7px;padding:4px 6px;border-radius:3px}
-.comparisonParty .huntMember {flex-basis:100px}
-.comparisonParty .huntModel {min-height:56px}
 .meterComparison .meterGroups {margin:7px;gap:5px}
 .meterComparison .meterGroups[hidden] {display:none}
 .meterComparison .metrics strong {font-size:clamp(15px,1.6vw,20px)}
@@ -225,7 +223,7 @@ h2,summary {font-size:16px;line-height:1.25}
 .tablewrap tbody tr:nth-child(even) {background:#756b4510}
 .tablewrap tbody tr.selected {background:#f0d098;box-shadow:inset 3px 0 0 #734c2e}
 #party td,#skills td {padding:5px 7px}
-#party .portrait {margin:0 7px 0 0;background:radial-gradient(ellipse at bottom,#58402a,#36241a);border:1px solid #815d3e;border-radius:4px;box-shadow:none}
+#party .portrait {background:radial-gradient(ellipse at bottom,#58402a,#36241a);border:1px solid #815d3e;border-radius:4px;box-shadow:none}
 td button.link {color:#382311;text-decoration:none}
 td button.link:hover {text-decoration:underline}
 #party button.link,#skills button.link {display:inline-flex;align-items:center;line-height:1.15;min-height:32px}
@@ -492,25 +490,20 @@ body.hidePortraits #combatBreakdown img.portrait {display:none}
   .rosterBody > .tablewrap,.skillScopeBody > .tablewrap {flex:auto;width:100%}
   #partyPanel table {font-size:12px}
 }
-body:not(.hidePortraits) #combatBreakdown #party button.link:has(.soniaBag) {
-  display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"portrait name" "portrait bag";
-  gap:2px 8px;align-items:center;justify-items:start
+body:not(.hidePortraits) #party button.link:has(.portrait) {
+  display:inline-grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"portrait" "name" "bag";
+  gap:4px;max-width:100%;justify-items:center;text-align:center;white-space:normal;overflow-wrap:anywhere
 }
-#party button.link .soniaBag {grid-area:bag;justify-self:start;display:flex;flex-wrap:wrap;gap:2px 6px;max-width:100%;width:auto;margin:0;padding:0;border:0;background:none;color:#604222}
+#party button.link .soniaBag {grid-area:bag;display:flex;justify-content:center;flex-wrap:wrap;gap:2px 6px;max-width:100%;width:auto;margin:0;padding:0;border:0;background:none;color:#604222}
 #party button.link .bagPouch {display:none}
 #party button.link .portrait {grid-area:portrait}
-#party button.link:has(.soniaBag) .portrait {margin:0}
 #party .rankName {grid-area:name}
-@media(max-width:560px){
-  body:not(.hidePortraits) #combatBreakdown #party button.link:has(.soniaBag) {
-    grid-template-areas:"portrait name" "bag bag";gap:2px 4px
-  }
-}
 
 .rosterBody {display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:12px;min-width:0}
 .rosterWrap {border:1px solid #ceac80;border-radius:6px;background:#f9ebd0}
 #partyPanel .rosterWrap table {margin:0}
-.rosterShare {display:grid;grid-template-columns:clamp(168px,22vw,220px) minmax(0,1fr);grid-template-areas:"heading heading" "plot legend";align-items:center;gap:8px 12px;padding:10px;min-width:0;border:1px solid var(--hud-line);border-radius:6px;background:#2b1e16;color:#f8e6ca}
+body:not(.hidePortraits) .rosterWrap:has(#party .portrait) > table {min-width:27rem}
+.rosterShare {display:grid;grid-template-columns:clamp(200px,36vw,320px) minmax(0,1fr);grid-template-areas:"heading heading" "plot legend";align-items:center;gap:8px 12px;padding:10px;min-width:0;border:1px solid var(--hud-line);border-radius:6px;background:#2b1e16;color:#f8e6ca}
 .rosterShareHeading {grid-area:heading;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:2px 0 7px;border-bottom:1px solid var(--hud-line)}
 #combatBreakdown .rosterShareHeading h3 {margin:0;color:#ffe5b7;font:600 17px/1.2 var(--title)}
 #partyShareModes {display:flex;gap:2px;padding:2px;background:#1e140f;border:1px solid #6e4a31;border-radius:5px}
@@ -524,7 +517,7 @@ body:not(.hidePortraits) #combatBreakdown #party button.link:has(.soniaBag) {
 .partyFace .faceThumb,#partyShareLegend img {width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
 .partyFace img.classFace {position:absolute;left:-23%;top:-15%;width:146%;height:146%;max-width:none}
 #partyFaces [hidden],.rosterShare[hidden] {display:none}
-#partyShareLegend {grid-area:legend;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-self:center;align-content:start;gap:6px 16px;max-height:195px;overflow:auto;list-style:none;margin:0;padding:4px 0}
+#partyShareLegend {grid-area:legend;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-self:center;align-content:start;gap:6px 16px;max-height:248px;overflow:auto;list-style:none;margin:0;padding:4px 0}
 #partyShareLegend button {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:5px 8px;width:100%;padding:5px 2px;color:#f4dfbf;text-align:left;background:transparent;border:0;font-size:13px}
 #partyShareLegend button:hover {color:#fff4da;background:#3a291e}
 #partyShareLegend button>span {overflow-wrap:anywhere}
@@ -532,7 +525,7 @@ body:not(.hidePortraits) #combatBreakdown #party button.link:has(.soniaBag) {
 #partyShareLegend strong {font-family:var(--display);font-variant-numeric:tabular-nums;font-size:13px}
 #partyShareLegend i {grid-column:1/-1;height:5px;border-radius:2px;background:linear-gradient(to right,var(--slice) var(--share),#554030 var(--share))}
 #partyShareLegend button:has(img) {grid-template-columns:auto minmax(0,1fr) auto}
-#partyShareLegend img {width:26px;height:26px;border:1px solid var(--slice);border-radius:50%;background:#34251a}
+#partyShareLegend img {width:36px;height:36px;border:1px solid var(--slice);border-radius:50%;background:#34251a}
 body.hidePortraits #combatBreakdown :is(#partyFaces,#partyShareLegend img) {visibility:hidden}
 .rosterShare #partyPieLabel {display:none}
 .rosterShare.emptyShare .rosterShareBody {display:none}
@@ -542,22 +535,24 @@ body.hidePortraits #combatBreakdown :is(#partyFaces,#partyShareLegend img) {visi
 #party button.link {text-decoration:none}
 #party button.link:hover .rankName {text-decoration:underline}
 #party .shareTrack {height:4px}
-@media(min-width:1000px){
+@media(min-width:1120px){
   .rosterBody:has(> .rosterShare:not([hidden])) {grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}
-  .rosterShare {grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
+  .rosterShare {grid-template-columns:min(60%,320px) minmax(0,1fr)}
   #partyShareLegend {grid-template-columns:minmax(0,1fr)}
 }
 @media(max-width:560px){
   .rosterShare {grid-template-columns:minmax(0,1fr);grid-template-areas:"heading" "plot" "legend";grid-template-rows:auto auto 1fr;padding:4px 8px;gap:6px}
-  .partyPlot {width:min(100%,260px);justify-self:center}
+  .partyPlot {width:min(100%,320px);justify-self:center}
   .rosterShareHeading {padding:4px 0}
   #partyShareModes button {padding:3px 7px}
-  #partyShareLegend {gap:2px 12px;max-height:170px}
+  #partyShareLegend {gap:4px 12px}
   .rosterWrap table thead th {padding-inline:2px;font-size:11px}
   .rosterWrap .sortColumn {gap:2px}
   .rosterWrap th:not([aria-sort]) .sortColumn::after {display:none}
   .rosterWrap > table > thead > tr > th:first-child {width:33%}
-  #party .portrait {margin-inline-end:2px}
+}
+@media(max-width:440px){
+  #partyShareLegend {grid-template-columns:minmax(0,1fr)}
 }
 #rosterUnit {font-size:12px;min-height:34px}
 
@@ -759,10 +754,10 @@ body.hidePortraits #combatBreakdown :is(#partyFaces,#partyShareLegend img) {visi
 #recordBack {display:inline-block;margin-bottom:9px;color:#55351a}
 .archive #recordNote {padding:0;margin:5px 0 13px;color:#5b4027;line-height:1.45}
 .archive #recordTable {padding:0;max-width:100%}
-.recordGrid {display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,245px),1fr));gap:8px}
-.recordCard {display:grid;grid-template-columns:42px minmax(0,1fr) auto;align-items:center;gap:9px;padding:12px;border:1px solid #b38a58;border-radius:4px;background:#f9e6bf;color:#392818;text-decoration:none}
+.recordGrid {display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:8px}
+.recordCard {display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:9px;padding:12px;border:1px solid #b38a58;border-radius:4px;background:#f9e6bf;color:#392818;text-decoration:none}
 .recordCard:hover,.recordCard:focus-visible {background:#fff0d1;border-color:#78502c}
-.recordCard .pixelPortrait {image-rendering:pixelated;max-width:42px}
+.recordCard .pixelPortrait {grid-row:span 2;background:radial-gradient(ellipse at bottom,#d8b98b,transparent 75%)}
 .recordCard strong,.recordCard small,.recordCard b {display:block;overflow-wrap:anywhere}
 .recordCard strong {font-size:16px}
 .recordCard b {font:700 17px/1.4 var(--display);font-variant-numeric:tabular-nums}
@@ -901,7 +896,7 @@ body.hidePortraits #combatBreakdown :is(#partyFaces,#partyShareLegend img) {visi
 #idleArchive:hover {background:#4b3323;color:#fff2cb}
 #idleArchive:focus-visible {outline:2px solid #ffdda3;outline-offset:3px;border-radius:2px}
 .idleParty {
-  display:flex;flex-wrap:wrap;align-items:end;justify-content:center;gap:8px;max-width:min(100%,22rem);
+  display:flex;flex-wrap:wrap;align-items:end;justify-content:center;gap:8px;max-width:min(48vw,34rem);
   padding:24px 16px 14px;border-bottom:1px solid #ad8050;border-radius:50%;
   background:radial-gradient(ellipse at 50% 84%,#bd8f5850,transparent 68%);
 }
@@ -998,20 +993,20 @@ body.hidePortraits #combatBreakdown :is(#partyFaces,#partyShareLegend img) {visi
   background:linear-gradient(90deg,var(--hud-line),transparent);
 }
 .timerPanels {
-  display:grid;grid-template-columns:clamp(124px,21%,218px) minmax(0,1fr);
+  display:grid;grid-template-columns:minmax(280px,1fr) minmax(0,2fr);
   gap:clamp(9px,1.4vw,16px);margin-top:10px;
 }
 .huntingTimer {
   display:flex;flex-direction:column;gap:4px;padding:6px 8px 6px 0;
-  border-inline-end:1px solid var(--hud-line);
+  border-inline-end:1px solid var(--hud-line);container-type:inline-size;
 }
 .huntingTimer h3 {margin:0;color:#ffe5bb;font:600 16px/1.2 var(--title)}
 .huntingTimer > span,.crafterTimers p {color:#e0ceb0}
 .huntingTimer > span {font-size:12px}
 .huntingTimer strong {color:var(--amber);font:600 13px/1.4 var(--display)}
 .huntingEncounter {
-  display:grid;grid-template-columns:minmax(0,1.25fr) auto minmax(0,1fr);align-items:center;
-  gap:2px 4px;margin:2px 0 3px;padding:4px;border:1px solid #80583b;border-radius:6px;
+  display:grid;grid-template-columns:minmax(0,1fr) auto minmax(64px,27%);align-items:center;
+  gap:4px 6px;margin:2px 0 3px;padding:6px;border:1px solid #80583b;border-radius:6px;
   background:radial-gradient(ellipse at 24% 68%,#4f6c563d,transparent 60%),
     radial-gradient(ellipse at 78% 68%,#b7633e44,transparent 60%),#291a16;
 }
@@ -1021,17 +1016,9 @@ body.hidePortraits #combatBreakdown :is(#partyFaces,#partyShareLegend img) {visi
 .huntingEncounter:not([data-has-party]) :is(.timerParty,.timerVersus),
 .hidePortraits .huntingEncounter :is(.timerParty,.timerVersus),
 .hidePortraits .huntingEncounter:not([data-in-cave]) {display:none}
-.huntingEncounter:not([data-in-cave]) .timerParty {width:min(100%,96px);justify-self:center}
-.timerParty,.timerBoss {position:relative;height:46px;min-width:0}
-.timerParty img {
-  position:absolute;left:var(--timer-party-x);bottom:9px;translate:-50% 0;
-  width:46%;height:63%;object-fit:contain;object-position:center bottom;image-rendering:pixelated;
-  filter:drop-shadow(0 1px #1b130f);
-}
-.timerParty img:not(.timerPartyLeader):nth-child(even) {bottom:15px}
-.timerParty img.timerPartyLeader {left:67%;bottom:1px;width:64%;height:90%;z-index:1}
-.timerParty img.timerPartyLeader:only-child {left:50%}
-.timerBoss {display:grid;place-items:center}
+.timerParty {display:flex;justify-content:center;align-items:end;flex-wrap:wrap;gap:6px;min-width:0}
+.timerParty img {filter:drop-shadow(0 1px #1b130f)}
+.timerBoss {display:grid;place-items:center;min-width:0;height:96px}
 .timerBoss img {width:100%;height:100%;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(0 1px #1b130f)}
 .timerBoss span {color:#ab8260;font:700 19px/1 var(--display)}
 .timerVersus {
@@ -1045,7 +1032,13 @@ body.hidePortraits #combatBreakdown :is(#partyFaces,#partyShareLegend img) {visi
   grid-column:1/-1;overflow-wrap:anywhere;padding:3px 0 1px;border-top:1px solid #7b513e;
   text-align:center;color:#ffdfab;font:600 11px/1.25 system-ui,sans-serif;
 }
-.craftingJobs {align-self:start;min-width:0;container-type:inline-size}
+@container (max-width:340px) {
+  body:not(.hidePortraits) .huntingEncounter[data-in-cave][data-has-party] {grid-template-columns:1fr auto 1fr}
+  .timerParty {grid-column:1/-1}
+  body:not(.hidePortraits) .timerVersus {justify-self:end}
+  body:not(.hidePortraits) .huntingEncounter[data-has-party] .timerBoss {width:64px;height:64px}
+}
+.craftingJobs {align-self:start;min-width:0}
 .crafterTimers p {margin:6px 0}
 .crafterTimers ul {
   display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr));
@@ -1053,20 +1046,19 @@ body.hidePortraits #combatBreakdown :is(#partyFaces,#partyShareLegend img) {visi
 }
 .crafterTimers ul:empty {display:none}
 .crafterTimers li {
-  display:grid; grid-template-columns:42px minmax(0,1fr) auto; align-items:center; gap:8px;
+  display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:3px 8px;
   min-width:0; padding:8px; border:1px solid #5d4230; border-radius:4px; background:#302118;
 }
-.crafterTimers li img {width:42px; height:46px; object-fit:contain; image-rendering:pixelated}
+.crafterTimers li img {grid-row:1 / span 2;align-self:center}
 .crafterTimers li div {grid-column:2; display:grid; gap:2px; overflow-wrap:anywhere}
 .crafterTimers li small,.crafterTimers li span {color:#dbc7a8; font-size:12px}
 .crafterTimers li span:empty {display:none}
 .crafterTimers li strong {font-size:14px; color:#fff0d2}
-.crafterTimers li b {max-width:11ch; text-align:right; color:var(--amber); font:600 13px/1.4 var(--display)}
+.crafterTimers li b {grid-column:2;color:var(--amber);font:600 13px/1.4 var(--display)}
 .crafterTimers li b.jobReady {color:#b8e7ab}
-@container (max-width:250px) {
-  .crafterTimers li {grid-template-columns:34px minmax(0,1fr);gap:3px 8px}
-  .crafterTimers li img {grid-row:1 / span 2;width:34px;height:34px}
-  .crafterTimers li b {grid-column:2;max-width:none;text-align:start}
+@media(max-width:620px) {
+  .timerPanels {grid-template-columns:minmax(0,1fr)}
+  .huntingTimer {padding:6px 0 10px;border-inline-end:0;border-bottom:1px solid var(--hud-line)}
 }
 .archivePartyStage > .partyDamageCaption {margin:.4rem auto 0;padding:2px 6px;border-radius:3px;background:#251c15ed;text-align:center}
 .archivePartyMember > .partyDamageCaption {background:#251c15ed;border-radius:3px;color:#fff4d6}

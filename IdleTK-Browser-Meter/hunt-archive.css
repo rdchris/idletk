@@ -27,16 +27,16 @@
 .recentPodium[data-rank="2"] { --medal: #d4dde7; }
 .recentPodium[data-rank="3"] { --medal: #efb38a; }
 .podiumScene {
-  position: relative; display: grid; place-items: center; width: 70px; height: 70px;
+  position: relative; display: grid; place-items: center; width: 140px; height: 140px;
   background: radial-gradient(ellipse at 50% 75%, #75624d, transparent 70%);
 }
 .podiumScene::after {
   content: ""; position: absolute; inset: 0; pointer-events: none; image-rendering: pixelated;
-  background: url("celebration/level-up.png") -630px 0 / 700px 70px no-repeat;
+  background: url("celebration/level-up.png") -1260px 0 / 1400px 140px no-repeat;
 }
 @media (prefers-reduced-motion: no-preference) {
   .podiumScene::after { animation: podiumLevelUp 750ms steps(9) 1; }
-  @keyframes podiumLevelUp { from { background-position-x: 0; } to { background-position-x: -630px; } }
+  @keyframes podiumLevelUp { from { background-position-x: 0; } to { background-position-x: -1260px; } }
 }
 .recentPodium [role="status"] { flex: 1 1 10rem; overflow-wrap: anywhere; }
 .podiumPlace { color: var(--medal); font: 700 13px/1.4 Georgia, serif; letter-spacing: .04em; }
@@ -142,7 +142,7 @@
 .archivePartyMember figcaption div { color: #e5d5b8; font-size: 10px; font-weight: 400; }
 .archivePartyStage.recentPartyStage { container-type: normal; width: max-content; padding: 5px 6px; border-radius: 3px; }
 .recentPartyStage .archiveParty {
-  display: grid; grid-auto-flow: column; grid-auto-columns: clamp(88px,15vw,96px);
+  display: grid; grid-auto-flow: column; grid-auto-columns: 128px;
   grid-template-rows: auto auto; column-gap: 7px; white-space: normal;
 }
 .recentPartyStage .archivePartyMember { grid-row: 1 / -1; grid-template-rows: subgrid; }
@@ -301,8 +301,6 @@
 .compositionCard select {width:100%;min-width:0;text-overflow:ellipsis;min-height:32px}
 .compositionStage {padding:7px 4px}
 .compositionStage .huntParty {align-items:flex-start;justify-content:space-evenly;gap:6px;padding:0;background:transparent}
-.compositionStage .huntMember {flex:1 1 56px;max-width:100px}
-.compositionStage .huntModel {min-height:56px}
 .compositionStage figcaption {padding:3px;border-radius:3px;background:#281d16dc}
 .compositionStage .huntWeapon {font-size:11px;font-weight:400}
 .compositionStage .huntWeapon img {width:16px;height:18px}
