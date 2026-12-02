@@ -38,11 +38,9 @@ function recentPartyPositions(roster){
   const sonia=roster.find(member=>member.name.toLowerCase()==='sonia')||roster.find(member=>member.role==='Player');
   return [sonia,...roster.filter(member=>member!==sonia).sort(byArchiveMemberDps)];
 }
-function partyDamageCaption(parent,damage,dps,effectiveDamage,effectiveDps){
-  const text=(amount,rate)=>archiveNumber(rate)+' DPS · '+archiveNumber(amount)+' damage';
+function partyDamageCaption(parent,damage,dps){
   const caption=lineupElement(parent,'div','partyDamageCaption');
-  if(!hideOverkill)lineupElement(caption,'small','','With overkill · '+text(damage,dps));
-  lineupElement(caption,'small','','Without overkill · '+text(effectiveDamage,effectiveDps));
+  lineupElement(caption,'small','',archiveNumber(dps)+' DPS · '+archiveNumber(damage)+' damage');
 }
 function renderArchiveParty(parent,run,recent){
   const {room,monster}=archiveRoomScene(huntArchiveArt.get(run.caveName),run.id);
@@ -78,10 +76,9 @@ function renderArchiveParty(parent,run,recent){
         standing.title='This performance among '+member.name+"'s measured hunts in "+run.caveName;
       }
     }else lineupElement(caption,'div','','Unranked');
-    partyDamageCaption(figure,member.damage,member.dps,member.effectiveDamage,member.effectiveDps);
+    partyDamageCaption(figure,hideOverkill?member.effectiveDamage:member.damage,member.dps);
   }
-  partyDamageCaption(parent,run.sentryDamage,run.sentryDps,run.effectiveSentryDamage,
-    Number.isFinite(run.effectiveSentryDamage)&&run.confirmedSentryMs>0?run.effectiveSentryDamage*1000/run.confirmedSentryMs:null);
+  partyDamageCaption(parent,run.sentryDamage,run.sentryDps);
 }
 const archiveCompactFormat=new Intl.NumberFormat(undefined,{notation:'compact',maximumFractionDigits:2});
 const archiveNumber=value=>Number.isFinite(value)?archiveCompactFormat.format(value):'—';
@@ -94,7 +91,7 @@ function renderRecentMemberDps(figure,member,position,reference){
   const direction=higher?' above':lower?' below':'';
   const arrow=higher?'▲ ':lower?'▼ ':'';
   const value=lineupElement(caption,'div','recentMemberDps'+direction,arrow+archiveNumber(member.dps));
-  partyDamageCaption(caption,member.damage,member.dps,member.effectiveDamage,member.effectiveDps);
+  lineupElement(caption,'div','',archiveNumber(hideOverkill?member.effectiveDamage:member.damage)+' damage');
   if(!measured)return;
   value.title=format(member.dps)+' Sentry DPS';
   if(comparable){

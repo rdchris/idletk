@@ -132,6 +132,27 @@ test('Recent hunts shows the bag recorded for each party while the reports are c
   assert.deepEqual(labels,[['Ee San Spectral leaf+','Winter scepter'],['No active relic'],['Unrecorded']]);
 });
 
+test('Recent Hunts shows one reading for each metric on the selected overkill basis', async()=>{
+  async function readings(hideOverkill,effectiveDamage){
+    const {env,$}=view(new Map([['ledger-hide-overkill',String(hideOverkill)]]));
+    const hunt=env.newHuntSummary('damage');
+    env.addHuntRow(hunt,env.displayRun({id:'damage|Sonia',hunt:'damage',segment:'damage',actor:'Sonia',role:'Player',
+      room:'TK060255',cave:'Dragon 6',weapon:'staff',damage:120,effectiveDamage,archiveSentryOnly:true,
+      source:'Capture',sentryRoom:true,duration:10000,date:30000,size:1,huntComplete:true}));
+    env.visitHuntSummaries=async visit=>visit(env.summarizeHunt(hunt),hunt.segments);
+    env.loadLineupProfiles=async()=>{};
+    $('recent-hunts').hidden=false;
+    await env.refreshHuntArchive();
+    const stage=recentHuntRows($)[0].children[1].children[0];
+    const [cast,partyReading]=stage.children;
+    const member=cast.children[0].children[0].lastElementChild;
+    return [member.children.map(el=>el.textContent),partyReading.children.map(el=>el.textContent)];
+  }
+  assert.deepEqual(await readings(false,80),[['12','120 damage'],['12 DPS · 120 damage']]);
+  assert.deepEqual(await readings(true,80),[['8','80 damage'],['8 DPS · 80 damage']]);
+  assert.deepEqual(await readings(true,undefined),[['—','— damage'],['— DPS · — damage']]);
+});
+
 test('recent comparison rows and archived hunts expose the same compact mob debuff breakdown', async()=>{
   const {env,$,capture}=view();
   const hunt=capture('sample',10000,100,1e6,'Dragon 6',2000);

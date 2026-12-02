@@ -38,9 +38,8 @@ function renderHuntParty(parent,run,profiles,dpsLabel='DPS',{compact=false,bagBe
     if(bagBelowWeapon&&isSoniaName(member.name)&&(!compact||member.bagItems?.length))
       caption.append(soniaBagBadge(member.bagItems,member.bagSource));
     if(!compact&&Object.hasOwn(member,'effectiveDamage')){
-      const reading=(damage,dps)=>leaderboardScore(dps)+' '+dpsLabel+' · '+leaderboardScore(damage)+' damage';
-      if(!hideOverkill)lineupElement(caption,'small','memberRate','With overkill · '+reading(member.damage,member.dps));
-      lineupElement(caption,'small','memberRate','Without overkill · '+reading(member.effectiveDamage,member.effectiveDps));
+      const damage=hideOverkill?member.effectiveDamage:member.damage;
+      lineupElement(caption,'small','memberRate',leaderboardScore(member.dps)+' '+dpsLabel+' · '+leaderboardScore(damage)+' damage');
     }else if(!compact)lineupElement(caption,'span','memberRate',Number.isFinite(member.dps)?comparisonNumber.format(member.dps)+' '+dpsLabel:dpsLabel+' unavailable');
   }
 }
