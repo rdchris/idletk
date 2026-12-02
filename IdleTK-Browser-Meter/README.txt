@@ -6,7 +6,7 @@ Poet companion • Chrome
 3. In your existing play.idletk.com game tab, open the Extensions menu and click Poet companion.
 4. In the separate meter window, click Connect to IdleTK. Chrome requires debugger permission when loading the extension.
    The game tab can stay open throughout. By default, Chrome displays its debugging banner while attached.
-5. Live Dashboard always returns to the meter. Open Hunts for recent hunts, comparisons, rankings and the hunt archive. Open Theory for weapon and skill tiers. The Live hunt clock measures observed time in the current cave across room changes. Connecting partway through a hunt starts timing from connection.
+5. Live Dashboard returns to the meter. The menu groups hunt pages under Hunts, rankings under Leaderboards, and comparisons and tiers under Research. The Live hunt clock measures observed time in the current cave across room changes. Connecting partway through a hunt starts timing from connection.
 
 Live Dashboard panels start visible. Use the minus button on a panel to minimize it. Click its name in the row at the top to restore it. Your layout is saved in this Chrome profile. In Timers, Hunting’s XP countdown stays on the left. To its right, the job closest to finishing comes first, followed by jobs ready to collect and the remaining work in order of time left.
 
@@ -128,7 +128,7 @@ older resolution into wider intervals and hold at most 720 buckets per series. A
 4,096 distinct detail rows, additional combinations share overflow totals.
 
 Character archive (1.3.0)
-Open Hunt archive from the Hunts tab or click the extension from a tab outside the game.
+Open Hunt archive under Hunts or click the extension from a tab outside the game.
 The archive works locally with the game closed. Its directory starts with the 92 default names in this
 client build. The meter also discovers custom names, your clan, and observed party members. A name in
 the directory does not imply any particular loadout or measured DPS.
@@ -185,20 +185,11 @@ performance report requires 15 minutes. Historical baselines only use preceding,
 captures at the same stable maximum mana with at least 95% mana coverage. Loadout baselines also
 match character, weapon and skill kit. Party baselines match room, party size and LFG rank.
 
-Open DPS records to see each recruit’s all-time best. Damage credit defaults to Total (all support).
-Choose Personal + debuffs to count personal damage and the extra damage the character enabled on
-traced hits through armor breaks, curses, sleep or other tracked enemy debuffs. Personal only
-uses the character’s personal damage. Both options use the archived split and apply to raw and
-mana-normalized rankings. A setup with a missing split can still qualify for Total.
-The Debuff DPS column shows the contribution over the same sampled seconds. Select a recruit for a dated
-history of every recorded hunt they joined, or select Main Poet for the player’s hunts. Each hunt
-shows its best qualifying setup. Hunts without a qualifying reading still appear in the history.
-Filter by room, weapon or minimum seconds, or rank by DPS per million mana using stable maximum
-mana or time-weighted average current mana. The normalized score is
-1,000,000 × DPS / mana. It describes observed efficiency and does not model how damage scales.
-Segments in one hunt under the same conditions are pooled before choosing records. Minimum seconds
-can exclude brief bursts. Raw DPS includes unknown-mana runs. All records derive from the persistent
-local hunt database and are recoverable from an archive backup.
+Open All-time recruit rankings to see the best recorded DPS for each recruit and weapon pair,
+including credited support damage. Segments from the same setup in one hunt are pooled, and a
+reading needs at least 60 seconds. Select a hunt to see the report behind the record.
+Recruit power rankings and Group power rankings score the latest hour of recorded hunting per
+recruit and weapon pair or party lineup. Choose With overkill or Without overkill under Damage basis.
 
 Weapon and skill tiers (1.6.0)
 Choose Tier lists in the live meter or Weapon and skill tiers in the offline Character archive.

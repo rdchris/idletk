@@ -232,7 +232,7 @@ function renderHuntRanks(){
 let characterRankVersion=0;
 async function refreshCharacterRanks(){
   const version=++characterRankVersion;
-  if($('leaderboard').hidden||!$('recentCharacterRanks').open)return;
+  if($('hunt-leaderboard').hidden||!$('recentCharacterRanks').open)return;
   const rows=await recentCharacterRanks();
   if(version!==characterRankVersion)return;
   const profiles=new Map();
@@ -252,14 +252,14 @@ async function refreshCharacterRanks(){
 }
 $('recentCharacterRanks').ontoggle=()=>refreshCharacterRanks().catch(fail);
 function refreshHuntRanks(){
-  if(!$('leaderboard').hidden)loadHuntRanks().catch(fail);
+  if(!$('hunt-leaderboard').hidden)loadHuntRanks().catch(fail);
   refreshCharacterRanks().catch(fail);
 }
-$('rankIncludeCharms').onchange=()=>{rankLimit=30;if(!$('leaderboard').hidden)renderHuntRanks()};
+$('rankIncludeCharms').onchange=()=>{rankLimit=30;if(!$('hunt-leaderboard').hidden)renderHuntRanks()};
 $('refresh').addEventListener('click',refreshHuntRanks);
 for(const id of ['huntBasis','huntMetric'])$(id).onchange=()=>{
   $('rankOrder').value='rank';rankDescending=false;rankLimit=30;
-  if(!$('leaderboard').hidden)renderHuntRanks();
+  if(!$('hunt-leaderboard').hidden)renderHuntRanks();
 };
 $('rankOrder').onchange=()=>{
   rankDescending=!['rank','cave'].includes($('rankOrder').value);renderHuntRanks();

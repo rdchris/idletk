@@ -196,16 +196,15 @@ new ResizeObserver(([entry])=>{
 bindOverkillSwitch($('meterOverkillToggle'),redrawMeterPreferences);
 new ResizeObserver(()=>draw(true)).observe($('partyPie'));
 
-function markView(view,board){
+function markView(view){
   const screen=new URL(location.href);
-  if(view!=='leaderboard'||board==='')screen.searchParams.delete('board');
-  if(view==='leaderboard'&&['power','hunts'].includes(board))screen.searchParams.set('board',board);
+  screen.searchParams.delete('board');
   if((screen.searchParams.get('view')||'live')!==view || screen.href!==location.href){
     if(view==='live')screen.searchParams.delete('view');
     else screen.searchParams.set('view',view);
     history.replaceState(history.state,'',screen);
   }
-  $('meterOverkill').hidden=view==='live'||!viewUsesDamage(screen.searchParams.get('board')==='power'?'power-board':view);
+  $('meterOverkill').hidden=view==='live'||!viewUsesDamage(view);
   meterNavigation.mark(view);
 }
 function setArchiveRoute(hash){
@@ -231,10 +230,9 @@ function selectView(view,huntId){
     else setArchiveRoute(hash);
     return;
   }
-  const board=view==='leaderboard'&&new URL(location.href).searchParams.get('board');
-  const hash='#'+view+(['power','hunts'].includes(board)?'/'+board:view==='recent-hunts'&&huntId?'/'+encodeURIComponent(huntId):'');
+  const hash='#'+view+(view==='recent-hunts'&&huntId?'/'+encodeURIComponent(huntId):'');
   const current=archiveFrame.contentWindow.location.hash;
-  const exact=view==='recent-hunts'||view==='leaderboard'||current.startsWith('#history/hunt/');
+  const exact=view==='recent-hunts'||current.startsWith('#history/hunt/');
   if(exact?current!==hash:current.split('/')[0]!=='#'+view)setArchiveRoute(hash);
 }
 function showCompletedHunt(id){
@@ -245,7 +243,7 @@ function showCompletedHunt(id){
 }
 window.addEventListener('message',event=>{
   if(event.source!==archiveFrame.contentWindow||event.origin!==location.origin||archiveFrame.hidden)return;
-  if(event.data?.type==='archive-view'&&meterNavigation.views.has(event.data.view))markView(event.data.view,event.data.board);
+  if(event.data?.type==='archive-view'&&meterNavigation.views.has(event.data.view))markView(event.data.view);
 });
 
 function updateHuntClock(){
@@ -267,14 +265,18 @@ function simulatorLiveCasts(){
   return {actors:hideOverkill?new Map([...huntAnalysis].map(([name,s])=>[name,effectiveStats(s)])):huntAnalysis,ms,sentryMs:liveSentryMs(ms),hunt:huntId,revision,effective:hideOverkill};
 }
 
-const restoredView=new URL(location.href).searchParams.get('view');
+const restoredScreen=new URL(location.href).searchParams;
+const restoredView=restoredScreen.get('view');
 const previousSimulatorTools={buffs:'buffs','compare-builds':'builds',explorer:'explorer',characters:'characters'};
 if(Object.hasOwn(previousSimulatorTools,restoredView)){
   selectView('simulator');setArchiveRoute('#simulator/'+previousSimulatorTools[restoredView]);
-}else if(restoredView==='power-board'){
-  markView('leaderboard','power');selectView('leaderboard');
+}else if(restoredView==='leaderboard'){
+  const board=restoredScreen.get('board');
+  selectView(board==='power'?'power-board':board==='hunts'?'hunt-leaderboard':'group-power-rankings');
 }else if(restoredView==='loadout-trials'){
-  selectView('leaderboard');
+  selectView('group-power-rankings');
+}else if(restoredView==='records'){
+  selectView('recruit-power-rankings');
 }else if(restoredView==='options')selectView('history');
 else if(meterNavigation.views.has(restoredView))selectView(restoredView);
 else draw(true);

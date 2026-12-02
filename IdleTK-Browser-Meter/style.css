@@ -17,7 +17,7 @@ input[type=checkbox]{min-height:0;accent-color:#825332}
 .navlink{color:#f6dfad;text-decoration:none;border-radius:3px;padding:8px 11px;font-weight:600}
 .navlink:hover{background:#504033}
 .archive main>section,.archive main>details{border-width:2px;border-radius:4px}
-.archive :is(.archiveFilters,.duel,#verdict,#samples,#directory,#comparison,#skillsCompare,#tierRows,#recordTable,#huntDetails,#sampleStats){padding:8px 14px;margin:0}
+.archive :is(.archiveFilters,.duel,#verdict,#samples,#directory,#comparison,#skillsCompare,#tierRows,#huntDetails,#sampleStats){padding:8px 14px;margin:0}
 .archive details>p,.archive section>label,.archive details>label,.archive details>small{display:block;margin:10px 14px;line-height:1.45}
 .archiveFilters{align-items:end}.archiveFilters label{display:grid;gap:4px;font-size:13px;font-weight:600}.archiveFilters label:has(input[type=checkbox]){display:flex;align-items:center;gap:5px;align-self:center}
 #huntMatches,#notice,#journalStatus{font-size:13px}#notice:empty,#journalStatus:empty{display:none}

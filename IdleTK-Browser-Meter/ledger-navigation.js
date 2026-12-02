@@ -1,18 +1,19 @@
 const ledgerSections = {
+  Leaderboards: [
+    ['group-power-rankings', 'Group power rankings'],
+    ['hunt-power-rankings', 'Recruit power rankings'],
+    ['recruit-power-rankings', 'All-time recruit rankings'],
+    ['weapon-records', 'Weapon leaderboard'],
+    ['hunt-leaderboard', 'Hunt leaderboard'],
+    ['cave-rankings', 'Cave rankings'],
+    ['power-board', 'Power Board · Top 100']
+  ],
   Hunts: [
     ['recent-hunts', 'Recent hunts'],
-    ['history', 'Hunt archive'],
-    ['weapon-records', 'Weapon leaderboard'],
-    ['leaderboard', 'Group power rankings'],
-    ['hunt-power-rankings', 'Power rankings'],
-    ['cave-rankings', 'Cave rankings']
+    ['history', 'Hunt archive']
   ],
-  Recruits: [
+  Research: [
     ['simulator', 'Compare recruits'],
-    ['records', 'DPS records'],
-    ['recruit-power-rankings', 'Power rankings']
-  ],
-  Theory: [
     ['tiers', 'Weapon and skill tiers'],
     ['weapon-data', 'Weapon data']
   ],
@@ -23,113 +24,66 @@ const ledgerSections = {
 };
 
 function createLedgerNavigation(nav, {meter = false, openView}) {
-  const top = document.createElement('div');
-  top.className = 'navigationTop';
-  const tabList = document.createElement('div');
-  tabList.className = 'sectionTabs';
-  tabList.setAttribute('role', 'tablist');
-  tabList.setAttribute('aria-label', 'Sections');
-  top.append(tabList);
-  const controls=nav.querySelector('[data-navigation-controls]');
-  if(controls)top.append(controls);
-  nav.prepend(top);
-
   const views = new Map();
-  const groups = [];
   let current;
-  const sections = Object.entries(ledgerSections);
-  if (meter) sections.unshift(['Live Dashboard', [['live', 'Live Dashboard']]]);
-  for (const [title, pages] of sections) {
-    const isDashboard = pages[0][0] === 'live';
-    const tab = document.createElement('button');
-    tab.type = 'button';
-    tab.id = 'tab-' + (isDashboard ? 'live' : title.toLowerCase());
-    tab.textContent = title;
-    tab.setAttribute('role', 'tab');
-    tabList.append(tab);
 
-    if (isDashboard) {
-      const panel = document.getElementById('liveView');
-      panel.setAttribute('role', 'tabpanel');
-      panel.setAttribute('aria-labelledby', tab.id);
-      tab.setAttribute('aria-controls', panel.id);
-      tab.onclick = () => { if (current !== 'live') openView('live'); };
-      const group = {tab, panel, lastView: 'live'};
-      groups.push(group);
-      views.set('live', {group});
-      continue;
+  function pageItem(id, label) {
+    const item = document.createElement(meter ? 'button' : 'a');
+    if (meter) {
+      item.type = 'button';
+      item.onclick = () => openView(id);
+    } else {
+      item.href = '#' + id;
+      item.onclick = event => {
+        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        openView(id);
+      };
     }
-
-    const panel = document.createElement('div');
-    panel.className = 'sectionPages';
-    panel.id = 'pages-' + title.toLowerCase();
-    panel.setAttribute('role', 'tabpanel');
-    panel.setAttribute('aria-labelledby', tab.id);
-    tab.setAttribute('aria-controls', panel.id);
-    nav.append(panel);
-
-    const picker = document.createElement('select');
-    picker.setAttribute('aria-label', title + ' page');
-    picker.onchange = () => openView(picker.value);
-    panel.append(picker);
-    const group = {tab, panel, picker, lastView: null};
-    groups.push(group);
-    for (const [id, label] of pages) {
-      const item = document.createElement(meter ? 'button' : 'a');
-      if (meter) {
-        item.type = 'button';
-        item.onclick = () => openView(id);
-      } else {
-        item.href = '#' + id;
-        item.onclick = event => {
-          if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-          event.preventDefault();
-          openView(id);
-        };
-      }
-      item.dataset.view = id;
-      item.textContent = label;
-      panel.append(item);
-      picker.add(new Option(label, id));
-      views.set(id, {group, item});
-      group.lastView ??= id;
-    }
-    tab.onclick = () => {
-      if (current !== group.lastView) openView(group.lastView);
-    };
+    item.dataset.view = id;
+    item.textContent = label;
+    views.set(id, {item});
+    return item;
   }
 
-  tabList.addEventListener('keydown', event => {
-    const index = groups.findIndex(group => group.tab === event.target);
-    if (index < 0) return;
-    const count = groups.length;
-    const target = {ArrowLeft: (index + count - 1) % count, ArrowRight: (index + 1) % count, Home: 0, End: count - 1};
-    if (!Object.hasOwn(target, event.key)) return;
-    event.preventDefault();
-    for (const {tab} of groups) tab.tabIndex = -1;
-    const {tab} = groups[target[event.key]];
-    tab.tabIndex = 0;
-    tab.focus();
-  });
-  tabList.addEventListener('focusout', event => {
-    if (tabList.contains(event.relatedTarget)) return;
-    for (const group of groups) group.tab.tabIndex = group === views.get(current)?.group ? 0 : -1;
-  });
+  const top = document.createElement('div');
+  top.className = 'navigationTop';
+  if (meter) {
+    const dashboard = pageItem('live', 'Live Dashboard');
+    dashboard.setAttribute('aria-controls', 'liveView');
+    top.append(dashboard);
+  }
+  const controls = nav.querySelector('[data-navigation-controls]');
+  if (controls) top.append(controls);
+  nav.prepend(top);
+
+  const directory = document.createElement('div');
+  directory.className = 'navigationDirectory';
+  for (const [title, pages] of Object.entries(ledgerSections)) {
+    const group = document.createElement('div'), heading = document.createElement('h2'), list = document.createElement('ul');
+    const key = title.toLowerCase();
+    group.className = 'navigationGroup';
+    group.dataset.group = key;
+    group.setAttribute('role', 'group');
+    group.setAttribute('aria-labelledby', 'menu-' + key);
+    heading.id = 'menu-' + key;
+    heading.textContent = title;
+    for (const [id, label] of pages) {
+      const entry = document.createElement('li');
+      entry.append(pageItem(id, label));
+      list.append(entry);
+    }
+    group.append(heading, list);
+    directory.append(group);
+  }
+  top.after(directory);
 
   function mark(id) {
     const view = views.get(id);
     if (!view) return;
-    views.get(current)?.item?.removeAttribute('aria-current');
+    views.get(current)?.item.removeAttribute('aria-current');
     current = id;
-    view.item?.setAttribute('aria-current', 'page');
-    view.group.lastView = id;
-    if (view.group.picker) view.group.picker.value = id;
-    for (const group of groups) {
-      const selected = group === view.group;
-      group.tab.setAttribute('aria-selected', String(selected));
-      group.tab.tabIndex = selected ? 0 : -1;
-      group.panel.hidden = !selected;
-    }
+    view.item.setAttribute('aria-current', 'page');
   }
   mark(meter ? 'live' : 'history');
   return {views, mark, get current() { return current; }};

@@ -33,8 +33,11 @@ test('the meter and archive expose captured hunt evidence and keep simulations o
   const groups=vm.runInNewContext(source('ledger-navigation.js')+';ledgerSections');
   const pages=Object.values(groups).flat(),ids=pages.map(([id])=>id);
   assert.equal(new Set(ids).size,ids.length,'Each page belongs to one navigation section');
-  for(const id of ['buffs','compare-builds','explorer','characters'])assert.ok(!ids.includes(id));
-  assert.ok(groups.Recruits.some(([id,label])=>id==='simulator'&&label==='Compare recruits'));
+  for(const id of ['buffs','compare-builds','explorer','characters','records'])assert.ok(!ids.includes(id));
+  assert.ok(groups.Research.some(([id,label])=>id==='simulator'&&label==='Compare recruits'));
+  assert.deepEqual(Array.from(groups.Leaderboards,([id])=>id),['group-power-rankings','hunt-power-rankings',
+    'recruit-power-rankings','weapon-records','hunt-leaderboard','cave-rankings','power-board']);
+  assert.doesNotMatch(archive,/id="records"|id="boardNav"/);
   for(const id of ids.filter(id=>id!=='live'))assert.ok(archive.includes('id="'+id+'"'),id);
   assert.equal((archive.match(/id="simulator"/g)||[]).length,1);
   for(const id of ['simBuildComparison','simCastDetails','simCastHunt','characters','explorer'])

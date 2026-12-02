@@ -45,7 +45,7 @@
 <p>The player’s eligible main hand and up to two Restless Relic weapons each have a separate 2% Overcharge roll and an eight-second Overcharge cooldown. A successful eruption uses that slot’s event. Wind Master supplies rolls to all three weapon slots. Rank-six Poet Retribution forces an eligible recruit’s eruption and clears the recruit’s ordinary cooldown. The next natural proc still needs its own eligible event and successful roll.</p>
 <p id="weaponCredit"></p><p id="weaponUptime"></p><div id="weaponBagStats" class="tablewrap"></div><div id="weaponTriggers" class="tablewrap"></div>
 <p>Direct-hit medians use linked immediate hits. Each segment retains up to 256 samples per character and trigger, weighted here by the number of linked activations they represent. Delayed hits and support credits appear in the weapon totals when identified.</p><button type="button" id="weaponBack">Back to weapon list</button></section>
-</div></section><nav id="boardNav" data-panel="leaderboard" class="simTools" aria-label="Leaderboard options" hidden><a href="#leaderboard">Groups</a><a href="#leaderboard/hunts">Hunt leaderboard</a><a href="#leaderboard/power">Power Board · Top 100</a></nav><section id="power-board" aria-labelledby="power-board-title" hidden><h2 id="power-board-title">Power Board · Top 100</h2><div class="powerBody">
+</div></section><section id="power-board" aria-labelledby="power-board-title" hidden><h2 id="power-board-title">Power Board · Top 100</h2><div class="powerBody">
 <p class="powerIntro">The top 100 characters by lifetime XP across all classes and seasons. The connected meter records the board once each Central day. Refresh to replace today’s reading.</p>
 <button type="button" id="powerRefresh">Refresh from game</button> <span id="powerStatus" role="status"></span>
 <div id="powerFilters" class="archiveFilters" hidden><label>Ladder<select id="powerLadder"></select></label><label>Board date<select id="powerDay"></select></label><label>Compare with<select id="powerBaseline"></select></label><label>Find player<input id="powerFind" type="search" placeholder="Character name"></label></div>
@@ -128,7 +128,7 @@
 <div class="caveRankBoards"><section aria-labelledby="caveRankFourTitle"><h2 id="caveRankFourTitle">Four-player parties</h2><div id="caveRankFour"></div></section>
 <section aria-labelledby="caveRankNineTitle"><h2 id="caveRankNineTitle">Nine-player raids</h2><div id="caveRankNine"></div></section></div>
 <p>Ranks use median full-hunt XP/hour. Each completed hunt of at least 15 minutes counts once. The cave tier and party size must stay the same, and Sonia's equipped max mana must be recorded for at least 95% of the hunt. Party size includes Sonia.</p>
-</section><section id="leaderboard" aria-labelledby="leaderboard-title" hidden><h2 id="leaderboard-title">All-time hunt leaderboard</h2>
+</section><section id="hunt-leaderboard" aria-labelledby="leaderboard-title" hidden><h2 id="leaderboard-title">All-time hunt leaderboard</h2>
 <details id="recentCharacterRanks"><summary>Top 10 characters</summary>
 <p>Average Sentry DPS from each character’s last 10 completed Dragon 6 or Hill Ogres 6 hunts. Each hunt counts once.</p>
 <div id="recentCharacterTable" class="tablewrap" role="region" aria-label="Top 10 characters by average Sentry DPS" tabindex="0"></div></details>
@@ -155,36 +155,19 @@
 </div>
 </section>
 <section id="hunt-power-rankings" aria-labelledby="huntPowerTitle" hidden>
-<h2 id="huntPowerTitle">Power rankings</h2>
+<h2 id="huntPowerTitle">Recruit power rankings</h2>
 <div id="huntPowerControls"></div>
 <div class="huntPowerBody">
   <p class="huntPowerMethod">Scores use up to the latest hour of hunting with each recruit and weapon pair, excluding Tiger Palace. XP is the party’s kill XP during that time. Totals are prorated when the window cuts through a capture segment.</p>
   <p id="huntPowerStatus" class="huntPowerStatus" role="status">Reading hunt records…</p>
   <div id="huntPowerCards" class="huntPowerCards"></div>
 </div>
-</section><section id="records" aria-labelledby="records-title" hidden><h2 id="records-title">DPS records</h2>
-<div class="recordBody">
-  <div class="recordToolbar">
-    <nav class="recordScope" aria-label="DPS records"><a id="recordRecruits" href="#records" aria-current="page">Recruits</a><a id="recordPoet" href="#records/poet">Main Poet</a></nav>
-    <label>Damage credit <select id="recordCredit"><option value="total">Total (all support)</option><option value="debuffs">Personal + debuffs</option><option value="personal">Personal only</option></select></label>
-    <label>Rank by <select id="recordOrder"><option value="dps">DPS</option><option value="ratio">DPS per 1M mana</option></select></label>
-  </div>
-  <details id="recordFilters"><summary>Record filters</summary><div class="archiveFilters">
-    <label>Room <select id="recordRoom"><option value="">All rooms</option></select></label>
-    <label>Weapon <select id="recordWeapon"><option value="">All weapons</option></select></label>
-    <label>Minimum seconds <input type="number" id="recordSeconds" value="60" min="60" step="1"></label>
-    <label>Poet’s mana <select id="recordMana"><option value="cap">Maximum</option><option value="mean">Average current</option></select></label>
-  </div></details>
-  <a id="recordBack" href="#records" hidden>← All recruit bests</a>
-  <h3 id="recordTitle" tabindex="-1">All-time recruit bests</h3>
-  <p id="recordNote">Loading hunt records…</p>
-  <div id="recordTable"></div><button type="button" id="recordMore" hidden>Show more hunts</button>
-</div></section><section id="recruit-power-rankings" aria-labelledby="recruitPowerTitle" hidden>
-<h2 id="recruitPowerTitle">Power rankings</h2>
+</section><section id="recruit-power-rankings" aria-labelledby="recruitPowerTitle" hidden>
+<h2 id="recruitPowerTitle">All-time recruit rankings</h2>
 <div class="archiveFilters">
   <label>Damage basis<select data-overkill-basis><option value="with">With overkill</option><option value="without">Without overkill</option></select></label>
 </div>
-<div class="recordBody">
+<div class="recruitPowerBody">
   <p class="recruitPowerMethod">Each recruit and weapon pair is ranked by its best recorded DPS, including support damage. A reading needs at least 60 seconds in the same hunt setup. Tiger Palace is excluded.</p>
   <p id="recruitPowerStatus" role="status">Reading hunt records…</p>
   <div id="recruitPowerTable" class="tablewrap" role="region" aria-label="Recruit and weapon combinations ranked by DPS" tabindex="0" hidden></div>

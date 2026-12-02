@@ -261,7 +261,7 @@ test('debuff uptime distinguishes an unsampled hunt from a sampled hunt with no 
 
 test('the visible party leaderboard reranks on each committed hunt and loads missed finishes when reopened', async () => {
   const {env, $, channels, capture} = view();
-  const hunts = [], table = $('rankTable'), board = $('leaderboard');
+  const hunts = [], table = $('rankTable'), board = $('hunt-leaderboard');
   let reads = 0;
   env.visitHuntSummaries = async visit => {
     reads++;

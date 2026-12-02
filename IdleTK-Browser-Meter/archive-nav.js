@@ -12,8 +12,12 @@ function navigateArchiveView(view,state=null){
   window.dispatchEvent(new HashChangeEvent('hashchange',{oldURL,newURL:location.href}));
   return true;
 }
-const archiveNavigation=createLedgerNavigation($('archiveNav'),{openView:navigateArchiveView});
-const archivePages=[...archiveNavigation.views.keys(),'power-board','group-power-rankings'];
+const archiveNav=$('archiveNav');
+const archiveNavigation=createLedgerNavigation(archiveNav,{openView:navigateArchiveView});
+const archivePages=[...archiveNavigation.views.keys()];
+if(!embeddedArchive)new ResizeObserver(([entry])=>{
+  document.documentElement.style.setProperty('--ledger-nav-height',entry.borderBoxSize[0].blockSize+'px');
+}).observe(archiveNav);
 const refreshCaveRankings=setupCaveRankings();
 const huntPowerRankings=setupHuntPowerRankings();
 const archiveReportBack=$('archiveReportBack');
@@ -26,17 +30,20 @@ let visibleArchivePage;
 function openArchivePage(){
   const [key,tool,hunt,actor]=location.hash.slice(1).split('/');
   if(key==='options'){location.replace('#history');return}
-  if(key==='power-board'){location.replace('#leaderboard/power');return}
-  if(key==='loadout-trials'||key==='group-power-rankings'||(key==='hunt-power-rankings'&&tool==='groups')){
-    location.replace('#leaderboard');return;
+  if(key==='leaderboard'){
+    location.replace(tool==='hunts'?'#hunt-leaderboard':tool==='power'?'#power-board':'#group-power-rankings');return;
+  }
+  if(key==='loadout-trials'||(key==='hunt-power-rankings'&&tool==='groups')){
+    location.replace('#group-power-rankings');return;
+  }
+  if(key==='records'){
+    location.replace(tool==='poet'?'#hunt-leaderboard':'#recruit-power-rankings');return;
   }
   const legacy={ 'compare-builds':'builds', buffs:'buffs', explorer:'explorer', characters:'characters' };
   if(Object.hasOwn(legacy,key)){location.replace('#simulator/'+legacy[key]);return}
-  const active=archivePages.includes(key)?key:'history';
-  const board=active==='leaderboard'&&['hunts','power'].includes(tool)?tool:'';
-  const section=active!=='leaderboard'?active:board==='power'?'power-board':board==='hunts'?'leaderboard':'group-power-rankings';
+  const section=archivePages.includes(key)?key:'history';
   $('archiveOverkill').hidden=!viewUsesDamage(section);
-  const report=active==='history'&&tool==='hunt'&&Boolean(hunt);
+  const report=section==='history'&&tool==='hunt'&&Boolean(hunt);
   const wasReport=$('history').hasAttribute('data-report');
   const returnFocus=wasReport&&!report&&
     (document.activeElement===archiveReportBack||$('huntDetails').contains(document.activeElement)||document.activeElement===$('archiveTitle'));
@@ -48,13 +55,9 @@ function openArchivePage(){
     archiveHuntDetail=null;
     detailVersion++;
   }
-  for(const link of $('boardNav').querySelectorAll('a')){
-    if(link.hash===('#leaderboard'+(board?'/'+board:'')))link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');
-  }
-  if(embeddedArchive)parent.postMessage({type:'archive-view',view:active,board},location.origin);
+  if(embeddedArchive)parent.postMessage({type:'archive-view',view:section},location.origin);
   for(const id of archivePages)$(id).hidden=id!==section;
-  for(const panel of document.querySelectorAll('[data-panel]'))panel.hidden=panel.dataset.panel!==active;
-  const rankControls={leaderboard:'huntLeaderboardControls','hunt-power-rankings':'huntPowerControls','group-power-rankings':'groupPowerControls'};
+  const rankControls={'hunt-leaderboard':'huntLeaderboardControls','hunt-power-rankings':'huntPowerControls','group-power-rankings':'groupPowerControls'};
   if(Object.hasOwn(rankControls,section)){
     const slot=$(rankControls[section]);
     if(!$('huntRankSettings').isSameNode(slot.firstElementChild))slot.append($('huntRankSettings'));
@@ -67,14 +70,13 @@ function openArchivePage(){
   }
   if(visibleArchivePage!==section){
     visibleArchivePage=section;
-    if(section==='leaderboard')refreshHuntRanks();
+    if(section==='hunt-leaderboard')refreshHuntRanks();
     if(section==='hunt-power-rankings'||section==='group-power-rankings')huntPowerRankings.refresh();
     if(section==='cave-rankings')refreshCaveRankings();
     if(section==='tiers')updateTiers();
     if(section==='recruit-power-rankings')refreshRecruitPowerRankings();
   }
-  if(active==='records')openRecordPage(tool,hunt);
-  if(active==='simulator'){
+  if(section==='simulator'){
     const routes={builds:'simBuildComparison',buffs:'simCastDetails',characters:'characters',explorer:'explorer'};
     const selected=Object.hasOwn(routes,tool)?tool:'builds';
     for(const link of document.querySelectorAll('#simulator .simTools a')){
@@ -86,7 +88,7 @@ function openArchivePage(){
       toolPanel.open=current;
     }
   }
-  if(active==='history'){
+  if(section==='history'){
     if(report){
       const route=history.state?.archiveReportReturn||'#history';
       const parent=route.slice(1).split('/')[0];
@@ -95,19 +97,19 @@ function openArchivePage(){
       try{showArchivedHunt(decodeURIComponent(hunt),{actor:actor&&decodeURIComponent(actor)}).catch(fail)}catch(error){fail(error)}
     }else openHuntArchive(tool);
   }
-  if(active==='recent-hunts'){
+  if(section==='recent-hunts'){
     recentHuntId='';
     try{recentHuntId=decodeURIComponent(tool||'')}catch{}
     refreshHuntArchive().catch(fail);
     window.scrollTo(0,0);
   }
-  if(active==='xp-progress')refreshXpProgress();
-  if(active==='weapon-data')refreshWeaponHistory();
-  if(active==='weapon-records')refreshWeaponRecords();
+  if(section==='xp-progress')refreshXpProgress();
+  if(section==='weapon-data')refreshWeaponHistory();
+  if(section==='weapon-records')refreshWeaponRecords();
   else if($('wrDialog').open)$('wrDialog').close();
   syncSimulatorCasts();
   syncArchiveComparison().catch(fail);
-  archiveNavigation.mark(active);
+  archiveNavigation.mark(section);
 }
 function refreshArchiveDamage(){
   comparisonDirty=true;comparisonRoster=null;
@@ -117,10 +119,9 @@ function refreshArchiveDamage(){
     refreshHuntArchive().catch(fail);
     if(visibleArchivePage==='recent-hunts')refreshCharacterRanks().catch(fail);
   }
-  if(visibleArchivePage==='leaderboard')refreshHuntRanks();
+  if(visibleArchivePage==='hunt-leaderboard')refreshHuntRanks();
   if(visibleArchivePage==='hunt-power-rankings'||visibleArchivePage==='group-power-rankings')huntPowerRankings.refresh();
   if(visibleArchivePage==='cave-rankings')refreshCaveRankings();
-  if(visibleArchivePage==='records')loadBests().catch(fail);
   if(visibleArchivePage==='recruit-power-rankings')refreshRecruitPowerRankings();
   if(visibleArchivePage==='weapon-records')refreshWeaponRecords();
   if(visibleArchivePage==='weapon-data')refreshWeaponHistory();

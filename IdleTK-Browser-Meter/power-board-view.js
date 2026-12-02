@@ -4,7 +4,7 @@
   const status = el('powerStatus'), sync = el('powerRefresh'), content = el('powerResults');
   const events = new BroadcastChannel('idletk-power-board');
   let dates = [], loadId = 0, viewId = 0;
-  const visible = () => location.hash === '#leaderboard/power';
+  const visible = () => location.hash === '#power-board';
   function xp(value) {
     if (value == null) return '—';
     const units = [[1e18,'Qi'],[1e15,'Qa'],[1e12,'T'],[1e9,'B'],[1e6,'M'],[1e3,'K']];
