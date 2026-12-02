@@ -440,6 +440,7 @@ function draw(force=false){
   if(idle){
     setText($('meterIdleTitle'),ready?'Waiting for your next hunt':'Ready for your next hunt');
     setText($('meterIdleMessage'),ready?'Enter a cave in IdleTK to start tracking this hunt.':'Connect to IdleTK to track party damage, XP and loot.');
+    renderIdleParty();
     return;
   }
   const hunt=snapshot(false),side='Outgoing',view=damageView(hunt.rows,side);
@@ -498,6 +499,10 @@ function resetLiveHunt(){
   $('artStatus').textContent='';updated=true;
 }
 function syncLiveRoster(roster){
+  if(activeCave===''){
+    observePartyArt(roster);
+    return;
+  }
   const names=new Set(roster.map(p=>p.name));
   let needsArt=false;
   for(const [name,p] of live.people)if(p.roster&&!names.has(name))p.roster=false;
@@ -509,7 +514,7 @@ function syncLiveRoster(roster){
     live.people.set(p.name,{...prev,name:p.name,bagReading:p.bagReading,role:prev.role||p.role,kit:p.kit??prev.kit,weapon:p.effect??prev.weapon,equipped:p.weaponCheck===null?'':p.item||prev.equipped,
       weaponCheck:p.weaponCheck===undefined?prev.weaponCheck:p.weaponCheck,activeProc:p.activeProc??prev.activeProc,roster:true});
   }
-  updated=true;if(needsArt)refreshPortraits();
+  updated=true;observePartyArt(roster,needsArt);
 }
 function partyHitStatistics(view){
   const {rows,total}=view;

@@ -100,7 +100,7 @@ function receiveRoom(observed,info){
     caveMaps.set(id,info.cave);roomNames.set(id,info.name);caveTitles.set(id,info.title);
   }
   observed.wayfareTracked=plan.sites.some(s=>s.kind==='wayfare-cast');
-  journalState(observed);if(activeCave!=='')syncLiveRoster(observed.roster);
+  journalState(observed);syncLiveRoster(observed.roster);
   if(activeCave && typeof observeTrialFrame==='function'){
     const time=elapsed(),totals=sentryPartyTotals(time);
     if(typeof effectiveValue==='function')totals.effective=sentryPartyTotals(time,true).damage;

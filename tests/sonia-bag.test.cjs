@@ -13,7 +13,7 @@ function ledger(scripts, globals = {}) {
 
 test('capture identifies a unique bag edition and preserves ambiguous or missing observations', () => {
   const env = ledger(['role-ratings','tier-model','hunt-capture'], {
-    setInterval() {}, plan: {sites: []}, activeCave: '', journalState() {}, captureCaveArt() {}
+    setInterval() {}, plan: {sites: []}, activeCave: '', journalState() {}, syncLiveRoster() {}, captureCaveArt() {}
   });
   const held = {cfg: {key: 'dark_staff'}}, relic = {cfg: {key: 'white_moon_axe'}};
   function capture(slots, inventory, exact) {

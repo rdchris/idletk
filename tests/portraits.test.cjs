@@ -55,7 +55,7 @@ test('refresh keeps a recruit’s face when the equipped standing frames are una
   }};
   const scene = {player: {name: 'Sonia'}, _troopAllies: [recruit]};
   const people = new Map([['Recruit', {portrait: 'old standing portrait', face: 'old face'}]]);
-  Object.assign(env, {ready: true, generation: 1, huntId: 'hunt', LIMIT: {actors: 40},
+  Object.assign(env, {ready: true, generation: 1, huntId: 'hunt', activeCave: 'dragon', LIMIT: {actors: 40},
     live: {people}, performance: {now: () => 0}, withGameScene: reader => reader.call(scene),
     recordProfiles: async () => {}, journalError: error => assert.fail(error)});
   await env.refreshPortraits();
@@ -63,6 +63,59 @@ test('refresh keeps a recruit’s face when the equipped standing frames are una
   assert.equal(people.get('Recruit').portrait, 'old standing portrait');
   assert.deepEqual([face.width, face.height], [28, 28]);
   assert.deepEqual(draws, [['head', 3, 5, 12, 23, 8, 2, 12, 23]]);
+});
+
+test('Bored combines the player’s dyed emote head with the unarmed body', () => {
+  const {env, draws} = artContext('face', 'bored', 'standing');
+  const body = sprite('body', 13, 10, 38, 55);
+  body.texture.frames.body_WALK_DOWN_WEAPON_0 = {...body.texture.frames.body_WALK_DOWN_0, source: {image: 'armed body'}};
+  const doll = {_weaponFamily: 'sword', _appearance: {
+    body: {framePrefix: 'body'}, head: {framePrefix: 'head'}, weapon: {framePrefix: 'weapon'}},
+    _body: body, _head: sprite('head', 19, 4, 21, 18, 'WALK_DOWN_WEAPON_0'),
+    _weapon: sprite('weapon', 14, 2, 51, 16)};
+  const texture = sprite('emote_51', 20, 6, 23, 17, 'BORED_0').texture;
+  texture.customData = {meta: {pivot: {x: 32, y: 32}, cell: {w: 65, h: 65}}};
+  const player = {name: 'Main', hairId: 51, hairDye: 4, paperDoll: doll};
+  const textures = {exists: key => key === 'emote_51_h4', get: key => {
+    assert.equal(key, 'emote_51_h4');
+    return texture;
+  }};
+  const [person] = env.readRosterArt.call({player, textures});
+  assert.equal(person.boredPortrait, 'bored');
+  assert.equal(person.portrait, 'standing');
+  assert.deepEqual(draws.slice(1, 3), [
+    ['body', 3, 5, 38, 55, 0, 4, 38, 55],
+    ['emote_51', 3, 5, 23, 17, 7, 0, 23, 17]
+  ]);
+});
+
+test('party art tracks roster swaps outside a cave without updating hunt actors', async () => {
+  const {env} = artContext();
+  const people = new Map([['Earlier hunt', {}]]);
+  const saved = [];
+  let sceneArt = [
+    {name: 'Main', portrait: 'main sprite', boredPortrait: 'bored sprite'},
+    {name: 'First recruit', portrait: 'first sprite'}
+  ];
+  Object.assign(env, {ready: true, generation: 1, huntId: 'idle', activeCave: '', updated: false,
+    live: {people}, performance: {now: () => 0}, withGameScene: () => sceneArt,
+    recordProfiles: async people => saved.push(...people), journalError: error => assert.fail(error)});
+  async function observe(...names) {
+    env.observePartyArt(names.map(name => ({name})));
+    await Promise.resolve();
+    return Array.from(env.displayedParty(), ({name, portrait, boredPortrait}) => [name, portrait, boredPortrait]);
+  }
+  assert.deepEqual(await observe('Main', 'First recruit'), [
+    ['Main', 'main sprite', 'bored sprite'], ['First recruit', 'first sprite', undefined]
+  ]);
+  sceneArt = [sceneArt[0], {name: 'New recruit', portrait: 'new sprite'}];
+  assert.deepEqual(await observe('Main', 'New recruit'), [
+    ['Main', 'main sprite', 'bored sprite'], ['New recruit', 'new sprite', undefined]
+  ]);
+  assert.deepEqual([...people.keys()], ['Earlier hunt']);
+  assert.equal(saved[0].boredPortrait, undefined);
+  env.generation++;
+  assert.equal(env.displayedParty().length, 0);
 });
 
 test('archive lineup doubles a 61px model and reserves only its visible width', () => {
