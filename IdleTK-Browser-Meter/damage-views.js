@@ -35,14 +35,17 @@ function summarizeSources(rows, kind) {
   return [...sources.values()];
 }
 
-function mountDamageViews(host, refresh, formatNumber, {open=false}={}) {
+function mountDamageViews(host, refresh, formatNumber, {activeKind}={}) {
   const panels = ['weapon', 'skill'].map(kind => {
     const weapon = kind === 'weapon';
     const label = weapon ? 'Weapon damage' : 'Skill damage';
-    const panel = document.createElement('details');
-    panel.open = open;
-    const summary = document.createElement('summary');
-    summary.textContent = label;
+    const panel = document.createElement(activeKind ? 'div' : 'details');
+    if (!activeKind) {
+      const summary = document.createElement('summary');
+      summary.textContent = label;
+      panel.append(summary);
+      panel.ontoggle = () => { if (panel.open) refresh(); };
+    }
     const note = document.createElement('p');
     note.textContent = weapon
       ? 'Direct hits and estimated extra damage from tracked weapon effects, including armor changes. Both are included in party damage.'
@@ -70,13 +73,13 @@ function mountDamageViews(host, refresh, formatNumber, {open=false}={}) {
       head.append(th);
     }
     wrap.append(table);
-    panel.append(summary, note, wrap);
-    panel.ontoggle = () => { if (panel.open) refresh(); };
+    panel.append(note, wrap);
     const activations=document.createElement('div');
     if(weapon){activations.className='tablewrap';panel.append(activations)}
     host.append(panel);
     return (rows, ms, total, analysis, analysisRevision, numberStyle, actor) => {
-      if (!panel.open) return;
+      if (activeKind) panel.hidden = activeKind() !== kind;
+      if (activeKind ? panel.hidden : !panel.open) return;
       const scopeChanged=lastActor!==actor;
       if(scopeChanged){
         const shareColumn=columns.findIndex(([,key])=>key==='share');

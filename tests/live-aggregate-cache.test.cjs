@@ -97,6 +97,35 @@ test('party scope pools skills and support within the chosen direction', () => {
   assert.equal(ui.run("damageView([{actor:'A',side:'Outgoing',skill:'Other sources',damage:70,hits:1,peak:70}],'Outgoing').supportDamage"),null);
 });
 
+test('detail panes retain member scope across live rankings and reset when a pane becomes unavailable', () => {
+  const ui=meter();
+  ui.run(`
+    const tabs=['partyPanel','skillPanel','sourcesPanel','graph','statsPanel'].map(id=>{
+      const tab=$('tab-'+id);
+      tab.getAttribute=()=>id;
+      return tab;
+    });
+    combatTabs.children=tabs;
+    $('combatScope').dataset={};
+    const members=[{name:'Sonia'},{name:'Kardov'}];
+    function hideFormula(){}
+    combatPanel='skillPanel';selected='Kardov';syncCombatPanels(members,true);
+    const originalOptions=$('combatScope').options;
+    combatPanel='graph';syncCombatPanels([...members].reverse(),true);
+  `);
+  assert.equal(ui.run("$('combatScope').options===originalOptions"),true);
+  assert.equal(ui.run("$('combatScope').value"),'Kardov');
+  assert.equal(ui.run("tabs.filter(tab=>tab.tabIndex===0).length"),1);
+  assert.equal(ui.run("$('graph').hidden||!$('skillPanel').hidden"),false);
+  ui.run("combatPanel='sourcesPanel';syncCombatPanels(members,false)");
+  assert.equal(ui.run("combatPanel"),'partyPanel');
+  assert.equal(ui.run("selected"),'');
+  assert.equal(ui.run("$('tab-sourcesPanel').hidden&&$('scopeControl').hidden"),true);
+  ui.run("combatPanel='statsPanel';syncCombatPanels([],true)");
+  assert.equal(ui.run("tabs.filter(tab=>!tab.disabled).length"),1);
+  assert.equal(ui.run("$('tab-partyPanel').tabIndex"),0);
+});
+
 test('party analysis pools cast denominators while retaining separate buff windows and legacy triggers', () => {
   const ui=meter();
   ui.run(`

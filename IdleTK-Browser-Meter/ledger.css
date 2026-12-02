@@ -96,18 +96,6 @@ header h1 {font-size:clamp(19px,3.3vw,30px);letter-spacing:.02em;line-height:1.0
 .metrics span {color:#dfc99d}
 .metrics .dpsMetric {box-shadow:inset 0 3px #d0a355}
 .metrics strong {line-height:1.15;font-size:clamp(17px,2.6vw,24px);font-weight:700}
-.meterCaveHistory {margin:0 0 10px;background:#251d16;color:#fff0cb;border:1px solid #785b3a;box-shadow:none}
-.meterCaveHistory > summary {font-size:14px;padding:6px 10px}
-.meterCaveHeading {display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;padding:5px 12px;font-size:13px}
-.meterCaveHeading time {color:#e4cfad;font-size:12px}
-a.meterCaveRow {display:block;border-top:1px solid #513e2c;color:inherit;text-decoration:none}
-.meterCaveRow .metrics {margin:0 1px;border:0}
-.meterCaveRow .metrics>div {padding-block:5px}
-.meterCaveRow .metrics strong {margin-top:2px;font:600 14px/1.3 var(--display);font-variant-numeric:tabular-nums}
-a.meterCaveRow:hover,a.meterCaveRow:focus-visible {background:#463521}
-a.meterCaveRow:focus-visible {outline:2px solid var(--amber);outline-offset:-2px}
-.meterCaveBest {background:#36291a;color:var(--amber)}
-#meterCaveNote {margin:0;padding:8px 10px;color:#e4cfad}
 .pace {display:flex;justify-content:space-between;flex-wrap:wrap;gap:5px;padding:8px 12px;background:#17140f;border:1px solid #694f32;color:#e2cea9;font-size:13px;font-variant-numeric:tabular-nums}
 .pace b {margin-left:6px;color:#ffe4a7}
 .pace [data-change=up] {color:#bce2a4}
@@ -145,7 +133,6 @@ body:has(#charts[aria-pressed=true]) :is(#skills,#party) button .swatch {display
 .shareTrack {--share:0%;display:block;width:100%;max-width:75px;height:5px;margin:3px 0 0 auto;border:1px solid #775735;background:linear-gradient(to right,#94512d var(--share),#cdac77 var(--share))}
 .loadout {line-height:1.8;color:#51351e}
 .formula-label {background:#f4daaa;color:#422a18;border:1px solid #af844d;min-height:28px}
-.combatPanels>section {min-width:0}
 .reportMetrics {border-color:#93693d;border-radius:1px;background:#805d35;line-height:1.15}
 .reportMetrics dd {font-size:clamp(14px,2vw,18px);overflow-wrap:anywhere}
 .roomYield p {line-height:1.45;margin:.7em 0}
@@ -244,7 +231,6 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible,su
 th[aria-sort=ascending] .sortColumn::after {content:"▲";color:#713c13}
 th[aria-sort=descending] .sortColumn::after {content:"▼";color:#713c13}
 .sortColumn:hover {background:transparent;text-decoration:underline}
-.combatPanels .breakdown {display:flex;flex-direction:column;align-items:stretch}
 .combatPanels .tablewrap {width:100%}
 .selectedHero {display:flex;gap:16px;align-items:center;margin:12px 14px 5px;border-bottom:1px solid #bf965e;padding-bottom:10px}
 .selectedHero img {border:3px ridge #bc925c;background:radial-gradient(#634b32,#2b2117)}
@@ -265,29 +251,62 @@ th[aria-sort=descending] .sortColumn::after {content:"▼";color:#713c13}
 .archiveShareButton .swatch {flex:none;width:9px;height:9px;border-radius:2px;background:var(--c)}
 .shareOverview canvas {width:clamp(230px,36vw,320px);max-width:100%;height:auto}
 @media(max-width:480px){.shareOverview{grid-template-columns:minmax(0,1fr)}.shareOverview canvas{width:min(250px,85%)}}
-.meterControls>#charts {align-self:end;margin-left:auto}
-.meterControls>#charts[aria-pressed=true] {color:#302014;background:#edca8c;box-shadow:inset 0 -2px #a9763b}
+#combatBreakdown button[aria-pressed=true] {color:#302014;background:#edca8c;box-shadow:inset 0 -2px #a9763b}
 
 #partyPanel:not(.outgoing) :is(.splitDps,.partyCreditNote){display:none}
-.partyCreditNote {margin:4px 8px 8px;font-size:13px}
 
 body.meter {max-width:1600px}
 .combatPanels .tablewrap {min-width:0}
 #partyPanel table {font-size:14px}
 #partyPanel .sortColumn {white-space:normal}
 #portraits[aria-pressed=true] {background:#e9c793;color:#392414}
-#partyPanel:has(#portraits[aria-pressed=false]) img.portrait {display:none}
+#combatBreakdown:has(#portraits[aria-pressed=false]) img.portrait {display:none}
 #partyPanel .splitDps {font-variant-numeric:tabular-nums}
 #partyPanel.outgoing :is(td,th):nth-child(2),
 #partyPanel.outgoing :is(td,th):nth-child(5) {background-color:#a76c1814}
 
-#partyBreakdown > .combatPanels {display:block;padding:clamp(6px,1vw,14px)}
-#partyBreakdown :is(#partyPanel,#scopeDetails) {margin:0;min-width:0}
-#partySlot:not(:empty) {margin-top:12px}
-.overviewHead {display:flex;align-items:baseline;gap:12px;padding:12px 16px 0}
-.overviewHead h2,#scopeDetails h3 {margin:0;padding:0;border:0;background:none;color:#432d1a}
-.overviewHead span {font-size:12px;color:#63472a}
-.partyOverviewBody {display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:8px 16px 14px}
+#combatBreakdown {--combat-inset:0px;margin:10px 0;padding:0;min-width:0;scroll-margin-top:var(--combat-inset)}
+@media(min-width:680px) and (min-height:401px){
+  #combatBreakdown {--combat-inset:var(--ledger-nav-height,0px)}
+}
+@media(min-height:401px){
+  .combatBar {position:sticky;top:var(--combat-inset);z-index:3}
+}
+.combatBar {
+  display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;padding:6px 10px;
+  background:#38291e;color:#ffe6bc;border-bottom:1px solid #805831
+}
+#combatTabs {display:flex;max-width:100%;gap:2px}
+#combatTabs button {
+  min-height:38px;padding:5px 12px;color:#ebd8ba;background:transparent;
+  border:0;border-radius:3px;font-weight:600
+}
+#combatTabs button:hover:not(:disabled) {background:#513c29}
+#combatTabs button[aria-selected=true] {color:#342211;background:#f1d19c}
+.combatBar :focus-visible {outline:2px solid #9edcff;outline-offset:-2px}
+#scopeControl,.sourceFilter {display:flex;align-items:center;gap:7px;font-size:13px;font-weight:600}
+#scopeControl {margin-left:auto;min-width:0}
+#scopeControl:not([hidden]) + .combatActions {margin-left:0}
+#combatScope {max-width:min(14rem,60vw)}
+.combatActions {display:flex;align-items:center;gap:5px;margin-left:auto}
+.combatActions:not(:has(button:not([hidden]))) {display:none}
+.combatActions button {min-height:34px;padding:4px 9px;font-size:12px}
+#combatBreakdown [role=tabpanel] {min-width:0;padding:10px 12px}
+#combatBreakdown h3 {margin:3px 0 8px;color:#432d1a;font:700 15px var(--display)}
+.rosterBody,.skillScopeBody {display:flex;align-items:flex-start;gap:12px}
+.rosterBody > .tablewrap,.skillScopeBody > .tablewrap {flex:1 1 0;min-width:0}
+.partyCreditNote {margin:8px 0 0;font-size:13px}
+#artStatus:not(:empty) {display:block;margin-top:5px;font-size:12px}
+.sourceFilter {margin:0 0 8px}
+#sourcesPanel .damageViews p {margin:6px 0}
+#sourcesPanel .damageViews .tablewrap {margin:6px 0}
+#skillPanel .selectedHero {margin:0 0 6px;padding-bottom:6px}
+#skillPanel .loadout {padding:0;margin:0 0 8px}
+#skillPanel #skillInsight {padding:4px 8px}
+#statsPanel #memberTotals {margin-bottom:10px}
+#statsPanel #advancedStats,#graph .timeline {padding:0;margin:0}
+#statsPanel #hitStats {margin:4px 0 12px}
+#combatBreakdown [role=tabpanel]:not(#partyPanel) :is(td,th):first-child {position:static;box-shadow:none}
 .damageTotals {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 16px;flex:1 1 320px;margin:0;padding:4px 0}
 .damageTotals div {padding:3px 0 3px 10px;border-left:2px solid #ba945d}
 .damageTotals div:nth-child(3n+1) {border-color:#845126}
@@ -301,24 +320,6 @@ body.meter {max-width:1600px}
 #party > tr[data-key] {cursor:pointer;scroll-margin-top:5rem}
 #party > tr[data-key]:hover {background-color:#e8c38c}
 #party > tr[data-key] > td:first-child .rankName::after {content:'';display:inline-block;width:6px;height:6px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(-45deg);margin:0 6px 2px}
-#party > tr.selected > td:first-child .rankName::after {transform:rotate(45deg)}
-#party > tr[data-key] button:focus-visible,#scopeDetails button:focus-visible {outline:2px solid #286987;outline-offset:1px}
-#party #memberSlot {position:static;white-space:normal;text-align:left;padding:4px 0 10px;background:#d2ae76;box-shadow:none}
-#scopeDetails {border-left:4px solid #815329}
-#scopeDetails > .panelhead {padding:6px 12px}
-#scopeDetails #backToParty {min-height:34px}
-#memberReturn {padding:4px 12px 12px;text-align:right}
-#scopeDetails > :is(details,#skillPanel,.damageViews) {margin:10px;border:0;box-shadow:none}
-#scopeDetails > .damageViews > details {border:0;box-shadow:none}
-#scopeDetails h3 {font:700 15px var(--display);margin:10px 4px}
-#memberTotals {padding:10px 14px}
-.skillScopeBody {display:flex;align-items:flex-start;gap:10px;padding:0 4px}
-.skillScopeBody > .tablewrap {flex:1 1 0;min-width:0}
-#scopeDetails #advancedStats {margin:0}
-#scopeDetails #hitStats {padding:10px 14px}
-#scopeDetails .tablewrap {max-width:100%}
-#scopeDetails .damageViews .tablewrap {width:auto}
-#scopeDetails td:first-child,#scopeDetails th:first-child {position:static;box-shadow:none}
 @media(max-width:850px){
   .rosterWrap > table {table-layout:fixed}
   .rosterWrap > table > thead > tr > .splitDps,#party > tr > .splitDps {display:none}
@@ -327,16 +328,19 @@ body.meter {max-width:1600px}
   #party > tr[data-key] button.link {display:flex;flex-wrap:wrap;gap:3px;min-height:40px;max-width:100%}
 }
 @media(max-width:560px){
-  .partyOverviewBody {gap:8px;padding:8px 10px}
+  #combatTabs {width:100%}
+  #combatTabs button {flex:1;padding:4px}
+  .combatBar {padding:5px 6px}
+  #scopeControl {margin-left:0}
   .damageTotals {flex-basis:100%;gap:6px}
   .damageTotals div {padding-left:5px}
   .scopeChart {flex-basis:100%}
   .scopeChart canvas {width:132px}
-  .skillScopeBody {flex-wrap:wrap}
-  .skillScopeBody > .tablewrap {flex-basis:100%}
+  .rosterBody,.skillScopeBody {flex-direction:column}
+  .scopeChart {align-self:center;order:1}
+  #combatBreakdown [role=tabpanel] {padding:8px}
+  .rosterBody > .tablewrap,.skillScopeBody > .tablewrap {flex:auto;width:100%}
   #party > tr[data-key] > td:nth-child(5),.rosterWrap > table > thead > tr > th:nth-child(5) {display:none}
-  #scopeDetails > :is(details,#skillPanel,.damageViews) {margin:8px 3px}
-  #party #memberSlot {padding:2px 0 8px}
 }
 
 .previousHunt {margin:12px 0 16px;padding:0 14px 10px;border-top:3px solid #996534}
@@ -645,9 +649,6 @@ body.meter {max-width:1600px}
   line-height:1.5;
   pointer-events:none;
 }
-.timeline #trendMembers {display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px}
-#trendMembers button {padding:4px 10px}
-#trendMembers button[aria-pressed=true] {background:#745321;color:#fff5dc;border-color:#543b16}
 #trend {cursor:crosshair}
 #trend:focus-visible {outline:2px solid #745321;outline-offset:2px}
 #trendHint {font-size:12px}

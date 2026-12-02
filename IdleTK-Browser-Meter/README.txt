@@ -31,7 +31,7 @@ Combat ledger 1.15.0
 Select a party member to inspect their skills and the portion of credited damage supplied by their
 weapon support. Open Compare recruits and expand Buff contribution by cast for individual spell casts. Compact numbers are the default.
 Choose Exact to see full live totals, or hover a number for its exact value. Share charts toggles
-the two large charts above the ranked tables. Click a chart slice or character name to select
+the share chart on the Roster and Skills tabs. Click a chart slice or character name to select
 the character, see their portrait and inspect their skills. Click a column heading to sort.
 Archived hunt details also show both charts and the selected character’s portrait.
 Click again to reverse direction. Hunt history, leaderboard, records and cast pages sort across
@@ -84,11 +84,11 @@ In 00dd2ff6f25e the client credits Wind Master hits to the Poet and groups a rec
 with its owner. The meter follows those credits and counts each forwarded hit once.
 
 Party and hunt research (1.1.0)
-Party damage opens on the whole party. Scroll below the roster for combined skills, weapons, DPS over time,
-hit statistics and attribution. Select a character row or chart slice to expand that member's details under
-their row. Select the same row again or use Back to party to return. Hit statistics appear in the party view and count
-each original hit once. In the party's DPS over time chart, choose Entire party or a member and hover or tap
-a column to inspect the recorded skills and effects. Keyboard users can focus the chart and use the
+The live meter opens on Roster. Select a character or a share-chart slice to open their Skills tab.
+Use Details for to switch characters or select Entire party. Sources separates weapon and named-skill
+damage. Timeline shows DPS over time. Stats shows attribution and cast efficiency for outgoing damage.
+Party hit statistics count each original hit once. Open Hunts > Hunt archive for earlier hunts.
+In Timeline, hover or tap a column to inspect the recorded skills and effects. Keyboard users can focus the chart and use the
 arrow keys. Older snapshots keep their DPS columns but may lack skill timing. DPS uses connected time with idle
 time included; disconnecting pauses the clock. Outgoing, incoming and self-cost totals remain separate.
 Save hunt stores a named snapshot in this extension window's local browser storage. New hunt restarts
@@ -215,7 +215,7 @@ Conflicting weapon identities, snapshots with unknown group composition and char
 cannot establish a weapon grade. Main Poet and bag grades require comparable equipped swaps.
 
 Weapon support (1.8.1)
-Select a character in Party damage and look for “Weapon support” in the skill breakdown. Each row names the item that supplied the bonus. The original attack still counts as one hit across the party. Live and archived character totals use the same damage split.
+Select a character on the Roster tab and look for “Weapon support” in the skill breakdown. Each row names the item that supplied the bonus. The original attack still counts as one hit across the party. Live and archived character totals use the same damage split.
 The meter tracks the target and caster of armor breaks from the rend weapons, Crystal Staff, Bluestone’s Cutlass and the curse-blade family. It also tracks wake damage from Midnight Sword and Musical Charm, Spectral Leaf charges spent by recruits, and Enlighten on verified mana-scaled weapon procs. The estimate honors target defenses, floors and expiration on the traced hit paths. Overlapping AC points in a channel belong to the earliest still-active source covering those points. When different effects multiply, armor channels are applied first, followed by sleep and Enlighten. A charge provider gets the remaining charge damage.
 Supported receiving attacks include primary physical swings, mana-based recruit swings, recruit kit strikes, charge hits and verified spell and weapon damage helpers. Untraced hits retain their original credit. Effects already active when recording began have unknown ownership.
 Open Tier lists, choose Weapon and select Tested to see recorded weapon DPS split into direct hits and credited support. Winter scepter’s armor-break DPS includes extra damage dealt by allies. The predicted held grade also includes the armor-break estimate for the selected party. Expand a matched swap to see whole-party DPS.

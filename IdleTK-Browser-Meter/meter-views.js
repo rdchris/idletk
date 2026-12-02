@@ -1,5 +1,9 @@
 const archiveFrame=$('archiveView');
-const meterNavigation=createLedgerNavigation(document.querySelector('.libraryBar'),{meter:true,openView:selectView});
+const libraryBar=document.querySelector('.libraryBar');
+const meterNavigation=createLedgerNavigation(libraryBar,{meter:true,openView:selectView});
+new ResizeObserver(([entry])=>{
+  $('combatBreakdown').style.setProperty('--ledger-nav-height',entry.borderBoxSize[0].blockSize+'px');
+}).observe(libraryBar);
 
 function markView(view,board){
   const screen=new URL(location.href);
