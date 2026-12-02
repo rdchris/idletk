@@ -20,7 +20,8 @@ function view() {
   };
   $('recent-hunts').hidden = true;
   $('recentReports').open = true;
-  $('recentMetric').value = 'dps';
+  const archiveHtml = fs.readFileSync('IdleTK-Browser-Meter/archive.html', 'utf8');
+  $('recentMetric').value = archiveHtml.match(/<select id="recentMetric">\s*<option value="([^"]+)"/)[1];
   const env = vm.createContext({
     $, document: {createElement: element}, format: String, fail: error => { throw error; },
     loadLineupProfiles: async () => {},
@@ -385,6 +386,10 @@ test('Recent hunts highlights the selected all-time ranks alongside the latest h
       .map(huntId);
   }
   assert.equal($('recapRuns').hidden,false);
+  assert.equal($('recentMetric').value,'rate');
+  assert.deepEqual(winners(),['legacy','charmed','other']);
+  assert.equal(huntId(rows()[0]),'legacy');
+  $('recentMetric').value='dps';$('recentMetric').onchange();
   assert.equal(rows()[0].children[0].children[1].textContent,'Cave best');
   assert.equal(rows()[1].children[0].children[1].textContent,'Latest hunt');
   assert.deepEqual(rows().map(huntId),['old','short','tied','efficient','legacy','charmed',
@@ -445,6 +450,7 @@ test('Recent hunts highlights the selected all-time ranks alongside the latest h
 
 test('Recent hunts compares each recruit’s Sentry DPS by position and compares Sonia with Sonia', async () => {
   const {env,$}=view();
+  $('recentMetric').value='dps';
   $('history').hidden=true;
   $('recent-hunts').hidden=false;
   function captureParty(id,date,party){
