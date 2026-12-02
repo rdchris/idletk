@@ -71,6 +71,11 @@ test('Loot opens with each dropped amber’s item graphic and quantity, and stay
   env.renderHuntLoot(root,{ambers:23,amberTypes,rawGold:1024});
   assert.equal(root.open,false);assert.equal(root.children[0],heading);
   assert.equal(gold.children[1].textContent,'1,024');
+  assert.equal(gold.children[0].lastElementChild.textContent,'Gold from kills');
+  env.renderHuntLoot(root,{ambers:23,amberTypes,rawGold:1024,gatheredGold:7024});
+  assert.equal(gold.children[1].textContent,'7,024');
+  assert.equal(gold.children[0].lastElementChild.textContent,'Gold gathered');
+  assert.equal(gold.children[0].title,'1,024 from kills · 6,000 from chests and automatic loot sales');
   assert.deepEqual(items().slice(0,6).map(([icon,,quantity])=>[icon,quantity]),
     Object.entries(amberTypes).map(([type,amount])=>['icons/'+type+'.png','× '+amount]));
   assert.deepEqual(items().at(-1),['Type unrecorded','× 2']);

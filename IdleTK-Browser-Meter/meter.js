@@ -66,7 +66,7 @@ chrome.debugger?.onEvent.addListener((t,method,p)=>{
     }
     return;
   }
-  if(values[1]==='kill-count'||values[1]==='amber-drops'||values[1]==='raw-gold'){
+  if(values[1]==='kill-count'||values[1]==='amber-drops'||values[1]==='raw-gold'||values[1]==='loot-gold'){
     recordKillEvent(...values.slice(1));
     return;
   }
@@ -181,6 +181,7 @@ async function connect(){
     }
     if(token!==generation)return;
     tracksRawGold=plan.sites.some(site=>site.kind==='raw-gold');
+    tracksGatheredGold=tracksRawGold&&plan.sites.some(site=>site.kind==='loot-gold');
     ready=true;newHuntIdentity();resetLiveHunt();began=0;startTimer();pending=false;controls();status('Live · collecting combat events');pollHunt();
   }catch(e){await disconnect('Connection stopped · '+e.message)}
 }

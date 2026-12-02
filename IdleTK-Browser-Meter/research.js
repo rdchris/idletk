@@ -84,7 +84,7 @@ function snapshot(includeAnalysis=true){
   const time=elapsed();
   live.damageData??={rows:[...live.rows.values()],trend:Object.fromEntries(live.trend),effectiveTrend:Object.fromEntries(live.effectiveTrend),
     activity:{keys:live.activityKeys,bins:live.activityBins.map(ids=>[...ids])}};
-  return {...(live.lastLocation??{cave:currentCaveTitle(),room:context}),kills:huntKills,ambers:huntAmbers,amberTypes:{...huntAmberTypes},rawGold:huntRawGold,xp:huntXp,charmXp:huntCharmXp,xpBar:live.xpBar,
+  return {...(live.lastLocation??{cave:currentCaveTitle(),room:context}),kills:huntKills,ambers:huntAmbers,amberTypes:{...huntAmberTypes},rawGold:huntRawGold,gatheredGold:huntGatheredGold,xp:huntXp,charmXp:huntCharmXp,xpBar:live.xpBar,
     analysis:includeAnalysis?journalSummary():undefined,...live.damageData,people:Object.fromEntries(live.people),
     binSeconds:live.binSeconds,elapsed:time,sentryParty:sentryPartyTotals(time),sentryTiming:'physical-map',sentryMs:liveSentryMs(time)};
 }

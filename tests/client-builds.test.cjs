@@ -82,9 +82,32 @@ test('raw gold observes only direct kill credits and requires a unique award sit
   assert.ok(kill.includes(gold.prefix+gold.anchor));
   assert.equal(gold.resolved,true);
   assert.equal(gold.when,'n>0');
-  assert.equal(vm.runInNewContext('(function(n){return ['+gold.args+']}).call({_mapId:"sentry"},37)')[1],37);
+  assert.equal(vm.runInNewContext('(function(n){return ['+gold.args+']}).call({_mapId:"sentry"},37)',{tracker:{}})[1],37);
   assert.equal(site(other),undefined);
   assert.equal(site(kill+';'+kill),undefined);
+});
+
+test('gathered gold traces the credited amounts from hunt loot exactly once',()=>{
+  const credits=[
+    'p.gold+=x,stats.recordGoldGain(x,"spun")',
+    'p.gold+=y,stats.recordGoldGain(y,"spun")',
+    'p.gold+=z,stats.recordGoldGain(z,"bagfull")',
+    'this.player.gold+=s,stats.recordGoldGain(s,"chest")',
+    'p.gold+=v,stats.recordGoldGain(v,"sell")',
+    'p.gold+=r,stats.recordGoldGain(r,"refund")'
+  ];
+  const firstClear='_payFirstClearChest(e){g>0&&p&&(p.gold=(Number(p.gold)||0)+g,i.push(`${g.toLocaleString("en-US")} gold`)),i.push(`${o.tokens} tower tokens`)}';
+  const source=credits.join(';')+';'+firstClear;
+  const sites=meter.huntLootGoldSites(source);assert.equal(sites.length,5);
+  const scene={_mapId:'r',player:{name:'Sonia',gold:184000}};
+  const ctx={tracker:{roomInfo:()=>({cave:'Dragon'})},x:1700,y:300,z:100,s:250,g:5000};
+  const events=Array.from(sites,site=>vm.runInNewContext('(function(){return ['+site.args+']}).call(scene)',
+    {...ctx,scene:site.args.includes('this.scene')?{scene}:scene}));
+  assert.deepEqual(events.map(e=>e[1]),[1700,300,100,250,5000]);
+  assert.ok(events.every(e=>e[0]==='r|'&&e[2]==='Sonia'&&e[3]==='Dragon'));
+  assert.equal(meter.huntLootGoldSites(source+';'+credits[0]).length,0);
+  assert.equal(meter.huntLootGoldSites(source+';other.recordGoldGain(lost,"bagfull")').length,0);
+  assert.equal(meter.huntLootGoldSites(source.replace(' tower tokens',' medals')).length,0);
 });
 
 test('amber capture emits the raw item and stack quantity across client builds', () => {

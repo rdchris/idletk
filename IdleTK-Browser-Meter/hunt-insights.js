@@ -22,15 +22,36 @@ const wayfareProbe={kind:'wayfare-cast',prefix:',',
   anchor:'t.showFloatingText?.(n.container.x,n.container.y-48,"WAYFARE",10092526)',
   when:'n===t.player',args:'n.name,!!t._castViaAuto'};
 const rawAmberLabels={amber:'Plain',dark_amber:'Dark',white_amber:'White',yellow_amber:'Yellow',green_amber:'Green',tarnished_amber:'Tarnished'};
+// Each trace runs immediately after the game credits the wallet. Both Spun Gold paths
+// and chest overflow can fire in the same room or on the same kill.
+function huntLootGoldSites(source){
+  const credits=[...source.matchAll(/((?:this\.player|[\w$]+)\.gold\+=([\w$]+),)([\w$]+\.recordGoldGain\(\2,"(spun|bagfull|chest)"\))/g)];
+  const calls=source.match(/\.recordGoldGain\([^(),]+,"(?:spun|bagfull|chest)"\)/g)||[];
+  const kinds=new Set(credits.map(m=>m[4]));
+  if(kinds.size!==3||credits.length!==calls.length)return [];
+  function site(prefix,anchor,amount,scene){
+    return {kind:'loot-gold',resolved:true,prefix,anchor,when:amount+'>0',
+      args:roomFor(scene)+','+amount+','+scene+'.player?.name,tracker.roomInfo?.('+scene+')?.cave'};
+  }
+  const sites=credits.map(m=>site(m[1],m[3],m[2],'this'));
+  if(source.includes('_payFirstClearChest(')){
+    const tower=[...source.matchAll(/(([\w$]+)\.gold=\(Number\(\2\.gold\)\|\|0\)\+([\w$]+),)([\w$]+\.push\(\x60\$\{\3\.toLocaleString\("en-US"\)\} gold\x60\))\),[\w$]+\.push\(\x60\$\{[\w$]+\.tokens\} tower tokens/g)];
+    if(tower.length!==1)return [];
+    const [,prefix,,amount,anchor]=tower[0];
+    sites.push(site(prefix,anchor,amount,'this.scene'));
+  }
+  return sites.every(p=>source.indexOf(p.prefix+p.anchor)===source.lastIndexOf(p.prefix+p.anchor))?sites:[];
+}
 function insightSites(source=''){
   const anchor=wayfareProbe.prefix+wayfareProbe.anchor;
   const wayfare=source.includes(anchor)&&source.indexOf(anchor)===source.lastIndexOf(anchor);
-  // Match the positive kill payout at the wallet credit. Item liquidation and chests use separate credits.
+  // Keep direct kill gold available separately for comparison with earlier captures.
   const goldAwards=[...source.matchAll(/([\w$]+)>0&&\((this\.player\.gold\+=\1,[\w$]+\|\|this\.addChatMessage\(`You receive \$\{\1\} gold\.`)/g)];
   const gold=goldAwards.length===1?goldAwards[0]:null;
   return [
   ...(gold?[{kind:'raw-gold',resolved:true,prefix:gold[1]+'>0&&(',anchor:gold[2],
-    when:gold[1]+'>0',args:roomFor('this')+','+gold[1]}]:[]),
+    when:gold[1]+'>0',args:roomFor('this')+','+gold[1]+',this.player?.name,tracker.roomInfo?.(this)?.cave'}]:[]),
+  ...huntLootGoldSites(source),
   ...(wayfare?[wayfareProbe]:[]),
   {kind:'kill-count',prefix:'this._recordBossKillIfCapped(e),',anchor:'this.player.totalKills++',when:'true',args:roomFor('this')},
   {kind:'amber-drops',prefix:'',anchor:'this.noteKeyGrants(O),R&&this.addChatMessage',
