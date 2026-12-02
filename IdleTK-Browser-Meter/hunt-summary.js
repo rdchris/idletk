@@ -183,6 +183,7 @@ function addHuntRow(h,r){
     room:r.room,cave:r.cave,duration:r.duration,sentryMs,ambers:r.ambers,amberTypes:r.amberTypes,rawGold:r.rawGold,xp:r.xp,charmXp:r.charmXp,mana:r.mana,started:r.started,date:r.date
   });
   segment.hasDamage||=r.damage>0;
+  if(r.control)segment.control=r.control;
   if(r.source==='Capture'&&r.huntComplete===true){
     h.complete=true;
     if(r.endXpBar)h.endXpBar=r.endXpBar;

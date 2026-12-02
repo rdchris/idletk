@@ -338,19 +338,23 @@ function drawSkills(hunt,side,party,scopeDamage,skills){
 }
 
 const drawSources=mountDamageViews($('damageViews'),()=>draw(true),displayValue,{activeKind:()=>$('sourceKind').value});
+function meterBarEstimates(xpBar,perHour){
+  const estimate=amount=>perHour>0&&Number.isFinite(amount)?Math.ceil(amount*3600/perHour)*1000:null;
+  return {xpRemaining:xpBar?.remaining===0?0:estimate(xpBar?.remaining),xpFullTime:estimate(xpBar?.size)};
+}
 function renderMeterMetrics(field,{totalDamage,sentryDps,xp,charmXp,xpBar,ms,sentryMs}){
   const perHour=killXpPerHour(xp,ms);
-  const estimate=amount=>perHour>0&&Number.isFinite(amount)?duration(Math.ceil(amount*3600/perHour)*1000):'—';
-  setNumber(field('totalDps'),ms>0?rate(totalDamage,ms):null);
-  setNumber(field('dps'),sentryDps);
-  setNumber(field('xpPerHour'),perHour);
-  setNumber(field('xpPerHourWithoutCharms'),killXpPerHour(charmFreeXp({xp,charmXp}),ms));
-  setText(field('xpRemaining'),xpBar?.remaining===0?'Full':estimate(xpBar?.remaining));
-  setText(field('xpFullTime'),estimate(xpBar?.size));
+  const readings={totalDps:ms>0?rate(totalDamage,ms):null,dps:sentryDps,xpPerHour:perHour,
+    xpPerHourWithoutCharms:killXpPerHour(charmFreeXp({xp,charmXp}),ms),...meterBarEstimates(xpBar,perHour),
+    elapsed:ms,sentryShare:sentryPercent(sentryMs,ms)};
+  for(const key of ['totalDps','dps','xpPerHour','xpPerHourWithoutCharms'])setNumber(field(key),readings[key]);
+  setText(field('xpRemaining'),readings.xpRemaining===0?'Full':Number.isFinite(readings.xpRemaining)?duration(readings.xpRemaining):'—');
+  setText(field('xpFullTime'),Number.isFinite(readings.xpFullTime)?duration(readings.xpFullTime):'—');
   setText(field('elapsed'),Number.isFinite(ms)?duration(ms):'—');
-  const share=sentryPercent(sentryMs,ms);
+  const share=readings.sentryShare;
   setText(field('sentryShare'),formatSentryPercent(share));
   field('sentryShare').title=share===null?'Room timing unavailable':duration(sentryMs)+' in Sentry Rooms / '+duration(ms)+' captured';
+  return readings;
 }
 function draw(force=false){
   if(document.hidden||$('liveView').hidden)return;
@@ -364,8 +368,9 @@ function draw(force=false){
   if(selected&&!party.some(p=>p.name===selected)){selected='';skillFilter=''}
   renderExpCharms(live.charmMeter,hunt.elapsed,live.manaFoods,live.mealSupply);
   const sentryDps=hunt.sentryParty?.ms>0?rate(hunt.sentryParty.damage,hunt.sentryParty.ms):null;
-  renderMeterMetrics($,{totalDamage:total,sentryDps,xp:hunt.xp,charmXp:hunt.charmXp,xpBar:hunt.xpBar,
+  const readings=renderMeterMetrics($,{totalDamage:total,sentryDps,xp:hunt.xp,charmXp:hunt.charmXp,xpBar:hunt.xpBar,
     ms:hunt.elapsed,sentryMs:snapshotSentryMs(hunt)});
+  if($('lastSetupComparison').open||$('bestHuntComparison').open)showLiveComparisons(readings,hunt);
   renderHuntLoot($('liveLoot'),hunt);
   syncCombatPanels(party);
   if(combatPanel==='partyPanel'){

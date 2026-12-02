@@ -85,7 +85,17 @@ header h1 {font-size:clamp(19px,3.3vw,30px);letter-spacing:.02em;line-height:1.0
 .panelhead button {background:#35291f;color:#f1dab1;border:1px solid #977247;border-radius:2px;font:inherit;min-height:34px;padding:7px 10px}
 .meterGroups {display:grid;grid-template-columns:repeat(4,minmax(min-content,1fr));gap:5px;margin:9px 0}
 .meterGroups>section {margin:0;border:1px solid #987245;background:#211a13;box-shadow:none}
-.meterGroups h2 {padding:3px 8px;background:#3b2c1d;border-bottom:1px solid #745636;color:#f1ce91;font-family:inherit;font-size:12px;line-height:1.25}
+.meterGroups :is(h2,h3) {margin:0;padding:3px 8px;background:#3b2c1d;border-bottom:1px solid #745636;color:#f1ce91;font-family:inherit;font-size:12px;line-height:1.25}
+.meterComparison {margin:5px 0;border:1px solid #755737;background:#241c15;color:#f5dfac;box-shadow:none}
+.meterComparison>summary {padding:5px 9px;font-family:inherit;font-size:13px;font-weight:600;line-height:1.4;color:inherit;background:#30251b;border:0}
+.meterComparison[open]>summary {border-bottom:1px solid #755737}
+.comparisonSource {margin:6px 8px;color:#ead2a9;font-size:12px}
+.meterComparison .meterGroups {margin:6px;gap:4px}
+.meterComparison .meterGroups[hidden] {display:none}
+.meterComparison .metrics strong {font-size:clamp(15px,1.6vw,20px)}
+.meterComparison .metrics small {display:block;color:#d9c7a5;font-size:11px;white-space:nowrap}
+.meterComparison [data-tone=up] {color:#a7e7aa}
+.meterComparison [data-tone=down] {color:#ffaaa1}
 .metrics {align-items:stretch;border:0;background:#6e4d2d;margin:0}
 .metrics>div,.reportMetrics>div {background:linear-gradient(#2e2419,#211a13);color:#fff0cb;min-width:0}
 .metrics>div {padding:5px 8px}
