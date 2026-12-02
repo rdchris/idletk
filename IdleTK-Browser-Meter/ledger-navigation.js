@@ -2,7 +2,7 @@ const ledgerSections = {
   Hunts: [
     ['recent-hunts', 'Recent hunts'],
     ['history', 'Hunt archive'],
-    ['weapon-records', 'Weapon database'],
+    ['weapon-records', 'Weapon leaderboard'],
     ['leaderboard', 'Group power rankings'],
     ['hunt-power-rankings', 'Power rankings'],
     ['cave-rankings', 'Cave rankings']
