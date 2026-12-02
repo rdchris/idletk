@@ -50,17 +50,17 @@ function soniaBagBadge(items,source='Recorded bag'){
 
 // Keep live table buttons and the featured portrait mounted across redraws and swaps.
 const portraitBags=new WeakMap();
-function updatePortraitBag(image,name,items){
-  const prior=portraitBags.get(image);
+function updatePortraitBag(anchor,name,items){
+  const prior=portraitBags.get(anchor);
   if(name?.toLowerCase()!=='sonia'){
-    if(prior){prior.badge.remove();portraitBags.delete(image)}
+    if(prior){prior.badge.remove();portraitBags.delete(anchor)}
     return;
   }
   const key=JSON.stringify(items);
   if(prior&&prior.key===key)return;
   const badge=soniaBagBadge(items);
-  if(prior)prior.badge.replaceWith(badge);else image.after(badge);
-  portraitBags.set(image,{key,badge});
+  if(prior)prior.badge.replaceWith(badge);else anchor.after(badge);
+  portraitBags.set(anchor,{key,badge});
 }
 
 function memberAvatar(member,profile,align,showBag=true,{celebrate=false}={}){

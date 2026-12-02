@@ -494,18 +494,19 @@ body.hidePortraits #combatBreakdown img.portrait {display:none}
   .rosterBody > .tablewrap,.skillScopeBody > .tablewrap {flex:auto;width:100%}
   #partyPanel table {font-size:12px}
 }
-body:not(.hidePortraits) #party button.link:has(.portrait) {
-  display:inline-grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"portrait" "name";
-  gap:4px;max-width:100%;justify-items:center;text-align:center;white-space:normal;overflow-wrap:anywhere
+#party button.link:has(.rankIdentity) {
+  flex-wrap:wrap;gap:5px;max-width:100%;white-space:normal;overflow-wrap:anywhere
 }
+body:not(.hidePortraits) #party .rankIdentity {
+  display:grid;grid-template-columns:max-content;flex:none;gap:4px;text-align:center
+}
+body:not(.hidePortraits) #party .rankIdentity .rankName {contain:inline-size}
 #party button.link .soniaBag {margin:0}
-#party button.link :is(.portrait,.soniaPortrait) {grid-area:portrait}
-#party .rankName {grid-area:name}
 
 .rosterBody {display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:12px;min-width:0}
 .rosterWrap {border:1px solid #ceac80;border-radius:6px;background:#f9ebd0}
 #partyPanel .rosterWrap table {margin:0}
-body:not(.hidePortraits) .rosterWrap:has(#party .portrait) > table {min-width:27rem}
+body:not(.hidePortraits) .rosterWrap:has(#party .portrait) > table {min-width:32rem}
 .rosterShare {display:grid;grid-template-columns:clamp(200px,36vw,320px) minmax(0,1fr);grid-template-areas:"heading heading" "plot legend";align-items:center;gap:8px 12px;padding:10px;min-width:0;border:1px solid var(--hud-line);border-radius:6px;background:#2b1e16;color:#f8e6ca}
 .rosterShareHeading {grid-area:heading;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:2px 0 7px;border-bottom:1px solid var(--hud-line)}
 #combatBreakdown .rosterShareHeading h3 {margin:0;color:#ffe5b7;font:600 17px/1.2 var(--title)}

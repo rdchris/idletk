@@ -177,16 +177,14 @@ $('liveUptime').ontoggle=()=>{if($('liveUptime').open)renderLiveUptime(elapsed()
 function cells(tr,values){for(const value of values){tr.insertCell().textContent=value}}
 function tdButton(tr,label,key,action,portrait){
   const td=tr.insertCell(),b=document.createElement('button');b.className='link';b.type='button';
-  if(portrait){
-    const im=document.createElement('img');im.className='portrait';im.alt='';
-    if(isSoniaName(label)){
-      const group=document.createElement('span');group.className='soniaPortrait';
-      group.append(im);b.append(group);
-    }else b.append(im);
-  }
   const sw=document.createElement('i');sw.className='swatch';tr.style.setProperty('--c',color(key));
   const name=document.createElement('span');name.className='rankName';name.append(sw,document.createTextNode(label));
-  b.append(name);b.onclick=action;td.append(b);return b;
+  if(portrait){
+    const im=document.createElement('img');im.className='portrait';im.alt='';
+    const identity=document.createElement('span');identity.className='rankIdentity';
+    identity.append(im,name);b.append(identity);
+  }else b.append(name);
+  b.onclick=action;td.append(b);return b;
 }
 function empty(body,message){const tr=body.insertRow(),c=tr.insertCell();c.colSpan=body.closest('table').tHead.rows[0].cells.length;c.className='empty';c.textContent=message}
 const piePointers=new WeakMap(),paintedPies=new WeakMap();
@@ -319,7 +317,7 @@ function rankTable(body,entries,{prefix,total,ms,meta,selectedName,action,side,c
     if(party){
       tr.style.setProperty('--c',colors.get(name)??color('actor'+name));
       const im=button.querySelector('img.portrait');
-      updatePortraitBag(im,name,recordedBagItems(person));
+      updatePortraitBag(im.parentElement,name,recordedBagItems(person));
       showPortrait(im,portrait);
       im.title=portrait.startsWith('data:')?'Character’s in-game sprite':'Illustrated class icon';
     }else{
