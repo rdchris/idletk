@@ -241,7 +241,7 @@ test('cave route renders standing lineups, sorts by both DPS metrics and reranks
     capture('b', 2000, 60, 1e6, 'Dragon 6'),
     capture('c', 3000, 150, 2e6, 'Dragon 5')
   ];
-  hunts[0].segments.get('a').xp = 2;
+  Object.assign(hunts[0].segments.get('a'), {xp:2, charmXp:1});
   Object.assign(hunts[1].segments.get('b'), {xp:3, charmXp:2});
   env.visitHuntSummaries = async visit => hunts.forEach(h => visit(env.summarizeHunt(h),h.segments));
   await env.openHuntArchive();
@@ -271,7 +271,7 @@ test('cave route renders standing lineups, sorts by both DPS metrics and reranks
   assert.equal(stages[0].children[0].src, 'data:image/png;base64,monster');
   assert.match(stage.style['--cave-ground'],/terrain/);
   const trends=recent()[1].children[2].children[1].children;
-  assert.deepEqual(trends.map(block=>block.children[2].textContent),['50% below','100% above','50% above']);
+  assert.deepEqual(trends.map(block=>block.children[2].textContent),['50% below','100% above','50% above','On target']);
   assert.deepEqual(trends.slice(0,2).map(block=>block.children[3].textContent),['Prior 1 avg 120','Prior 1 avg 30']);
   assert.match(trends[2].children[3].textContent,/^Prior 1 avg /);
   assert.deepEqual(stages[1].children.map(member => member.children[0].children[0].portrait),
@@ -289,14 +289,15 @@ test('cave route renders standing lineups, sorts by both DPS metrics and reranks
   const cardTrends = card => card.children[2].children[1].children;
   const listDps = () => $('archiveCaveHunts').children.map(card => cardTrends(card)[0].children[1].textContent);
   assert.deepEqual(listDps(), ['180', '120', '60']);
-  assert.deepEqual(cards.map(card => cardTrends(card)[2].children[0].textContent),
-    ['Kill XP/hour', 'Kill XP/hour', 'Kill XP/hour']);
+  assert.deepEqual(cardTrends(cards[2]).slice(2).map(block => block.children[0].textContent),
+    ['XP/hour with charms', 'XP/hour without charms']);
   assert.deepEqual(cards.map(card => cardTrends(card)[2].children[1].title), [undefined,'7200','10800']);
+  assert.deepEqual(cards.map(card => cardTrends(card)[3].children[1].title), [undefined,'3600','3600']);
   assert.equal(cardTrends(cards[0])[2].children[1].textContent,'—');
   const pastRuns = cards[2].children[2].children.find(child => child.className === 'archivePastRuns');
   const [head, body] = pastRuns.children[1].children[0].children;
-  assert.equal(head.children[0].children.at(-1).textContent,'XP/hour');
-  assert.equal(body.children[0].children.at(-1).textContent,'7200');
+  assert.deepEqual(head.children[0].children.slice(-2).map(cell=>cell.textContent),['XP/hour with charms','XP/hour without charms']);
+  assert.deepEqual(body.children[0].children.slice(-2).map(cell=>cell.textContent),['7200','3600']);
   $('archiveHuntSort').onchange({target:{value:'sentryDpsPerMana'}});
   assert.deepEqual(listDps(), ['180', '60', '120']);
 
@@ -481,14 +482,14 @@ test('Recent hunts highlights the selected all-time ranks alongside the latest h
   assert.deepEqual(figures.map(figure=>[figure.children[1].textContent,figure.children[0].children[0].frame]),
     [['Sonia',56],['#1 Ari',56],['Mina',56]]);
   assert.equal(figures[2].children[0].children[0].portrait,'data:image/png;base64,Mina');
-  const xpCells=id=>rows().find(row=>huntId(row)===id).children.slice(-2).map(cell=>cell.textContent);
+  const xpCells=id=>rows().find(row=>huntId(row)===id).children.slice(-3).map(cell=>cell.textContent);
   $('recentBasis').value='raw';$('recentMetric').value='rate';$('recentMetric').onchange();
   assert.deepEqual(winners(),['legacy','charmed','other']);
-  assert.deepEqual(xpCells('legacy'),['500','500']);
-  assert.deepEqual(xpCells('charmed'),['400','400']);
+  assert.deepEqual(xpCells('legacy'),['500','500','—']);
+  assert.deepEqual(xpCells('charmed'),['400','400','10']);
   $('recentIncludeCharms').checked=false;$('recentIncludeCharms').onchange();
-  assert.deepEqual(xpCells('legacy'),['—','—']);
-  assert.deepEqual(xpCells('charmed'),['10','10']);
+  assert.deepEqual(xpCells('legacy'),['—','500','—']);
+  assert.deepEqual(xpCells('charmed'),['10','400','10']);
   const rankings=[
     ['raw','dps',['old','other','charmed']],['raw','xp',['other','efficient','tied']],
     ['raw','rate',['other','efficient','tied']],['mana','dps',['efficient','other','tied']],

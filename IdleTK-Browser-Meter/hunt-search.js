@@ -104,7 +104,8 @@ function archiveVerdict(parent,actual,baseline,unit='DPS'){
 const archiveTrendMetrics=[
   {key:'sentryDps',label:'Party Sentry DPS',column:'Party DPS',unit:'DPS'},
   {key:'sentryDpsPerMana',label:'DPS / 1M Sonia mana',column:'DPS / 1M',unit:'DPS'},
-  {key:'rate',label:'Kill XP/hour',column:'XP/hour',unit:'XP/hour'}
+  {key:'rate',label:'XP/hour with charms',column:'XP/hour with charms',unit:'XP/hour'},
+  {key:'rankRate',label:'XP/hour without charms',column:'XP/hour without charms',unit:'XP/hour'}
 ];
 function renderArchiveTrends(parent,run){
   const history=run.previous||[], columns=lineupElement(parent,'div','archiveTrends');
@@ -461,8 +462,8 @@ function renderRecentComparison(){
       members:current?currentParty:recentPartyPositions(run.roster),baseline:current?null:currentParty
     });
     renderArchiveBag(party,run.roster);
-    for(const key of Object.keys(rankMetricNames)){
-      const score=huntScore(hunt,key,weighted);
+    for(const key of ['dps','totalDps','xp','rate','rankRate']){
+      const score=huntScore(key==='xp'?hunt:measurements,key,weighted);
       const cell=lineupElement(row,'td','',archiveNumber(score));
       if(Number.isFinite(score))cell.title=format(score);
     }

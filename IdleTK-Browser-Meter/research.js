@@ -98,7 +98,7 @@ function snapshot(includeAnalysis=true){
   const time=elapsed();
   live.damageData??={rows:[...live.rows.values()],trend:Object.fromEntries(live.trend),
     activity:{keys:live.activityKeys,bins:live.activityBins.map(ids=>[...ids])}};
-  return {...(live.lastLocation??{cave:currentCaveTitle(),room:context}),kills:huntKills,ambers:huntAmbers,rawGold:huntRawGold,xp:huntXp,xpBar:live.xpBar,
+  return {...(live.lastLocation??{cave:currentCaveTitle(),room:context}),kills:huntKills,ambers:huntAmbers,rawGold:huntRawGold,xp:huntXp,charmXp:huntCharmXp,xpBar:live.xpBar,
     analysis:includeAnalysis?journalSummary():undefined,...live.damageData,people:Object.fromEntries(live.people),
     binSeconds:live.binSeconds,elapsed:time,sentryParty:sentryPartyTotals(time),sentryTiming:'physical-map',sentryMs:liveSentryMs(time)};
 }
@@ -387,11 +387,12 @@ function drawSkills(hunt,side,ref,party,scopeDamage,skills,baseSkills){
 }
 
 const drawSources=mountDamageViews($('damageViews'),()=>draw(true),displayValue,{activeKind:()=>$('sourceKind').value});
-function renderMeterMetrics(field,{dps,xp,xpBar,ms,sentryMs}){
-  const perHour=ms>0&&Number.isFinite(xp)?xp*3600000/ms:null;
+function renderMeterMetrics(field,{dps,xp,charmXp,xpBar,ms,sentryMs}){
+  const perHour=killXpPerHour(xp,ms);
   const estimate=amount=>perHour>0&&Number.isFinite(amount)?duration(Math.ceil(amount*3600/perHour)*1000):'—';
   setNumber(field('dps'),dps);
   setNumber(field('xpPerHour'),perHour);
+  setNumber(field('xpPerHourWithoutCharms'),killXpPerHour(charmFreeXp({xp,charmXp}),ms));
   setText(field('xpRemaining'),xpBar?.remaining===0?'Full':estimate(xpBar?.remaining));
   setText(field('xpFullTime'),estimate(xpBar?.size));
   setNumber(field('xp'),xp);
@@ -417,7 +418,7 @@ function draw(force=false){
   if(selected&&!party.some(p=>p.name===selected)){selected='';skillFilter=''}
   renderExpCharms(live.charmMeter,hunt.elapsed,live.manaFoods,live.mealSupply);
   const dps=hunt.sentryParty?.ms>0?rate(hunt.sentryParty.damage,hunt.sentryParty.ms):null;
-  const share=renderMeterMetrics($,{dps,xp:hunt.xp,xpBar:hunt.xpBar,ms:hunt.elapsed,sentryMs:snapshotSentryMs(hunt)});
+  const share=renderMeterMetrics($,{dps,xp:hunt.xp,charmXp:hunt.charmXp,xpBar:hunt.xpBar,ms:hunt.elapsed,sentryMs:snapshotSentryMs(hunt)});
   const loot=$('liveLoot');loot.hidden=hunt.ambers==null;
   if(!loot.hidden)renderHuntLoot(loot,hunt);
   const prior=ref?sentryPercent(snapshotSentryMs(ref),ref.elapsed):null;

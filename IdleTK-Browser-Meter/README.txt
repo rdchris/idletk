@@ -18,6 +18,10 @@ The Chrome extension button and the Windows taskbar button for the meter and arc
 After the first icon update, close and reopen the popup from the extension button so Chrome refreshes its Windows icon.
 For hands-free Windows updates, run Install-IdleTK-Updates.cmd from the development checkout once. It updates the folder already loaded in Chrome every five minutes using a committed local build or a newer GitHub release. A local build can run on a managed detached revision while your main branch is preserved. After setup, Chrome activates version changes on its five-minute check once all ledger windows are closed and the game is detached.
 
+The live meter and the hunt cards in Recent hunts and Hunt archive show XP/hour with and without charms.
+Both divide kill XP by the same captured time. The second rate subtracts only the recorded charm bonus.
+A dash means the rate is unavailable. A recorded zero bonus gives the same rate in both readings.
+
 XP progress records kill XP per hour and time-weighted max mana at level 99. Use the daily totals
 to see how your pace changes, and the cave comparison to see the same measures by cave tier.
 The charts show daily XP/hour, with dots on recorded dates and dashed lines across gaps.

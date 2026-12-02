@@ -1,7 +1,7 @@
 const buffNames=['Ascent','Berserk','Stealth','Venom','Immunity'];
 let heldControl='',heldVita=null;
 let closedSentryMs=0, confirmedSentryMs=0, closedSentryDamage=0;
-let segmentCharmXp=0,segmentXp=0,huntXp=0,segmentKills=0,huntKills=0,segmentAmbers=0;
+let segmentCharmXp=0,segmentXp=0,huntXp=0,huntCharmXp=0,segmentKills=0,huntKills=0,segmentAmbers=0;
 let tracksRawGold=false,segmentRawGold=null,huntRawGold=null,huntAmbers=null;
 let combatMs=0,lastCombat=null,loadoutSignature='',bagObservation=null;
 let previousDebuffFrame=null,segmentDebuffs=null,segmentXpProgress=null;
@@ -83,7 +83,7 @@ const bench=new Map(), huntAnalysis=new Map();
 let segmentId=crypto.randomUUID(), huntId=makeHuntId(), context='',lineup='',partySize=0,began=0,revision=0,written=-1,busy=false;
 let started=Date.now(),activeCave=null,mana=null,poetName='';
 function makeHuntId(){return Date.now().toString(36)+'-'+crypto.randomUUID()}
-function newHuntIdentity(){closedSentryMs=0;confirmedSentryMs=0;closedSentryDamage=0;state.retribution=null;huntKills=0;huntXp=0;huntAmbers=0;segmentRawGold=huntRawGold=tracksRawGold?0:null;huntId=makeHuntId();started=Date.now();activeCave=null;poetName=''}
+function newHuntIdentity(){closedSentryMs=0;confirmedSentryMs=0;closedSentryDamage=0;state.retribution=null;huntKills=0;huntXp=0;huntCharmXp=0;huntAmbers=0;segmentRawGold=huntRawGold=tracksRawGold?0:null;huntId=makeHuntId();started=Date.now();activeCave=null;poetName=''}
 function observeBoundary(room,stamp,time){
   if(!room||room==='|')return time;
   const [map,parent]=room.split('|');
@@ -123,8 +123,13 @@ function recordKillXp(amount,name,current,max,room,names,stamp,charmBonus,level,
   if(partySize&&room&&room!=='|'&&lineup!==names)rotateSegment(time);
   if(room&&room!=='|'){context=room;lineup=names||'';partySize=lineup?lineup.split(' / ').length+1:1}
   benchActor(name||'Player');for(const member of (names||'').split(' / ').filter(Boolean))benchActor(member);
-  if(!Number.isFinite(charmBonus)||charmBonus<0||charmBonus>amount)segmentCharmXp=null;
-  else if(segmentCharmXp!==null)segmentCharmXp+=charmBonus;
+  if(!Number.isFinite(charmBonus)||charmBonus<0||charmBonus>amount){
+    segmentCharmXp=null;
+    huntCharmXp=null;
+  }else{
+    if(segmentCharmXp!==null)segmentCharmXp+=charmBonus;
+    if(huntCharmXp!==null)huntCharmXp+=charmBonus;
+  }
   // The game reports whether this kill leveled the character after awarding its XP.
   if(room&&room!=='|')recordLevelProgress(name,level,ascension,max,time,leveled===false?amount:0);
   observeMana(name,current,max,time);segmentXp+=amount;huntXp+=amount;revision++;updated=true;

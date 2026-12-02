@@ -27,7 +27,7 @@ function meter() {
     performance: {now: () => now},
     Option: class { constructor(_, value) { this.value = value; } },
     setInterval() {}, mountDamageViews() {}, sortableTable() {},
-    context: '', currentCaveTitle: () => 'Dragon 6', huntKills: 0, huntXp: 0, huntAmbers: 0, huntRawGold: 0,
+    context: '', currentCaveTitle: () => 'Dragon 6', huntKills: 0, huntXp: 0, huntCharmXp: 0, huntAmbers: 0, huntRawGold: 0,
     liveSentryMs: time => time, sentryPartyTotals: time => ({damage:0,ms:time})
   });
   for (const file of ['database.js', 'share-chart.js', 'research.js']) {
@@ -39,6 +39,19 @@ function meter() {
     paints: () => paints
   };
 }
+
+test('live XP/hour displays both measured rates for the same time and preserves missing splits', () => {
+  const ui=meter();
+  const rates=(xp,bonus,ms)=>Array.from(ui.run(`
+    renderMeterMetrics($,{xp:${xp},charmXp:${bonus},ms:${ms}});
+    [$('xpPerHour').textContent,$('xpPerHourWithoutCharms').textContent]
+  `));
+  assert.deepEqual(rates(450,150,1800000),['900','600']);
+  assert.deepEqual(rates(450,0,1800000),['900','900']);
+  assert.deepEqual(rates(450,null,1800000),['900','—']);
+  assert.deepEqual(rates(0,0,1800000),['0','0']);
+  assert.deepEqual(rates(0,0,0),['—','—']);
+});
 
 test('clock ticks reuse live aggregates and share pies until another hit arrives', () => {
   const ui = meter();

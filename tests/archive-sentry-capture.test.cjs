@@ -193,6 +193,26 @@ test('the completed hunt retains its own closing XP bar through checkpoints, sha
   assert.equal(env.summarizeHunt(older).endXpBar, undefined);
 });
 
+test('live charm totals survive room changes, remember unknown bonuses and reset for the next hunt', () => {
+  const env=loadArchive();
+  vm.runInContext(`
+    const caveMaps=new Map([['ordinary','Rat'],['sentry','Rat']]),state={};
+    let updated=false,now=0;
+    function elapsed(){return now}
+    function kill(room,xp,bonus){now+=1000;recordKillXp(xp,'Sonia',1,1,room,'Recruit',0,bonus)}
+    function totals(){return [huntXp,huntCharmXp,segmentCharmXp]}
+    busy=true;
+    kill('ordinary|',300,100);
+    kill('sentry|ordinary',200,0);
+  `,env);
+  const read=()=>Array.from(vm.runInContext('totals()',env));
+  assert.deepEqual(read(),[500,100,0]);
+  vm.runInContext("kill('sentry|ordinary',50,null);kill('ordinary|',100,10)",env);
+  assert.deepEqual(read(),[650,null,10]);
+  vm.runInContext("rotateSegment(now);newHuntIdentity();kill('ordinary|',100,0)",env);
+  assert.deepEqual(read(),[100,0,0]);
+});
+
 test('loot totals survive room changes and checkpoints without multiplying by party size', () => {
   const env=loadArchive();
   const result=vm.runInContext(`

@@ -148,7 +148,7 @@
 <details id="huntDuel"><summary>Compare two hunts</summary><p>Set hunt A and hunt B above.</p><div id="huntPicks" aria-live="polite"></div><div id="huntDuelTable" class="tablewrap"></div></details>
 </div>
 <div id="huntDetails" class="tablewrap" tabindex="-1" hidden></div>
-<p class="archiveRankMethod">Kill XP/hour includes charm bonuses and uses the full captured hunt. Cave ranks use DPS in confirmed Sentry Rooms. DPS per 1M Sonia max mana uses her time-weighted maximum mana in those rooms and requires 95% mana coverage.</p>
+<p class="archiveRankMethod">Both XP/hour rates use the full captured hunt. Only the charm bonus is subtracted from XP/hour without charms. Cave ranks use DPS in confirmed Sentry Rooms. DPS per 1M Sonia max mana uses her time-weighted maximum mana in those rooms and requires 95% mana coverage.</p>
 </div>
 </section><section id="recent-hunts" hidden aria-labelledby="recentTitle">
 <h2 id="recentTitle">Recent hunts</h2>
@@ -159,11 +159,11 @@
 <label>Caves <select id="recentScope"><option id="recentScopeCave" value="cave">Same cave</option><option value="all">All caves</option></select></label>
 <label>Top 3 by <select id="recentMetric"><option value="rate">Kill XP/hour</option><option value="dps">Sentry DPS</option><option value="totalDps">Total DPS</option><option value="xp">Total kill XP</option></select></label>
 <label>Score basis <select id="recentBasis"><option value="raw">Overall</option><option value="mana">Per 1M Sonia max mana</option></select></label>
-<label><input id="recentIncludeCharms" type="checkbox" checked autocomplete="off"> Include charm bonus XP</label></div>
+<label><input id="recentIncludeCharms" type="checkbox" checked autocomplete="off"> Include charm bonus in ranks and kill XP</label></div>
 <p id="recentRankStatus" role="status" hidden>No qualifying hunts for this ranking.</p>
 <p class="archiveRankMethod">Recruit DPS is compared by rank against the current hunt. Sonia is compared with her own DPS.</p>
 <div class="tablewrap" role="region" aria-labelledby="recapRunsTitle" tabindex="0">
-<table><thead><tr><th scope="col">Hunt</th><th scope="col">Member Sentry DPS</th><th scope="col">Party Sentry DPS</th><th scope="col">Total DPS</th><th scope="col">Kill XP</th><th scope="col">XP/hour</th></tr></thead><tbody id="recapRunRows"></tbody></table></div>
+<table><thead><tr><th scope="col">Hunt</th><th scope="col">Member Sentry DPS</th><th scope="col">Party Sentry DPS</th><th scope="col">Total DPS</th><th scope="col">Kill XP</th><th scope="col">XP/hour with charms</th><th scope="col">XP/hour without charms</th></tr></thead><tbody id="recapRunRows"></tbody></table></div>
 <p class="archiveRankMethod">All-time ranks require at least 10 minutes of confirmed Sentry time. Mana ranks require 95% max mana coverage. Tiger Palace is excluded.</p></section>
 <details id="recentReports"><summary id="recentCaveTitle">Recent hunt reports</summary>
 <div id="archiveRecentHunts" class="archiveHuntRows"></div></details>

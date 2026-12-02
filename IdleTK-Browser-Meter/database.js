@@ -542,6 +542,9 @@ function formattedDamageMetrics(total,support,ms,format){
   return damageMetrics(total,support,ms).map(n=>Number.isFinite(n)?format(n):'—');
 }
 
+function killXpPerHour(xp,ms){
+  return Number.isFinite(xp)&&ms>0?xp*3600000/ms:null;
+}
 function charmFreeXp(segment){
   if(segment.xp===0)return 0;
   const {xp,charmXp}=segment;
