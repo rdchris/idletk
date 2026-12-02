@@ -120,12 +120,23 @@
 <div class="huntRankTools"><span id="rankStatus" role="status"></span><div id="rankSort" hidden><label for="rankOrder">List order</label>
 <select id="rankOrder"><option value="rank">Rank</option><option value="date">Hunt date</option><option value="cave">Cave</option><option value="ms">Duration</option><option value="sentryPct">Sentry time %</option><option value="dps">Sentry DPS</option><option value="xp">Kill XP</option><option value="rate">XP/hour</option><option value="cap">Avg max mana</option></select>
 <button type="button" id="rankDirection">Ascending</button></div></div>
-<div id="rankTable"></div><button id="rankMore" hidden>Show more hunts</button></details><details id="records"><summary>Data library · All-time DPS records</summary>
-<div class="archiveFilters"><label>Rank by <select id="recordOrder"><option value="ratio">DPS per 1M mana</option><option value="dps">Raw DPS</option></select></label><label>Sonia’s mana <select id="recordMana"><option value="cap">Maximum</option><option value="mean">Average current</option></select></label>
-<label>Room <select id="recordRoom"><option value="">All rooms</option></select></label><label>Minimum seconds <input type="number" id="recordSeconds" value="60" min="60"></label></div>
-<div class="evidenceFilters"><div class="evidencePicker"><strong>Character</strong><select id="recordActor" hidden aria-label="Character"></select><div id="recordActorTiles" class="evidenceTiles" role="group" aria-label="Character"></div></div><div class="evidencePicker"><strong>Weapon</strong><select id="recordWeapon" hidden aria-label="Weapon"></select><div id="recordWeaponTiles" class="evidenceTiles" role="group" aria-label="Weapon"></div></div></div>
-<p>Personal best per character, weapon, kit, room, party size and observed maximum mana. A record requires at least 60 seconds in the same setup within one hunt. Click a hunt date to inspect the run.</p>
-<div class="tablewrap" id="recordTable"></div><button id="recordMore" hidden>Show more records</button></details><section id="history" hidden aria-labelledby="archiveTitle">
+<div id="rankTable"></div><button id="rankMore" hidden>Show more hunts</button></details><details id="records"><summary>DPS records</summary>
+<div class="recordBody">
+  <div class="recordToolbar">
+    <nav class="recordScope" aria-label="DPS records"><a id="recordRecruits" href="#records" aria-current="page">Recruits</a><a id="recordPoet" href="#records/poet">Main Poet</a></nav>
+    <label>Rank by <select id="recordOrder"><option value="dps">Raw DPS</option><option value="ratio">DPS per 1M mana</option></select></label>
+  </div>
+  <details id="recordFilters"><summary>Record filters</summary><div class="archiveFilters">
+    <label>Room <select id="recordRoom"><option value="">All rooms</option></select></label>
+    <label>Weapon <select id="recordWeapon"><option value="">All weapons</option></select></label>
+    <label>Minimum seconds <input type="number" id="recordSeconds" value="60" min="60" step="1"></label>
+    <label>Poet’s mana <select id="recordMana"><option value="cap">Maximum</option><option value="mean">Average current</option></select></label>
+  </div></details>
+  <a id="recordBack" href="#records" hidden>← All recruit bests</a>
+  <h3 id="recordTitle" tabindex="-1">All-time recruit bests</h3>
+  <p id="recordNote">Loading hunt records…</p>
+  <div id="recordTable"></div><button type="button" id="recordMore" hidden>Show more hunts</button>
+</div></details><section id="history" hidden aria-labelledby="archiveTitle">
 <h2 id="archiveTitle">Hunt Archive</h2>
 <div class="archiveHistoryBody">
 <p id="archiveEmpty" role="status" hidden>No hunts archived yet. Finish a hunt with the meter connected.</p>

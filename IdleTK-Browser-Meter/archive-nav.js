@@ -17,6 +17,7 @@ function openArchivePage(){
     const page=$(id);page.hidden=id!==section;if(page.tagName==='DETAILS')page.open=id===section;
   }
   for(const panel of document.querySelectorAll('[data-panel]'))panel.hidden=panel.dataset.panel!==active;
+  if(active==='records')openRecordPage(tool,hunt);
   if(active==='simulator'){
     const routes={builds:'simBuildComparison',buffs:'simCastDetails',characters:'characters',explorer:'explorer'};
     const selected=Object.hasOwn(routes,tool)?tool:'builds';
