@@ -10,6 +10,18 @@
 .caveRankPace { font-weight: 700; }
 .caveRankMissing { margin: 0; border: 0; box-shadow: none; }
 .caveRankMissing summary { font: inherit; font-weight: 600; }
+.huntPowerBody { padding: 0 clamp(10px, 2.5vw, 22px) 16px; }
+#huntPowerScopes { padding-inline: 0; }
+.huntPowerMethod { margin: 4px 0 12px; line-height: 1.45; max-width: 86ch; }
+#huntPowerStatus:empty { margin: 0; }
+#huntPowerTable :is(th,td) { white-space: normal; }
+#huntPowerTable :is(th,td):is(:nth-child(2),:last-child) { text-align: left; }
+#huntPowerTable td:nth-child(2) { overflow-wrap: anywhere; }
+#huntPowerTable td:nth-child(3) { color: #543617; font-weight: 700; }
+#huntPowerTable small { display: block; color: #5d452f; }
+#huntPowerTable .recordHuntLink { white-space: normal; }
+#huntPowerTable tbody tr[data-stale] { background: #d8d5cd; box-shadow: inset 3px 0 #8c8981; filter: grayscale(1); }
+#huntPowerTable tr:not([data-stale]) .huntPowerStale { display: none; }
 .archiveHistoryBody h3 {
   margin: 0 0 10px;
   color: #39291f;

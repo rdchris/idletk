@@ -15,6 +15,7 @@ function navigateArchiveView(view,state=null){
 const archiveNavigation=createLedgerNavigation($('archiveNav'),{openView:navigateArchiveView});
 const archivePages=[...archiveNavigation.views.keys(),'power-board'];
 const refreshCaveRankings=setupCaveRankings();
+const huntPowerRankings=setupHuntPowerRankings();
 const archiveReportBack=$('archiveReportBack');
 archiveReportBack.onclick=event=>{
   if(!history.state?.archiveReportReturn||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
@@ -50,6 +51,11 @@ function openArchivePage(){
   if(embeddedArchive)parent.postMessage({type:'archive-view',view:active,board:power?'power':''},location.origin);
   for(const id of archivePages)$(id).hidden=id!==section;
   for(const panel of document.querySelectorAll('[data-panel]'))panel.hidden=panel.dataset.panel!==active;
+  if(section==='leaderboard'||section==='hunt-power-rankings'){
+    const slot=$(section==='leaderboard'?'huntLeaderboardControls':'huntPowerControls');
+    if(!$('huntRankSettings').isSameNode(slot.firstElementChild))slot.append($('huntRankSettings'));
+  }
+  if(section==='hunt-power-rankings')huntPowerRankings.open(tool);
   if(visibleArchivePage!==section||wasReport!==report)window.scrollTo(0,0);
   if(returnFocus){
     const heading=$(section).querySelector('h2');
@@ -59,6 +65,7 @@ function openArchivePage(){
   if(visibleArchivePage!==section){
     visibleArchivePage=section;
     if(section==='leaderboard')refreshHuntRanks();
+    if(section==='hunt-power-rankings')huntPowerRankings.refresh();
     if(section==='cave-rankings')refreshCaveRankings();
     if(section==='tiers')updateTiers();
     if(section==='recruit-power-rankings')refreshRecruitPowerRankings();
@@ -108,6 +115,7 @@ function refreshArchiveDamage(){
     if(visibleArchivePage==='recent-hunts')refreshCharacterRanks().catch(fail);
   }
   if(visibleArchivePage==='leaderboard')refreshHuntRanks();
+  if(visibleArchivePage==='hunt-power-rankings')huntPowerRankings.refresh();
   if(visibleArchivePage==='cave-rankings')refreshCaveRankings();
   if(visibleArchivePage==='records')loadBests().catch(fail);
   if(visibleArchivePage==='recruit-power-rankings')refreshRecruitPowerRankings();

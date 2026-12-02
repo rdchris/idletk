@@ -5,6 +5,7 @@ const ledgerSections = {
     ['history', 'Hunt archive'],
     ['weapon-records', 'Weapon database'],
     ['leaderboard', 'Leaderboard'],
+    ['hunt-power-rankings', 'Power rankings'],
     ['cave-rankings', 'Cave rankings']
   ],
   Recruits: [

@@ -1,0 +1,80 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const test = require('node:test');
+const vm = require('node:vm');
+
+const model = vm.createContext({});
+for (const name of ['database', 'evidence-pickers', 'tier-catalog', 'hunt-rank-roster', 'hunt-power-rankings']) {
+  vm.runInContext(fs.readFileSync('IdleTK-Browser-Meter/' + name + '.js', 'utf8'), model);
+}
+const minute = 60000, hour = 60 * minute, now = Date.UTC(2026, 11, 2, 18);
+
+function visit(id, {ago, minutes, allies, playerDamage = 0, xp = 0, charms = 0, cap = 2e6,
+  sentry = true, partySize = allies.length + 1, listed = allies.map(([name]) => name).join(' / '), effects = []}) {
+  const duration = minutes * minute;
+  const actors = [['Sonia','dark_staff',playerDamage,'Player'], ...allies, ...effects];
+  return actors.map(([actor,weapon,standardDamage,role = 'Warrior']) => ({
+    id:id + '|' + actor, segment:id, hunt:id, actor, weapon, role, player:'Sonia',
+    lineup:listed, size:partySize, source:'Capture', sentryRoom:sentry, duration, date:now - ago,
+    xp, charmXp:charms, standardDamage, damage:sentry ? standardDamage : 0,
+    ...(cap && {mana:{capMean:cap,ms:duration}})
+  }));
+}
+
+function build(visits) {
+  return model.buildHuntPowerBoards(visits.flatMap(rows => model.collectHuntPowerSegments(rows, rows[0].hunt)));
+}
+
+test('each lineup and weapon has its own rolling hunting hour, with shared XP counted once', () => {
+  const first = visit('oldest', {ago:48*hour,minutes:40,allies:[['Ari','war_axe',1e6],['Eva','destiny_spear',1e6]],xp:1e6});
+  const middle = visit('middle', {ago:8*hour,minutes:60,allies:[['Eva','destiny_spear',480000],['Ari','War Axe',360000]],
+    playerDamage:600000,xp:800000,charms:200000,cap:2e6});
+  const last = visit('latest', {ago:10*minute,minutes:30,allies:[['Ari','war_axe',540000],['Eva','destiny_spear',180000]],
+    playerDamage:180000,xp:180000,charms:10000,cap:4e6,sentry:false,effects:[['Troops','',180000,'Ally']]});
+  const changedWeapon = visit('swap', {ago:2*minute,minutes:4,allies:[['Ari','war_axe_p',24000],['Ivy','destiny_spear',0]],
+    xp:180000,charms:0,cap:1e6});
+  const oldGroup = visit('other', {ago:30*hour,minutes:3,allies:[['Bob','white_moon_axe',3000]],xp:10000});
+  const {recruits, groups} = build([middle, last, first, changedWeapon, oldGroup]);
+  const ari = recruits.find(row => row.label === 'Ari' && row.detail === 'War axe');
+  assert.equal(ari.hunt, 'latest');
+  assert.equal(ari.ms, hour);
+  assert.equal(ari.totalDps, 200);
+  assert.equal(ari.dps, 100);
+  assert.equal(ari.sentryDpsPerMana, 50);
+  assert.equal(ari.sentryMs, 30*minute);
+  assert.equal(ari.cap, 3e6);
+  assert.equal(ari.xp, 580000);
+  assert.equal(ari.rankXp, 470000);
+  assert.equal(ari.rate, ari.xp);
+  assert.equal(recruits.find(row => row.detail === 'War axe+').ms, 4*minute);
+  assert.equal(recruits.find(row => row.label === 'Ivy').totalDps, 0);
+  assert.equal(recruits.some(row => ['Sonia','Troops'].includes(row.label)), false);
+  const lineup = groups.find(row => row.label === 'Sonia, Ari, Eva');
+  assert.equal(lineup.ms, hour);
+  assert.equal(lineup.totalDps, 500);
+  assert.equal(lineup.xp, ari.xp);
+  assert.equal(groups.length, 3);
+  assert.equal(model.isStaleHuntPower(groups.find(row => row.label === 'Sonia, Bob').ended, now), true);
+  assert.equal(model.isStaleHuntPower(lineup.ended, now), false);
+  assert.equal(model.isStaleHuntPower(now - 24*hour, now), false);
+});
+
+test('missing legacy damage, lineup and mana do not invent a score or erase measured XP', () => {
+  const rows = visit('legacy', {ago:hour,minutes:15,allies:[['Ari','war_axe',100000]],cap:null,
+    sentry:false,xp:500000,charms:null,partySize:3,listed:'Ari / Bea'});
+  for (const row of rows) delete row.standardDamage;
+  rows.push({...rows[0], actor:'Snapshot', source:'Snapshot', xp:1e9});
+  const {recruits, groups} = build([rows]);
+  assert.equal(recruits.length, 1);
+  assert.equal(recruits[0].totalDps, null);
+  assert.equal(recruits[0].dps, null);
+  assert.equal(recruits[0].sentryMs, 0);
+  assert.equal(recruits[0].cap, null);
+  assert.equal(groups[0].label, 'Sonia, Ari, Bea');
+  assert.equal(groups[0].totalDps, null);
+  assert.equal(groups[0].rankXp, null);
+  assert.equal(groups[0].xp, 500000);
+  assert.equal(groups[0].rate, 2000000);
+  const unresolved = rows.map(row => ({...row, lineup:''}));
+  assert.equal(build([unresolved]).groups.length, 0);
+});

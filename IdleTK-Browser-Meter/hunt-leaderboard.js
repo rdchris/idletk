@@ -199,11 +199,15 @@ function renderLatestRank(ranks,metric,weighted,includeCharms){
   $('rankLatestStatus').textContent=parts.join(' · ');
 }
 
-function renderHuntRanks(){
-  const metric=$('huntMetric').value,order=$('rankOrder').value;
+function readHuntRankSettings(){
+  const metric=$('huntMetric').value;
   const weighted=metric!=='sentryMs'&&$('huntBasis').value==='mana';
   $('huntBasisLabel').hidden=metric==='sentryMs';
-  const includeCharms=$('rankIncludeCharms').checked;
+  return {metric,weighted,includeCharms:$('rankIncludeCharms').checked};
+}
+
+function renderHuntRanks(){
+  const {metric,weighted,includeCharms}=readHuntRankSettings(),order=$('rankOrder').value;
   const qualifying=rankedHunts.filter(h=>meetsPartyRankMinimum(partyRankClock(h,metric)));
   const hunts=huntBoardXp(qualifying,includeCharms);
   const eligible=rankHuntScores(hunts,metric,weighted);
@@ -251,10 +255,11 @@ function refreshHuntRanks(){
   if(!$('leaderboard').hidden)loadHuntRanks().catch(fail);
   refreshCharacterRanks().catch(fail);
 }
-$('rankIncludeCharms').onchange=()=>{rankLimit=30;renderHuntRanks()};
+$('rankIncludeCharms').onchange=()=>{rankLimit=30;if(!$('leaderboard').hidden)renderHuntRanks()};
 $('refresh').addEventListener('click',refreshHuntRanks);
 for(const id of ['huntBasis','huntMetric'])$(id).onchange=()=>{
-  $('rankOrder').value='rank';rankDescending=false;rankLimit=30;renderHuntRanks();
+  $('rankOrder').value='rank';rankDescending=false;rankLimit=30;
+  if(!$('leaderboard').hidden)renderHuntRanks();
 };
 $('rankOrder').onchange=()=>{
   rankDescending=!['rank','cave'].includes($('rankOrder').value);renderHuntRanks();
