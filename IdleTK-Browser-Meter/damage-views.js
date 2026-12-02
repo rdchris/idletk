@@ -20,7 +20,7 @@ function damageSource(label) {
 function summarizeSources(rows, kind) {
   const sources = new Map();
   for (const row of rows) {
-    if (!(row.damage > 0)) continue;
+    if (!(row.damage > 0) && !Number.isNaN(row.damage)) continue;
     const source = damageSource(row.skill);
     if (source?.kind !== kind) continue;
     let entry = sources.get(source.name);
@@ -92,7 +92,7 @@ function mountDamageViews(host, refresh, formatNumber, {activeKind}={}) {
         renderActivationSamples(activations,analysis);
       }
       const showDps = (node, damage) => {
-        const value = ms > 0 ? damage * 1000 / ms : null;
+        const value = ms > 0 && Number.isFinite(damage) ? damage * 1000 / ms : null;
         const label = value == null ? '—' : formatNumber(value);
         const title = value == null ? '' : Math.round(value).toLocaleString();
         if(node.textContent!==label)node.textContent=label;
@@ -105,10 +105,11 @@ function mountDamageViews(host, refresh, formatNumber, {activeKind}={}) {
       lastRows=rows;lastSort=sort;lastDirection=direction;dpsCells=[];
       const entries = summarizeSources(rows, kind);
       for (const entry of entries) {
-        entry.share = total > 0 ? 100 * entry.damage / total : 0;
+        entry.share = Number.isFinite(total) && Number.isFinite(entry.damage) ? (total > 0 ? 100 * entry.damage / total : 0) : null;
       }
       const sortValue=sort==='dps'?'damage':sort;
-      entries.sort((a,b) => direction * (sort === 'name' ? a.name.localeCompare(b.name) : a[sortValue]-b[sortValue]) || a.name.localeCompare(b.name));
+      const valueFor = entry => sort==='name'||Number.isFinite(entry[sortValue]) ? entry[sortValue] : null;
+      entries.sort((a,b) => compareValues(valueFor(a),valueFor(b),direction===-1) || a.name.localeCompare(b.name));
       columns.forEach(([,key], i) => {
         const th = head.cells[i];
         if (key === sort) th.setAttribute('aria-sort', direction === 1 ? 'ascending' : 'descending');
@@ -121,8 +122,8 @@ function mountDamageViews(host, refresh, formatNumber, {activeKind}={}) {
           const value = entry[key];
           const td = tr.insertCell();
           if(key==='dps'){dpsCells.push([td,entry.damage]);showDps(td,entry.damage);continue}
-          td.textContent = key === 'name' ? value : key === 'share' ? value.toFixed(1)+'%' : value == null ? '—' : formatNumber(value);
-          if (typeof value === 'number' && key !== 'share') td.title = Math.round(value).toLocaleString();
+          td.textContent = key === 'name' ? value : !Number.isFinite(value) ? '—' : key === 'share' ? value.toFixed(1)+'%' : formatNumber(value);
+          if (Number.isFinite(value) && key !== 'share') td.title = Math.round(value).toLocaleString();
         }
         content.append(tr);
       }

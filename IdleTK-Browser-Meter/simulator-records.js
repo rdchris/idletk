@@ -11,8 +11,8 @@ function simPartySegment(rows){
   if(members.some(r=>!r||r.duration!==first.duration||r.lineup!==first.lineup||r.size!==size||
       !Number.isFinite(r.damage)||r.damage<0||!identifiedPartyWeapon(r.weapon)))return null;
   if(new Set(members.slice(1).map(row=>tierFamily(row.weapon))).size!==recruits.length)return null;
-  return {members,cap:stableMana(player),lfg:player.lfg,ms:first.duration,size,
-    partyDamage:rows.reduce((total,row)=>total+row.damage,0)};
+  const partyDamage=rows.reduce((total,row)=>total+row.damage,0);
+  return Number.isFinite(partyDamage)?{members,cap:stableMana(player),lfg:player.lfg,ms:first.duration,size,partyDamage}:null;
 }
 
 // Reduce one archived hunt at a time. Every segment contributes elapsed time once.
@@ -142,7 +142,7 @@ async function bestSimulationRecords(evidence=new Map(),weapons=new Set()){
     collectSimEvidence(rows,evidence);
     for(const r of rows)if(identifiedPartyWeapon(r.weapon))weapons.add(tierFamily(r.weapon));
     const record=huntSimRecord(rows);rows=[];
-    if(!record)return;
+    if(!record||!Number.isFinite(record.dps))return;
     const key=JSON.stringify([record.size,record.cave]),best=records.get(key);
     if(!best||record.dps>best.dps||(record.dps===best.dps&&record.date>best.date))records.set(key,record);
   }

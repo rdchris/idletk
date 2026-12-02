@@ -317,7 +317,7 @@ function rankTable(body,entries,{prefix,total,ms,meta,selectedName,action,side})
     }
     tr.classList.toggle('selected',name===selectedName);
     if(!party)button.setAttribute('aria-pressed',String(name===selectedName));
-    const percent=total?100*item.damage/total:0;
+    const percent=Number.isFinite(total)&&Number.isFinite(item.damage)?(total>0?100*item.damage/total:0):null;
     if(party){
       const totals=$('rosterUnit').value==='damage',offset=totals?3:0;
       damageMetrics(item.damage,item.supportDamage,ms).slice(offset,offset+3).forEach((value,i)=>setNumber(tr.cells[i+1],value));
@@ -325,8 +325,8 @@ function rankTable(body,entries,{prefix,total,ms,meta,selectedName,action,side})
       setNumber(tr.cells[1],rate(item.damage,ms));setNumber(tr.cells[2],item.damage);setNumber(tr.cells[4],item.hits);
     }
     const share=tr.cells[party?4:3];
-    setText(share.firstChild,Number.isFinite(total)?percent.toFixed(1)+'%':'—');
-    share.lastChild.style.setProperty('--share',percent.toFixed(2)+'%');
+    setText(share.firstChild,percent===null?'—':percent.toFixed(1)+'%');
+    share.lastChild.style.setProperty('--share',(percent??0).toFixed(2)+'%');
   }
   for(const tr of old.values())tr.remove();
 }
@@ -389,7 +389,8 @@ function drawSkills(hunt,side,party,scopeDamage,skills){
   const insight=$('skillInsight');insight.hidden=!supportDamage;
   if(supportDamage){
     const dps=hunt.elapsed?displayValue(rate(supportDamage,hunt.elapsed))+' Support DPS · ':'';
-    setText(insight,dps+selected+' added '+displayValue(supportDamage)+' damage through tracked buffs and debuffs ('+(100*supportDamage/scopeDamage).toFixed(1)+'% of their credited damage).');
+    const share=scopeDamage>0?' ('+(100*supportDamage/scopeDamage).toFixed(1)+'% of their credited damage)':'';
+    setText(insight,dps+selected+' added '+displayValue(supportDamage)+' damage through tracked buffs and debuffs'+share+'.');
   }
   const sb=$('skills');
   rankTable(sb,skills,{prefix:'skill',total:scopeDamage,ms:hunt.elapsed,meta,selectedName:skillFilter,action:chooseSkill,side});

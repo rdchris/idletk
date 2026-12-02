@@ -9,7 +9,7 @@ function addMemberSituation(situations,row,segment) {
   }
   situation.segments.set(segment,Math.max(row.duration,situation.segments.get(segment)||0));
   for(const name of lineup)if(!situation.members.has(name))situation.members.set(name,null);
-  if(!row.actor||['Unassigned','Ally'].includes(row.role)||['Troops','Spirits','Shared venom'].includes(row.actor)||!Number.isFinite(row.damage))return;
+  if(!row.actor||['Unassigned','Ally'].includes(row.role)||['Troops','Spirits','Shared venom'].includes(row.actor))return;
   const member=situation.members.get(row.actor)||{damage:0,support:0,weapons:new Set()};
   member.damage+=row.damage;
   member.support=addSupportDamage(member.support,archivedSupportDamage(row));

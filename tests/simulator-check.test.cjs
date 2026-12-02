@@ -34,3 +34,23 @@ test('observed weapon damage and support require matching conditions and use poo
   assert.equal(g.hunts,2);assert.equal(g.direct,400);assert.equal(g.support,120);assert.equal(g.ms,180000);
   assert.equal(map.has(ctx.simEvidenceKey('mage','spectral_leaf',kit,1,2,'Dragon 6')),false);
 });
+
+test('HP-capped checks keep the leader and ignore missing HP on unmodeled damage',()=>{
+  const rows=capture('white_moon_axe'),[leader,recruit]=rows;
+  leader.damage=700;
+  const skills=recruit.stats.skills;
+  skills.Inferno.effectiveDamage=100;
+  skills['Swing / on-hit'].effectiveDamage=40;
+  skills['Weapon · white_moon_axe'].effectiveDamage=0;
+  const raw=ctx.checkSimHunt(rows,[]).groups[0];
+  const capped=ctx.checkSimHunt(rows,[],true).groups[0];
+  assert.equal(capped.ms,raw.ms);
+  assert.equal(capped.expected,raw.expected);
+  assert.equal(capped.actual,140/120);
+  assert.equal(capped.parts.find(p=>p.label==='Weapon hits').actual,0);
+  delete skills.Inferno.effectiveDamage;
+  const missing=ctx.checkSimHunt(rows,[],true);
+  assert.equal(missing.groups.length,0);
+  assert.equal(missing.skipped,1);
+  assert.equal(ctx.checkSimHunt(rows,[]).groups[0].actual,500/120);
+});

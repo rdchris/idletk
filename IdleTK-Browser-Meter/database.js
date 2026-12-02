@@ -35,19 +35,14 @@ function effectiveStats(stats){
     [id,{...s,points:(s.points||[]).map(([count,,effective])=>[count,Number.isFinite(effective)?effective:NaN])}]));
   return result;
 }
-function displayRun(row){
-  return hideOverkill?effectiveRun(row):row;
+function displayRun(row,effective=hideOverkill){
+  return effective?effectiveRun(row):row;
 }
 function effectiveRun(row){
   const result=projectDamageEntry(row);
   result.stats=effectiveStats(row.stats);
   if(row.weaponStats)result.weaponStats=effectiveStats(row.weaponStats);
-  if(!Number.isFinite(result.damage)){
-    result.sentryDamageUnavailable=true;
-    result.effectiveUnavailable=true;
-    // Counts, healing and uptime remain usable independently of damage.
-    result.supportDamage=NaN;
-  }
+  if(!Number.isFinite(result.damage))result.effectiveUnavailable=true;
   return result;
 }
 function archiveDB(){
@@ -597,6 +592,7 @@ function renderBuffs(root,actors,ms){
 // included direct procs, so reconstruct older splits from the recorded sources.
 function supportDamageForRow(row,label=row.skill){
   if(Number.isFinite(row.supportDamage))return row.supportDamage;
+  if(Number.isNaN(row.damage))return null;
   if(!row.damage)return 0;
   if(label==='Other sources'||label==='Other skills')return row.contributed===0?0:null;
   return /^(Weapon|Skill) support · /.test(label)?row.damage:0;
@@ -605,8 +601,8 @@ function addSupportDamage(previous,next){
   return previous===null||next===null?null:previous+next;
 }
 function archivedSupportDamage(run){
-  if(run.effectiveUnavailable)return null;
   if(Number.isFinite(run.supportDamage))return run.supportDamage;
+  if(run.effectiveUnavailable)return null;
   if(run.damage===0)return 0;
   if(!run.stats?.skills)return null;
   let recorded=0,support=0;

@@ -67,9 +67,62 @@ test('full and compact archive reads use the same basis and preserve the source 
   assert.equal(mixed.standardDps,null);
   assert.equal(mixed.sentryDps,null);
   assert.equal(mixed.confirmedSentryMs,20000);
+  const noHp=ctx.displayRun(make('two',false));
+  assert.equal(ctx.archiveDamageMs(noHp),10000);
+  assert.equal(ctx.archivedSupportDamage(noHp),0);
+  assert.equal(ctx.rankedHuntRoster(mixed)[0].dps,null);
+  assert.deepEqual([...mixed.members.get('A')],['sword']);
   assert.equal(ctx.effectiveValue({damage:0}),0);
   const ordinary=ctx.sentryArchiveRun({...src,sentryRoom:false});
   assert.equal(ctx.displayRun(ordinary).damage,0);
   assert.equal(ctx.displayRun(ordinary).standardDamage,60);
   assert.equal(ctx.displayRun(ordinary).weaponStats.otherDamage,60);
+});
+
+test('matched party forecasts use complete historical segments and keep their clocks',async()=>{
+  const ctx=ledger();
+  vm.runInContext(fs.readFileSync('IdleTK-Browser-Meter/performance.js','utf8'),ctx);
+  const duration=120000,room='TK000516|',cave='Dragon 6',cap=8e6;
+  const row={duration,room,cave,size:2,lfg:6,source:'Capture',archiveSentryOnly:true,sentryRoom:true,
+    date:200000,mana:{capMin:cap,capMax:cap,ms:duration}};
+  const rows=[
+    {...row,hunt:'known',segment:'a',damage:2400,effectiveDamage:1200},
+    {...row,hunt:'known',segment:'a',damage:1800,effectiveDamage:600},
+    {...row,hunt:'partial',segment:'b',damage:12000,effectiveDamage:9000},
+    {...row,hunt:'partial',segment:'b',damage:6000}
+  ];
+  ctx.IDBKeyRange={bound:()=>null};
+  ctx.visitEvidenceIndex=async(index,range,visit)=>rows.forEach(r=>visit(ctx.displayRun(r)));
+  const slices=[{damageMs:duration,room,cave,size:2,cap,lfg:6,start:300000}];
+  const full=await ctx.matchedPartyExpectation('current',slices);
+  assert.equal(full.expected,92.5);
+  assert.equal(full.partyHunts,2);
+  vm.runInContext('hideOverkill=true',ctx);
+  const capped=await ctx.matchedPartyExpectation('current',slices);
+  assert.equal(capped.expected,15);
+  assert.equal(capped.partyHunts,1);
+});
+
+test('an incomplete capped party total keeps the timed review and known member DPS',async()=>{
+  const ctx=ledger();
+  vm.runInContext(fs.readFileSync('IdleTK-Browser-Meter/performance.js','utf8')+'\nhideOverkill=true;',ctx);
+  const duration=900000,room='TK000516|',cave='Dragon 6',cap=8e6;
+  const row={duration,room,cave,size:2,lfg:6,source:'Capture',archiveSentryOnly:true,sentryRoom:true,
+    hunt:'current',segment:'current-room',started:2000000,date:2900000,mana:{capMin:cap,capMax:cap,ms:duration}};
+  const rows=[{...row,id:'current-room|Sonia',actor:'Sonia',role:'Player',weapon:'sword',damage:1800,huntComplete:true},
+    {...row,id:'current-room|Recruit',actor:'Recruit',role:'mage',weapon:'white_moon_axe',damage:9000,effectiveDamage:4500}];
+  ctx.IDBKeyRange={only:id=>id,bound:()=>null};
+  ctx.excludedHuntKeys=async()=>[];
+  ctx.visitRunIndex=async(index,range,visit)=>rows.forEach(r=>visit(ctx.displayRun(r)));
+  ctx.visitEvidenceIndex=async()=>{};
+  ctx.loadoutFindings=async()=>[];
+  ctx.reviewSimHunt=async()=>({groups:[]});
+  const report=await ctx.huntPerformance('current');
+  assert.equal(report.completed,true);
+  assert.equal(report.damageMs,duration);
+  assert.ok(Number.isNaN(report.total));
+  assert.equal(report.rows.find(r=>r.actor==='Sonia').dps,null);
+  assert.equal(report.rows.find(r=>r.actor==='Recruit').dps,5);
+  assert.ok(report.simCheck);
+  assert.match(ctx.performanceText(report),/incomplete target HP/);
 });

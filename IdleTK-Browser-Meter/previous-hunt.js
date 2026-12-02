@@ -165,7 +165,7 @@ function comparisonMembers(report){
     if(member){
       if(row.kit)member.kits.add(row.kit);
       const damageMs=report.damageMs??report.duration;
-      if(damageMs>0)member.procDps+=(row.proc||0)*1000/damageMs;
+      if(damageMs>0)member.procDps+=(row.proc??0)*1000/damageMs;
     }
     if(!row.ms)continue;
     const names=(row.lineup||'').split(' / ').filter(Boolean).sort();
@@ -178,7 +178,7 @@ function comparisonMembers(report){
 
 const comparisonNumber=new Intl.NumberFormat(undefined,{maximumFractionDigits:1});
 function signedHuntNumber(n){
-  return (n>0?'+':'')+comparisonNumber.format(n);
+  return Number.isFinite(n)?(n>0?'+':'')+comparisonNumber.format(n):'—';
 }
 
 function comparisonDuration(ms){
@@ -196,21 +196,23 @@ function compareConsecutiveHunts(previous,current,cave){
   const names=new Set([...before.members.keys(),...after.members.keys()]);
   const members=[...names].map(name=>{
     const old=before.members.get(name),now=after.members.get(name);
-    return {name,old,now,delta:(now?.dps||0)-(old?.dps||0)};
+    return {name,old,now,delta:recapDifference(now?now.dps:0,old?old.dps:0)};
   });
   const byName=new Map(members.map(row=>[row.name,row]));
   const rotationKnown=!!(before.recruits&&after.recruits);
   const left=rotationKnown?before.recruits.filter(name=>!after.recruits.includes(name)):[];
   const joined=rotationKnown?after.recruits.filter(name=>!before.recruits.includes(name)):[];
   const rotated=new Set([...left,...joined]);
-  const rotationDelta=[...rotated].reduce((sum,name)=>sum+byName.get(name).delta,0);
-  const bottom=before.recruits?[...before.recruits].sort((a,b)=>byName.get(a).old.dps-byName.get(b).old.dps||a.localeCompare(b)).slice(0,2):[];
+  const rotation=[...rotated].map(name=>byName.get(name));
+  const rotationDelta=rotation.every(row=>Number.isFinite(row.delta))?rotation.reduce((sum,row)=>sum+row.delta,0):null;
+  const bottom=(before.recruits||[]).filter(name=>Number.isFinite(byName.get(name).old.dps))
+    .sort((a,b)=>byName.get(a).old.dps-byName.get(b).old.dps||a.localeCompare(b)).slice(0,2);
   const focus=[...new Set([...left,...joined,...bottom])].map(name=>byName.get(name));
   function contributionDetail(rows){
     let personal=0,support=0,proc=0,knownSplit=true;
     for(const {old,now} of rows){
       if(old?.personal===null||now?.personal===null)knownSplit=false;
-      proc+=(now?.procDps||0)-(old?.procDps||0);
+      proc+=(now?.procDps??0)-(old?.procDps??0);
       personal+=(now?.personal||0)-(old?.personal||0);
       support+=(now?.support||0)-(old?.support||0);
     }
@@ -233,10 +235,10 @@ function compareConsecutiveHunts(previous,current,cave){
     }else notes.push(old?'only recorded in the previous hunt':'only recorded in this hunt');
     factors.push({name,delta,detail:notes.join(' · ')});
   }
-  if(rotated.size)factors.push({name:'Recruit rotation',delta:rotationDelta,detail:contributionDetail([...rotated].map(name=>byName.get(name)))});
+  if(rotationDelta)factors.push({name:'Recruit rotation',delta:rotationDelta,detail:contributionDetail(rotation)});
   const partyDps=r=>damageMetrics(r.total,null,r.damageMs??r.duration)[0];
   const otherDps=r=>damageMetrics(r.total-r.roster.reduce((sum,m)=>sum+m.damage,0),null,r.damageMs??r.duration)[0];
-  const other=otherDps(current)-otherDps(previous);
+  const other=recapDifference(otherDps(current),otherDps(previous));
   if(other)factors.push({name:'Other credited sources',delta:other,detail:''});
   factors.sort((a,b)=>Math.abs(b.delta)-Math.abs(a.delta)||a.name.localeCompare(b.name));
 
@@ -290,7 +292,8 @@ function renderPreviousHunt(root,result){
     const parts=[];
     if(result.left.length)parts.push('Out · '+result.left.join(', '));
     if(result.joined.length)parts.push('In · '+result.joined.join(', '));
-    add('p',parts.join('   /   ')+'   ·   '+signedHuntNumber(result.rotationDelta)+' combined DPS change');
+    const change=Number.isFinite(result.rotationDelta)?signedHuntNumber(result.rotationDelta)+' combined DPS change':'Combined DPS change unavailable';
+    add('p',parts.join('   /   ')+'   ·   '+change);
   }else add('p',result.rotationKnown?'The recruit lineup stayed the same.':'The recorded lineup changed within a hunt or was incomplete.');
   if(result.focus.length){
     if(result.bottom.length)add('p','Previous lowest '+(result.bottom.length===1?'contributor':'contributors')+' among recruits · '+result.bottom.join(', ')+'.');
@@ -298,7 +301,8 @@ function renderPreviousHunt(root,result){
     metricTable(table,['Recruit / weapon','Previous DPS','This hunt DPS','Δ total DPS'],result.focus.map(({name,old,now,delta})=>{
       let weapons=[...new Set([old?.weapons,now?.weapons].filter(Boolean))].join(' → ')||'Unknown weapon';
       if((old?.incompleteWeapon||now?.incompleteWeapon)&&weapons!=='Unknown weapon')weapons+=' (partial equipment readings)';
-      return [name+' · '+weapons,old?comparisonNumber.format(old.dps):'—',now?comparisonNumber.format(now.dps):'—',signedHuntNumber(delta)];
+      const dps=member=>Number.isFinite(member?.dps)?comparisonNumber.format(member.dps):'—';
+      return [name+' · '+weapons,dps(old),dps(now),signedHuntNumber(delta)];
     }));
   }
   add('h3','Biggest changes in party DPS');
@@ -309,7 +313,7 @@ function renderPreviousHunt(root,result){
       add('strong',factor.name+' '+signedHuntNumber(factor.delta)+' DPS',item);
       if(factor.detail)item.append(' · '+factor.detail);
     }
-  }else add('p','All recorded contributions held steady.');
+  }else add('p',result.metrics[0].slice(1).every(Number.isFinite)?'All recorded contributions held steady.':'No DPS changes could be measured.');
   if(result.context.length)add('p','Hunt conditions · '+result.context.join('. ')+'.');
   root.prepend(panel);
 }

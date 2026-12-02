@@ -349,7 +349,8 @@ function showLatestTierReview(cycle){
   const last=cycle?.last?.metric===tierReviewMetric?cycle.last:null;
   const changes=last?.changes.filter(c=>c.kind==='Weapon')||[];
   const date=last?.end?new Date(last.end).toLocaleString():'';
-  $('tierCycle').textContent=cycleText(cycle)+(date?' '+date+'.':'')+' Tiger Palace hunts are excluded.';
+  $('tierCycle').textContent=cycleText(cycle)+(date?' '+date+'.':'')+' Tiger Palace hunts are excluded.'+
+    (hideOverkill&&last?' Published tier reviews use full-hit damage.':'');
   $('tierLatestChanges').hidden=!changes.length;
   const rows=$('tierChangeRows');
   rows.replaceChildren();
@@ -395,7 +396,7 @@ async function updateTiers(){
     if(request!==tierRequest||$('tiers').hidden)return;
     tierData=study.finish();
     tierPreview=false;
-    showLatestTierReview(hideOverkill&&cycle?{...cycle,last:null}:cycle);
+    showLatestTierReview(cycle);
     const labels=roomChoices(choices,tierData.rooms);
     options($('tierRoom'),labels,'All rooms');
     if(filters.room!==$('tierRoom').value){tierRequest++;return}

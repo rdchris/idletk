@@ -159,7 +159,6 @@ function addHuntRow(h,r){
   addTargetReading(h.targetReadings,r);
   h.excluded||=isPalaceRun(r);
   h.sentryOnly||=r.archiveSentryOnly===true;
-  if(r.sentryRoom&&r.effectiveUnavailable)h.sentry.incomplete=true;
   const standard=r.standardDamage??(r.sentryRoom===true&&!r.sentryDamageUnavailable?r.damage:null);
   if(Number.isFinite(standard))h.standardDamage+=standard;
   else if(r.duration>0)h.standardComplete=false;
@@ -180,14 +179,13 @@ function addHuntRow(h,r){
     for(const name of r.lineup.split(' / ').filter(Boolean))segment.listed.add(name);
   }
   const sentryMs=recordedSentryMs(r),support=archivedSupportDamage(r);
-  if(sentryMs>0&&(r.effectiveUnavailable||!r.sentryDamageUnavailable)){
+  if(sentryMs>0&&!r.sentryDamageUnavailable){
     segment.confirmedSentryMs=Math.max(segment.confirmedSentryMs||0,sentryMs);
     const totals=h.sentry.effectiveActors??=new Map();
     const amount=effectiveValue(r)??NaN;
     totals.set(r.actor,(totals.get(r.actor)??0)+amount);
     h.sentry.effectiveDamage=(h.sentry.effectiveDamage??0)+amount;
-  }
-  if(sentryMs>0&&!r.sentryDamageUnavailable){
+    if(r.effectiveUnavailable)h.sentry.incomplete=true;
     if(Number.isFinite(r.damage)){
       const sentry=h.sentry;
       sentry.damage+=r.damage;
@@ -222,7 +220,7 @@ function addHuntRow(h,r){
     (['Ally','Unassigned'].includes(r.role)&&!segment.listed.has(r.actor)))return;
   rememberMemberModel(h.models,r,r.offsetMs??((r.date||0)-(r.started||0)));
   addBagObservation(h.models.get(r.actor),r);
-  if(Number.isFinite(r.damage))segment.measured.add(r.actor);
+  if(Number.isFinite(r.damage)||r.effectiveUnavailable)segment.measured.add(r.actor);
   if(!h.members.has(r.actor))h.members.set(r.actor,new Set());
   h.members.get(r.actor).add(readableItem(r.weapon));
 }
@@ -291,7 +289,7 @@ async function visitHuntSummaries(visit,capturedOnly=false,options={}){
 function rankedHuntRoster(h,sentryOnly=h.sentryOnly){
   return [...h.members].map(([name,items])=>{
     const damage=h.actors.get(name);
-    const measured=sentryOnly&&h.sentry?.actors.has(name)&&h.confirmedSentryMs>0&&!(hideOverkill&&Number.isNaN(h.sentry.effectiveActors?.get(name)));
+    const measured=sentryOnly&&h.sentry?.actors.has(name)&&h.confirmedSentryMs>0&&Number.isFinite(damage);
     const dps=sentryOnly?(measured?h.sentry.actors.get(name)*1000/h.confirmedSentryMs:null):
       Number.isFinite(damage)&&h.damageMs>0&&!h.incompleteMembers.has(name)?damage*1000/h.damageMs:null;
     const model=h.models.get(name);

@@ -120,7 +120,7 @@ async function loadoutFindings(hunt,segments){
         const g=groups.get(key)||{...s,ms:0,damage:0};g.ms+=s.ms;g.damage+=s.damage;groups.set(key,g);
       }
       for(const [k,g] of groups){
-        if(g.ms<60000)continue;
+        if(g.ms<60000||!Number.isFinite(g.damage))continue;
         let setup=setups.get(k);
         if(!setup){
           let config;

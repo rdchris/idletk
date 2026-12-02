@@ -2,24 +2,23 @@ function stableMana(r){
   const m=r.mana;
   return m&&m.ms>=r.duration*.95&&m.capMin===m.capMax?m.capMax:null;
 }
-async function visitRunIndex(index,range,visit){
-  await transact('runs','readonly',store=>visitStoredRuns(store,index,range,visit));
-}
-function visitStoredRuns(store,index,range,visit,done){
-  const request=store.index(index).openCursor(range);
-  request.onsuccess=()=>{
-    const cursor=request.result;
-    if(cursor){visit(displayRun(archiveEvidenceRun(cursor.value)));cursor.continue()}
-    else done?.();
-  };
+async function visitRunIndex(index,range,visit,effective=hideOverkill){
+  await transact('runs','readonly',store=>{
+    const request=store.index(index).openCursor(range);
+    request.onsuccess=()=>{
+      const cursor=request.result;
+      if(cursor){visit(displayRun(archiveEvidenceRun(cursor.value),effective));cursor.continue()}
+    };
+  });
 }
 // Time and kill XP belong to the segment. Damage belongs to its individual actor rows.
 function addReportSegment(segments,key,row){
   const existing=segments.get(key);
   const damage=(existing?.damage??0)+(row.damage??0);
-  if(existing&&existing.ms>row.duration){existing.damage=damage;return}
+  const damageMs=Math.max(existing?.damageMs||0,archiveDamageMs(row)||0);
+  if(existing&&existing.ms>row.duration){Object.assign(existing,{damage,damageMs});return}
   segments.set(key,{
-    damage,damageMs:archiveDamageMs(row),kills:row.kills,ambers:row.ambers,amberTypes:row.amberTypes,rawGold:row.rawGold,gatheredGold:row.gatheredGold,combatMs:row.combatMs,control:row.control,ms:row.duration||0,sentryMs:recordedSentryMs(row),xp:row.xp,charmXp:row.charmXp,room:row.room,roomName:row.roomName,offset:row.offsetMs,
+    damage,damageMs,kills:row.kills,ambers:row.ambers,amberTypes:row.amberTypes,rawGold:row.rawGold,gatheredGold:row.gatheredGold,combatMs:row.combatMs,control:row.control,ms:row.duration||0,sentryMs:recordedSentryMs(row),xp:row.xp,charmXp:row.charmXp,room:row.room,roomName:row.roomName,offset:row.offsetMs,
     cave:row.cave,mana:row.mana,size:row.size,cap:stableMana(row),start:row.started,lfg:row.lfg
   });
 }
@@ -47,7 +46,7 @@ function renderRoomYields(root,rooms){
   const eligible=rooms.filter(r=>r.key&&r.ms>=60000&&Number.isFinite(r.xp));
   eligible.sort((a,b)=>b.xp/b.ms-a.xp/a.ms);
   const best=eligible[0];
-  const f=n=>Math.round(n).toLocaleString();
+  const f=formatReportNumber;
   if(eligible.length>=2&&best.xp/best.ms>eligible[1].xp/eligible[1].ms){
     summary.textContent=reportRoomLabel(best)+' had the highest observed XP/hour ('+f(best.xp*3600000/best.ms)+') among '+eligible.length+' rooms with at least one captured minute.';
   }else{
@@ -90,12 +89,13 @@ function huntMeasurements(id){
     const cap=stableMana(r),key=JSON.stringify([r.actor,r.weapon,r.kit,r.room,r.cave,r.size,r.lfg,cap,r.started,r.lineup]);
     if(!groups.has(key))groups.set(key,{actor:r.actor,weapon:r.weapon,kit:r.kit,room:r.room,cave:r.cave,roomName:r.roomName,size:r.size,lfg:r.lfg,cap,start:r.started,lineup:r.lineup,damage:0,ms:0,proc:0,forcedDamage:0,character,source:r.source});
     const g=groups.get(key);g.damage+=r.damage;g.ms+=damageMs;
-    g.forcedDamage+=r.stats?.procs?.forced?.damage||0;
-    for(const k of ['natural','forced'])g.proc+=r.stats?.procs?.[k]?.damage||0;
+    g.forcedDamage+=r.stats?.procs?.forced?.damage??0;
+    for(const k of ['natural','forced'])g.proc+=r.stats?.procs?.[k]?.damage??0;
   }
   function finish(){
     const slices=[...segments.values()],duration=slices.reduce((n,s)=>n+s.ms,0);
-    const roster=[...actors.values()].map(a=>({...a,weapons:[...a.weapons]})).sort((a,b)=>b.damage-a.damage||a.actor.localeCompare(b.actor));
+    const roster=[...actors.values()].map(a=>({...a,weapons:[...a.weapons]}))
+      .sort((a,b)=>(Number.isFinite(b.damage)?b.damage:-1)-(Number.isFinite(a.damage)?a.damage:-1)||a.actor.localeCompare(b.actor));
     const xp=huntExperience(slices),damageMs=slices.reduce((n,s)=>n+s.damageMs,0);
     const caves=[...new Set(slices.map(s=>caveLabel(s.room,s.cave,s.roomName)))];
     const caps=slices.flatMap(s=>s.mana?[s.mana.capMin,s.mana.capMax].filter(Number.isFinite):[]);
@@ -122,36 +122,48 @@ async function huntPerformance(id){
     if(!excluded&&g.source==='Capture'&&g.start&&g.ms>0&&g.cap!==null&&g.room&&g.size&&g.weapon!=='Unknown weapon'){
       const prefix=[g.actor,g.weapon,g.room];
       await visitEvidenceIndex('performance',IDBKeyRange.bound([...prefix,0],[...prefix,g.start],false,true),r=>{
-        if(r.hunt===id||r.source!=='Capture'||r.date>g.start||!(archiveDamageMs(r)>0)||r.cave!==g.cave||r.size!==g.size||r.kit!==g.kit||r.lfg!==g.lfg||stableMana(r)!==g.cap)return;
+        if(r.hunt===id||r.source!=='Capture'||r.date>g.start||!(archiveDamageMs(r)>0)||!Number.isFinite(r.damage)||r.cave!==g.cave||r.size!==g.size||r.kit!==g.kit||r.lfg!==g.lfg||stableMana(r)!==g.cap)return;
         prior.add(r.hunt);damage+=r.damage;ms+=r.duration;
       });
     }
     g.n=prior.size;g.expected=ms?damage*1000/ms:null;
-    g.dps=g.ms?g.damage*1000/g.ms:0;
-
+    g.dps=g.ms&&Number.isFinite(g.damage)?g.damage*1000/g.ms:null;
   }
+  const baseline=excluded?{expected:null,partyHunts:0}:await matchedPartyExpectation(id,slices);
+  const suggestions=excluded||!slices.every(s=>isDragonSix(s.cave))?[]:await suggestHuntTests(roster,rows,damageMs,total);
+  rows.sort((a,b)=>b.damage-a.damage);
+  if(report.completed&&!report.excluded&&report.duration>0)report.simCheck=await reviewSimHunt(id);
+  const leader=roster[0];
+  return {...report,...baseline,schema:12,excludedCount:excludedKeys.length,loadoutFindings:excluded?[]:await loadoutFindings(id,slices),suggestions,
+    leader:leader&&[leader.actor,leader.damage]};
+}
+async function matchedPartyExpectation(id,slices){
   const conditions=new Map(),partyHunts=new Set();
+  let damageMs=0;
   for(const c of slices){
     if(!c.damageMs)continue;
+    damageMs+=c.damageMs;
     const key=JSON.stringify([c.room,c.cave,c.size,c.cap,c.start,c.lfg]);const prior=conditions.get(key);
     if(prior)prior.ms+=c.damageMs;else conditions.set(key,{...c,ms:c.damageMs});
   }
   let projected=0,covered=0;
   for(const c of conditions.values()){
-    if(excluded||!c.room||!c.size||!c.start||c.cap===null||!c.ms)continue;
-    const seen=new Set();let damage=0,ms=0;
+    if(!c.room||!c.size||!c.start||!(c.cap>0))continue;
+    const segments=new Map();
     await visitEvidenceIndex('encounter',IDBKeyRange.bound([c.room,0],[c.room,c.start],false,true),r=>{
       if(r.hunt===id||r.source!=='Capture'||r.date>c.start||r.size!==c.size||r.lfg!==c.lfg||stableMana(r)!==c.cap||!(archiveDamageMs(r)>0)||r.cave!==c.cave||!r.segment)return;
-      damage+=r.damage;partyHunts.add(r.hunt);
-      if(!seen.has(r.segment)){ms+=r.duration;seen.add(r.segment)}
+      const key=JSON.stringify([r.hunt,r.segment]),segment=segments.get(key)||{hunt:r.hunt,damage:0,ms:r.duration};
+      segment.damage+=r.damage;
+      segments.set(key,segment);
     });
+    let damage=0,ms=0;
+    for(const segment of segments.values()){
+      if(!Number.isFinite(segment.damage))continue;
+      damage+=segment.damage;ms+=segment.ms;partyHunts.add(segment.hunt);
+    }
     if(ms){projected+=damage/ms*c.ms;covered+=c.ms}
   }
-  const suggestions=excluded||!slices.every(s=>isDragonSix(s.cave))?[]:await suggestHuntTests(roster,rows,damageMs,total);
-  rows.sort((a,b)=>b.damage-a.damage);
-  if(report.completed&&!report.excluded&&report.duration>0)report.simCheck=await reviewSimHunt(id);
-  return {...report,schema:12,excludedCount:excludedKeys.length,loadoutFindings:excluded?[]:await loadoutFindings(id,slices),suggestions,
-    expected:damageMs&&covered===damageMs?projected*1000/damageMs:null,partyHunts:partyHunts.size,leader:roster[0]&&[roster[0].actor,roster[0].damage]};
+  return {expected:damageMs&&covered===damageMs?projected*1000/damageMs:null,partyHunts:partyHunts.size};
 }
 async function suggestHuntTests(roster,groups,duration,total){
   if(!duration||!total)return [];
@@ -169,7 +181,7 @@ async function suggestHuntTests(roster,groups,duration,total){
       const peers=new Map();
       if(g.cap>0&&g.start&&g.room){
         await visitEvidenceIndex('actor',IDBKeyRange.only(a.actor),r=>{
-          if(r.source!=='Capture'||r.date>=g.start||r.room!==g.room||r.cave!==g.cave||r.lineup!==g.lineup||r.size!==g.size||r.kit!==g.kit||r.lfg!==g.lfg||stableMana(r)!==g.cap||!r.weapon||r.weapon===g.weapon||r.weapon==='Unknown weapon'||r.weapon.startsWith('Effect · ')||!(archiveDamageMs(r)>0))return;
+          if(r.source!=='Capture'||r.date>=g.start||r.room!==g.room||r.cave!==g.cave||r.lineup!==g.lineup||r.size!==g.size||r.kit!==g.kit||r.lfg!==g.lfg||stableMana(r)!==g.cap||!r.weapon||r.weapon===g.weapon||r.weapon==='Unknown weapon'||r.weapon.startsWith('Effect · ')||!(archiveDamageMs(r)>0)||!Number.isFinite(r.damage))return;
           const sample=peers.get(r.weapon)||{damage:0,ms:0,hunts:new Set()};
           sample.damage+=r.damage;sample.ms+=r.duration;sample.hunts.add(r.hunt);peers.set(r.weapon,sample);
         });
@@ -186,8 +198,13 @@ async function suggestHuntTests(roster,groups,duration,total){
   }
   return suggestions;
 }
+function formatReportNumber(value){
+  return Number.isFinite(value)?Math.round(value).toLocaleString():'—';
+}
 function performanceText(report){
   const f=n=>Math.round(n).toLocaleString(),{leader,total,rows}=report,duration=report.damageMs??report.duration;
+  if(!Number.isFinite(total))return 'Party DPS is unavailable for captures with incomplete target HP. '+
+    (Number.isFinite(report.expected)?'Matched earlier hunts averaged '+f(report.expected)+' DPS.':'Individual readings are shown where available.');
   if(!total||!duration)return 'No outgoing damage measured in this hunt.';
   const actual=total*1000/duration;
   const parts=['Party '+f(actual)+' DPS.'];
@@ -205,7 +222,7 @@ function performanceText(report){
 }
 function huntFindings(report){
   const findings=[], f=n=>Math.round(n).toLocaleString();
-  const eligible=report.rows.filter(g=>g.character&&g.source==='Capture'&&g.ms>=60000&&g.n>=2&&g.expected>0);
+  const eligible=report.rows.filter(g=>g.character&&g.source==='Capture'&&g.ms>=60000&&g.n>=2&&g.expected>0&&Number.isFinite(g.dps));
   const subject=g=>g.actor+' with '+readableItem(g.weapon)+' in '+caveLabel(g.room,g.cave,g.roomName);
   const comparison=g=>f(g.dps)+' wearer DPS versus '+f(g.expected)+' across '+g.n+' earlier hunts';
   const ranked=[...eligible].sort((a,b)=>(b.dps-b.expected)-(a.dps-a.expected));
@@ -239,6 +256,9 @@ function renderTierReview(box,review){
   const changes=review.changes.filter(c=>c.kind==='Weapon');
   const section=document.createElement('section'),title=document.createElement('h3');
   section.className='tierReview';title.textContent='Weapon and skill tier review';section.append(title);
+  if(typeof hideOverkill!=='undefined'&&hideOverkill){
+    const note=document.createElement('p');note.textContent='Published tier reviews use full-hit damage.';section.append(note);
+  }
   if(!changes.length){
     const p=document.createElement('p');p.textContent='Weapon tiers held.';section.append(p);
   }
@@ -290,7 +310,7 @@ function renderPerformance(box,report,comparisonRoot=box){
   const heading=document.createElement('h3');heading.textContent='Performance review';box.append(heading);
   const p=document.createElement('p');p.textContent=performanceText(report);box.append(p);
   if(!report.excluded)renderHuntFindings(box,report);
-  const f=n=>Math.round(n).toLocaleString();
+  const f=formatReportNumber;
   if(report.roster){
     const context=document.createElement('p');
     context.textContent=report.caves.join(' · ');box.append(context);
@@ -332,7 +352,7 @@ function renderPerformance(box,report,comparisonRoot=box){
   }
   if(report.excluded)return;
   metricTable(box,['Character / weapon','Observed DPS','Expected DPS','Difference','Prior hunts','Proc damage'],report.rows.map(g=>[
-    [g.actor,readableItem(g.weapon),g.kit].filter(Boolean).join(' · '),g.ms?f(g.dps):'—',g.expected===null?'—':f(g.expected),g.expected>0?((g.dps/g.expected-1)*100).toFixed(1)+'%':'—',g.n,f(g.proc)]));
+    [g.actor,readableItem(g.weapon),g.kit].filter(Boolean).join(' · '),g.ms?f(g.dps):'—',f(g.expected),g.expected>0&&Number.isFinite(g.dps)?((g.dps/g.expected-1)*100).toFixed(1)+'%':'—',g.n,f(g.proc)]));
   const method=document.createElement('small');method.textContent='Party expectations match encounter conditions across lineups. Loadout expected DPS is total damage divided by total time in earlier captures with the same character, weapon, kit, room, party size, LFG rank and stable maximum mana. One prior hunt is a preliminary estimate. Current mana and supporting recruits may differ.';box.append(method);
 }
 
@@ -349,7 +369,11 @@ async function saveHuntReview(id){
 }
 
 async function readHuntReview(id,total,duration){
-  if(hideOverkill)return withPreviousHunt(await huntPerformance(id));
+  if(hideOverkill){
+    const report=await huntPerformance(id);
+    report.tierReview=await reviewForTierHunt(id,report);
+    return withPreviousHunt(report);
+  }
   if(await tierRecord('restore-pending'))await readTierCycle();
   let cached;
   await transact('reviews','readonly',store=>{const q=store.get(id);q.onsuccess=()=>{cached=q.result?.report}});

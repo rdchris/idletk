@@ -134,7 +134,7 @@ function makeTierStudy({room='',basis='actor',testGroup='all',heldSettings=heldD
       const skillRows=r.stats?.skills||{};
       const observed=Object.keys(skillRows).filter(n=>!n.startsWith('Skill support · ')&&!n.startsWith('Weapon support · ')&&!n.startsWith('Weapon · ')&&!n.startsWith('proc:')&&!n.includes(' + ')&&!['Basic swing','Inspire chorus','Ultimate Tornado','Vanish','Unattributed recruit damage','Swing modifier','Swing / on-hit','Other sources','Unattributed','Venom tick · shared source'].includes(n));
       for(const k of observed)entry('Skill',k,k);
-      if(!finished||!(archiveDamageMs(r)>0))continue;
+      if(!finished||!(archiveDamageMs(r)>0)||!Number.isFinite(r.damage))continue;
       if(r.room)rooms.add(r.room);
       if(room&&room!==r.room)continue;
       if(conflict){excluded++;continue}

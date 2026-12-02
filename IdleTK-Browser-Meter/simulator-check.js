@@ -11,7 +11,7 @@ async function saveSimForecast(settings,size,cave,members){
     req.onsuccess=()=>store.put({id:simForecastKey,items:[entry,...(req.result?.items||[])].slice(0,32)});
   });
 }
-function simObservedParts(row,weapon,kit,priced){
+function simObservedParts(row,weapon,kit,priced,effective){
   const skills=row.stats?.skills;
   if(!skills||!Number.isFinite(archivedSupportDamage(row)))return null;
   const out={skill:0,swing:0,weapon:0};
@@ -19,16 +19,18 @@ function simObservedParts(row,weapon,kit,priced){
   for(const [label,s] of Object.entries(skills)){
     if(!Number.isFinite(s.damage)||s.damage<0)return null;
     recorded+=s.damage;
-    if(label==='Basic swing'||label==='Swing / on-hit')out.swing+=s.damage;
-    else if(simDirectMoves.has(label)&&(kit.includes(label)||(label==='Ambush'&&String(row.role).toLowerCase()==='rogue')))out.skill+=s.damage;
-    else if(priced){const bucket=tierWeaponBucket(label);if(bucket?.id===weapon&&!bucket.support)out.weapon+=s.damage}
+    let part;
+    if(label==='Basic swing'||label==='Swing / on-hit')part='swing';
+    else if(simDirectMoves.has(label)&&(kit.includes(label)||(label==='Ambush'&&String(row.role).toLowerCase()==='rogue')))part='skill';
+    else if(priced){const bucket=tierWeaponBucket(label);if(bucket?.id===weapon&&!bucket.support)part='weapon'}
+    if(part)out[part]+=effective?(effectiveValue(s)??NaN):s.damage;
   }
   if(Math.abs(recorded-row.damage)>Math.max(1,row.damage)*1e-10)return null;
-  return out;
+  return Object.values(out).every(Number.isFinite)?out:null;
 }
-function checkSimHunt(rows,forecasts){
+function checkSimHunt(rows,forecasts,effective=false){
   const only=rows.filter(r=>r.source==='Capture');
-  const result={version:simReviewVersion,groups:[],skipped:0};
+  const result={version:simReviewVersion,groups:[],skipped:0,effective};
   if(!only.some(r=>r.huntComplete)||only.some(isPalaceRun))return result;
   const started=only.reduce((min,r)=>Math.min(min,r.started||Infinity),Infinity),segments=new Map(),groups=new Map();
   for(const row of only){
@@ -49,7 +51,7 @@ function checkSimHunt(rows,forecasts){
     const forecast=roster&&Number.isFinite(started)&&forecasts.find(f=>f.version===simReviewVersion&&f.at<started&&f.size===size&&f.roster===roster&&(!f.cave||f.cave===cave)&&f.settings.mana===cap&&(!leader.maxVita||f.settings.vita===leader.maxVita));
     for(const {row,role,weapon,kit} of members){
       if(!size||!cave||!kit||!weapon||row.lfg!==6||!(cap>0)||!(row.duration>0)){result.skipped++;continue}
-      const priced=Object.hasOwn(huntWeaponModels,weapon),obs=simObservedParts(row,weapon,kit,priced);
+      const priced=Object.hasOwn(huntWeaponModels,weapon),obs=simObservedParts(row,weapon,kit,priced,effective);
       if(!obs){result.skipped++;continue}
       const key=JSON.stringify([row.actor,role,weapon,kit,row.room,size,cap,leader.maxVita||null,forecast?.at||0]);
       if(!groups.has(key))groups.set(key,{actor:row.actor,role,weapon,kit,room:roomLabel(row.room,row.cave,row.roomName),size,cap,vita:leader.maxVita,forecast,priced,ms:0,natural:0,forced:0,procMs:0,obs:{skill:0,swing:0,weapon:0}});
@@ -79,18 +81,23 @@ function checkSimHunt(rows,forecasts){
   }
   return result;
 }
-async function reviewSimHunt(id){
+async function reviewSimHunt(id,effective=hideOverkill){
   const rows=[];
-  const [saved]=await Promise.all([tierRecord(simForecastKey),visitRunIndex('hunt',IDBKeyRange.only(id),r=>rows.push(r))]);
-  return checkSimHunt(rows,saved?.items||[]);
+  const [saved]=await Promise.all([tierRecord(simForecastKey),visitRunIndex('hunt',IDBKeyRange.only(id),r=>rows.push(r),false)]);
+  return checkSimHunt(rows,saved?.items||[],effective);
 }
 function renderSimCheck(root,check){
   const section=document.createElement('section'),title=document.createElement('h3'),note=document.createElement('p');
   title.textContent='Simulator accuracy';section.append(title,note);root.append(section);
-  if(!check.groups.length){note.textContent='Insufficient coverage for a comparison. The check needs a known cave, rank-six recruit kit and weapon, stable leader mana, and a reconciled skill ledger.';return}
+  if(!check.groups.length){
+    note.textContent='Insufficient coverage for a comparison. The check needs a known cave, rank-six recruit kit and weapon, stable leader mana, and a reconciled skill ledger.'+
+      (check.effective?' HP-capped checks also need target HP for the modeled hits.':'');
+    return;
+  }
   const f=n=>Math.round(n).toLocaleString(),sign=n=>(n>0?'+':'')+f(n);
   const matched=check.groups.filter(g=>g.verdict==='Within 10%').length;
-  note.textContent=matched+' of '+check.groups.length+' loadout comparisons were within 10% of projected direct DPS. '+(check.skipped?check.skipped+' recruit segments lacked comparable data. ':'')+'Short samples are under one minute.';
+  note.textContent=matched+' of '+check.groups.length+' loadout comparisons were within 10% of projected direct DPS. '+(check.skipped?check.skipped+' recruit segments lacked comparable data. ':'')+'Short samples are under one minute.'+
+    (check.effective?' Recorded DPS is capped at remaining target HP. The model projects full hits, so overkill can account for part of the difference.':'');
   const gap=check.groups.filter(g=>g.verdict==='Above model'||g.verdict==='Below model').sort((a,b)=>Math.abs(b.delta)-Math.abs(a.delta))[0];
   if(gap){const finding=document.createElement('p');finding.textContent=gap.actor+' in '+gap.room+' had the largest difference ('+sign(gap.delta)+' DPS). '+gap.largest+' accounted for '+sign(gap.partDelta)+' DPS. '+gap.explanation;section.append(finding)}
   const details=document.createElement('details'),summary=document.createElement('summary');summary.textContent='Predicted and recorded DPS by loadout';details.append(summary);section.append(details);

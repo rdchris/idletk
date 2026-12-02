@@ -11,6 +11,7 @@ async function showBuilds(){
     if(!item||item==='Unknown weapon'||item.startsWith('Effect · '))return;
     weapons.set(item,weapons.get(item)||readableItem(item));
     if(!selectedActor||selectedActor===r.actor)observedWeapons.add(item);
+    if(!Number.isFinite(r.damage))return;
     if((selectedActor&&selectedActor!==r.actor)||(selectedRoom&&selectedRoom!==r.room)||(selectedWeapon&&selectedWeapon!==item))return;
     const effect=tierEffect(item)||item;
     if(Object.keys(r.stats?.procs||{}).some(k=>k.includes('|')&&k.split('|')[1]!==effect))return;

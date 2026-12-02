@@ -148,15 +148,16 @@ function renderArchivePastRuns(parent,run){
 function renderArchiveBenchmark(parent,title,actual,expected,detail){
   const box=lineupElement(parent,'div','archiveBenchmark');
   lineupElement(box,'strong','archiveMetricLabel',title);
-  if(Number.isFinite(actual)&&Number.isFinite(expected)){
+  if(Number.isFinite(actual)||Number.isFinite(expected)){
     archiveVerdict(box,actual,expected);
-    const high=Math.max(1,actual,expected);
+    const high=Math.max(1,Number.isFinite(actual)?actual:0,Number.isFinite(expected)?expected:0);
     for(const [label,value] of [['Actual',actual],['Expected',expected]]){
       const row=lineupElement(box,'div','archiveGauge');
       lineupElement(row,'small','',label);
       const track=lineupElement(row,'span');
-      lineupElement(track,'i').style.width=value/high*100+'%';
-      lineupElement(row,'b','',archiveNumber(value)).title=format(value)+' DPS';
+      if(Number.isFinite(value))lineupElement(track,'i').style.width=value/high*100+'%';
+      const amount=lineupElement(row,'b','',archiveNumber(value));
+      if(Number.isFinite(value))amount.title=format(value)+' DPS';
     }
   }
   lineupElement(box,'small','archiveMetricNote',detail);
@@ -170,7 +171,8 @@ async function archiveRunReport(run){
       const current=!hideOverkill&&saved?.schema===12&&!saved.excluded&&saved.completed&&saved.ended===run.ended&&
         saved.total===run.sentryDamage&&saved.damageMs===run.confirmedSentryMs&&saved.duration===run.ms;
       const check=!hideOverkill&&current&&saved.simCheck?.version===simReviewVersion?saved.simCheck:await reviewSimHunt(run.id);
-      return {expected:current?saved.expected:null,count:current?saved.partyHunts:0,theory:archiveTheoryResult(check,run.confirmedSentryMs)};
+      const baseline=current?saved:await matchedPartyExpectation(run.id,(await readHuntMeasures(run.id)).slices);
+      return {expected:baseline.expected,count:baseline.partyHunts,theory:archiveTheoryResult(check,run.confirmedSentryMs)};
     })();
     archiveReports.set(run.id,promise);
   }
@@ -192,7 +194,7 @@ function renderArchiveBenchmarks(parent,run){
     }
     renderArchiveBenchmark(parent,'Party expectation',run.sentryDps,expected,basis);
     renderArchiveBenchmark(parent,'Recruit theory',theory?.actual,theory?.expected,theory?
-      theory.names.join(', ')+' · modeled direct DPS · '+theory.bases.join(' / ').toLowerCase():
+      theory.names.join(', ')+' · '+(hideOverkill?'HP-capped actual / full-hit model':'modeled direct DPS')+' · '+theory.bases.join(' / ').toLowerCase():
       'No matched recruit model for this capture');
   }).catch(()=>{
     parent.replaceChildren();lineupElement(parent,'small','archiveMetricNote','Hunt comparison could not be read.');

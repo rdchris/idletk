@@ -42,7 +42,7 @@ function pairHuntEvidence(id) {
     const standard = row.standardDamage ?? (row.sentryRoom === true && !row.sentryDamageUnavailable ? row.damage : null);
     if (row.duration > 0 || Number.isFinite(standard)) actor.whole = pairSum(actor.whole,standard);
     if (row.duration > 0) addPairProcs(actor.wholeProcs,(row.stats || row.weaponStats)?.procs);
-    if (!(recordedSentryMs(row) > 0) || (row.sentryDamageUnavailable && !row.effectiveUnavailable)) return;
+    if (!(recordedSentryMs(row) > 0) || row.sentryDamageUnavailable) return;
     actor.sentry = pairSum(actor.sentry,row.damage);
     const {skills,procs} = row.stats || {};
     if (!skills) actor.skills.known = false;
@@ -53,7 +53,7 @@ function pairHuntEvidence(id) {
         attributed += s.damage;
       }
       // Partial legacy breakdowns cannot establish that an absent skill did zero damage.
-      if (Math.abs(attributed - row.damage) > Math.max(1,row.damage)*1e-9) actor.skills.known = false;
+      if (!Number.isFinite(attributed) || !Number.isFinite(row.damage) || Math.abs(attributed - row.damage) > Math.max(1,row.damage)*1e-9) actor.skills.known = false;
     }
     addPairProcs(actor.procs,procs);
   }

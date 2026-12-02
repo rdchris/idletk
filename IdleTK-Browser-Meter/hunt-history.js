@@ -4,7 +4,7 @@ function mergeStats(to,from){
     for(const [key,fields] of Object.entries(from?.[section]||{})){
       to[section]??=Object.create(null);
       const row=to[section][key]??=Object.create(null);
-      for(const [field,n] of Object.entries(fields))if(Number.isFinite(n))row[field]=field==='peak'?Math.max(row[field]||0,n):(row[field]||0)+n;
+      for(const [field,n] of Object.entries(fields))if(Number.isFinite(n)||Number.isNaN(n))row[field]=field==='peak'?Math.max(row[field]??0,n):(row[field]??0)+n;
     }
   }
 }
@@ -76,7 +76,7 @@ async function showHunt(id,{actor}={}){
       if(r.portrait&&(r.offsetMs||0)>=(a.portraitOffset??-1)){a.portrait=r.portrait;a.portraitOffset=r.offsetMs||0}
       if(typeof r.activeProc==='string')a.activeProcs.add(r.activeProc);a.damage+=r.damage;a.supportDamage=addSupportDamage(a.supportDamage,archivedSupportDamage(r));a.weapons.add(readableItem(r.weapon));if(r.kit)a.kits.add(r.kit);
       if(r.weaponCheck){a.weaponChecks??=new Map();a.weaponChecks.set(r.weaponCheck.item,r.weaponCheck)}
-      if(!r.effectiveUnavailable)mergeStats(a.stats,r.stats);
+      mergeStats(a.stats,r.stats);
       for(const o of r.other||[]){const k=o.side+' · '+o.skill;a.other.set(k,(a.other.get(k)||0)+o.damage)}
       c.continue()
     };
@@ -149,7 +149,8 @@ async function showHunt(id,{actor}={}){
     }
     const skills=Object.entries(p.stats.skills).sort((a,b)=>b[1].damage-a[1].damage);
     if(skills.length){
-      metricTable(detail,['Skill or effect','Damage','Character share','Hits','Largest hit'],skills.map(([k,v])=>[k,format(v.damage),p.damage?format(100*v.damage/p.damage)+'%':'—',format(v.hits),v.peak?format(v.peak):'—']));
+      metricTable(detail,['Skill or effect','Damage','Character share','Hits','Largest hit'],skills.map(([k,v])=>[k,
+        formatReportNumber(v.damage),p.damage>0&&Number.isFinite(v.damage)?format(100*v.damage/p.damage)+'%':'—',formatReportNumber(v.hits),v.peak?format(v.peak):'—']));
       for(const row of detail.querySelector('tbody').rows){
         const cell=row.cells[0],skill=cell.textContent;
         skillButtons.set(skill,shareButton(cell,skill,'skill',()=>highlightSkill(skill)));
@@ -182,7 +183,7 @@ async function showHunt(id,{actor}={}){
     const panel=document.createElement('details'),title=document.createElement('summary');title.textContent='Room history · '+visits.length+' visits';panel.append(title);
     metricTable(panel,['Room','Entered (s)','Time (s)','Kill XP'],visits.map(v=>[roomLabel(v.room,v.cave,v.roomName),format(v.offset/1000),format(v.ms/1000),Number.isFinite(v.xp)?format(v.xp):'—']));box.append(panel);
   }
-  if(!(ms>0)||hideOverkill&&!Number.isFinite(total))return;
+  if(!(ms>0))return;
   const report=await readHuntReview(id,total,ms);if(token!==detailVersion||(!report.completed&&!meetsHuntMinimum(ms)))return;
   const review=document.createElement('section');if(total)shares.panel.after(review);else box.prepend(review);renderPerformance(review,{...report,roomYields:roomYields(slices)},box);
 }
