@@ -9,14 +9,14 @@ function visitStoredRuns(store,index,range,visit,done){
   const request=store.index(index).openCursor(range);
   request.onsuccess=()=>{
     const cursor=request.result;
-    if(cursor){visit(archiveEvidenceRun(cursor.value));cursor.continue()}
+    if(cursor){visit(displayRun(archiveEvidenceRun(cursor.value)));cursor.continue()}
     else done?.();
   };
 }
 // Time and kill XP belong to the segment. Damage belongs to its individual actor rows.
 function addReportSegment(segments,key,row){
   const existing=segments.get(key);
-  const damage=(existing?.damage||0)+(row.damage||0);
+  const damage=(existing?.damage??0)+(row.damage??0);
   if(existing&&existing.ms>row.duration){existing.damage=damage;return}
   segments.set(key,{
     damage,damageMs:archiveDamageMs(row),kills:row.kills,ambers:row.ambers,amberTypes:row.amberTypes,rawGold:row.rawGold,combatMs:row.combatMs,control:row.control,ms:row.duration||0,sentryMs:recordedSentryMs(row),xp:row.xp,charmXp:row.charmXp,room:row.room,roomName:row.roomName,offset:row.offsetMs,
@@ -337,6 +337,7 @@ function renderPerformance(box,report,comparisonRoot=box){
 }
 
 async function saveHuntReview(id){
+  if(typeof hideOverkill!=='undefined'&&hideOverkill)return chrome.runtime.sendMessage({type:'review-hunt',id});
   const report=await huntPerformance(id);
   if(report.completed&&report.duration>0&&!report.excluded){
     const cycle=await trackTierCompletion(id,report);
@@ -348,6 +349,7 @@ async function saveHuntReview(id){
 }
 
 async function readHuntReview(id,total,duration){
+  if(hideOverkill)return withPreviousHunt(await huntPerformance(id));
   if(await tierRecord('restore-pending'))await readTierCycle();
   let cached;
   await transact('reviews','readonly',store=>{const q=store.get(id);q.onsuccess=()=>{cached=q.result?.report}});

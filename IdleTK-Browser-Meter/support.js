@@ -257,6 +257,21 @@ const supportSites=[...rendSites,
   {kind:'spell-credit',prefix:'let l=i7t(e,t,s,{honorAC:o});return ',anchor:'n.recordDamage(l,i)',
    when:'n.name',args:'n.name,l,tracker.consume(e,l),o'}
 ];
+// Direct damage lands first. Only the remaining HP can be credited to an added support effect.
+function allocateEffectiveDamage(rows,healthDamage,total){
+  const known=Number.isFinite(healthDamage)&&healthDamage>=0&&healthDamage<=total;
+  const base=rows[0];
+  base.effectiveRawAmount=known?healthDamage:null;
+  base.effectiveAmount=known?Math.min(base.amount,healthDamage):base.amount===0?0:null;
+  const bonus=total-base.amount,available=known?healthDamage-base.effectiveAmount:0;
+  let gross=0,allocated=0;
+  for(const row of rows.slice(1)){
+    gross+=row.amount;
+    const next=bonus?Math.round(available*(gross/bonus)):0;
+    row.effectiveAmount=known?next-allocated:row.amount===0?0:null;
+    allocated=next;
+  }
+}
 function splitSupport(hit,encoded){
   if(!encoded||hit.side!=='Outgoing')return [hit];
   let shares;

@@ -52,6 +52,10 @@
     </div>
   </section>
 </div>
+<div class="partyComparison" aria-label="Party damage comparison">
+  <div><strong>Party damage</strong><span class="grossReading">With overkill <b id="partyGrossDamage">—</b></span><span>Without overkill <b id="partyEffectiveDamage">—</b></span></div>
+  <div class="grossReading"><strong>Without overkill</strong><span>Whole-hunt DPS <b id="partyEffectiveDps">—</b></span><span>Sentry DPS <b id="sentryEffectiveDps">—</b></span></div>
+</div>
 <div class="huntSupplies">
 <details id="liveLoot" class="huntLoot"></details>
 <details id="charmForecast" class="charmForecast" open hidden>
@@ -96,16 +100,14 @@
       <button type="button" role="tab" id="tab-statsPanel" aria-controls="statsPanel" aria-selected="false" tabindex="-1">Stats</button>
     </div>
     <label id="scopeControl" hidden>Details for <select id="combatScope"><option value="">Entire party</option></select></label>
-    <div class="combatActions">
-      <button type="button" id="portraits" aria-controls="party" aria-pressed="true">Party portraits</button>
-    </div>
+
   </div>
   <div id="partyPanel" role="tabpanel" aria-labelledby="tab-partyPanel">
     <div class="rosterBody">
       <div class="tablewrap rosterWrap" role="region" aria-label="Character breakdown" tabindex="0"><table><thead><tr><th>Character</th><th title="Personal and Support DPS combined">Total DPS</th><th class="splitDps" title="Personal damage per second of capture">Personal DPS</th><th class="splitDps" title="Support damage per second of capture">Support DPS</th><th title="Personal and Support damage combined">Total damage</th><th class="splitDps" title="Direct damage from attacks, skills and weapon procs after tracked support is credited">Personal damage</th><th class="splitDps" title="Extra damage credited to this character’s tracked buffs, debuffs and support effects">Support damage</th><th>Share</th></tr></thead><tbody id="party"></tbody></table></div>
       <div id="shareOverview" class="scopeChart" hidden><figure><figcaption id="partyChartTitle">Share by character</figcaption><canvas id="partyPie" width="640" height="640" role="img" aria-labelledby="partyChartTitle" aria-description="Values in the character table."></canvas><small id="partyPieLabel"></small></figure></div>
     </div>
-    <p class="partyCreditNote">Personal includes direct weapon procs. Support is the extra damage credited to tracked buffs and debuffs.</p>
+    <p class="partyCreditNote"><span class="grossReading">Total DPS and damage show the full hit first and the value without overkill below it. </span><span class="cappedReading">Damage and DPS exclude overkill. </span>Personal includes direct weapon procs. Support is the extra damage credited to tracked buffs and debuffs.</p>
     <span id="artStatus" role="status"></span>
   </div>
   <div id="skillPanel" role="tabpanel" aria-labelledby="tab-skillPanel" hidden>

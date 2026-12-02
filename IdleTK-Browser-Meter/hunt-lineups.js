@@ -35,7 +35,11 @@ function renderHuntParty(parent,run,profiles,dpsLabel='DPS',{compact=false,bagBe
       lineupElement(caption,'span','huntWeapon',items.length?'Partial weapon readings':'Weapon unrecorded');
     if(bagBelowWeapon&&isSoniaName(member.name)&&(!compact||member.bagItems?.length))
       caption.append(soniaBagBadge(member.bagItems,member.bagSource));
-    if(!compact)lineupElement(caption,'span','memberRate',Number.isFinite(member.dps)?comparisonNumber.format(member.dps)+' '+dpsLabel:dpsLabel+' unavailable');
+    if(!compact&&Object.hasOwn(member,'effectiveDamage')){
+      const reading=(damage,dps)=>leaderboardScore(dps)+' '+dpsLabel+' · '+leaderboardScore(damage)+' damage';
+      if(!hideOverkill)lineupElement(caption,'small','memberRate','With overkill · '+reading(member.damage,member.dps));
+      lineupElement(caption,'small','memberRate','Without overkill · '+reading(member.effectiveDamage,member.effectiveDps));
+    }else if(!compact)lineupElement(caption,'span','memberRate',Number.isFinite(member.dps)?comparisonNumber.format(member.dps)+' '+dpsLabel:dpsLabel+' unavailable');
   }
 }
 function renderLineupRow(parent,run,current,profiles){

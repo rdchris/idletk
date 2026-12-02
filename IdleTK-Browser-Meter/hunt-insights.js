@@ -2,17 +2,18 @@
 function makeActivationObserver(emit){
   const active=new WeakMap();
   function begin(actor,origin,key){
-    active.set(actor,{origin,key,targets:new WeakSet(),count:0,damage:0});
+    active.set(actor,{origin,key,targets:new WeakSet(),count:0,damage:0,effective:0});
   }
   function hit(actor,target,damage){
     const sample=active.get(actor);
-    if(sample&&damage>0){if(!sample.targets.has(target)){sample.targets.add(target);sample.count++}sample.damage+=damage}
+    if(sample&&damage>0){if(!sample.targets.has(target)){sample.targets.add(target);sample.count++}sample.damage+=damage;
+      sample.effective+=Number.isFinite(target.currentHp)?Math.max(0,Math.min(damage,target.currentHp+damage)):NaN}
   }
   function finish(actor){
     const sample=active.get(actor);
     if(!sample)return;
     active.delete(actor);
-    emit('activation-sample',actor.name,sample.origin,sample.key,sample.count,sample.damage);
+    emit('activation-sample',actor.name,sample.origin,sample.key,sample.count,sample.damage,...(Number.isFinite(sample.effective)?[sample.effective]:[]));
   }
   return {begin,hit,finish};
 }

@@ -2,6 +2,52 @@
 let databasePromise;
 const compactArchiveStores=['huntEvidence','huntRevisions'];
 const compactEvidenceCache=new Map();
+const overkillPreference='ledger-hide-overkill';
+let hideOverkill=globalThis.localStorage?.getItem(overkillPreference)==='true';
+
+// Null in storage means at least one positive hit had no verified target health.
+// A zero gross amount is always exactly zero on either basis.
+function effectiveValue(row,field='damage'){
+  const gross=row[field],key='effective'+field[0].toUpperCase()+field.slice(1);
+  const value=row[key];
+  return gross===0?0:Number.isFinite(value)&&value>=0&&value<=gross?value:null;
+}
+function addEffective(row,key,amount){
+  if(row[key]===null)return;
+  row[key]=Number.isFinite(amount)?(row[key]||0)+amount:null;
+}
+function projectDamageEntry(row){
+  const entry={...row};
+  for(const field of ['damage','peak','hitPeak','supportDamage','rawDamage','standardDamage']){
+    if(field in row)entry[field]=effectiveValue(row,field)??NaN;
+  }
+  if(row.slots)entry.slots={...row.effectiveSlots};
+  return entry;
+}
+function effectiveStats(stats){
+  if(!stats)return stats;
+  const result={...stats};
+  if('otherDamage' in stats)result.otherDamage=effectiveValue(stats,'otherDamage');
+  for(const key of ['skills','procs','buffs','buffCasts']){
+    if(stats[key])result[key]=Object.fromEntries(Object.entries(stats[key]).map(([id,entry])=>[id,projectDamageEntry(entry)]));
+  }
+  if(stats.activations)result.activations=Object.fromEntries(Object.entries(stats.activations).map(([id,s])=>
+    [id,{...s,points:(s.points||[]).map(([count,,effective])=>[count,Number.isFinite(effective)?effective:NaN])}]));
+  return result;
+}
+function displayRun(row){
+  if(!hideOverkill)return row;
+  const result=projectDamageEntry(row);
+  result.stats=effectiveStats(row.stats);
+  if(row.weaponStats)result.weaponStats=effectiveStats(row.weaponStats);
+  if(!Number.isFinite(result.damage)){
+    result.sentryDamageUnavailable=true;
+    result.effectiveUnavailable=true;
+    // Counts, healing and uptime remain usable independently of damage.
+    result.supportDamage=NaN;
+  }
+  return result;
+}
 function archiveDB(){
   if(!databasePromise)databasePromise=new Promise((resolve,reject)=>{
     const req=indexedDB.open('IdleTK character archive',8);
@@ -81,7 +127,7 @@ async function visitEvidenceIndex(index,range,visit){
     const keys=tx.objectStore('excludedHunts').getAllKeys();
     keys.onsuccess=()=>{
       const excluded=new Set(keys.result),q=tx.objectStore('runs').index(index).openCursor(range);
-      q.onsuccess=()=>{const c=q.result;if(c){const row=c.value;if(!excluded.has(row.hunt))visit(archiveEvidenceRun(row));c.continue()}};
+      q.onsuccess=()=>{const c=q.result;if(c){const row=c.value;if(!excluded.has(row.hunt))visit(displayRun(archiveEvidenceRun(row)));c.continue()}};
     };
   });
 }
@@ -93,6 +139,12 @@ function sameIntervalWeaponStats(kept,other){
   return kept.weaponStats??(!kept.stats&&kept.sentryRoom!==true&&kept.duration===other.duration?
     other.weaponStats??weaponCheckpointStats(other.stats,other.damage):undefined);
 }
+// For the same checkpoint, prefer the copy that still contains its target-health measurements.
+function richerDamageCheckpoint(a,b){
+  if(a.duration!==b.duration||a.damage!==b.damage||a.standardDamage!==b.standardDamage||a.hits!==b.hits)return null;
+  const aHealth=Object.hasOwn(a,'effectiveDamage'),bHealth=Object.hasOwn(b,'effectiveDamage');
+  return aHealth===bHealth?null:aHealth?a:b;
+}
 function mergeRunCheckpoint(old,row,restoring){
   if(!old)return row;
   // Elapsed time grows within a captured segment. A close and a periodic save
@@ -100,12 +152,12 @@ function mergeRunCheckpoint(old,row,restoring){
   const timed=old.source==='Capture'&&row.source==='Capture';
   const newer=timed&&old.duration!==row.duration?row.duration>old.duration:
     restoring?(row.date??0)>(old.date??0):(row.date??0)>=(old.date??0);
-  const kept=newer?row:old;
-  const other=newer?old:row;
+  const kept=richerDamageCheckpoint(old,row)??(newer?row:old);
+  const other=kept===row?old:row;
   const targetingNote=kept.targetingNote??other.targetingNote,targetRules=kept.targetRules??other.targetRules;
-  const mobDebuffs=fullestDebuffCheckpoint(kept.mobDebuffs,(newer?old:row).mobDebuffs);
+  const mobDebuffs=fullestDebuffCheckpoint(kept.mobDebuffs,other.mobDebuffs);
   const weaponBuffs=fullestDebuffCheckpoint(kept.weaponBuffs,other.weaponBuffs);
-  const weaponStats=sameIntervalWeaponStats(kept,newer?old:row);
+  const weaponStats=sameIntervalWeaponStats(kept,other);
   if(kept===old&&targetingNote===old.targetingNote&&targetRules===old.targetRules&&mobDebuffs===old.mobDebuffs&&weaponBuffs===old.weaponBuffs&&weaponStats===old.weaponStats&&(!row.finished||old.finished)&&(!row.huntComplete||old.huntComplete)&&
     (!row.endXpBar||old.endXpBar)&&(!isPalaceRun(row)||isPalaceRun(old)))return old;
   return {...kept,finished:old.finished||row.finished,huntComplete:old.huntComplete||row.huntComplete,
@@ -128,23 +180,29 @@ function sentryArchiveRun(row){
   if(row.sentryRoom===true)return row;
   const {stats,other,contributed,...timing}=row;
   const weaponStats=timing.weaponStats??weaponCheckpointStats(stats,row.damage);
-  return {...timing,...(weaponStats&&{weaponStats}),damage:0,rawDamage:0,supportDamage:0,hits:0};
+  return {...timing,...(weaponStats&&{weaponStats}),damage:0,rawDamage:0,supportDamage:0,hits:0,
+    ...(Object.hasOwn(row,'effectiveDamage')&&{effectiveDamage:0,effectiveRawDamage:0,effectiveSupportDamage:0})};
 }
 // Retain the weapon ledger outside Sentry without adding ordinary-room hits to Sentry reports.
 const itemDamageLabel=label=>/^(?:Weapon (?:support )?· |proc:)/.test(label)||['Cleave','Radiance','Leaf charge'].includes(label);
-function otherAttackDamage(stats,damage){
+function otherAttackDamage(stats,damage,effective=false){
   if(!stats?.skills)return null;
   let total=0,other=0;
   for(const [label,skill] of Object.entries(stats.skills)){
     if(!Number.isFinite(skill.damage)||skill.damage<0)return null;
     total+=skill.damage;
-    if(!itemDamageLabel(label))other+=skill.damage;
+    if(!itemDamageLabel(label)){
+      const amount=effective?effectiveValue(skill):skill.damage;
+      if(!Number.isFinite(amount))return null;
+      other+=amount;
+    }
   }
   return Number.isFinite(damage)&&Math.abs(total-damage)>Math.max(1,damage)*1e-9?null:other;
 }
 function weaponCheckpointStats(stats,damage){
   if(!stats)return;
   return {procs:stats.procs,bags:stats.bags,activations:stats.activations,otherDamage:otherAttackDamage(stats,damage),
+    effectiveOtherDamage:otherAttackDamage(stats,null,true),
     skills:stats.skills&&Object.fromEntries(Object.entries(stats.skills).filter(([label])=>itemDamageLabel(label)))};
 }
 
@@ -186,7 +244,8 @@ function compactEvidenceRow(source){
   if(stats?.buffCasts)for(const cast of Object.values(stats.buffCasts)){
     if(Number.isFinite(cast.healing))healing=(healing??0)+cast.healing;
   }
-  return {id,hunt,source:kind,actor,role,player:row.player,portrait,weapon,bagReading:row.bagReading,kit,room,roomName,lineup,size,segment,offsetMs,cave,
+  return {...(Object.hasOwn(row,'effectiveDamage')&&{effectiveDamage:row.effectiveDamage,effectiveRawDamage:row.effectiveRawDamage,
+    effectiveStandardDamage:row.effectiveStandardDamage,effectiveSupportDamage:row.effectiveSupportDamage}),id,hunt,source:kind,actor,role,player:row.player,portrait,weapon,bagReading:row.bagReading,kit,room,roomName,lineup,size,segment,offsetMs,cave,
     duration,archiveSentryOnly,sentryRoom,sentryMs,sentryDamageUnavailable,started,date,mana,lfg,lfgObserved,standardDamage,damage,rawDamage,supportDamage,
     hits,control,heldControl,maxVita,kills,xp,charmXp,ambers,amberTypes,rawGold,combatMs,other,finished,huntComplete,palace,...(row.endXpBar&&{endXpBar:row.endXpBar}),
     ...(row.mobDebuffs&&{mobDebuffs:row.mobDebuffs}),
@@ -248,7 +307,7 @@ function trackCompactChanges(tx,queue){
   return {mark,changes};
 }
 
-async function visitCompactEvidenceHunts(visit,{includeExcluded=false,ids}={}){
+async function visitCompactEvidenceHunts(visit,{includeExcluded=false,ids,effective=hideOverkill}={}){
   const db=await archiveDB();
   const snapshot=await new Promise((resolve,reject)=>{
     const tx=db.transaction(compactArchiveStores,'readonly'),store=tx.objectStore('huntEvidence');
@@ -278,7 +337,7 @@ async function visitCompactEvidenceHunts(visit,{includeExcluded=false,ids}={}){
   });
   for(const {meta,rows} of snapshot){
     compactEvidenceCache.set(meta.id,{revision:meta.revision,rows});
-    visit(rows,meta);
+    visit(effective?rows.map(displayRun):rows,effective?{...meta,revision:meta.revision+'-effective'}:meta);
   }
 }
 function isDragonSix(cave){
@@ -397,7 +456,7 @@ function renderActivationSamples(root,actors){
   for(const [actor,stats] of actors){
     for(const [id,v] of Object.entries(stats?.activations||{})){
       const [origin,key]=id.split('|');
-      const typical=index=>v.linked?median(v.points.map(p=>p[index])).toLocaleString():'—';
+      const typical=index=>v.linked&&v.points.length&&v.points.every(p=>Number.isFinite(p[index]))?median(v.points.map(p=>p[index])).toLocaleString():'—';
       rows.push([actor,readableItem(key),origin,v.linked+' / '+v.count,typical(0),typical(1)]);
     }
   }
@@ -425,7 +484,7 @@ function partyAnalysis(actors){
 }
 function renderAnalysis(root,stats,actor,ms,actors=[[actor,stats]]){
   root.replaceChildren();if(!stats){root.textContent=actor?'No advanced measurements for this character.':'Select a character.';return}
-  const f=n=>Number(n).toLocaleString(undefined,{maximumFractionDigits:1});
+  const f=n=>Number.isFinite(n)?n.toLocaleString(undefined,{maximumFractionDigits:1}):'—';
   const evidence=damageEvidence(stats),sum=Object.values(evidence).reduce((a,b)=>a+b,0);
   if(sum)metricTable(root,['Damage attribution','Damage','Share'],Object.entries(evidence).map(([kind,value])=>[
     {measured:'Measured · identified source',estimated:'Estimated · support credit',unresolved:'Unresolved effect'}[kind],f(value),f(100*value/sum)+'%']));
@@ -496,7 +555,7 @@ function renderBuffs(root,actors,ms){
     if(!groups.has(key))groups.set(key,{key,caster:cast.caster,skill:cast.skill,damage:0,casts:0,healing:0});
     const group=groups.get(key);group.healing+=cast.healing||0;group.damage+=cast.damage;group.casts+=cast.casts;
   }
-  const format=n=>Math.round(n).toLocaleString();
+  const format=n=>Number.isFinite(n)?Math.round(n).toLocaleString():'—';
   const rows=[...groups.values()].sort((a,b)=>b.damage-a.damage||a.caster.localeCompare(b.caster));
   const measured=skill=>['Retribution','Scourge','Awe','Requiem','Ju Jak Curse','Vex','Wind Master','Hyun Moo Spite','Valor','Inspire',"Hyun Moo's Revival"].includes(skill);
   metricTable(root,['Caster','Buff','Casts','Cast impact damage','Cast impact DPS','Damage per cast','Healing'],rows.map(r=>[
@@ -537,6 +596,7 @@ function addSupportDamage(previous,next){
   return previous===null||next===null?null:previous+next;
 }
 function archivedSupportDamage(run){
+  if(run.effectiveUnavailable)return null;
   if(Number.isFinite(run.supportDamage))return run.supportDamage;
   if(run.damage===0)return 0;
   if(!run.stats?.skills)return null;
@@ -549,7 +609,7 @@ function archivedSupportDamage(run){
 }
 const damageMetricHeaders=['Total DPS','Personal DPS','Support DPS','Total damage','Personal damage','Support damage'];
 function damageMetrics(total,support,ms){
-  const personal=Number.isFinite(support)?total-support:null;
+  const personal=Number.isFinite(total)&&Number.isFinite(support)?total-support:null;
   const amounts=[total,personal,support];
   return [...amounts.map(n=>ms>0&&Number.isFinite(n)?n*1000/ms:null),...amounts];
 }

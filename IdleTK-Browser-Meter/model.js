@@ -114,6 +114,43 @@ function charmBonusArgument(source,start,anchor){
   const match=/([\w$]+)=[\w$]+\.liveGrantBreakdown\(this\.player,[\w$]+\),([\w$]+)=\1\.total,[^;]*$/.exec(before);
   return match&&anchor==='recordXp('+match[2]+')'?match[1]+'.bonus':'null';
 }
+// Each site identifies a synchronous credit call and the target of its adjacent HP debit.
+function healthCreditSites(source,profile,location){
+  const credits=[];
+  function add(index,call,target,amount,after){
+    const site=credits.length,loc=location(index);
+    credits.push({kind:'target-hp',location:loc,anchor:call,
+      action:'tracker.health={site:'+site+',damage:'+amount+',effective:Math.max(0,Math.min('+amount+','+
+        target+'.currentHp'+(after?'+'+amount:'')+'))}'});
+  }
+  const debit=/([\w$]+)\.currentHp-=([\w$]+),(?:\1\.aggroFromHit\?\.\(\),)?([\w$]+(?:(?:\?\.|\.)[\w$]+)*(?:\?\.)?\([^()]*\))/g;
+  const ally=profile?.code('kk')||'kk';
+  for(const match of source.matchAll(debit)){
+    const [,target,amount,call]=match;
+    if(!(call.includes('.recordDamage')||call.includes('._creditDamage')||call.startsWith(ally+'(')||
+      call.includes('.venomCredit,')||call.includes('.tragedyCredit,')))continue;
+    add(match.index+match[0].length-call.length,call,target,amount,true);
+  }
+  // The player's swing and cleaves credit before the subtraction.
+  const pre=/this\.recordDamage\(([\w$]+(?:\.[\w$]+)?),([^;]{1,70}?)\),([\w$]+)\.currentHp-=\1,/g;
+  for(const match of source.matchAll(pre)){
+    const call=match[0].slice(0,match[0].indexOf('),'+match[3]+'.currentHp')+1);
+    add(match.index,call,match[3],match[1],false);
+  }
+  // The spell helper has already subtracted l from e.currentHp when it credits l.
+  const spell=profile?.code('let l=i7t(e,t,s,{honorAC:o});return n.recordDamage(l,i)')||
+    'let l=i7t(e,t,s,{honorAC:o});return n.recordDamage(l,i)';
+  const i=source.indexOf(spell);
+  if(i>=0&&source.lastIndexOf(spell)===i)add(i+spell.indexOf('n.recordDamage'),'n.recordDamage(l,i)','e','l',true);
+  return credits;
+}
+function verifiedHitHealth(sites,index,value,frames,scriptId){
+  const site=sites?.[index];
+  if(!site||!Number.isFinite(value))return null;
+  const {lineNumber,columnNumber}=site.location;
+  return frames.some(f=>f.scriptId===scriptId&&f.lineNumber===lineNumber&&
+    f.columnNumber>=columnNumber&&f.columnNumber<columnNumber+site.anchor.length)?value:null;
+}
 function layout(source,advanced=false,extra=[],profile) {
   const code=profile?.code??(text=>text);
   const lines=[0]; for(let i=0;i<source.length;i++) if(source.charCodeAt(i)===10)lines.push(i+1);
@@ -125,6 +162,8 @@ function layout(source,advanced=false,extra=[],profile) {
     const args=p.kind==='hunt-xp'?p.args+','+charmBonusArgument(source,idx,p.anchor)+',this.player.level,this.player.ascensionCount,w':p.args;
     return {...p,args,index:idx+p.prefix.length,location:location(idx+p.prefix.length)};
   });
+  const healthSites=advanced?healthCreditSites(source,profile,location):[];
+  sites.push(...healthSites);
   const start=source.indexOf('_fireKitMove(e,t,s){'),end=source.indexOf('default:return!0}}_swingAt',start);
   if(start<0||end<start)throw Error('Could not identify recruit skill dispatch.');
   const ranges=[...source.slice(start,end).matchAll(/case"([^"]+)":/g)].map(m=>({kind:m[1],start:start+m.index}));
@@ -226,7 +265,7 @@ function layout(source,advanced=false,extra=[],profile) {
     if(wisp&&frames.some(f=>inCall(f,id,[wisp.start,wisp.end])))return 'proc:zibong_blade';
     return frames.some(f=>inCall(f,id,tornado))&&frames.some(f=>inCall(f,id,tornadoHit))?'Ultimate Tornado':'';
   }
-  return {sites,kindAt,origin,directProcCall,delayedWeapon,staffHit,axeZap,allyHelper,swing,untaggedPlayer};
+  return {healthSites,sites,kindAt,origin,directProcCall,delayedWeapon,staffHit,axeZap,allyHelper,swing,untaggedPlayer};
 }
 function partyLabel(kind,frames,weapon,color){
   const functions=frames.map(f=>f.functionName.split('.').pop());

@@ -92,7 +92,7 @@ function showLiveComparisons(readings,hunt){
   const party=livePartyReference(hunt);
   const waiting=!(hunt.elapsed>0)?'Waiting for this hunt to start.':
     isPalaceRun(hunt)?'Tiger Palace hunts are excluded from comparisons.':'';
-  const key=JSON.stringify([huntId,started,party]);
+  const key=JSON.stringify([huntId,started,party,hideOverkill]);
   if(!waiting&&liveReferenceRequest?.key!==key){
     const request={key};
     liveReferenceRequest=request;

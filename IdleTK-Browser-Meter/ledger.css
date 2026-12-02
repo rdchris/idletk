@@ -278,7 +278,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible,su
 #skillInsight {margin:8px 12px 3px;padding:6px 8px;border-left:3px solid #976337;background:#e5bf80;font-size:13px;line-height:1.4}
 @media(max-width:679px){
   .libraryBar {position:static}
-  .sectionTabs {grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;padding:0 3px}
+  .sectionTabs {grid-column:1/-1;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;padding:0 3px}
   .sectionTabs button {padding:0 3px}
   .sectionPages {grid-area:2/1;padding:5px 8px}
   .sectionPages [data-view] {display:none}
@@ -331,8 +331,7 @@ body.meter {max-width:1600px}
 .combatPanels .tablewrap {min-width:0}
 #partyPanel table {font-size:14px}
 #partyPanel .sortColumn {white-space:normal}
-#portraits[aria-pressed=true] {background:#edd09a;color:#302115}
-#combatBreakdown:has(#portraits[aria-pressed=false]) img.portrait {display:none}
+body.hidePortraits #combatBreakdown img.portrait {display:none}
 #partyPanel .splitDps {font-variant-numeric:tabular-nums}
 #partyPanel :is(td,th):nth-child(2),
 #partyPanel :is(td,th):nth-child(5) {background-color:#a76c1814}
@@ -412,9 +411,8 @@ body.meter {max-width:1600px}
   .scopeChart {align-self:center;order:1}
   #combatBreakdown [role=tabpanel] {padding:8px}
   .rosterBody > .tablewrap,.skillScopeBody > .tablewrap {flex:auto;width:100%}
-  #party > tr[data-key] > td:nth-child(5),.rosterWrap > table > thead > tr > th:nth-child(5) {display:none}
 }
-#combatBreakdown:has(#portraits[aria-pressed=true]) #party button.link:has(.soniaBag) {
+body:not(.hidePortraits) #combatBreakdown #party button.link:has(.soniaBag) {
   display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"portrait name" "bag name";
   gap:3px 6px;align-items:center;justify-items:start
 }
@@ -423,12 +421,12 @@ body.meter {max-width:1600px}
 #party button.link:has(.soniaBag) .portrait {margin:0}
 #party .rankName {grid-area:name}
 @media(max-width:850px){
-  #combatBreakdown:has(#portraits[aria-pressed=true]) #party button.link:has(.soniaBag) {
+  body:not(.hidePortraits) #combatBreakdown #party button.link:has(.soniaBag) {
     grid-template-columns:minmax(0,1fr);grid-template-areas:"portrait" "name" "bag";justify-items:center
   }
 }
 @media(max-width:375px){
-  #combatBreakdown:has(#portraits[aria-pressed=true]) .rosterWrap th:first-child {width:148px}
+  body:not(.hidePortraits) #combatBreakdown .rosterWrap th:first-child {width:148px}
 }
 
 .previousHunt {margin:12px 0 16px;padding:0 14px 10px;border-top:3px solid #996534}
@@ -788,6 +786,16 @@ body.meter {max-width:1600px}
   .idleParty img {width:32px;height:32px}
 }
 
+.ledgerOptions {max-width:44rem}
+.ledgerOptions label {display:flex;align-items:center;gap:.55rem;font-weight:650;margin:1rem 0 .25rem}
+.ledgerOptions p {line-height:1.5}
+.partyComparison {display:flex;flex-wrap:wrap;gap:.65rem 2rem;margin:0 0 .6rem}
+.partyComparison > div {display:flex;align-items:baseline;flex-wrap:wrap;gap:.3rem .9rem}
+.partyComparison span,.partyDamageCaption small,.effectiveReading {font-size:.8rem}
+.partyDamageCaption small,.effectiveReading {display:block}
+.effectiveReading {color:#624425}
+.hideOverkill .grossReading,body:not(.hideOverkill) .cappedReading {display:none}
+
 .meter .libraryBar {grid-template-columns:max-content minmax(0,1fr) auto}
 .libraryBar .huntClock {grid-column:3}
 #crafterToggle {
@@ -838,3 +846,7 @@ body.meter {max-width:1600px}
   #crafterLabel {font-size:12px}
   #crafterToggle:is(:hover,[aria-expanded=true]) {background:#35251b}
 }
+.damageBasis {margin:.3rem 0 .6rem;font-size:.85rem;font-weight:600}
+.archivePartyStage > .partyDamageCaption {margin:.4rem auto 0;padding:2px 6px;border-radius:3px;background:#251c15ed;text-align:center}
+.archivePartyMember > .partyDamageCaption {background:#251c15ed;border-radius:3px;color:#fff4d6}
+.archivePartyMember .partyDamageCaption small {font-size:10px;line-height:1.25;white-space:normal}

@@ -55,7 +55,7 @@ async function showHunt(id,{actor}={}){
   await new Promise((resolve,reject)=>{
     const q=db.transaction('runs').objectStore('runs').index('hunt').openCursor(IDBKeyRange.only(id));
     q.onerror=()=>reject(q.error);q.onsuccess=()=>{
-      const c=q.result;if(!c){resolve();return}const r=archiveEvidenceRun(c.value);legacySplit||=!Number.isFinite(r.supportDamage)&&!Number.isFinite(r.contributed);
+      const c=q.result;if(!c){resolve();return}const original=archiveEvidenceRun(c.value),r=displayRun(original);legacySplit||=!Number.isFinite(r.supportDamage)&&!Number.isFinite(r.contributed);
       legacyTiming||=r.sentryDamageUnavailable===true;
       addTargetReading(targetReadings,r);
       const key=r.segment||(r.source==='Capture'?r.id.slice(0,-(r.actor.length+1)):id);
@@ -72,11 +72,12 @@ async function showHunt(id,{actor}={}){
       }
       if(!actors.has(r.actor))actors.set(r.actor,{name:r.actor,role:r.role||'',damage:0,supportDamage:0,weapons:new Set(),activeProcs:new Set(),kits:new Set(),stats:{skills:Object.create(null),buffs:Object.create(null),procs:Object.create(null)},other:new Map()});
       const a=actors.get(r.actor);
+      addEffective(a,'effectiveDamage',effectiveValue(original));
       addBagObservation(a,r);
       if(r.portrait&&(r.offsetMs||0)>=(a.portraitOffset??-1)){a.portrait=r.portrait;a.portraitOffset=r.offsetMs||0}
       if(typeof r.activeProc==='string')a.activeProcs.add(r.activeProc);a.damage+=r.damage;a.supportDamage=addSupportDamage(a.supportDamage,archivedSupportDamage(r));a.weapons.add(readableItem(r.weapon));if(r.kit)a.kits.add(r.kit);
       if(r.weaponCheck){a.weaponChecks??=new Map();a.weaponChecks.set(r.weaponCheck.item,r.weaponCheck)}
-      mergeStats(a.stats,r.stats);
+      if(!r.effectiveUnavailable)mergeStats(a.stats,r.stats);
       for(const o of r.other||[]){const k=o.side+' · '+o.skill;a.other.set(k,(a.other.get(k)||0)+o.damage)}
       c.continue()
     };
@@ -105,8 +106,13 @@ async function showHunt(id,{actor}={}){
   const party=[...actors.values()].sort((a,b)=>b.damage-a.damage),total=party.reduce((a,p)=>a+p.damage,0);
   const shares=archivedShareCharts(party,total,inspect,highlightSkill);
   if(total)box.append(shares.panel);
-  metricTable(box,['Character','Weapons',...damageMetricHeaders,'Share'],party.map(p=>[
-    p.name,[...p.weapons].join(' / '),...formattedDamageMetrics(p.damage,p.supportDamage,damageMs,format),total?format(100*p.damage/total)+'%':'—'
+  const cappedHeaders=hideOverkill?[]:['DPS without overkill','Damage without overkill'];
+  if(party.some(p=>!Number.isFinite(p.effectiveDamage))){
+    lineupElement(box,'p','partyCreditNote','A dash means the capture lacks the target HP needed to calculate damage without overkill.');
+  }
+  metricTable(box,['Character','Weapons',...damageMetricHeaders,...cappedHeaders,'Share'],party.map(p=>[
+    p.name,[...p.weapons].join(' / '),...formattedDamageMetrics(p.damage,p.supportDamage,damageMs,format),...(hideOverkill?[]:[
+      format(Number.isFinite(p.effectiveDamage)&&damageMs?p.effectiveDamage*1000/damageMs:null),format(p.effectiveDamage)]),total?format(100*p.damage/total)+'%':'—'
   ]));
   const detail=document.createElement('div');box.append(detail);
   const memberButtons=new Map(),skillButtons=new Map();
@@ -179,7 +185,7 @@ async function showHunt(id,{actor}={}){
     const panel=document.createElement('details'),title=document.createElement('summary');title.textContent='Room history · '+visits.length+' visits';panel.append(title);
     metricTable(panel,['Room','Entered (s)','Time (s)','Kill XP'],visits.map(v=>[roomLabel(v.room,v.cave,v.roomName),format(v.offset/1000),format(v.ms/1000),Number.isFinite(v.xp)?format(v.xp):'—']));box.append(panel);
   }
-  if(!(ms>0))return;
+  if(!(ms>0)||hideOverkill&&!Number.isFinite(total))return;
   const report=await readHuntReview(id,total,ms);if(token!==detailVersion||(!report.completed&&!meetsHuntMinimum(ms)))return;
   const review=document.createElement('section');if(total)shares.panel.after(review);else box.prepend(review);renderPerformance(review,{...report,roomYields:roomYields(slices)},box);
 }

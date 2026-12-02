@@ -12,7 +12,9 @@ async function showSelectedCheck(){
     }
     const summary=document.createElement('p');
     summary.textContent='Sentry time '+formatSentryPercent(entry.sentryPct);
-    checkOutput.append(summary);renderSimCheck(checkOutput,entry.check);
+    const check=hideOverkill?await reviewSimHunt(entry.id):entry.check;
+    if(selected!==checkSelection)return;
+    checkOutput.append(summary);renderSimCheck(checkOutput,check);
   }
   else checkOutput.textContent='Completed hunts appear here after their simulator checks are saved.';
 }

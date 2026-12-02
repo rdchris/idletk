@@ -38,6 +38,12 @@ function recentPartyPositions(roster){
   const sonia=roster.find(member=>member.name.toLowerCase()==='sonia')||roster.find(member=>member.role==='Player');
   return [sonia,...roster.filter(member=>member!==sonia).sort(byArchiveMemberDps)];
 }
+function partyDamageCaption(parent,damage,dps,effectiveDamage,effectiveDps){
+  const text=(amount,rate)=>archiveNumber(rate)+' DPS · '+archiveNumber(amount)+' damage';
+  const caption=lineupElement(parent,'div','partyDamageCaption');
+  if(!hideOverkill)lineupElement(caption,'small','','With overkill · '+text(damage,dps));
+  lineupElement(caption,'small','','Without overkill · '+text(effectiveDamage,effectiveDps));
+}
 function renderArchiveParty(parent,run,recent){
   const {room,monster}=archiveRoomScene(huntArchiveArt.get(run.caveName),run.id);
   if(room){
@@ -72,7 +78,10 @@ function renderArchiveParty(parent,run,recent){
         standing.title='This performance among '+member.name+"'s measured hunts in "+run.caveName;
       }
     }else lineupElement(caption,'div','','Unranked');
+    partyDamageCaption(figure,member.damage,member.dps,member.effectiveDamage,member.effectiveDps);
   }
+  partyDamageCaption(parent,run.sentryDamage,run.sentryDps,run.effectiveSentryDamage,
+    Number.isFinite(run.effectiveSentryDamage)&&run.confirmedSentryMs>0?run.effectiveSentryDamage*1000/run.confirmedSentryMs:null);
 }
 const archiveCompactFormat=new Intl.NumberFormat(undefined,{notation:'compact',maximumFractionDigits:2});
 const archiveNumber=value=>Number.isFinite(value)?archiveCompactFormat.format(value):'—';
@@ -85,6 +94,7 @@ function renderRecentMemberDps(figure,member,position,reference){
   const direction=higher?' above':lower?' below':'';
   const arrow=higher?'▲ ':lower?'▼ ':'';
   const value=lineupElement(caption,'div','recentMemberDps'+direction,arrow+archiveNumber(member.dps));
+  partyDamageCaption(caption,member.damage,member.dps,member.effectiveDamage,member.effectiveDps);
   if(!measured)return;
   value.title=format(member.dps)+' Sentry DPS';
   if(comparable){
@@ -160,9 +170,9 @@ async function archiveRunReport(run){
   if(!archiveReports.has(run.id)){
     const promise=(async()=>{
       const saved=(await tierRecord(run.id))?.report;
-      const current=saved?.schema===12&&!saved.excluded&&saved.completed&&saved.ended===run.ended&&
+      const current=!hideOverkill&&saved?.schema===12&&!saved.excluded&&saved.completed&&saved.ended===run.ended&&
         saved.total===run.sentryDamage&&saved.damageMs===run.confirmedSentryMs&&saved.duration===run.ms;
-      const check=current&&saved.simCheck?.version===simReviewVersion?saved.simCheck:await reviewSimHunt(run.id);
+      const check=!hideOverkill&&current&&saved.simCheck?.version===simReviewVersion?saved.simCheck:await reviewSimHunt(run.id);
       return {expected:current?saved.expected:null,count:current?saved.partyHunts:0,theory:archiveTheoryResult(check,run.confirmedSentryMs)};
     })();
     archiveReports.set(run.id,promise);

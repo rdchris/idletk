@@ -1,4 +1,4 @@
-const weaponRecordCache='weapon-slot-records-v5-mana';
+const weaponRecordCache='weapon-slot-records-v5-mana'+(typeof hideOverkill!=='undefined'&&hideOverkill?'-effective':'');
 const weaponRecordOrders={
   name:{label:'Weapon',value:w=>weaponHistoryName(w.family)},
   bestDps:{label:'Best contributed DPS',value:w=>w.bestDps?contributedDps(w.bestDps):null},

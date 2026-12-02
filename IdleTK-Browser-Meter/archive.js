@@ -1,6 +1,6 @@
 const $=id=>document.getElementById(id), sides=['A','B'];
 const profiles=new Map(), inventory={A:[],B:[]};
-const format=n=>Number(n).toLocaleString(undefined,{maximumFractionDigits:1});
+const format=n=>Number.isFinite(n)?n.toLocaleString(undefined,{maximumFractionDigits:1}):'—';
 let comparisonRoster=null;
 let displayMax=48,version=0,refreshVersion=0;
 let profilesLoaded=false,comparisonDirty=true,buildPreselection=null;

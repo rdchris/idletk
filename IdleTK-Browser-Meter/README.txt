@@ -280,3 +280,6 @@ you hunt. The meter merges existing Sonia hunts and sends new captures automatic
 repository README for project setup and token permissions.
 
 Dragon 6 target formations are recorded with eligible four-person hunts for offline analysis.
+
+Options → Display preferences controls overkill accounting and live party portraits. Full damage includes the entire hit. Damage without overkill counts up to the enemy's remaining HP on that hit. Direct damage uses the available HP first. When multiple support effects share the rest, their shares keep the recorded proportions. Sentry and whole-hunt readings keep their original clocks.
+The archive retains full damage and the HP-capped amounts together. Earlier positive totals without target HP have no exact capped value. The coverage count under Options includes historical and restored records. Backups and private sync keep the original evidence in either display mode.

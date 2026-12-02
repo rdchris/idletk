@@ -1,3 +1,16 @@
+function syncMeterPreferences(){
+  const portraits=localStorage.getItem('ledger-party-portraits')!=='false';
+  document.body.classList.toggle('hidePortraits',!portraits);
+  document.body.classList.toggle('hideOverkill',hideOverkill);
+}
+syncMeterPreferences();
+window.addEventListener('storage',event=>{
+  if(event.key===overkillPreference||event.key==='ledger-party-portraits'||event.key===null){
+    hideOverkill=localStorage.getItem(overkillPreference)==='true';
+    syncMeterPreferences();updated=true;draw(true);
+  }
+});
+
 const archiveFrame=$('archiveView');
 const libraryBar=document.querySelector('.libraryBar');
 const archiveRefresh=$('archiveRefresh');
@@ -75,7 +88,7 @@ updateHuntClock();
 // The embedded simulator reads this only while its live cast details are visible.
 function simulatorLiveCasts(){
   const ms=elapsed();
-  return {actors:huntAnalysis,ms,sentryMs:liveSentryMs(ms),hunt:huntId,revision};
+  return {actors:hideOverkill?new Map([...huntAnalysis].map(([name,s])=>[name,effectiveStats(s)])):huntAnalysis,ms,sentryMs:liveSentryMs(ms),hunt:huntId,revision};
 }
 
 const restoredView=new URL(location.href).searchParams.get('view');

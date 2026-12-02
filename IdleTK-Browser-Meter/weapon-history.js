@@ -19,6 +19,7 @@ function debuffWeaponKey(name){
 }
 function weaponHistoryStats(row){return row.weaponStats||row.stats}
 function hasWeaponDamage(row,ms){
+  if(row.effectiveUnavailable||row.weaponStats&&Object.values(row.weaponStats.skills||{}).some(s=>!Number.isFinite(s.damage)))return false;
   if(row.duration!==ms||!weaponHistoryStats(row)?.skills)return false;
   if(row.weaponStats||!Number.isFinite(row.damage))return true;
   const saved=Object.values(row.stats.skills).reduce((sum,s)=>sum+s.damage,0);

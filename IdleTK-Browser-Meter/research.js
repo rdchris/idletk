@@ -13,7 +13,7 @@ function setNumber(node,value){
   if(node.title!==exact)node.title=exact;
 }
 const LIMIT={actors:96,rows:4096,bins:720};
-const blank=()=>({rows:new Map(),people:new Map(),trend:new Map(),activityIds:new Map(),activityKeys:[],activityBins:[],damageData:null,binSeconds:5,elapsed:0});
+const blank=()=>({rows:new Map(),people:new Map(),trend:new Map(),effectiveTrend:new Map(),activityIds:new Map(),activityKeys:[],activityBins:[],damageData:null,binSeconds:5,elapsed:0});
 let combatPanel='partyPanel',trendPoint=null,trendIndex=null;
 let live=blank(),since=null,selected='',skillFilter='',sampleSecond=-1;
 function startTimer(){if(since===null)since=performance.now();updated=true}
@@ -22,10 +22,10 @@ function elapsed(){return live.elapsed+(since===null?0:performance.now()-since)}
 function trendBin(timeSeconds){
   while(timeSeconds/live.binSeconds>=LIMIT.bins){
     live.binSeconds*=2;
-    for(const [series,bins] of live.trend){
+    for(const trend of [live.trend,live.effectiveTrend])for(const [series,bins] of trend){
       const merged=[];
-      bins.forEach((v,i)=>{const j=Math.floor(i/2);merged[j]=(merged[j]||0)+v});
-      live.trend.set(series,merged);
+      bins.forEach((v,i)=>{const j=Math.floor(i/2);merged[j]=(merged[j]??0)+v});
+      trend.set(series,merged);
     }
     const merged=[];
     live.activityBins.forEach((ids,i)=>{
@@ -58,17 +58,31 @@ function remember(hit){
   let r=live.rows.get(key);
   if(!r){r={side:hit.side,actor:hit.actor,skill:hit.skill,target:hit.target||'',damage:0,hits:0,peak:0};live.rows.set(key,r)}
   r.supportDamage=(r.supportDamage||0)+credited;r.damage+=hit.amount;if(!hit.support){r.hits++;r.peak=Math.max(r.peak,hit.amount)}
+  if(hit.side==='Outgoing'){
+    addEffective(r,'effectiveDamage',hit.effectiveAmount);
+    addEffective(r,'effectiveSupportDamage',hit.support?hit.effectiveAmount:0);
+    if(!hit.support){
+      const peak=(prior,amount)=>prior===null||!Number.isFinite(amount)?null:Math.max(prior||0,amount);
+      r.effectivePeak=peak(r.effectivePeak,hit.effectiveAmount);
+      r.effectiveHitPeak=peak(r.effectiveHitPeak,hit.effectiveRawAmount);
+    }
+  }
   const person=live.people.get(hit.actor)||{};if(hit.role && !(hit.role==='Player'&&person.roster))person.role=hit.role;
   if(hit.kit!==undefined)person.kit=hit.kit;if(hit.weapon!==undefined)person.weapon=hit.weapon;live.people.set(hit.actor,person);
   if(!hit.support)r.hitPeak=Math.max(r.hitPeak||0,hit.rawAmount??hit.amount);
   const bin=trendBin(elapsed()/1000);
   const series=JSON.stringify([hit.side,hit.actor]),bins=live.trend.get(series)||[];
   bins[bin]=(bins[bin]||0)+hit.amount;live.trend.set(series,bins);
+  if(hit.side==='Outgoing'){
+    const effectiveBins=live.effectiveTrend.get(series)||[];
+    effectiveBins[bin]=(effectiveBins[bin]??0)+(hit.effectiveAmount??NaN);
+    live.effectiveTrend.set(series,effectiveBins);
+  }
   rememberActivity(hit.side,hit.actor,hit.skill,bin);
 }
 function snapshot(includeAnalysis=true){
   const time=elapsed();
-  live.damageData??={rows:[...live.rows.values()],trend:Object.fromEntries(live.trend),
+  live.damageData??={rows:[...live.rows.values()],trend:Object.fromEntries(live.trend),effectiveTrend:Object.fromEntries(live.effectiveTrend),
     activity:{keys:live.activityKeys,bins:live.activityBins.map(ids=>[...ids])}};
   return {...(live.lastLocation??{cave:currentCaveTitle(),room:context}),kills:huntKills,ambers:huntAmbers,amberTypes:{...huntAmberTypes},rawGold:huntRawGold,xp:huntXp,charmXp:huntCharmXp,xpBar:live.xpBar,
     analysis:includeAnalysis?journalSummary():undefined,...live.damageData,people:Object.fromEntries(live.people),
@@ -76,17 +90,19 @@ function snapshot(includeAnalysis=true){
 }
 function group(rows,field){
   const map=new Map();
-  for(const row of rows){const key=row[field],entry=map.get(key)||{name:key,damage:0,supportDamage:0,hits:0,peak:0};entry.supportDamage=addSupportDamage(entry.supportDamage,supportDamageForRow(row));entry.damage+=row.damage;entry.hits+=row.hits;entry.peak=Math.max(entry.peak,row.peak);map.set(key,entry)}
+  for(const row of rows){const key=row[field],entry=map.get(key)||{name:key,damage:0,supportDamage:0,hits:0,peak:0};entry.supportDamage=addSupportDamage(entry.supportDamage,supportDamageForRow(row));addEffective(entry,'effectiveDamage',effectiveValue(row));entry.damage+=row.damage;entry.hits+=row.hits;entry.peak=Math.max(entry.peak,row.peak);map.set(key,entry)}
   return [...map.values()].sort((a,b)=>b.damage-a.damage||a.name.localeCompare(b.name));
 }
 const damageViewsByRows=new WeakMap(),noDamageRows=[];
 function damageView(rows,side){
   let sides=damageViewsByRows.get(rows);
   if(!sides){sides=new Map();damageViewsByRows.set(rows,sides)}
-  if(sides.has(side))return sides.get(side);
+  const basis=side+(hideOverkill?'-effective':'');
+  if(sides.has(basis))return sides.get(basis);
   const selectedRows=[],byActor=new Map(),skills=new Map();
-  for(const row of rows){
-    if(row.side!==side)continue;
+  for(const source of rows){
+    if(source.side!==side)continue;
+    const row=hideOverkill&&side==='Outgoing'?projectDamageEntry(source):source;
     selectedRows.push(row);
     if(!byActor.has(row.actor))byActor.set(row.actor,[]);
     byActor.get(row.actor).push(row);
@@ -97,7 +113,7 @@ function damageView(rows,side){
     if(!skills.has(actor))skills.set(actor,group(actor?(byActor.get(actor)||noDamageRows):selectedRows,'skill'));
     return skills.get(actor);
   }};
-  sides.set(side,view);
+  sides.set(basis,view);
   return view;
 }
 function rate(d,ms){return ms>0?d*1000/ms:0}
@@ -239,7 +255,6 @@ function syncCombatPanels(party){
   }
   const roster=combatPanel==='partyPanel';
   $('scopeControl').hidden=roster;
-  $('portraits').hidden=!roster;
   if(roster)return;
   const picker=$('combatScope'),names=party.map(p=>p.name).sort((a,b)=>a.localeCompare(b));
   const key=JSON.stringify(names);
@@ -306,12 +321,22 @@ function rankTable(body,entries,{prefix,total,ms,meta,selectedName,action,side})
     if(!party)button.setAttribute('aria-pressed',String(name===selectedName));
     const percent=total?100*item.damage/total:0;
     if(party){
-      damageMetrics(item.damage,item.supportDamage,ms).forEach((value,i)=>setNumber(tr.cells[i+1],value));
+      damageMetrics(item.damage,item.supportDamage,ms).forEach((value,i)=>{
+        const cell=tr.cells[i+1];
+        if(!hideOverkill&&(i===0||i===3)){
+          let main=cell.querySelector('span'),sub=cell.querySelector('small');
+          if(!main){main=document.createElement('span');sub=document.createElement('small');cell.replaceChildren(main,sub)}
+          setNumber(main,value);
+          const effective=effectiveValue(item);
+          setNumber(sub,i===3?effective:Number.isFinite(effective)&&ms>0?effective*1000/ms:null);
+          sub.className='effectiveReading';sub.title+=' without overkill';
+        }else setNumber(cell,value);
+      });
     }else{
       setNumber(tr.cells[1],rate(item.damage,ms));setNumber(tr.cells[2],item.damage);setNumber(tr.cells[4],item.hits);
     }
     const share=tr.cells[party?7:3];
-    setText(share.firstChild,percent.toFixed(1)+'%');
+    setText(share.firstChild,Number.isFinite(total)?percent.toFixed(1)+'%':'—');
     share.lastChild.style.setProperty('--share',percent.toFixed(2)+'%');
   }
   for(const tr of old.values())tr.remove();
@@ -417,11 +442,18 @@ function draw(force=false){
   const hunt=snapshot(false),side='Outgoing',view=damageView(hunt.rows,side);
   const {total}=view;
   const absent=Object.entries(hunt.people).filter(([name,meta])=>meta.roster&&!view.byActor.has(name));
-  const party=absent.length?[...view.party,...absent.map(([name])=>({name,damage:0,supportDamage:0,hits:0,peak:0}))]:view.party;
+  const party=absent.length?[...view.party,...absent.map(([name])=>({name,damage:0,effectiveDamage:0,supportDamage:0,hits:0,peak:0}))]:view.party;
   if(selected&&!party.some(p=>p.name===selected)){selected='';skillFilter=''}
   renderExpCharms(live.charmMeter,hunt.elapsed,live.manaFoods,live.mealSupply);
   renderLiveUptime(hunt.elapsed);
-  const sentryDps=hunt.sentryParty?.ms>0?rate(hunt.sentryParty.damage,hunt.sentryParty.ms):null;
+  const sentry=hideOverkill?sentryPartyTotals(hunt.elapsed,true):hunt.sentryParty;
+  const sentryDps=sentry?.ms>0?rate(sentry.damage,sentry.ms):null;
+  const partyEffective=hideOverkill?total:party.reduce((sum,row)=>sum+(effectiveValue(row)??NaN),0);
+  setNumber($('partyGrossDamage'),total);
+  setNumber($('partyEffectiveDamage'),partyEffective);
+  setNumber($('partyEffectiveDps'),hunt.elapsed>0?rate(partyEffective,hunt.elapsed):null);
+  const cappedSentry=sentryPartyTotals(hunt.elapsed,true);
+  setNumber($('sentryEffectiveDps'),cappedSentry.ms>0?rate(cappedSentry.damage,cappedSentry.ms):null);
   const readings=renderMeterMetrics($,{totalDamage:total,sentryDps,xp:hunt.xp,charmXp:hunt.charmXp,xpBar:hunt.xpBar,
     ms:hunt.elapsed,sentryMs:snapshotSentryMs(hunt)});
   if($('lastSetupComparison').open||$('bestHuntComparison').open)showLiveComparisons(readings,hunt);
@@ -438,11 +470,12 @@ function draw(force=false){
     return;
   }
   if(combatPanel==='graph'){
-    drawTrend(hunt,selected,side);
+    drawTrend(hideOverkill?{...hunt,trend:hunt.effectiveTrend}:hunt,selected,side);
     return;
   }
   const memberStats=selected&&huntAnalysis.get(selected);
-  const scopeAnalysis=selected?(memberStats?[[selected,memberStats]]:[]):huntAnalysis;
+  const analysis=selected?(memberStats?[[selected,memberStats]]:[]):huntAnalysis;
+  const scopeAnalysis=hideOverkill?Array.from(analysis,([name,stats])=>[name,effectiveStats(stats)]):analysis;
   if(combatPanel==='sourcesPanel'){
     const rows=selected?(view.byActor.get(selected)||noDamageRows):view.rows;
     drawSources(rows,hunt.elapsed,scopeDamage,scopeAnalysis,revision,selected);
@@ -488,7 +521,7 @@ function partyHitStatistics(view){
   const legacyPeak=rows.some(r=>r.hits&&!Number.isFinite(r.hitPeak))&&rows.some(r=>r.supportDamage>0||!r.hits&&r.damage>0);
   const peak=rows.reduce((n,r)=>Math.max(n,legacyPeak?r.peak:r.hitPeak??r.peak),0);
   const targets=group(rows.map(r=>({...r,target:r.target||'Unreported target'})),'target');
-  return fmt.format(count)+(count===1?' hit':' hits')+' · Average hit '+fmt.format(total/count)+' · '+(legacyPeak?'Largest recorded personal credit ':'Largest hit ')+fmt.format(peak)+
+  return fmt.format(count)+(count===1?' hit':' hits')+' · Average hit '+(Number.isFinite(total)?fmt.format(total/count):'—')+' · '+(legacyPeak?'Largest recorded personal credit ':'Largest hit ')+(Number.isFinite(peak)?fmt.format(peak):'—')+
     (total?' · '+targets.map(t=>t.name+' '+(100*t.damage/total).toFixed(1)+'%').join(' / '):'');
 }
 function trendSeries(hunt,actor,side){
@@ -500,11 +533,11 @@ function trendSeries(hunt,actor,side){
     const [dir,name]=JSON.parse(key);
     if(dir!==side||actor&&actor!==name)continue;
     amounts.forEach((amount,i)=>{
-      const j=Math.floor(i/factor);bins[j]=(bins[j]||0)+(amount||0);
+      const j=Math.floor(i/factor);bins[j]=(bins[j]??0)+(amount??0);
     });
   }
   const size=Math.max(1,bins.length,Math.ceil((hunt.activity?.bins.length||0)/factor),Math.ceil(ms/1000/width));
-  const dps=Array.from({length:size},(_,i)=>rate(bins[i]||0,Math.min(width*1000,ms-i*width*1000)));
+  const dps=Array.from({length:size},(_,i)=>rate(bins[i]??0,Math.min(width*1000,ms-i*width*1000)));
   return {width,factor,dps};
 }
 function intervalActivity(activity,actor,side,index,factor){
@@ -539,7 +572,7 @@ function drawTrend(hunt,actor,side){
     reading.hidden=trendIndex===null;
     if(reading.hidden)return;
     const start=trendIndex*width*1000,end=Math.min(hunt.elapsed,start+width*1000);
-    setText(reading,duration(start)+'–'+duration(end)+' · '+fmt.format(dps[trendIndex])+' DPS\n'+intervalActivity(hunt.activity,actor,side,trendIndex,factor));
+    setText(reading,duration(start)+'–'+duration(end)+' · '+(Number.isFinite(dps[trendIndex])?fmt.format(dps[trendIndex]):'—')+' DPS\n'+intervalActivity(hunt.activity,actor,side,trendIndex,factor));
   }
   c.onpointermove=c.onpointerdown=e=>{
     const r=c.getBoundingClientRect();trendPoint=(e.clientX-r.left)/r.width;
@@ -556,7 +589,7 @@ function drawTrend(hunt,actor,side){
     if(e.key==='Escape'){clear();return}
     trendIndex=clamp(e.key==='Home'?0:e.key==='End'?n-1:(trendIndex??0)+(e.key==='ArrowLeft'?-1:1));paint();
   };
-  setText($('trendCaption'),duration(0)+'–'+duration(hunt.elapsed)+' · '+width+'s intervals · Peak '+fmt.format(peak)+' DPS');
+  setText($('trendCaption'),duration(0)+'–'+duration(hunt.elapsed)+' · '+width+'s intervals · Peak '+(Number.isFinite(peak)?fmt.format(peak):'—')+' DPS');
   paint();
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)draw(true)});

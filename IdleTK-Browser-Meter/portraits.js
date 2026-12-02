@@ -74,11 +74,3 @@ async function refreshPortraits(){
   }catch{if(token===generation&&hunt===huntId)$('artStatus').textContent='Portraits unavailable in this scene. You can retry during a hunt.'}
   finally{artBusy=false;if(ready&&hunt!==huntId)refreshPortraits()}
 }
-const portraitButton=$('portraits');
-portraitButton.setAttribute('aria-pressed',String(localStorage.getItem('ledger-party-portraits')!=='false'));
-portraitButton.onclick=()=>{
-  const show=portraitButton.getAttribute('aria-pressed')!=='true';
-  portraitButton.setAttribute('aria-pressed',String(show));
-  localStorage.setItem('ledger-party-portraits',String(show));
-  if(show)refreshPortraits();
-};

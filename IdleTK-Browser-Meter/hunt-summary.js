@@ -148,6 +148,7 @@ function addHuntRow(h,r){
   addTargetReading(h.targetReadings,r);
   h.excluded||=isPalaceRun(r);
   h.sentryOnly||=r.archiveSentryOnly===true;
+  if(r.sentryRoom&&r.effectiveUnavailable)h.sentry.incomplete=true;
   const standard=r.standardDamage??(r.sentryRoom===true&&!r.sentryDamageUnavailable?r.damage:null);
   if(Number.isFinite(standard))h.standardDamage+=standard;
   else if(r.duration>0)h.standardComplete=false;
@@ -168,8 +169,14 @@ function addHuntRow(h,r){
     for(const name of r.lineup.split(' / ').filter(Boolean))segment.listed.add(name);
   }
   const sentryMs=recordedSentryMs(r),support=archivedSupportDamage(r);
-  if(sentryMs>0&&!r.sentryDamageUnavailable){
+  if(sentryMs>0&&(r.effectiveUnavailable||!r.sentryDamageUnavailable)){
     segment.confirmedSentryMs=Math.max(segment.confirmedSentryMs||0,sentryMs);
+    const totals=h.sentry.effectiveActors??=new Map();
+    const amount=effectiveValue(r)??NaN;
+    totals.set(r.actor,(totals.get(r.actor)??0)+amount);
+    h.sentry.effectiveDamage=(h.sentry.effectiveDamage??0)+amount;
+  }
+  if(sentryMs>0&&!r.sentryDamageUnavailable){
     if(Number.isFinite(r.damage)){
       const sentry=h.sentry;
       sentry.damage+=r.damage;
@@ -238,7 +245,7 @@ function summarizeHunt({id,targetReadings,members,models,segments,rooms,roomKeys
   }
   const cap=ms>0&&capCoverage>=ms*.95?capArea/capCoverage:null;
   const sentryMs=totalSentryMs(segments.values());
-  const sentryDamage=confirmedSentryMs>0&&sentry.actors.size?sentry.damage:null;
+  const sentryDamage=!sentry.incomplete&&confirmedSentryMs>0&&sentry.actors.size?sentry.damage:null;
   const sentryDps=sentryDamage!==null?sentryDamage*1000/confirmedSentryMs:null;
   const sentryCap=confirmedSentryMs>0&&sentryCapCoverage>=confirmedSentryMs*.95?sentryCapArea/sentryCapCoverage:null;
   const sentryDpsPerMana=sentryDps!==null&&sentryCap!==null?sentryDps*1e6/sentryCap:null;
@@ -273,9 +280,12 @@ async function visitHuntSummaries(visit,capturedOnly=false,options={}){
 function rankedHuntRoster(h,sentryOnly=h.sentryOnly){
   return [...h.members].map(([name,items])=>{
     const damage=h.actors.get(name);
-    const dps=sentryOnly?(h.sentry.actors.has(name)&&h.confirmedSentryMs>0?h.sentry.actors.get(name)*1000/h.confirmedSentryMs:null):
+    const measured=sentryOnly&&h.sentry?.actors.has(name)&&h.confirmedSentryMs>0&&!(hideOverkill&&Number.isNaN(h.sentry.effectiveActors?.get(name)));
+    const dps=sentryOnly?(measured?h.sentry.actors.get(name)*1000/h.confirmedSentryMs:null):
       Number.isFinite(damage)&&h.damageMs>0&&!h.incompleteMembers.has(name)?damage*1000/h.damageMs:null;
     const model=h.models.get(name);
-    return {name,items:[...items],dps,role:model?.role,portrait:model?.portrait,bagItems:model?.bagItems};
+    const effectiveDamage=h.sentry?.effectiveActors?.get(name);
+    return {name,items:[...items],dps,...(sentryOnly&&{damage:h.sentry.actors.get(name),effectiveDamage,
+      effectiveDps:Number.isFinite(effectiveDamage)&&h.confirmedSentryMs>0?effectiveDamage*1000/h.confirmedSentryMs:null}),role:model?.role,portrait:model?.portrait,bagItems:model?.bagItems};
   }).sort((a,b)=>(b.dps??-1)-(a.dps??-1)||a.name.localeCompare(b.name));
 }

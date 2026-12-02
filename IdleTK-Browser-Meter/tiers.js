@@ -383,7 +383,7 @@ async function updateTiers(){
   if(tierReading)return;
   tierReading=true;
   try{
-    const cycle=await readTierCycle();
+    const cycle=hideOverkill?await tierRecord(cycleKey):await readTierCycle();
     if(request!==tierRequest)return;
     const study=makeTierStudy({...filters,now:cycle?.asOf??Date.now(),asOf:cycle?.asOf??Infinity});
     const choices=new Map();
@@ -392,7 +392,7 @@ async function updateTiers(){
     if(request!==tierRequest||!$('tiers').open)return;
     tierData=study.finish();
     tierPreview=false;
-    showLatestTierReview(cycle);
+    showLatestTierReview(hideOverkill&&cycle?{...cycle,last:null}:cycle);
     const labels=roomChoices(choices,tierData.rooms);
     options($('tierRoom'),labels,'All rooms');
     if(filters.room!==$('tierRoom').value){tierRequest++;return}

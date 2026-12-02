@@ -1,5 +1,5 @@
 const weaponHistoryName=key=>damageItemNames.get(key)||readableItem(key);
-const weaponHistoryCache='weapon-history-v3';
+const weaponHistoryCache='weapon-history-v3'+(typeof hideOverkill!=='undefined'&&hideOverkill?'-effective':'');
 let weaponHistoryRecords=[],weaponHistoryLoading=false,weaponHistoryDirty=false,weaponSelection='',weaponDetailRequest=0;
 
 function weaponArchiveValues(store,index,range){
@@ -10,7 +10,7 @@ function weaponArchiveValues(store,index,range){
 }
 async function rawWeaponHunt(hunt){
   const db=await archiveDB();
-  return weaponArchiveValues(db.transaction('runs').objectStore('runs'),'hunt',hunt);
+  return (await weaponArchiveValues(db.transaction('runs').objectStore('runs'),'hunt',hunt)).map(displayRun);
 }
 async function refreshWeaponHistory(){
   if($('weapon-data').hidden)return;

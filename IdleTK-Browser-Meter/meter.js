@@ -85,6 +85,7 @@ chrome.debugger?.onEvent.addListener((t,method,p)=>{
   if(['spell-credit','spite-credit','wind-credit','chorus-credit','swing-credit','charge-credit','physical-credit'].includes(values[1])){
     state.support={actor:values[2],amount:values[3],shares:values[1]==='spell-credit'&&!values[5]&&!plan.directProcCall(frames,scriptId)?'':values[4],chargeAt:values[1]==='charge-credit'?values[5]:null,caller:frames.find(f=>f.scriptId===scriptId)?.functionName};return
   }
+  const health=['party','player'].includes(values[1])?values.splice(-2):[];
   const hit=inspectEvent(values[1],values.slice(2),frames,state,plan,scriptId);
   if(hit){
     const pending=state.support;state.support=null;
@@ -98,12 +99,16 @@ chrome.debugger?.onEvent.addListener((t,method,p)=>{
         actor:hit.poet,amount:base.amount,target:hit.target,skill:'Skill support · Retribution',buffKey:retributionKey,support:true});
       rows[0]={...base,rawAmount:base.rawAmount??base.amount,amount:0};
     }
+    if(hit.side==='Outgoing'){
+      const hp=verifiedHitHealth(plan.healthSites,health[0],health[1],frames,scriptId);
+      allocateEffectiveDamage(rows,hp,hit.amount);
+    }
     for(const row of rows){
       if(journalHit(row)===false)continue;
       remember(row);
-      if(row.buffKey)recordBuff(row.actor,row.buffKey,row.amount);
+      if(row.buffKey)recordBuff(row.actor,row.buffKey,row.amount,false,0,row.effectiveAmount);
       // The cast report also describes forced weapon hits. Their DPS credit belongs to the weapon owner.
-      if(!row.support&&hit.origin==='forced'&&hit.role!=='Player'&&hit.poet&&retributionKey)recordBuff(hit.poet,retributionKey,row.amount);
+      if(!row.support&&hit.origin==='forced'&&hit.role!=='Player'&&hit.poet&&retributionKey)recordBuff(hit.poet,retributionKey,row.amount,false,0,row.effectiveAmount);
     }
   }
 });
@@ -134,13 +139,19 @@ async function connect(){
     await cmd('Runtime.evaluate',{expression:tracker+'=('+buildSupportTracker.toString()+')((actor,key)=>console.debug('+trackerKey+',"buff-cast",actor,key),('+createMobDebuffReader.toString()+')());'+
       tracker+'.hits=('+createHitReader.toString()+')();'+tracker+'.emit=(...args)=>console.debug('+trackerKey+',...args);'+tracker+'.activations=('+makeActivationObserver.toString()+')('+tracker+'.emit);void 0'});
 
+    const locationsToTrace=new Map();
     for(const p of plan.sites){
       const start={scriptId,...p.location};
       const end={...start,columnNumber:start.columnNumber+p.anchor.length};
       const {locations}=await cmd('Debugger.getPossibleBreakpoints',{start,end,restrictToFunction:true});
+      if(!locations.length&&p.kind==='target-hp')continue;
       if(!locations.length)throw Error('No matching trace location for '+p.kind);
       const args=p.kind==='kit'?p.args+',tracker.consume(e,o)':p.args;
       let trace=p.action||('if('+p.when+')console.debug('+trackerKey+','+JSON.stringify(p.kind)+','+args+')');
+      if(p.kind==='party'||p.kind==='player'){
+        trace='if('+p.when+'){const hp=tracker.health;tracker.health=null;console.debug('+trackerKey+','+
+          JSON.stringify(p.kind)+','+args+',hp?.site??-1,hp?.damage===e?hp.effective:null)}';
+      }
       if(['spell-credit','spite-credit','wind-credit','chorus-credit','swing-credit','charge-credit','physical-credit'].includes(p.kind)){
         // Send the extra debugger message only when this hit has support to transfer.
         trace='if('+p.when+'){const payload=['+args+'];if(payload[2]||('+String(p.kind==='charge-credit')+'&&payload[3]!=null))console.debug('+trackerKey+','+JSON.stringify(p.kind)+',...payload)}';
@@ -151,10 +162,22 @@ async function connect(){
       if(p.kind==='forced')trace="if(a.length)tracker.activations.begin(n,n===e.player?'Overcharge':'Retribution',t.key);"+trace;
       if(p.kind==='spell-credit')trace='tracker.activations.hit(n,e,l);'+trace;
       if(p.kind==='scene-ready')trace='if(!tracker.scene){const game=this.sys.game;tracker.scene=()=>game.scene.keys.GameScene;'+boardBinding+mealBinding+crafterBinding+'tracker.weaponInfo='+profile.code(weaponReader)+';tracker.xpBarFor='+profile.code(xpBarReader)+';tracker.roomInfo=scene=>('+gameRoomInfo.toString()+profile.code(')(scene,ke,Oe,en)')+';console.debug('+trackerKey+',"scene-ready")}';
-      const condition='(()=>{try{const tracker='+tracker+';'+trace+'}catch{}return false})()';
-      const {actualLocation,breakpointId}=await cmd('Debugger.setBreakpoint',{location:locations[0],condition});
-      if(p.kind==='scene-ready')sceneProbeId=breakpointId;
-      if(actualLocation.lineNumber!==start.lineNumber||actualLocation.columnNumber>=end.columnNumber)throw Error('Trace location mismatch for '+p.kind);
+      const loc=locations[0],key=loc.lineNumber+':'+loc.columnNumber;
+      if(loc.lineNumber!==start.lineNumber||loc.columnNumber>=end.columnNumber){
+        if(p.kind==='target-hp')continue;
+        throw Error('Trace location mismatch for '+p.kind);
+      }
+      const group=locationsToTrace.get(key)||{loc,traces:[],scene:false};
+      // HP and attribution can observe the same call. Install one breakpoint at that position.
+      group.traces.push('try{'+trace+'}catch{}');
+      group.scene||=p.kind==='scene-ready';
+      locationsToTrace.set(key,group);
+    }
+    for(const {loc,traces,scene} of locationsToTrace.values()){
+      const condition='(()=>{const tracker='+tracker+';'+traces.join('')+'return false})()';
+      const {actualLocation,breakpointId}=await cmd('Debugger.setBreakpoint',{location:loc,condition});
+      if(scene)sceneProbeId=breakpointId;
+      if(actualLocation.lineNumber!==loc.lineNumber||actualLocation.columnNumber!==loc.columnNumber)throw Error('Trace location mismatch');
     }
     if(token!==generation)return;
     tracksRawGold=plan.sites.some(site=>site.kind==='raw-gold');

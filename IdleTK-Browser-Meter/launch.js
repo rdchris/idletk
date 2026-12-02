@@ -1,6 +1,9 @@
 importScripts('previous-hunt.js','hunt-simulator.js','simulator-check.js','cave-catalog.js','cave-labels.js','database.js','hunt-summary.js','hunt-insights.js','performance.js',
   'weapon-data.js','tier-catalog.js','held-model.js','role-ratings.js','tier-model.js','tier-cycle.js');
 chrome.runtime.onMessage.addListener((message,sender,reply)=>{
+  if(message?.type==='review-hunt'&&typeof message.id==='string'&&sender.url?.startsWith(chrome.runtime.getURL('meter.html')+'?')){
+    saveHuntReview(message.id).then(()=>reply(true),()=>reply(false));return true;
+  }
   if(message?.type!=='final-checkpoint'||!sender.url?.startsWith(chrome.runtime.getURL('meter.html')+'?'))return;
   const rows=message.rows.filter(row=>row.archiveSentryOnly===true);
   writeRuns(rows).then(()=>recordProfiles(rows.map(r=>({name:r.actor,role:r.role})))).then(()=>Promise.all([...new Set(rows.map(r=>r.hunt))].map(saveHuntReview))).then(()=>reply(true),()=>reply(false));

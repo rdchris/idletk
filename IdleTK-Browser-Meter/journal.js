@@ -1,6 +1,6 @@
 const buffNames=['Ascent','Berserk','Stealth','Venom','Immunity'];
 let heldControl='',heldVita=null;
-let closedSentryMs=0, confirmedSentryMs=0, closedSentryDamage=0;
+let closedSentryMs=0, confirmedSentryMs=0, closedSentryDamage=0, closedEffectiveSentryDamage=0;
 let segmentCharmXp=0,segmentXp=0,huntXp=0,huntCharmXp=0,segmentKills=0,huntKills=0,segmentAmbers=0;
 let tracksRawGold=false,segmentRawGold=null,huntRawGold=null,huntAmbers=null;
 let segmentAmberTypes={},huntAmberTypes={};
@@ -94,7 +94,7 @@ function combatAt(time){
   return combatMs+(lastCombat===null?0:Math.max(0,Math.min(3000,time-lastCombat)));
 }
 function observeCombat(time){combatMs=combatAt(time);lastCombat=time}
-function observeActivation([event,actor,origin,key,targets,damage]){
+function observeActivation([event,actor,origin,key,targets,damage,effective]){
   if(activeCave===''||!actor)return;
   for(const stats of [benchActor(actor)?.stats,actorStats(huntAnalysis,actor)].filter(Boolean)){
     if(event!=='activation-sample'||origin==='Bag natural'){
@@ -110,7 +110,7 @@ function observeActivation([event,actor,origin,key,targets,damage]){
       row.linked++;
       // Uniform bounded sample for long hunts. Exact medians through 256 linked casts.
       const index=row.linked<=256?row.linked-1:Math.floor(Math.random()*row.linked);
-      if(index<256)row.points[index]=[targets,damage];
+      if(index<256)row.points[index]=Number.isFinite(effective)?[targets,damage,effective]:[targets,damage];
     }
   }
   updated=true;revision++;
@@ -134,7 +134,7 @@ let started=Date.now(),activeCave=null,mana=null,poetName='';
 function makeHuntId(){return Date.now().toString(36)+'-'+crypto.randomUUID()}
 function newHuntIdentity(){
   huntBuffUptime=effectClock();huntDebuffUptime=effectClock();previousDebuffFrame=null;
-  closedSentryMs=0;confirmedSentryMs=0;closedSentryDamage=0;state.retribution=null;huntKills=0;huntXp=0;huntCharmXp=0;huntAmbers=0;huntAmberTypes={};segmentRawGold=huntRawGold=tracksRawGold?0:null;huntId=makeHuntId();started=Date.now();activeCave=null;poetName='';
+  closedSentryMs=0;confirmedSentryMs=0;closedSentryDamage=0;closedEffectiveSentryDamage=0;state.retribution=null;huntKills=0;huntXp=0;huntCharmXp=0;huntAmbers=0;huntAmberTypes={};segmentRawGold=huntRawGold=tracksRawGold?0:null;huntId=makeHuntId();started=Date.now();activeCave=null;poetName='';
 }
 function observeBoundary(room,stamp,time){
   if(!room||room==='|')return time;
@@ -259,28 +259,28 @@ function skillStats(stats,name){
   const skills=stats.skills;if(!skills[name]&&Object.keys(skills).length>=160)name='Other skills';
   return skills[name]??=( {damage:0,hits:0,direct:0,casts:0} );
 }
-function windows(stats,values,time,amount){
+function windows(stats,values,time,amount,effective=0){
   if(!values)return;
   String(values).split(',').slice(0,buffNames.length).forEach((s,i)=>{
     const key=buffNames[i],remaining=Math.max(0,Number(s)||0);
     if(!remaining&&!stats.buffs[key])return;
     const b=stats.buffs[key]??={covered:0,at:time,end:time,damage:0};
     b.covered+=Math.max(0,Math.min(b.end,time)-b.at);b.at=time;b.end=time+remaining;
-    if(remaining)b.damage+=amount;
+    if(remaining){b.damage+=amount;addEffective(b,'effectiveDamage',effective)}
   });
 }
 function procStats(stats,key){return stats.procs[key]??={casts:0,damage:0}}
 function freezeStats(stats,time){
-  return {...stats,buffs:Object.fromEntries(Object.entries(stats.buffs).map(([k,b])=>[k,{ms:b.covered+Math.max(0,Math.min(b.end,time)-b.at),damage:b.damage}]))};
+  return {...stats,buffs:Object.fromEntries(Object.entries(stats.buffs).map(([k,b])=>[k,{ms:b.covered+Math.max(0,Math.min(b.end,time)-b.at),damage:b.damage,effectiveDamage:effectiveValue(b)}]))};
 }
 function journalSummary(){return Object.fromEntries([...huntAnalysis].map(([k,v])=>[k,freezeStats(v,elapsed())]))}
 function benchActor(name){if(!bench.has(name)&&bench.size<96)bench.set(name,{stats:createStats(),role:'',weapon:'',kit:'',damage:0,hits:0});return bench.get(name)}
-function recordBuff(caster,key,damage,cast=false,healing=0){
+function recordBuff(caster,key,damage,cast=false,healing=0,effective=damage===0?0:null){
   if(!caster||!key?.startsWith('skill:'))return;
   for(const stats of [benchActor(caster)?.stats,actorStats(huntAnalysis,caster)].filter(Boolean)){
     const casts=stats.buffCasts??=Object.create(null);
     const entry=casts[key]??={damage:0,casts:0};
-    entry.damage+=damage;if(healing)entry.healing=(entry.healing||0)+healing;if(cast)entry.casts=1;
+    entry.damage+=damage;addEffective(entry,'effectiveDamage',effective);if(healing)entry.healing=(entry.healing||0)+healing;if(cast)entry.casts=1;
   }
   revision++;updated=true;
 }
@@ -321,23 +321,32 @@ function journalHit(hit){
   observeMana(hit.poet,hit.mana,hit.maxMana,time);
   const b=benchActor(hit.actor);if(!b)return;
   b.role=hit.role||b.role;b.weapon=weapon||b.weapon;b.kit=hit.kit??b.kit;b.rawDamage=(b.rawDamage||0)+(hit.support?0:(hit.rawAmount??hit.amount));if(hit.support)b.supportDamage=(b.supportDamage||0)+hit.amount;b.damage+=hit.amount;if(!hit.support)b.hits++;
+  const effective=hit.amount===0?0:hit.effectiveAmount;
+  addEffective(b,'effectiveDamage',effective);
+  addEffective(b,'effectiveSupportDamage',hit.support?effective:0);
+  addEffective(b,'effectiveRawDamage',hit.support?0:hit.effectiveRawAmount);
   for(const s of [b.stats,actorStats(huntAnalysis,hit.actor)].filter(Boolean)){
     const sk=skillStats(s,hit.skill);sk.damage+=hit.amount;
     if(hit.effectSlot&&hit.amount>0){const slots=sk.slots??={};slots[hit.effectSlot]=(slots[hit.effectSlot]||0)+hit.amount}
+    addEffective(sk,'effectiveDamage',effective);
+    if(!hit.support)sk.effectivePeak=sk.effectivePeak===null||!Number.isFinite(effective)?null:Math.max(sk.effectivePeak||0,effective);
+    if(hit.effectSlot&&hit.amount>0)addEffective(sk.effectiveSlots??={},hit.effectSlot,effective);
     if(!hit.support){sk.peak=Math.max(sk.peak||0,hit.amount);sk.hits++;}if(hit.direct)sk.direct++;
-    if(hit.origin){procStats(s,hit.origin).damage+=hit.amount;procStats(s,hit.origin+'|'+(hit.procWeapon||hit.weapon)).damage+=hit.amount}
-    windows(s,hit.windows,time,hit.amount);
+    if(hit.origin)for(const key of [hit.origin,hit.origin+'|'+(hit.procWeapon||hit.weapon)]){
+      const proc=procStats(s,key);proc.damage+=hit.amount;addEffective(proc,'effectiveDamage',effective);
+    }
+    windows(s,hit.windows,time,hit.amount,effective);
   }
   revision++;
 }
 function currentSentryRoom(){
   return sentryMaps.get(context.split('|')[0])??catalogSentryRoom(context);
 }
-function sentryPartyTotals(time){
-  let damage=closedSentryDamage,ms=confirmedSentryMs;
+function sentryPartyTotals(time,effective=false){
+  let damage=effective?closedEffectiveSentryDamage:closedSentryDamage,ms=confirmedSentryMs;
   if(currentSentryRoom()===true){
     ms+=Math.max(0,time-began);
-    for(const actor of bench.values())damage+=actor.damage;
+    for(const actor of bench.values())damage+=effective?(effectiveValue(actor)??NaN):actor.damage;
   }
   return {damage,ms};
 }
@@ -355,7 +364,8 @@ function segmentRecords(time){
       effects:Object.fromEntries(Object.entries(segmentWeaponBuffs.effects).map(([family,ms])=>[family,Math.round(ms)]))}}),
     ...(!index&&segmentTargetRules!==undefined&&{targetRules:segmentTargetRules}),
     ...(!index&&segmentXpProgress&&{xpProgress:xpProgressCheckpoint(segmentXpProgress,Math.floor(started+time))}),
-    archiveSentryOnly:true,standardDamage:b.damage,
+    archiveSentryOnly:true,standardDamage:b.damage,effectiveStandardDamage:effectiveValue(b),effectiveDamage:effectiveValue(b),
+    effectiveSupportDamage:b.effectiveSupportDamage??(b.supportDamage?null:0),effectiveRawDamage:b.effectiveRawDamage??(b.rawDamage?null:0),
     id:segmentId+'|'+actor,hunt:huntId,actor,player:poetName||undefined,weapon:b.weapon||'Unknown weapon',kit:b.kit,role:b.role,
     portrait:live.people.get(actor)?.portrait||undefined,bagReading:b.bagReading,...(b.defensiveSlots&&{defensiveSlots:b.defensiveSlots}),
     room:context==='|'?'':context,roomName:roomNames.get(context.split('|')[0])||'',lineup,size:partySize,duration,sentryRoom,sentryMs,supportDamage:b.supportDamage||0,damage:b.damage,rawDamage:b.rawDamage||0,hits:b.hits,
@@ -372,6 +382,7 @@ function rotateSegment(time,finished=false,complete=false){
     }
     pendingSegments.set(segmentId,structuredClone(records));
   }
+  closedEffectiveSentryDamage=sentryPartyTotals(time,true).damage;
   ({damage:closedSentryDamage,ms:confirmedSentryMs}=sentryPartyTotals(time));
   closedSentryMs=liveSentryMs(time);
   segmentDebuffs=null;segmentWeaponBuffs=null;previousDebuffFrame=null;

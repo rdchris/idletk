@@ -121,12 +121,12 @@ function sharedRun(old, row) {
   const elapsed = old.source === 'Capture' && row.source === 'Capture' ? row.duration - old.duration : 0;
   const order = elapsed || (row.date || 0) - (old.date || 0);
   const newer = order ? order > 0 : JSON.stringify(row) > JSON.stringify(old);
-  const kept = newer ? row : old;
-  const other = newer ? old : row;
+  const kept = richerDamageCheckpoint(old,row) ?? (newer ? row : old);
+  const other = kept === row ? old : row;
   const targetRules=kept.targetRules??other.targetRules,targetingNote=kept.targetingNote??other.targetingNote;
-  const mobDebuffs=fullestDebuffCheckpoint(kept.mobDebuffs,(newer?old:row).mobDebuffs);
+  const mobDebuffs=fullestDebuffCheckpoint(kept.mobDebuffs,other.mobDebuffs);
   const weaponBuffs=fullestDebuffCheckpoint(kept.weaponBuffs,other.weaponBuffs);
-  const weaponStats=sameIntervalWeaponStats(kept,newer?old:row);
+  const weaponStats=sameIntervalWeaponStats(kept,other);
   return { ...kept, finished: old.finished || row.finished, huntComplete: old.huntComplete || row.huntComplete,
     ...(mobDebuffs&&{mobDebuffs}),
     ...(weaponBuffs&&{weaponBuffs}),

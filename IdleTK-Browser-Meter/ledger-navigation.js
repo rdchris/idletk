@@ -16,7 +16,10 @@ const ledgerSections = {
     ['weapon-data', 'Weapon data']
   ],
   Utilities: [
-    ['xp-progress', 'XP progress'],
+    ['xp-progress', 'XP progress']
+  ],
+  Options: [
+    ['options', 'Display preferences'],
     ['backups', 'Backups and sync']
   ]
 };
