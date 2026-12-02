@@ -94,30 +94,32 @@ test('the timer keeps Bored between hunts and assigns stable, distinct emotes to
   Object.assign(context,{
     ready:true,activeCave:'',context:'',generation:1,huntId:'hunt',
     $:id=>elements[id],setText:(element,value)=>{element.textContent=value},
-    document:{createElement:()=>({remove:()=>children.pop()})},
+    document:{createElement:()=>({
+      getAttribute(name){return this[name]},
+      remove:()=>children.pop()
+    })},
     displayedParty:()=>party,
     performance:{now:()=>0},readRosterArt(){},validCaveArt:()=>true,
     withGameScene:async (reader,wanted)=>{
       requests.push(wanted);
       return wanted.map(([name,emote])=>({name,emote,image:name+' emote'}));
-    },
-    showPortrait:(image,source,align,size)=>Object.assign(image,{source,align,size})
+    }
   });
   function render(expected,label,hunting){
     context.renderHuntingEncounter();
-    assert.deepEqual(children.map(p=>[p.source,p.size]),expected);
+    assert.deepEqual(children.map(p=>p.src),expected);
     assert.equal(formation.getAttribute('aria-label'),label);
     assert.equal(attributes.get('data-in-cave'),hunting);
   }
-  render([['bored',56]],'Sonia (Bored)',false);
+  render(['bored'],'Sonia (Bored)',false);
   context.activeCave='dragon';
-  render([['standing',96],['recruit',96]],'Sonia, Recruit',true);
+  render(['standing','recruit'],'Sonia, Recruit',true);
   await new Promise(resolve=>setImmediate(resolve));
   const label=Array.from(requests[0],([name,emote])=>name+' ('+emote[0]+emote.slice(1).toLowerCase()+')').join(', ');
   assert.equal(new Set(requests[0].map(([,emote])=>emote)).size,2);
   assert.ok(requests[0].every(([,emote])=>emote!=='BORED'));
-  render([['Sonia emote',96],['Recruit emote',96]],label,true);
+  render(['Sonia emote','Recruit emote'],label,true);
   assert.equal(requests.length,1);
   context.activeCave='';
-  render([['bored',56]],'Sonia (Bored)',false);
+  render(['bored'],'Sonia (Bored)',false);
 });

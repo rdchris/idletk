@@ -1,5 +1,3 @@
-const timerPortraitSize=96;
-
 // This reader runs in the game scene. Use the cave's boss definition even when the boss has not spawned.
 function readHuntingBoss() {
   const scene=this, map=scene._mapId;
@@ -133,7 +131,7 @@ function renderHuntingParty(hunting) {
       image.alt='';
       formation.append(image);
     }
-    showPortrait(image,source,'bottom',hunting ? timerPortraitSize : 56);
+    if (image.getAttribute('src')!==source) image.src=source;
   }
   while (formation.children.length>members.length) formation.lastElementChild.remove();
   const names=members.map(({name,label})=>label ? name+' ('+label+')' : name).join(', ');
