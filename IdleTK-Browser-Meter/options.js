@@ -8,9 +8,39 @@ damageOption.onchange=()=>{
   location.reload();
 };
 portraitOption.onchange=()=>localStorage.setItem('ledger-party-portraits',String(portraitOption.checked));
+const supplyForm=$('supplyOptions'),goodHoursInput=$('supplyGoodHours'),lowHoursInput=$('supplyLowHours');
+function updateSupplyRange(){
+  const goodHours=goodHoursInput.valueAsNumber,lowHours=lowHoursInput.valueAsNumber;
+  lowHoursInput.setCustomValidity(lowHours<=0?'Enter a low cutoff greater than zero.':'');
+  goodHoursInput.setCustomValidity(goodHours<=lowHours?'The good cutoff must be higher than the low cutoff.':'');
+  $('supplyMediumRange').textContent=validSupplyThresholds({lowHours,goodHours})?
+    'from '+lowHours+' to under '+goodHours+' hours':'between the two cutoffs';
+}
+function showSupplyThresholds(){
+  const saved=readSupplyThresholds();
+  goodHoursInput.value=saved.goodHours;
+  lowHoursInput.value=saved.lowHours;
+  updateSupplyRange();
+}
+showSupplyThresholds();
+supplyForm.oninput=()=>{
+  $('supplySaveStatus').textContent='';
+  updateSupplyRange();
+};
+supplyForm.onsubmit=event=>{
+  event.preventDefault();
+  updateSupplyRange();
+  if(!supplyForm.reportValidity())return;
+  const thresholds={lowHours:lowHoursInput.valueAsNumber,goodHours:goodHoursInput.valueAsNumber};
+  localStorage.setItem(supplyThresholdKey,JSON.stringify(thresholds));
+  $('supplySaveStatus').textContent='Thresholds saved.';
+};
 window.addEventListener('storage',event=>{
   if(event.key===overkillPreference||event.key===null)location.reload();
-  else if(event.key==='ledger-party-portraits')portraitOption.checked=event.newValue!=='false';
+  else if(event.key===supplyThresholdKey){
+    showSupplyThresholds();
+    $('supplySaveStatus').textContent='';
+  }else if(event.key==='ledger-party-portraits')portraitOption.checked=event.newValue!=='false';
 });
 async function showDamageCoverage(){
   if($('options').hidden)return;

@@ -52,13 +52,13 @@ button,select {border-radius:4px}
 h2,summary {font-family:var(--title)}
 .metrics strong,.huntClock strong,.reportMetrics dd {font-family:var(--display)}
 /* The client's spell atlases effect-57 (sparkle ring) and effect-10 (starburst), in 20 frames. */
-#connect.needsConnection::before,.supplyAlert::before {
+#connect.needsConnection::before,.charmForecast[data-supply-level="Low"] .supplyAlert::before {
   content:"";flex:none;width:32px;height:32px;image-rendering:pixelated;
   background:url("icons/connect-spell.png") -224px 0 / auto 32px no-repeat;
 }
 @media (prefers-reduced-motion:no-preference) {
-  #connect.needsConnection,.charmForecast:not([open]):has(.urgentSupply)>summary {animation:spellGlow 2.8s ease-in-out infinite}
-  #connect.needsConnection::before,.supplyAlert::before {animation:spellBurst 2.8s steps(20,end) infinite}
+  #connect.needsConnection,.charmForecast[data-supply-level="Low"]:not([open])>summary {animation:spellGlow 2.8s ease-in-out infinite}
+  #connect.needsConnection::before,.charmForecast[data-supply-level="Low"] .supplyAlert::before {animation:spellBurst 2.8s steps(20,end) infinite}
   @keyframes spellBurst {from {background-position-x:0} to {background-position-x:-640px}}
   @keyframes spellGlow {
     0%,75%,100% {box-shadow:0 0 6px #d7974d51}
@@ -193,7 +193,7 @@ td button.link:hover {text-decoration:underline}
 :is(#liveLoot,.charmForecast,.huntUptime)>summary:hover {background:#4b311f}
 :is(#liveLoot,.charmForecast,.huntUptime,.meterComparison)>summary:focus-visible {outline:2px solid #ffe0a7;outline-offset:-3px}
 .supplyAlert {display:none;height:1em;align-items:center;vertical-align:middle;color:#ffce91;font-size:12px}
-.charmForecast:not([open]):has(.urgentSupply) .supplyAlert {display:inline-flex}
+.charmForecast:not([open]) .supplyAlert:not(:empty) {display:inline-flex;color:var(--supply-color)}
 .huntUptime {grid-column:1/-1}
 #uptimeSummary {display:inline-block;margin-inline-start:8px;font-size:12px;font-weight:400;color:#e2c7a2;font-variant-numeric:tabular-nums}
 .huntUptime:not([open]) #uptimeSummary,#uptimeSummary[hidden] {display:none}
@@ -695,8 +695,13 @@ body.hidePortraits #combatBreakdown :is(#partyFaces,#partyShareLegend img) {visi
 #manaFoodList small {grid-column:1/-1}
 .charmForecast strong {font-size:1.15em;color:#f5f0df;font-variant-numeric:tabular-nums}
 .charmForecast small {color:#d3c6ac;font-size:12px;line-height:1.4}
-.charmForecast .lowSupply, .charmForecast .lowSupply>span, .charmForecast .lowSupply strong, .charmForecast .lowSupply small {color:#ff9595}
-.charmForecast .lowSupply>span::after {content:" · Low";font-weight:bold}
+[data-supply-level="Good"] {--supply-color:#9ae6a8}
+[data-supply-level="Medium"] {--supply-color:#f6d365}
+[data-supply-level="Low"] {--supply-color:#ff9595}
+.supplyGrid [data-supply-level]:not([data-supply-level=""]) > :is(span,strong,small) {color:var(--supply-color)}
+.supplyGrid [data-supply-level="Good"] > span::after {content:" · Good"}
+.supplyGrid [data-supply-level="Medium"] > span::after {content:" · Medium"}
+.supplyGrid [data-supply-level="Low"] > span::after {content:" · Low"}
 @media (max-width:700px) {
   .supplyGrid {grid-auto-flow:row}
 }
@@ -828,6 +833,13 @@ body.hidePortraits #combatBreakdown :is(#partyFaces,#partyShareLegend img) {visi
 .ledgerOptions {max-width:44rem}
 .ledgerOptions label {display:flex;align-items:center;gap:.55rem;font-weight:650;margin:1rem 0 .25rem}
 .ledgerOptions p {line-height:1.5}
+#supplyOptions fieldset {margin:1.25rem 0;padding:.65rem 1rem 1rem;border:1px solid var(--rule);border-radius:4px}
+#supplyOptions legend {font-weight:700}
+#supplyOptions label {margin:.45rem 0;flex-wrap:wrap}
+#supplyOptions label span {min-width:11rem}
+#supplyOptions input {width:5.5rem}
+#supplyOptions .supplyBand {margin:.5rem 0}
+#supplyOptions button {margin-top:.55rem}
 .partyComparison {display:flex;flex-wrap:wrap;gap:.65rem 2rem;margin:0 0 .6rem}
 .partyComparison > div {display:flex;align-items:baseline;flex-wrap:wrap;gap:.3rem .9rem}
 .partyComparison span,.partyDamageCaption small,.effectiveReading {font-size:.8rem}

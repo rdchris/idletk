@@ -5,7 +5,8 @@ function syncMeterPreferences(){
 }
 syncMeterPreferences();
 window.addEventListener('storage',event=>{
-  if(event.key===overkillPreference||event.key==='ledger-party-portraits'||event.key===null){
+  if(event.key===supplyThresholdKey||event.key===null)supplyThresholds=readSupplyThresholds();
+  if(event.key===overkillPreference||event.key==='ledger-party-portraits'||event.key===supplyThresholdKey||event.key===null){
     hideOverkill=localStorage.getItem(overkillPreference)==='true';
     syncMeterPreferences();updated=true;draw(true);
   }

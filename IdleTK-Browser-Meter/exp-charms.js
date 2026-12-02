@@ -75,13 +75,9 @@ function observeManaFoods(previous,foods,time){
   return {items,time};
 }
 
-function markSupplyTime(element,ms){
-  const known=Number.isFinite(ms);
-  element.classList.toggle('lowSupply',known&&ms<10*60*60*1000);
-  element.classList.toggle('urgentSupply',known&&ms<4*60*60*1000);
-}
+let supplyThresholds=readSupplyThresholds();
 
-function renderManaFoods(meter,time,estimatedTimeLeft){
+function renderManaFoods(meter,time,estimatedTimeLeft,markSupplyTime){
   const list=$('manaFoodList');
   const foods=meter&&time>=meter.time&&time-meter.time<=90000?meter.items:[];
   list.parentElement.hidden=!foods.length;
@@ -144,6 +140,12 @@ function renderExpCharms(meter,time,manaFoods,meal){
     if(hours>=24)return Math.floor(hours/24)+'d'+(hours%24?' '+hours%24+'h':'');
     return hours?hours+'h '+minutes%60+'m':minutes+'m';
   }
+  const levels=new Set();
+  function markSupplyTime(element,ms){
+    const level=supplyLevel(ms,supplyThresholds);
+    if(element.dataset.supplyLevel!==level)element.dataset.supplyLevel=level;
+    levels.add(level);
+  }
   function show(id,text,ms){
     const field=$(id);
     setText(field,text);
@@ -153,10 +155,13 @@ function renderExpCharms(meter,time,manaFoods,meal){
   const estimatedTimeLeft=ms=>'Estimated '+label(ms)+' left';
   show('allCharmsEta',typeof all==='number'?estimatedTimeLeft(all):all,sample?.total===0?0:all);
   setText($('charmCount'),sample?fmt.format(sample.count)+(sample.count===1?' charm':' charms'):'');
-  renderManaFoods(manaFoods,time,estimatedTimeLeft);
+  renderManaFoods(manaFoods,time,estimatedTimeLeft,markSupplyTime);
   const fresh=meal&&time>=meal.time&&time-meal.time<=90000;
   const mealMs=fresh?Math.max(0,meal.activeMs-(time-meal.time))+meal.stockMs:null;
   show('mealEta',!fresh?'Awaiting reading':mealMs===0?'Out of meals':label(mealMs),mealMs);
+  const worst=['Low','Medium','Good'].find(level=>levels.has(level))||'';
+  if(panel.dataset.supplyLevel!==worst)panel.dataset.supplyLevel=worst;
+  setText($('supplySummary'),worst==='Low'?'Low · under '+supplyThresholds.lowHours+'h':worst);
   setText($('mealStock'),fresh?(meal.standing?itemName(meal.standing):'Manual')+' · '+fmt.format(meal.count)+' in bag':'');
   $('allCharmsEta').parentElement.title=sample?'Estimated hunting time at the recent charge drain. Total usable charge in the bag is '+fmt.format(sample.total)+'.':'Waiting for a current bag reading.';
 }

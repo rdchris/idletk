@@ -8,7 +8,7 @@ function context(...files){
   for(const file of files)vm.runInContext(fs.readFileSync('IdleTK-Browser-Meter/'+file+'.js','utf8'),ctx);
   return ctx;
 }
-const ctx=context('exp-charms','database','model');
+const ctx=context('supply-thresholds','exp-charms','database','model');
 const fine='fine_grand_exp_charm_ppp';
 const player={level:99,activeExpCharm:{identifier:fine,remainingExp:5e11},inventory:[
   {identifier:fine,charmActive:true},null,{identifier:'cracked_grand_exp_charm',amount:4},
@@ -174,10 +174,10 @@ test('the meal reader uses the game clock and keeps an unavailable meal reading 
   assert.equal(ctx.mealReaderBinding('unknown game build'),'');
 });
 
-function supplyPage(){
+function supplyPage(stored=null){
   const elements=new Map();
   function element(){
-    const node={children:[],classList:{toggle(name,on){node[name]=on}},
+    const node={children:[],dataset:{},
       append(...children){for(const child of children){child.parentElement=node;node.children.push(child)}},
       get lastElementChild(){return node.children.at(-1)},
       remove(){const siblings=node.parentElement.children;siblings.splice(siblings.indexOf(node),1)}};
@@ -191,53 +191,53 @@ function supplyPage(){
     }
     return elements.get(id);
   };
-  const page=vm.createContext({$,document:{createElement:element},ready:true,activeCave:'dragon',fmt:new Intl.NumberFormat('en-US'),
+  const page=vm.createContext({$,localStorage:{getItem:()=>stored},document:{createElement:element},ready:true,activeCave:'dragon',fmt:new Intl.NumberFormat('en-US'),
     setText(el,value){el.textContent=value}});
-  vm.runInContext(fs.readFileSync('IdleTK-Browser-Meter/exp-charms.js','utf8'),page);
+  for(const name of ['supply-thresholds','exp-charms'])vm.runInContext(fs.readFileSync('IdleTK-Browser-Meter/'+name+'.js','utf8'),page);
   return {$,elements,render:(t,c,f,m)=>page.renderExpCharms(c,t,f,m)};
 }
 
-test('each supply goes red strictly below ten hours, clears independently and skips unknown ETAs',()=>{
+test('consumables use the two-hour and one-day defaults independently and clear stale levels',()=>{
   const html=fs.readFileSync('IdleTK-Browser-Meter/meter.html','utf8');
   assert.match(html,/>All EXP charms in the bag</);
   assert.match(html,/>Mana foods in bag</);
   assert.doesNotMatch(html,/Current EXP charm|currentCharmEta/);
   const {$,elements,render}=supplyPage();
-  const limit=10*3600000,time=12000;
+  const limit=2*3600000,time=12000;
   const charms={previous:{id:'exp_charm',time,remaining:1,total:limit,count:2},
     intervals:[{end:time,ms:time,spent:time}]};
-  const ginseng={id:'ginseng',name:'Ginseng',count:3600,used:1,started:0};
+  const ginseng={id:'ginseng',name:'Ginseng',count:720,used:1,started:0};
   const wine={id:'aged_wine',name:'Aged wine',count:3,used:0,started:0};
   const foods=(...items)=>({time:10000,items});
   const meal={standing:'fried_egg',count:2,activeMs:limit/2,stockMs:limit/2,time};
   const list=$('manaFoodList');
-  const warnings=()=>[$('allCharmsEta').parentElement.lowSupply,list.children[0]?.lowSupply,$('mealEta').parentElement.lowSupply];
+  const levels=()=>[$('allCharmsEta').parentElement,list.children[0],$('mealEta').parentElement].map(node=>node?.dataset.supplyLevel);
   render(time,charms,foods(ginseng,wine),meal);
-  assert.deepEqual(warnings(),[false,false,false]);
+  assert.deepEqual(levels(),['Medium','Medium','Medium']);
   assert.deepEqual(list.children.map(row=>row.children.map(child=>child.textContent)),[
-    ['Ginseng','3,600','Estimated 10h 0m left'],['Aged wine','3','Measuring use rate']
+    ['Ginseng','720','Estimated 2h 0m left'],['Aged wine','3','Measuring use rate']
   ]);
   assert.equal($('charmCount').textContent,'2 charms');
-  assert.equal($('allCharmsEta').textContent,'Estimated 10h 0m left');
-  assert.equal($('mealEta').textContent,'10h 0m');
+  assert.equal($('allCharmsEta').textContent,'Estimated 2h 0m left');
+  assert.equal($('mealEta').textContent,'2h 0m');
   assert.equal($('mealStock').textContent,'Fried Egg · 2 in bag');
-  render(time+1,{...charms,previous:{...charms.previous,total:limit-1}},foods({...ginseng,count:3599},wine),meal);
-  assert.deepEqual(warnings(),[true,true,true]);
-  assert.equal(list.children[1].lowSupply,false);
-  assert.equal($('mealEta').textContent,'9h 59m');
+  render(time+1,{...charms,previous:{...charms.previous,total:limit-1}},foods({...ginseng,count:719},wine),meal);
+  assert.deepEqual(levels(),['Low','Low','Low']);
+  assert.equal(list.children[1].dataset.supplyLevel,'');
+  assert.equal($('mealEta').textContent,'1h 59m');
   render(time,{...charms,previous:{...charms.previous,remaining:0,total:0,count:0,id:''}},foods(),{...meal,activeMs:0,stockMs:0,count:0});
-  assert.deepEqual(warnings(),[true,undefined,true]);
+  assert.deepEqual(levels(),['Low',undefined,'Low']);
   assert.equal(list.parentElement.hidden,true);
   assert.equal($('allCharmsEta').textContent,'None in bag');
   assert.equal($('mealEta').textContent,'Out of meals');
   render(time,{...charms,previous:{...charms.previous,paused:true}},foods(wine),null);
-  assert.deepEqual(warnings(),[false,false,false]);
+  assert.deepEqual(levels(),['','','']);
   assert.equal(list.children.length,1);
   assert.equal($('allCharmsEta').textContent,'Paused');
   assert.equal(list.children[0].children[0].textContent,'Aged wine');
   assert.equal(list.parentElement.hidden,false);
   render(time+90001,charms,foods(wine),meal);
-  assert.deepEqual(warnings(),[false,undefined,false]);
+  assert.deepEqual(levels(),['',undefined,'']);
   assert.equal(list.parentElement.hidden,true);
   assert.equal($('mealEta').textContent,'Awaiting reading');
   const minute=60000,hour=60*minute;
@@ -246,31 +246,40 @@ test('each supply goes red strictly below ten hours, clears independently and sk
   assert.equal($('allCharmsEta').textContent,'Estimated 20d 19h left');
   assert.equal(list.children[0].children[2].textContent,'Estimated 1d left');
   assert.equal($('mealEta').textContent,'23h 59m');
+  assert.deepEqual(levels(),['Good','Good','Medium']);
+  assert.equal($('supplySummary').textContent,'Medium');
   assert.equal(elements.has('currentCharmEta'),false);
 });
 
-test('the collapsed alert uses the four-hour boundary for charms, each mana food and meals',()=>{
-  const {$,render}=supplyPage();
-  const time=10000,limit=4*3600000;
+test('saved cutoffs drive the collapsed status for charms, each food and meals',()=>{
+  const {$,render}=supplyPage(JSON.stringify({lowHours:0.5,goodHours:6}));
+  const time=10000,low=1800000,good=21600000;
   const charms=total=>({previous:{time,total,count:1},intervals:[{end:time,ms:time,spent:time}]});
-  const food=(name,count)=>({name,count,started:0,used:1});
-  const foods=count=>({time,items:[food('Wine',2000),food('Ginseng',count)]});
+  const foods=eta=>({time,items:[{name:'Wine',count:1,started:0,used:0},{name:'Ginseng',count:eta/time,started:0,used:1}]});
   const meal=activeMs=>({time,count:0,stockMs:0,activeMs});
-  const flags=()=>[$('allCharmsEta').parentElement,...$('manaFoodList').children,$('mealEta').parentElement]
-    .map(node=>node.urgentSupply);
+  const summary=()=>$('supplySummary').textContent;
+  render(time,charms(good),foods(good),meal(good));
+  assert.equal(summary(),'Good');
+  render(time,charms(good-1),foods(good),meal(good));
+  assert.equal(summary(),'Medium');
+  render(time,charms(good),foods(low),meal(low));
+  assert.equal(summary(),'Medium');
+  render(time,charms(good),foods(low-time),meal(good));
+  assert.equal(summary(),'Low · under 0.5h');
+  render(time+1,charms(good),foods(good),meal(low));
+  assert.equal(summary(),'Low · under 0.5h');
+  render(time,charms(low-1),foods(good),meal(good));
+  assert.equal(summary(),'Low · under 0.5h');
+  render(time+90001,charms(0),foods(good),meal(0));
+  assert.equal(summary(),'');
+});
 
-  render(time,charms(limit),foods(limit/time),meal(limit));
-  assert.deepEqual(flags(),[false,false,false,false]);
-  render(time,charms(limit-1),foods(limit/time-1),meal(limit));
-  assert.deepEqual(flags(),[true,false,true,false]);
-  render(time+1,charms(limit+1),foods(2000),meal(limit));
-  assert.deepEqual(flags(),[false,false,false,true]);
-  render(time,charms(0),null,meal(0));
-  assert.deepEqual(flags(),[true,true]);
-  render(time+90001,charms(0),foods(1),meal(0));
-  assert.deepEqual(flags(),[false,false]);
-  render(time-1,charms(0),foods(1),meal(0));
-  assert.deepEqual(flags(),[false,false]);
-  render(time,null,{time,items:[{...food('Wine',1),used:0}]},null);
-  assert.deepEqual(flags(),[false,false,false]);
+test('unreadable or overlapping saved cutoffs fall back to the defaults',()=>{
+  for(const saved of ['bad','null','{}','{"lowHours":0,"goodHours":24}','{"lowHours":24,"goodHours":24}']){
+    const {$,render}=supplyPage(saved);
+    for(const [hours,expected] of [[24,'Good'],[2,'Medium'],[1,'Low · under 2h']]){
+      render(0,null,null,{time:0,count:1,stockMs:3600000*hours,activeMs:0});
+      assert.equal($('supplySummary').textContent,expected);
+    }
+  }
 });
