@@ -59,6 +59,7 @@
 .archiveHuntRank { color: #4a3420; padding: 2px 5px; border: 1px solid #c8af80; border-radius: 3px; }
 .archiveBag { display: flex; gap: 4px; align-items: center; font-size: 11px; color: #59442c; }
 .archiveBag .soniaBag { max-width: 190px; margin: 0; }
+.recapRuns .archiveBag { margin-top: 4px; flex-wrap: wrap; white-space: normal; }
 .archiveHuntActions { display: flex; gap: 5px; flex-wrap: wrap; margin-left: auto; }
 .archiveHuntActions button { background: #f8ecd4; color: #513824; min-height: 28px; padding: 3px 8px; font-size: 12px; }
 .archiveHuntActions button:hover { background: #fff4db; }

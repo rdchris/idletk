@@ -27,15 +27,15 @@ function view(preferences = new Map()) {
     localStorage: {getItem: key => preferences.get(key), setItem: (key,value) => preferences.set(key,value)},
     $, document: {createElement: element,createTextNode: text => ({textContent:text})}, format: String, fail: error => { throw error; },
     loadLineupProfiles: async () => {},
-    memberAvatar: (member, profile, align, bag, frame) => ({portrait: member.portrait||profile?.portrait, align,bag,frame}),
-    soniaBagBadge:()=>element('bag'), tierRecord:async()=>null, simReviewVersion:1,reviewSimHunt:async()=>({groups:[]}),
+    tierRecord:async()=>null, simReviewVersion:1,reviewSimHunt:async()=>({groups:[]}),
     setTimeout: callback => setImmediate(callback), clearTimeout: clearImmediate,
     BroadcastChannel: class { constructor(name) { channels.set(name, this); } }
   });
-  for (const name of ['weapon-data','tier-catalog','hunt-rank-roster','database', 'table-sort', 'cave-catalog', 'cave-labels', 'cave-art','previous-hunt','hunt-summary',
+  for (const name of ['weapon-data','tier-catalog','hunt-rank-roster','portrait-view','database', 'table-sort', 'cave-catalog', 'cave-labels', 'cave-art','previous-hunt','hunt-summary',
     'hunt-lineups', 'hunt-archive-ranks', 'hunt-search', 'hunt-history', 'hunt-leaderboard']) {
     vm.runInContext(fs.readFileSync('IdleTK-Browser-Meter/' + name + '.js', 'utf8'), env);
   }
+  env.memberAvatar=(member,profile,align,bag,frame)=>({portrait:member.portrait||profile?.portrait,align,bag,frame});
   env.loadCaveArt=async caves=>new Map(caves.map(name=>[name,{rooms:[{ground:'data:image/png;base64,terrain'}],monster:'data:image/png;base64,monster'}]));
   function capture(id, date, damage, cap, cave, duration=1000) {
     const hunt = env.newHuntSummary(id);
@@ -49,6 +49,29 @@ function view(preferences = new Map()) {
   }
   return {env, $, channels, capture};
 }
+
+test('Recent hunts shows the bag recorded for each party while the reports are collapsed', async()=>{
+  const {env,$,capture}=view();
+  const hunts=['swapped','empty','unknown'].map((id,i)=>capture(id,30000-i*10000,100,1e6,'Dragon 6'));
+  const [swapped,empty]=hunts;
+  function observe(hunt,fields){
+    env.addHuntRow(hunt,{segment:hunt.id,actor:'Sonia',role:'Player',source:'Capture',...fields});
+  }
+  observe(swapped,{control:'[["ee_san_spectral_leaf_p"],[],[]]'});
+  observe(swapped,{bagReading:'["winter_scepter"]'});
+  observe(empty,{bagReading:'[]'});
+  env.visitHuntSummaries=async visit=>hunts.forEach(hunt=>visit(env.summarizeHunt(hunt),hunt.segments));
+  $('recent-hunts').hidden=false;
+  $('recentReports').open=false;
+  await env.refreshHuntArchive();
+  const rows=$('recapRunRows').children.filter(row=>row.className!=='recentDebuffRow');
+  const labels=rows.map(row=>{
+    const bag=row.children[1].children[1];
+    assert.equal(bag.children[0].textContent,'Sonia’s bag');
+    return bag.children[1].children.filter(item=>item.className==='bagItem').map(item=>item.children.at(-1).textContent);
+  });
+  assert.deepEqual(labels,[['Ee San Spectral leaf+','Winter scepter'],['No active relic'],['Unrecorded']]);
+});
 
 test('recent comparison rows and archived hunts expose the same compact mob debuff breakdown', async()=>{
   const {env,$,capture}=view();

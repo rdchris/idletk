@@ -263,6 +263,12 @@ function renderMobDebuffs(parent,run){
     if(description)lineupElement(item,'small','mobDebuffDescription',description);
   }
 }
+function renderArchiveBag(parent,roster){
+  const sonia=roster.find(member=>isSoniaName(member.name));
+  const bag=lineupElement(parent,'div','archiveBag');
+  lineupElement(bag,'span','','Sonia’s bag');
+  bag.append(soniaBagBadge(sonia?.bagItems));
+}
 function renderArchiveHunt(parent,run,recent){
   const card=lineupElement(parent,'article','archiveHuntCard');
   const meta=lineupElement(card,'div','archiveHuntMeta');
@@ -277,12 +283,7 @@ function renderArchiveHunt(parent,run,recent){
   if(run.caveRank)rankLabel.title='Rank by total Sentry DPS in '+run.caveName;
   lineupElement(identity,'small','archiveTargeting',run.targeting);
   renderHuntLoot(lineupElement(identity,'div','huntLoot'),run);
-  const sonia=run.roster.find(m=>m.name.toLowerCase()==='sonia');
-  if(sonia){
-    const bag=lineupElement(meta,'div','archiveBag');
-    lineupElement(bag,'span','','Sonia’s bag');
-    bag.append(soniaBagBadge(sonia.bagItems));
-  }
+  renderArchiveBag(meta,run.roster);
   const actions=lineupElement(meta,'div','archiveHuntActions');
   const open=lineupElement(actions,'button','','View hunt');open.type='button';
   open.setAttribute('aria-label','View hunt in '+run.caveName+' · '+date.textContent);
@@ -459,6 +460,7 @@ function renderRecentComparison(){
     renderArchiveParty(lineupElement(party,'div','archivePartyStage recentPartyStage'),run,{
       members:current?currentParty:recentPartyPositions(run.roster),baseline:current?null:currentParty
     });
+    renderArchiveBag(party,run.roster);
     for(const key of Object.keys(rankMetricNames)){
       const score=huntScore(hunt,key,weighted);
       const cell=lineupElement(row,'td','',archiveNumber(score));
