@@ -59,7 +59,7 @@ function recordActivationSample(reading,origin,sample){
 }
 
 function emptyWeaponReading(){
-  return {direct:0,support:0,hasDirect:false,hasSupport:false,partial:0,natural:0,forced:0,countMs:0,timedProcs:0,hasCounts:false,
+  return {direct:0,support:0,ratedDamage:null,hasDirect:false,hasSupport:false,partial:0,natural:0,forced:0,countMs:0,timedProcs:0,hasCounts:false,
     triggers:{},forcedMs:0,timedForced:0,unassignedTriggerDamage:null,bagRolls:null,bagSuccesses:0};
 }
 
@@ -70,6 +70,7 @@ function addWeaponReading(total,reading){
   total.hasCounts||=reading.hasCounts;
   total.hasDirect||=reading.hasDirect;
   total.hasSupport||=reading.hasSupport;
+  if(reading.ratedDamage!=null)total.ratedDamage=(total.ratedDamage??0)+reading.ratedDamage;
   if(reading.unassignedTriggerDamage!=null){
     total.unassignedTriggerDamage=(total.unassignedTriggerDamage??0)+reading.unassignedTriggerDamage;
   }
@@ -86,6 +87,10 @@ function recordDamage(reading){
   return reading.hasDirect||reading.hasSupport?reading.direct+reading.support:null;
 }
 
+function contributedDps(reading){
+  return reading.ratedDamage!=null&&reading.dpsMs>0?1000*reading.ratedDamage/reading.dpsMs:null;
+}
+
 function recordPpm(reading){
   return reading.countMs>0?reading.timedProcs*60000/reading.countMs:null;
 }
@@ -96,6 +101,7 @@ function recordForcedPpm(reading){
 function summarizeWeaponRecordHunt(rows){
   const lines=new Map(),players=new Set(),recruits=new Set(),caves=new Set(),segments=new Map();
   const captures=rows.filter(r=>r.source==='Capture');
+  const segmentKey=row=>row.segment||row.id.slice(0,-(row.actor.length+1));
   let date=null;
   for(const row of captures){
     if(row.player)players.add(row.player);
@@ -103,13 +109,15 @@ function summarizeWeaponRecordHunt(rows){
     for(const name of (row.lineup||'').split(' / ').filter(Boolean))recruits.add(name);
     const start=row.started??row.date;
     if(Number.isFinite(start)&&(date===null||start<date))date=start;
+    const id=segmentKey(row);
+    if(!segments.has(id))segments.set(id,{cave:caveLabel(row.room,row.cave,row.roomName),ms:row.duration,covered:true,families:new Set(),debuffs:null});
+    const segment=segments.get(id);
+    segment.covered&&=Number.isFinite(segment.ms)&&segment.ms>0&&hasWeaponDamage(row,segment.ms);
   }
   for(const row of captures){
-    const cave=caveLabel(row.room,row.cave,row.roomName);
+    const segment=segments.get(segmentKey(row));
+    const cave=segment.cave;
     caves.add(cave);
-    const segmentId=row.segment||row.id.slice(0,-(row.actor.length+1));
-    if(!segments.has(segmentId))segments.set(segmentId,{cave,families:new Set(),debuffs:null});
-    const segment=segments.get(segmentId);
     segment.debuffs=fullestDebuffCheckpoint(segment.debuffs,row.mobDebuffs);
     if(!evidenceActor(row))continue;
     const poet=players.has(row.actor)||(!players.size&&isSoniaName(row.actor));
@@ -124,6 +132,7 @@ function summarizeWeaponRecordHunt(rows){
       function save(slot,items,reading,itemFamily=family){
         const key=JSON.stringify([itemFamily,slot,cave,row.actor,items,row.role||'']);
         if(!lines.has(key))lines.set(key,{family:itemFamily,slot,cave,actor:row.actor,items,role:row.role||'',...emptyWeaponReading()});
+        if(segment.covered)reading.ratedDamage=recordDamage(reading);
         addWeaponReading(lines.get(key),reading);
       }
       const reading=emptyWeaponReading();
@@ -190,7 +199,9 @@ function summarizeWeaponRecordHunt(rows){
     }
   }
   // A named debuff may be the only surviving evidence of a weapon in an older hunt.
-  for(const {cave,families,debuffs} of segments.values()){
+  const clocks=new Map();
+  for(const {cave,ms,covered,families,debuffs} of segments.values()){
+    if(covered)clocks.set(cave,(clocks.get(cave)||0)+ms);
     if(!(debuffs?.observedMs>0))continue;
     for(const [effect,ms] of Object.entries({...debuffs.effects,...debuffs.weaponMs})){
       const family=debuffWeaponKey(effect);
@@ -198,20 +209,22 @@ function summarizeWeaponRecordHunt(rows){
       lines.set(JSON.stringify(['debuff',cave,family]),{cave,family,slot:'unknown',actor:'Debuff observed',role:'',items:[],...emptyWeaponReading(),partial:1});
     }
   }
-  return {hunt:captures[0]?.hunt,date,caves:[...caves],lines:[...lines.values()]};
+  return {hunt:captures[0]?.hunt,date,caves:[...caves],clocks:[...clocks],lines:[...lines.values()]};
 }
 
 function collectWeaponRecords(records,cave=''){
   const groups=new Map();
   for(const record of records){
+    // The same party clock serves all wielders, including intervals after a swap.
+    const dpsMs=record.clocks.reduce((ms,[name,duration])=>ms+(!cave||name===cave?duration:0),0);
     for(const line of record.lines){
       if(cave&&cave!==line.cave)continue;
       const id=JSON.stringify([line.slot,line.family]);
-      if(!groups.has(id))groups.set(id,{id,family:line.family,slot:line.slot,items:new Set(),hunts:new Map(),...emptyWeaponReading()});
+      if(!groups.has(id))groups.set(id,{id,family:line.family,slot:line.slot,dpsMs:0,items:new Set(),hunts:new Map(),...emptyWeaponReading()});
       const group=groups.get(id);
       for(const item of line.items)group.items.add(item);
       if(!group.hunts.has(record.hunt)){
-        group.hunts.set(record.hunt,{id:record.hunt,date:record.date,lines:[],caves:new Set(),...emptyWeaponReading()});
+        group.hunts.set(record.hunt,{id:record.hunt,date:record.date,dpsMs,lines:[],caves:new Set(),...emptyWeaponReading()});
       }
       const hunt=group.hunts.get(record.hunt);
       hunt.caves.add(line.cave);
@@ -224,8 +237,11 @@ function collectWeaponRecords(records,cave=''){
     group.bestTrigger={};
     group.hunts=[...group.hunts.values()].sort((a,b)=>(b.date??0)-(a.date??0)||a.id.localeCompare(b.id));
     for(const hunt of group.hunts){
-      const damage=recordDamage(hunt),ppm=recordPpm(hunt);
-      if(damage!==null&&(!group.bestDamage||damage>recordDamage(group.bestDamage)))group.bestDamage=hunt;
+      const dps=contributedDps(hunt),ppm=recordPpm(hunt);
+      if(dps!==null){
+        group.dpsMs+=hunt.dpsMs;
+        if(!group.bestDps||dps>contributedDps(group.bestDps))group.bestDps=hunt;
+      }
       if(ppm!==null&&(!group.bestPpm||ppm>recordPpm(group.bestPpm)))group.bestPpm=hunt;
       for(const origin of Object.keys(hunt.triggers)){
         const rate=triggerPpm(hunt,origin);

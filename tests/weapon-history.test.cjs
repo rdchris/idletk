@@ -93,12 +93,34 @@ test('slot records pool counts by wielder time and choose distinct peak hunts fo
   assert.equal(recruit.support,60);
   assert.equal(recruit.natural,15);
   assert.equal(env.recordPpm(recruit),15/3.5);
-  assert.equal(recruit.bestDamage.id,'A');assert.equal(recruit.bestPpm.id,'B');
-  assert.equal(env.recordDamage(recruit.bestDamage),150);assert.equal(env.recordPpm(recruit.bestPpm),14);
+  assert.equal(recruit.bestDps.id,'A');assert.equal(recruit.bestPpm.id,'B');
+  assert.equal(env.contributedDps(recruit.bestDps),150/120);assert.equal(env.recordPpm(recruit.bestPpm),14);
   assert.equal(env.recordDamage(groups.find(w=>w.slot==='main'&&w.family==='winter_scepter')),80);
   const bag=groups.find(w=>w.slot==='bag');
   assert.equal(env.recordDamage(bag),30);assert.equal(env.recordPpm(bag),4);
   assert.equal(env.recordDamage(env.collectWeaponRecords([first,second],'Dragon 5')[0]),50);
+});
+
+test('contributed DPS ranks a shorter higher-rate hunt first and pairs credit with the shared damage clock',()=>{
+  const weapon='winter_scepter';
+  const stats=(direct,support)=>({skills:{'proc:winter_scepter':{damage:direct},'Weapon support · winter scepter':{damage:support}}});
+  const hunt=(...rows)=>env.summarizeWeaponRecordHunt(rows);
+  const records=[
+    hunt(run('long','a','One',weapon,stats(800,400),{duration:120000})),
+    hunt(run('short','b','One',weapon,stats(100,300),{duration:10000}),
+      run('short','b','Two',weapon,stats(100,100),{duration:10000}),
+      run('short','swap','One','ice_sabre',empty(),{duration:10000,cave:'Dragon 5'}),
+      run('short','bad','One',weapon,stats(9000,1500),{duration:3000}),
+      run('short','bad','Two',weapon,undefined,{duration:3000})),
+    hunt(run('untimed','c','One',weapon,stats(1000000,1),{duration:0}))
+  ];
+  const get=cave=>env.collectWeaponRecords(records,cave).find(w=>w.family===weapon);
+  const w=get('');
+  assert.equal(w.bestDps.id,'short');assert.equal(env.contributedDps(w.bestDps),600/20);
+  assert.equal(env.contributedDps(w),1800/140);assert.equal(env.contributedDps(get('Dragon 6').bestDps),600/10);
+  assert.equal(env.contributedDps(w.hunts.find(h=>h.id==='untimed')),null);
+  assert.equal(env.recordDamage(w),1012301);
+  assert.equal(env.contributedDps(env.collectWeaponRecords(records,'Dragon 5')[0]),0);
 });
 
 test('timing-only, missing and unattributable readings remain distinct from measured zero',()=>{
