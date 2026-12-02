@@ -36,6 +36,14 @@ function checkEquippedWeapon(scene,actor,record,procFor,passiveFor,bladeFor,fami
   const effect=proc||passive||blade;
   const check={item,rarity:def?.rarityClass||'',key:effect?.key||(blade?familyOf(def.identifier):''),
     label:effect?.label||'',passive:!!passive&&!proc};
+  if(actor!==player && record) {
+    const gear={...record.gearIds};
+    // A default recruit can wear an appearance-derived piece without an inventory ID.
+    for(const [slot,part] of [['armor','body'],['shield','shield'],['weapon','weapon']]){
+      if(!gear[slot] && record.appearance?.[part])gear[slot]=record.appearance[part];
+    }
+    check.trialRecruit={gear,clan:record.clanSession===true};
+  }
   if(!held)return check;
   // Remove just this card and its sockets from the current pool, keeping the meal and other gear fixed.
   const gear=Object.values(player.equipment).filter(Boolean).map(piece=>player.itemDefinitionForInstance(piece));
@@ -72,7 +80,8 @@ function readXpBar(player,system){
   return {size,remaining:Math.min(size,Math.max(0,top-player.xp))};
 }
 const xpBarReader='player=>('+readXpBar.toString()+')(player,pt)';
-const roomProbe={kind:'room-ready',prefix:'s("remaining scene setup"),',anchor:'a(this._mapId)',when:'this.player',args:'JSON.stringify(('+readHuntState.toString()+').call(this,'+weaponReader+','+xpBarReader+')),JSON.stringify(('+gameRoomInfo.toString()+')(this,ke,Oe,en))'};
+const trialGearReader=typeof readTrialGear==='function'?'('+readTrialGear.toString()+')':'null';
+const roomProbe={kind:'room-ready',prefix:'s("remaining scene setup"),',anchor:'a(this._mapId)',when:'this.player',args:'JSON.stringify(('+readHuntState.toString()+').call(this,'+weaponReader+','+xpBarReader+',null,null,'+trialGearReader+')),JSON.stringify(('+gameRoomInfo.toString()+')(this,ke,Oe,en))'};
 function receiveRoom(observed,info){
   if(!observed||observed.room==='|')return;
   const player=observed.roster[0];
@@ -91,6 +100,11 @@ function receiveRoom(observed,info){
   }
   observed.wayfareTracked=plan.sites.some(s=>s.kind==='wayfare-cast');
   journalState(observed);if(activeCave!=='')syncLiveRoster(observed.roster);
+  if(activeCave && typeof observeTrialFrame==='function'){
+    const time=elapsed(),totals=sentryPartyTotals(time);
+    if(typeof effectiveValue==='function')totals.effective=sentryPartyTotals(time,true).damage;
+    observeTrialFrame(observed,info,huntId,roomEpoch,time,totals);
+  }
   captureCaveArt(observed.room,info);
 }
 function currentCaveTitle(){
@@ -102,7 +116,7 @@ async function withGameScene(reader){
   if(data.exceptionDetails)throw Error('Scene read unavailable');
   return data.result?.value;
 }
-function readHuntState(weaponInfo,xpBarFor,charmBalanceFor,mealSupplyFor){
+function readHuntState(weaponInfo,xpBarFor,charmBalanceFor,mealSupplyFor,trialGearFor){
   const scene=this;
   if(!scene)return null;
   const p=scene.player,actors=[p,...(scene._troopAllies||[]).filter(a=>a._isRecruit)];
@@ -186,7 +200,11 @@ function readHuntState(weaponInfo,xpBarFor,charmBalanceFor,mealSupplyFor){
     }
     return Array.from(foods.values()).sort((a,b)=>a.name.localeCompare(b.name));
   }
-  return {targetRules:readTargetRules(),manaFoods:inventoryManaFoods(),mealSupply:mealSupplyFor?.(p),roster,bags,bagsKnown,bagInventory,control,heldControl,targetFrame,rawWill:p._preCapStats?.will,maxVita:p.maxHp,expCharms:charmBalanceFor?.(p),xpBar:xpBarFor?.(p),name:p.name,level:p.level,ascension:p.ascensionCount,current:p.mana,max:p.maxMana,stamp:scene._sentryRoomTick?scene._sentryDeadlineWall||0:0,
+  const targetRules=readTargetRules();
+  let trialGear=null;
+  try{trialGear=trialGearFor?.(scene,actors,roster,autocasts,targetRules)??null}catch{/* Unread equipment excludes this hunt from exact matches. */}
+  for(const member of roster)if(member.weaponCheck)delete member.weaponCheck.trialRecruit;
+  return {targetRules,trialGear,trialRemaining:scene.sentryTimeRemaining,manaFoods:inventoryManaFoods(),mealSupply:mealSupplyFor?.(p),roster,bags,bagsKnown,bagInventory,control,heldControl,targetFrame,rawWill:p._preCapStats?.will,maxVita:p.maxHp,expCharms:charmBalanceFor?.(p),xpBar:xpBarFor?.(p),name:p.name,level:p.level,ascension:p.ascensionCount,current:p.mana,max:p.maxMana,stamp:scene._sentryRoomTick?scene._sentryDeadlineWall||0:0,
     room:String(scene._mapId||'')+'|'+String(scene._sentryRoomTick?(scene._sentryReturnMapId||'Sentry'):'')};
 }
 async function pollHunt(){
@@ -195,7 +213,7 @@ async function pollHunt(){
   try{
     const priorRoom=context,priorEpoch=roomEpoch;
     const tracker='globalThis['+JSON.stringify(tag)+']';
-    const expression='(()=>{const t='+tracker+',s=t?.scene?.();if(!s?.player||!s.sys.isActive()||s._mapLoadFailed)return null;return [('+readHuntState.toString()+').call(s,t.weaponInfo,t.xpBarFor,('+readExpCharms.toString()+'),t.mealSupplyFor),t.roomInfo(s),t.readCrafters?.(s)]})()';
+    const expression='(()=>{const t='+tracker+',s=t?.scene?.();if(!s?.player||!s.sys.isActive()||s._mapLoadFailed)return null;return [('+readHuntState.toString()+').call(s,t.weaponInfo,t.xpBarFor,('+readExpCharms.toString()+'),t.mealSupplyFor,'+trialGearReader+'),t.roomInfo(s),t.readCrafters?.(s)]})()';
     const result=await cmd('Runtime.evaluate',{expression,returnByValue:true});
     const observation=result.result?.value;
     if(token!==generation)return;

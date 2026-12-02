@@ -388,7 +388,10 @@ function segmentRecords(time){
 function rotateSegment(time,finished=false,complete=false){
   const records=segmentRecords(time);if(records.length){
     if(pendingSegments.size>=16){journalError(Error('Archive storage is falling behind. Recording paused.'));if(ready)queueMicrotask(()=>{if(ready)disconnect('Archive backlog full. Check available storage.')});return}
-    if(finished)records[0].finished=true;
+    if(finished){
+      records[0].finished=true;
+      if(typeof trialCheckpoint==='function')records[0].trial=trialCheckpoint(huntId,poetName,complete,records[0].date);
+    }
     if(complete){
       records[0].huntComplete=true;
       if(live.xpBar)records[0].endXpBar=live.xpBar;

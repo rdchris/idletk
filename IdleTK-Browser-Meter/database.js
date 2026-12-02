@@ -159,12 +159,13 @@ function mergeRunCheckpoint(old,row,restoring){
   const weaponBuffs=fullestDebuffCheckpoint(kept.weaponBuffs,other.weaponBuffs);
   const weaponStats=sameIntervalWeaponStats(kept,other);
   if(kept===old&&targetingNote===old.targetingNote&&targetRules===old.targetRules&&mobDebuffs===old.mobDebuffs&&weaponBuffs===old.weaponBuffs&&weaponStats===old.weaponStats&&(!row.finished||old.finished)&&(!row.huntComplete||old.huntComplete)&&
-    (!row.endXpBar||old.endXpBar)&&(!isPalaceRun(row)||isPalaceRun(old)))return old;
+    (!row.trial||old.trial)&&(!row.endXpBar||old.endXpBar)&&(!isPalaceRun(row)||isPalaceRun(old)))return old;
   return {...kept,finished:old.finished||row.finished,huntComplete:old.huntComplete||row.huntComplete,
     ...(mobDebuffs&&{mobDebuffs}),
     ...(weaponBuffs&&{weaponBuffs}),
     ...(weaponStats&&{weaponStats}),
     ...(targetingNote&&{targetingNote}),...(targetRules&&{targetRules}),
+    ...((kept.trial||other.trial)&&{trial:(row.huntComplete&&row.trial)||(old.huntComplete&&old.trial)||kept.trial||other.trial}),
     endXpBar:kept.endXpBar??old.endXpBar??row.endXpBar,
     palace:isPalaceRun(old)||isPalaceRun(row)||undefined};
 }
@@ -247,7 +248,7 @@ function compactEvidenceRow(source){
   return {...(Object.hasOwn(row,'effectiveDamage')&&{effectiveDamage:row.effectiveDamage,effectiveRawDamage:row.effectiveRawDamage,
     effectiveStandardDamage:row.effectiveStandardDamage,effectiveSupportDamage:row.effectiveSupportDamage}),id,hunt,source:kind,actor,role,player:row.player,portrait,weapon,bagReading:row.bagReading,kit,room,roomName,lineup,size,segment,offsetMs,cave,
     duration,archiveSentryOnly,sentryRoom,sentryMs,sentryDamageUnavailable,started,date,mana,lfg,lfgObserved,standardDamage,damage,rawDamage,supportDamage,
-    hits,control,heldControl,maxVita,kills,xp,charmXp,ambers,amberTypes,rawGold,gatheredGold,combatMs,other,finished,huntComplete,palace,...(row.endXpBar&&{endXpBar:row.endXpBar}),
+    hits,control,heldControl,maxVita,kills,xp,charmXp,ambers,amberTypes,rawGold,gatheredGold,combatMs,other,finished,huntComplete,palace,...(row.trial&&{trial:row.trial}),...(row.endXpBar&&{endXpBar:row.endXpBar}),
     ...(row.mobDebuffs&&{mobDebuffs:row.mobDebuffs}),
     ...(row.weaponBuffs&&{weaponBuffs:row.weaponBuffs}),...(row.defensiveSlots&&{defensiveSlots:row.defensiveSlots}),
     ...(row.targetRules&&{targetRules:row.targetRules}),...(row.targetingNote&&{targetingNote:row.targetingNote}),
@@ -257,7 +258,8 @@ function compactEvidenceRow(source){
 
 function putCompactEvidence(tx,id,rows,excluded){
   tx.objectStore('huntEvidence').put({id,rows});
-  tx.objectStore('huntRevisions').put({id,revision:crypto.randomUUID(),excluded});
+  const trial=rows.find(row=>row.huntComplete&&row.trial)?.trial??rows.find(row=>row.trial)?.trial;
+  tx.objectStore('huntRevisions').put({id,revision:crypto.randomUUID(),excluded,...(trial&&{trial})});
   if(excluded)tx.objectStore('excludedHunts').put(true,id);
 }
 

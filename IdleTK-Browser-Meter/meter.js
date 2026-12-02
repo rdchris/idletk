@@ -188,7 +188,10 @@ async function connect(){
 $('connect').onclick=connect;
 window.addEventListener('pagehide',()=>{
   const finalSegment=ready?segmentRecords(elapsed()):[];
-  if(finalSegment.length)finalSegment[0].finished=true;
+  if(finalSegment.length){
+    finalSegment[0].finished=true;
+    finalSegment[0].trial=trialCheckpoint(huntId,poetName,false,finalSegment[0].date);
+  }
   const rows=[...pendingSegments.values()].flat().concat(finalSegment);
   if(rows.length)chrome.runtime.sendMessage({type:'final-checkpoint',rows}).catch(()=>{});
   if(connected)chrome.debugger.detach(target).catch(()=>{});
