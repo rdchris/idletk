@@ -86,6 +86,15 @@ function readRosterArt(weaponInfo,emoteChoices,prepareEmoteAtlas){
     }
     if(!look.body)return art;
     if(actor===scene.player)art.boredPortrait=emoteArt(actor,'BORED');
+    // The game's Celebrate pose uses body and head frames and hides held gear.
+    const celebration=frame(doll,'body','CELEBRATE');
+    const celebrationHead=celebration&&(frame(doll,'head','CELEBRATE')||frame(doll,'head','WALK_DOWN'));
+    if(celebrationHead){
+      const layers=[part(celebration,doll._body),part(celebrationHead,doll._head)];
+      const order=doll._drawOrders?.[93];
+      if(order?.includes('h')&&order.includes('b')&&order.indexOf('h')<order.indexOf('b'))layers.reverse();
+      art.celebratePortrait=composite(layers);
+    }
     const index={WALK_DOWN:6,WALK_DOWN_WEAPON_SHIELD:18,WALK_DOWN_WEAPON:38,BOW_WALK_DOWN:58}[motion];
     const order=doll._drawOrders?.[index]||'bhws', parts=[];
     for(const code of order){

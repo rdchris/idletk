@@ -7,6 +7,11 @@ function huntPowerSegmentEnd(row) {
   return null;
 }
 
+function huntPowerMember(name, row, role = row?.role) {
+  return {name, role, portrait:row?.portrait, items:row?.weapon ? [row.weapon] : [],
+    bagItems:row && isSoniaName(name) ? recordedBagItems(row) : undefined};
+}
+
 function collectHuntPowerSegments(rows, hunt) {
   const segments = new Map(), players = new Set();
   for (const row of rows) {
@@ -37,18 +42,20 @@ function collectHuntPowerSegments(rows, hunt) {
     const recruits = observed.filter(r => identifiedPartyWeapon(r.weapon) && (!listed.length || listed.includes(r.actor)))
       .map(r => {
         const weapon = rankWeapon(r.weapon).label;
-        return {key:JSON.stringify([r.actor, weapon]), label:r.actor, detail:weapon, actor:r.actor,
+        return {key:JSON.stringify([r.actor, weapon]), label:r.actor, detail:weapon, actor:r.actor, members:[huntPowerMember(r.actor, r)],
           totalDamage:r.duration === ms ? totalDamage(r) : null, sentryDamage:r.duration === ms ? sentryDamage(r) : null};
       });
     let group = null;
     if (groupKnown) {
-      const roster = [player, ...names], actors = new Set(members.map(r => r.actor));
+      const roster = [player, ...names], actors = new Map(members.map(r => [r.actor, r]));
       const complete = roster.every(name => actors.has(name)) && members.every(r => r.duration === ms);
       const sum = read => {
         const amounts = members.map(read);
         return complete && amounts.every(Number.isFinite) ? amounts.reduce((total, n) => total + n, 0) : null;
       };
-      group = {key:JSON.stringify(roster), label:roster.join(', '), totalDamage:sum(totalDamage), sentryDamage:sum(sentryDamage)};
+      group = {key:JSON.stringify(roster), label:roster.join(', '),
+        members:roster.map(name => huntPowerMember(name, actors.get(name), name === player ? 'Player' : undefined)),
+        totalDamage:sum(totalDamage), sentryDamage:sum(sentryDamage)};
     }
     results.push({hunt, ended, offset:clock.offsetMs ?? 0, ms, sentryMs, xp:clock.xp,
       rankXp:charmFreeXp(clock), mana:clock.mana, recruits, group});
@@ -59,7 +66,7 @@ function collectHuntPowerSegments(rows, hunt) {
 function addHuntPowerReading(board, entry, segment) {
   let total = board.get(entry.key);
   if (!total) {
-    total = {key:entry.key, label:entry.label, detail:entry.detail, actor:entry.actor, hunt:segment.hunt, ended:segment.ended,
+    total = {key:entry.key, label:entry.label, detail:entry.detail, actor:entry.actor, members:entry.members, hunt:segment.hunt, ended:segment.ended,
       ms:0, xp:0, rankXp:0, totalDamage:0, sentryDamage:0, sentryMs:0, confirmedSentryMs:0,
       capMs:0, capArea:0, sentryCapMs:0, sentryCapArea:0};
     board.set(entry.key, total);
@@ -114,45 +121,50 @@ function isStaleHuntPower(lastHunted, now) {
 }
 
 function setupHuntPowerRankings() {
-  const page = $('hunt-power-rankings'), root = $('huntPowerTable'), status = $('huntPowerStatus');
-  const nav = $('huntPowerScopes'), dates = new Intl.DateTimeFormat(undefined, {dateStyle:'short', timeStyle:'short'});
-  let scope = 'recruits', request = 0, samples = new Map(), boards = null;
+  const views = [
+    {page:$('hunt-power-rankings'), root:$('huntPowerCards'), status:$('huntPowerStatus'), scope:'recruits', empty:'No recorded recruit and weapon pairs yet.'},
+    {page:$('group-power-rankings'), root:$('groupPowerCards'), status:$('groupPowerStatus'), scope:'groups', empty:'No recorded group lineups yet.'}
+  ];
+  const visible = () => views.find(view => !view.page.hidden);
+  const dates = new Intl.DateTimeFormat(undefined, {dateStyle:'short', timeStyle:'short'});
+  let request = 0, samples = new Map(), boards = null, lineupProfiles = new Map();
 
   function ageRows() {
-    if (page.hidden) return;
+    const view = visible();
+    if (!view) return;
     const now = Date.now();
-    for (const row of root.querySelectorAll('[data-last-hunted]')) {
-      row.toggleAttribute('data-stale', isStaleHuntPower(Number(row.dataset.lastHunted), now));
+    for (const card of view.root.children) {
+      card.toggleAttribute('data-stale', isStaleHuntPower(Number(card.dataset.lastHunted), now));
     }
   }
 
   function render() {
-    if (page.hidden || !boards) return;
+    const view = visible();
+    if (!view || !boards) return;
+    const {root, status, scope, empty} = view;
     const {metric, weighted, includeCharms} = readHuntRankSettings();
-    const label = boardMetricLabel(metric, weighted, includeCharms), first = scope === 'recruits' ? 'Recruit / weapon' : 'Group';
+    const label = boardMetricLabel(metric, weighted, includeCharms);
     const focused = root.contains(document.activeElement) ? document.activeElement.dataset.powerEntry : null;
     const rows = huntBoardXp(boards[scope], includeCharms).map(entry => ({...entry, score:huntScore(entry, metric, weighted)}))
       .sort((a, b) => compareValues(a.score, b.score, true) || b.ended - a.ended ||
         a.label.localeCompare(b.label) || (a.detail || '').localeCompare(b.detail || ''));
     let previous, place;
     root.replaceChildren();
-    root.hidden = !rows.length;
-    root.setAttribute('aria-label', (scope === 'recruits' ? 'Recruit' : 'Group') + ' power rankings by ' + label);
-    status.textContent = rows.length ? '' : 'No recorded ' + (scope === 'recruits' ? 'recruit and weapon pairs' : 'group lineups') + ' yet.';
-    if (!rows.length) return;
-    metricTable(root, ['Rank', first, label, 'Hunting time', 'Last hunted'], rows.map((r, i) => {
-      if (r.score !== previous) place = i + 1;
-      previous = r.score;
-      return [r.score === null ? '—' : place, r.label, boardValue(metric, r.score), formatSentryDuration(r.ms), ''];
-    }), {skip:[0,1,2,3,4], initial:{col:2,desc:true}});
-    for (const [i, row] of [...root.querySelector('tbody').rows].entries()) {
-      const entry = rows[i];
-      row.dataset.lastHunted = entry.ended;
-      if (entry.detail) lineupElement(row.cells[1], 'small', '', entry.detail);
-      if (entry.score !== null && metric !== 'sentryMs') row.cells[2].title = comparisonNumber.format(entry.score);
-      const link = lineupElement(row.cells[4], 'a', 'recordHuntLink');
+    status.textContent = rows.length ? '' : empty;
+    for (const [i, entry] of rows.entries()) {
+      if (entry.score !== previous) place = i + 1;
+      previous = entry.score;
+      const rank = entry.score === null ? null : place;
+      const card = lineupElement(root, 'article', 'huntRankCard');
+      card.dataset.lastHunted = entry.ended;
+      const head = lineupElement(card, 'div', 'rankHeadline');
+      lineupElement(head, 'span', 'rankPlace', rank === null ? '—' : '#' + rank);
+      const identity = lineupElement(head, 'div', 'rankIdentity');
+      lineupElement(identity, 'h3', 'rankCave', entry.label);
+      const link = lineupElement(identity, 'a', 'rankHuntLink');
       const at = lineupElement(link, 'time', '', dates.format(entry.ended));
       at.dateTime = new Date(entry.ended).toISOString();
+      link.setAttribute('aria-label', 'Open the last hunt for ' + entry.label + ' from ' + dates.format(entry.ended));
       link.dataset.powerEntry = entry.key;
       link.href = '#history/hunt/' + encodeURIComponent(entry.hunt) + (entry.actor ? '/' + encodeURIComponent(entry.actor) : '');
       link.onclick = event => {
@@ -160,14 +172,22 @@ function setupHuntPowerRankings() {
         event.preventDefault();
         openArchivedHunt(entry.hunt, {actor:entry.actor}).catch(fail);
       };
-      lineupElement(row.cells[4], 'small', 'huntPowerStale', 'Over 24h ago');
+      const time = lineupElement(identity, 'div', 'huntPowerSample', formatSentryDuration(entry.ms) + ' sampled');
+      lineupElement(time, 'small', 'huntPowerStale', 'Over 24h ago');
+      const primary = lineupElement(head, 'div', 'rankPrimary');
+      lineupElement(primary, 'span', '', label);
+      const score = lineupElement(primary, 'strong', '', boardValue(metric, entry.score));
+      if (entry.score !== null && metric !== 'sentryMs') score.title = comparisonNumber.format(entry.score);
+      renderHuntParty(card, entry, lineupProfiles, undefined, {compact:true, celebrate:rank === 1});
       if (entry.key === focused) link.focus({preventScroll:true});
     }
     ageRows();
   }
 
   async function refresh() {
-    if (page.hidden) return;
+    const view = visible();
+    if (!view) return;
+    const {status} = view;
     const version = ++request, next = new Map();
     if (!boards) status.textContent = 'Reading hunt records…';
     try {
@@ -177,8 +197,15 @@ function setupHuntPowerRankings() {
           {revision:meta.revision, segments:collectHuntPowerSegments(rows, meta.id)});
       });
       if (version !== request) return;
+      const nextBoards = buildHuntPowerBoards([...next.values()].flatMap(hunt => hunt.segments));
+      const names = new Set(Object.values(nextBoards).flatMap(entries => entries.flatMap(entry => entry.members.map(member => member.name))));
+      const nextProfiles = new Map();
+      // The stored profile has the celebration pose even when a segment already has standing art.
+      await loadLineupProfiles([[...names].map(name => ({name}))], nextProfiles);
+      if (version !== request) return;
       samples = next;
-      boards = buildHuntPowerBoards([...samples.values()].flatMap(hunt => hunt.segments));
+      boards = nextBoards;
+      lineupProfiles = nextProfiles;
       render();
     } catch (error) {
       if (version !== request) return;
@@ -187,22 +214,11 @@ function setupHuntPowerRankings() {
     }
   }
 
-  function open(tool) {
-    const selected = tool === 'groups' ? 'groups' : 'recruits';
-    for (const link of nav.querySelectorAll('a')) {
-      if (link.hash.endsWith('/' + selected)) link.setAttribute('aria-current', 'page');
-      else link.removeAttribute('aria-current');
-    }
-    if (selected !== scope) {
-      scope = selected;
-      render();
-    }
-  }
   $('refresh').addEventListener('click', refresh);
   $('huntRankSettings').addEventListener('change', render);
   archiveCheckpoints.addEventListener('message', ({data}) => {
     if (data?.changedHunts?.length) refresh();
   });
   setInterval(ageRows, 60000);
-  return {open, refresh};
+  return {refresh};
 }

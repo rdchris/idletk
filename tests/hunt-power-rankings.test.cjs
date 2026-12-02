@@ -53,6 +53,10 @@ test('each lineup and weapon has its own rolling hunting hour, with shared XP co
   assert.equal(lineup.ms, hour);
   assert.equal(lineup.totalDps, 500);
   assert.equal(lineup.xp, ari.xp);
+  assert.deepEqual(Array.from(lineup.members, member => [member.name,member.items[0]]), [
+    ['Sonia','dark_staff'],['Ari','war_axe'],['Eva','destiny_spear']
+  ]);
+  assert.deepEqual(Array.from(ari.members, member => member.name), ['Ari']);
   assert.equal(groups.length, 3);
   assert.equal(model.isStaleHuntPower(groups.find(row => row.label === 'Sonia, Bob').ended, now), true);
   assert.equal(model.isStaleHuntPower(lineup.ended, now), false);

@@ -14,13 +14,13 @@ function lineupTime(parent,ended){
   const time=lineupElement(parent,'time','',huntDateFormat.format(ended));
   time.dateTime=new Date(ended).toISOString();
 }
-function renderHuntParty(parent,run,profiles,dpsLabel='DPS',{compact=false,bagBelowWeapon=compact}={}){
+function renderHuntParty(parent,run,profiles,dpsLabel='DPS',{compact=false,bagBelowWeapon=compact,celebrate=false}={}){
   const party=lineupElement(parent,'div','huntParty');
   if(!run.members.length){lineupElement(party,'span','','Party lineup unavailable');return}
   const members=[...run.members].sort((a,b)=>Number(b.role==='Player')-Number(a.role==='Player')||a.name.localeCompare(b.name));
   for(const member of members){
     const tile=lineupElement(party,'figure','huntMember'),art=lineupElement(tile,'div','huntModel');
-    art.append(memberAvatar(member,profiles.get(member.name),undefined,!bagBelowWeapon));
+    art.append(memberAvatar(member,profiles.get(member.name),undefined,!bagBelowWeapon,{celebrate}));
     const caption=lineupElement(tile,'figcaption');
     lineupElement(caption,'strong','',member.name);
     const items=member.items.filter(identifiedPartyWeapon);

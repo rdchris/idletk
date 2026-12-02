@@ -89,6 +89,23 @@ test('Bored combines the player’s dyed emote head with the unarmed body', () =
   ]);
 });
 
+test('Celebrate uses the game’s body and head pose without replacing standing equipment art', () => {
+  const {env, draws} = artContext('face', 'celebrating', 'standing');
+  const body = sprite('body', 13, 10, 38, 55, 'WALK_DOWN_WEAPON_0');
+  const head = sprite('head', 5, 4, 33, 18, 'WALK_DOWN_WEAPON_0');
+  body.texture.frames.body_CELEBRATE = {...body.texture.frames.body_WALK_DOWN_WEAPON_0, source:{image:'celebrating body'}};
+  head.texture.frames.head_CELEBRATE = {...head.texture.frames.head_WALK_DOWN_WEAPON_0, source:{image:'celebrating head'}};
+  const drawOrders = [];
+  drawOrders[93] = 'hb';
+  const doll = {_weaponFamily:'sword', _drawOrders:drawOrders, _appearance:{
+    body:{framePrefix:'body'}, head:{framePrefix:'head'}, weapon:{framePrefix:'weapon'}
+  }, _body:body, _head:head, _weapon:sprite('weapon',14,2,51,16)};
+  const [person] = env.readRosterArt.call({player:{name:'Main', paperDoll:doll}});
+  assert.equal(person.celebratePortrait, 'celebrating');
+  assert.equal(person.portrait, 'standing');
+  assert.deepEqual(draws.map(args => args[0]), ['head', 'celebrating head', 'celebrating body', 'body', 'head', 'weapon']);
+});
+
 test('encounter art loads and composites a recruit’s requested south-facing expression', () => {
   const {env,draws} = artContext('recruit wink');
   const recruit = {name: 'Recruit', _isRecruit: true, _alive: true, paperDoll: {

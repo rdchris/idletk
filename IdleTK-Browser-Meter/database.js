@@ -91,7 +91,7 @@ function recordProfiles(records){
   return transact('profiles','readwrite',s=>{
     const merged=new Map();
     for(const p of records){if(!p.name)continue;const row=merged.get(p.name)||{name:p.name};
-      for(const k of ['role','portrait','kit','weapon','bagReading'])if(p[k])row[k]=p[k];merged.set(p.name,row)}
+      for(const k of ['role','portrait','celebratePortrait','kit','weapon','bagReading'])if(p[k])row[k]=p[k];merged.set(p.name,row)}
     for(const row of merged.values()){const q=s.get(row.name);q.onsuccess=()=>{
       const old=q.result, changed=Object.keys(row).filter(k=>k!=='name'&&row[k]!==old?.[k]);
       if(old&&!changed.length)return;

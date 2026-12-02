@@ -63,7 +63,7 @@ function updatePortraitBag(image,name,items){
   portraitBags.set(image,{key,badge});
 }
 
-function memberAvatar(member,profile,align,showBag=true){
+function memberAvatar(member,profile,align,showBag=true,{celebrate=false}={}){
   const img=document.createElement('img');
   img.alt='';img.loading='lazy';
   const classes=['warrior','rogue','mage','poet'];
@@ -71,9 +71,16 @@ function memberAvatar(member,profile,align,showBag=true){
   const fallback=(role||(member.role==='Player'||member.name==='Sonia'?'poet':'ally'))+'.png';
   const png=value=>typeof value==='string'&&value.startsWith('data:image/png;base64,');
   const saved=png(member.portrait),latest=png(profile?.portrait);
+  const posed=celebrate&&png(profile?.celebratePortrait);
+  const standard=saved?member.portrait:latest?profile.portrait:fallback;
   img.title=saved?'Model captured during this hunt':latest?'Latest archived model':'Class portrait';
   img.onerror=()=>{img.onerror=null;img.title='Class portrait';showPortrait(img,fallback,align)};
-  showPortrait(img,saved?member.portrait:latest?profile.portrait:fallback,align);
+  if(posed){
+    const title=img.title, fallBack=img.onerror;
+    img.title='Celebrate emote';
+    img.onerror=()=>{img.onerror=fallBack;img.title=title;showPortrait(img,standard,align)};
+  }
+  showPortrait(img,posed?profile.celebratePortrait:standard,align);
   if(!showBag||member.name?.toLowerCase()!=='sonia')return img;
   const group=document.createElement('span');group.className='soniaPortrait';
   group.append(img,soniaBagBadge(member.bagItems,member.bagSource));

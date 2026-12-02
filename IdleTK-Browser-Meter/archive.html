@@ -45,7 +45,7 @@
 <p>The player’s eligible main hand and up to two Restless Relic weapons each have a separate 2% Overcharge roll and an eight-second Overcharge cooldown. A successful eruption uses that slot’s event. Wind Master supplies rolls to all three weapon slots. Rank-six Poet Retribution forces an eligible recruit’s eruption and clears the recruit’s ordinary cooldown. The next natural proc still needs its own eligible event and successful roll.</p>
 <p id="weaponCredit"></p><p id="weaponUptime"></p><div id="weaponBagStats" class="tablewrap"></div><div id="weaponTriggers" class="tablewrap"></div>
 <p>Direct-hit medians use linked immediate hits. Each segment retains up to 256 samples per character and trigger, weighted here by the number of linked activations they represent. Delayed hits and support credits appear in the weapon totals when identified.</p><button type="button" id="weaponBack">Back to weapon list</button></section>
-</div></section><nav id="boardNav" data-panel="leaderboard" class="simTools" aria-label="Leaderboard options" hidden><a href="#leaderboard">Hunt leaderboard</a><a href="#leaderboard/power">Power Board · Top 100</a></nav><section id="power-board" aria-labelledby="power-board-title" hidden><h2 id="power-board-title">Power Board · Top 100</h2><div class="powerBody">
+</div></section><nav id="boardNav" data-panel="leaderboard" class="simTools" aria-label="Leaderboard options" hidden><a href="#leaderboard">Groups</a><a href="#leaderboard/hunts">Hunt leaderboard</a><a href="#leaderboard/power">Power Board · Top 100</a></nav><section id="power-board" aria-labelledby="power-board-title" hidden><h2 id="power-board-title">Power Board · Top 100</h2><div class="powerBody">
 <p class="powerIntro">The top 100 characters by lifetime XP across all classes and seasons. The connected meter records the board once each Central day. Refresh to replace today’s reading.</p>
 <button type="button" id="powerRefresh">Refresh from game</button> <span id="powerStatus" role="status"></span>
 <div id="powerFilters" class="archiveFilters" hidden><label>Ladder<select id="powerLadder"></select></label><label>Board date<select id="powerDay"></select></label><label>Compare with<select id="powerBaseline"></select></label><label>Find player<input id="powerFind" type="search" placeholder="Character name"></label></div>
@@ -140,14 +140,22 @@
 <select id="rankOrder"><option value="rank">Leaderboard position</option><option value="date">Hunt date</option><option value="cave">Cave</option><option value="ms">Hunt duration</option><option value="sentryMs">Sentry Room time</option><option value="sentryPct">Sentry time %</option><option value="cap">Avg max mana</option></select>
 <button type="button" id="rankDirection">Highest score first</button></div></div>
 <div id="rankTable"></div><button id="rankMore" hidden>Show more hunts</button></section>
+<section id="group-power-rankings" aria-labelledby="groupPowerTitle" hidden>
+<h2 id="groupPowerTitle">Group power rankings</h2>
+<div id="groupPowerControls"></div>
+<div class="huntPowerBody">
+  <p class="huntPowerMethod">Scores use up to the latest hour of hunting with each party lineup, excluding Tiger Palace. The sprites show the lineup’s most recent weapons. Totals are prorated when the window cuts through a capture segment.</p>
+  <p id="groupPowerStatus" class="huntPowerStatus" role="status">Reading hunt records…</p>
+  <div id="groupPowerCards" class="huntPowerCards"></div>
+</div>
+</section>
 <section id="hunt-power-rankings" aria-labelledby="huntPowerTitle" hidden>
 <h2 id="huntPowerTitle">Power rankings</h2>
 <div id="huntPowerControls"></div>
 <div class="huntPowerBody">
-  <nav id="huntPowerScopes" class="simTools" aria-label="Power rankings"><a href="#hunt-power-rankings/recruits">Recruits</a><a href="#hunt-power-rankings/groups">Groups</a></nav>
-  <p class="huntPowerMethod">Scores use up to the latest hour of recorded hunting with each recruit and weapon pair or party lineup. XP is the party’s kill XP during that time. When the window cuts through a capture segment, its totals are estimated from the time used. Tiger Palace is excluded.</p>
-  <p id="huntPowerStatus" role="status">Reading hunt records…</p>
-  <div id="huntPowerTable" class="tablewrap" role="region" aria-label="Hunt power rankings" tabindex="0" hidden></div>
+  <p class="huntPowerMethod">Scores use up to the latest hour of hunting with each recruit and weapon pair, excluding Tiger Palace. XP is the party’s kill XP during that time. Totals are prorated when the window cuts through a capture segment.</p>
+  <p id="huntPowerStatus" class="huntPowerStatus" role="status">Reading hunt records…</p>
+  <div id="huntPowerCards" class="huntPowerCards"></div>
 </div>
 </section><section id="records" aria-labelledby="records-title" hidden><h2 id="records-title">DPS records</h2>
 <div class="recordBody">

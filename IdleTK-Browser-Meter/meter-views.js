@@ -199,7 +199,7 @@ new ResizeObserver(()=>draw(true)).observe($('partyPie'));
 function markView(view,board){
   const screen=new URL(location.href);
   if(view!=='leaderboard'||board==='')screen.searchParams.delete('board');
-  if(view==='leaderboard'&&board==='power')screen.searchParams.set('board','power');
+  if(view==='leaderboard'&&['power','hunts'].includes(board))screen.searchParams.set('board',board);
   if((screen.searchParams.get('view')||'live')!==view || screen.href!==location.href){
     if(view==='live')screen.searchParams.delete('view');
     else screen.searchParams.set('view',view);
@@ -231,10 +231,10 @@ function selectView(view,huntId){
     else setArchiveRoute(hash);
     return;
   }
-  const power=view==='leaderboard'&&new URL(location.href).searchParams.get('board')==='power';
-  const hash='#'+view+(power?'/power':view==='recent-hunts'&&huntId?'/'+encodeURIComponent(huntId):'');
+  const board=view==='leaderboard'&&new URL(location.href).searchParams.get('board');
+  const hash='#'+view+(['power','hunts'].includes(board)?'/'+board:view==='recent-hunts'&&huntId?'/'+encodeURIComponent(huntId):'');
   const current=archiveFrame.contentWindow.location.hash;
-  const exact=view==='recent-hunts'||current.startsWith('#history/hunt/');
+  const exact=view==='recent-hunts'||view==='leaderboard'||current.startsWith('#history/hunt/');
   if(exact?current!==hash:current.split('/')[0]!=='#'+view)setArchiveRoute(hash);
 }
 function showCompletedHunt(id){
@@ -274,7 +274,7 @@ if(Object.hasOwn(previousSimulatorTools,restoredView)){
 }else if(restoredView==='power-board'){
   markView('leaderboard','power');selectView('leaderboard');
 }else if(restoredView==='loadout-trials'){
-  selectView('hunt-power-rankings');setArchiveRoute('#hunt-power-rankings/groups');
+  selectView('leaderboard');
 }else if(restoredView==='options')selectView('history');
 else if(meterNavigation.views.has(restoredView))selectView(restoredView);
 else draw(true);
