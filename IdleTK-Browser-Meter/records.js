@@ -1,6 +1,31 @@
 let bestVersion=0,bestLimit=50,recordHuntCache=new Map();
 let recordScope='recruits',recordActorName='';
 
+const recordDebuffSkills=new Set(['Scourge','Vex','Ju Jak Curse','Requiem','Awe']);
+const recordOtherSupportSkills=new Set(['Valor',"Hyun Moo's Revival",'Hyun Moo Spite','Wind Master','Retribution','Inspire']);
+
+// Read the shares already transferred to this actor by splitSupport. Uptime and
+// cast-impact counters overlap these shares and cannot establish extra damage.
+function recordDebuffDamage(row,support){
+  if(support===0)return 0;
+  if(support===null||!row.stats?.skills)return null;
+  let named=0,debuff=0;
+  for(const [label,source] of Object.entries(row.stats.skills)){
+    if(!source.damage)continue;
+    if(label.startsWith('Skill support · ')){
+      const skill=label.slice('Skill support · '.length);
+      if(recordDebuffSkills.has(skill))debuff+=source.damage;
+      else if(!recordOtherSupportSkills.has(skill))return null;
+    }else if(label.startsWith('Weapon support · ')){
+      const {id}=tierWeaponBucket(label);
+      if(tierDebuffLabel(id)||id==='musical_charm')debuff+=source.damage;
+      else if(id!=='spectral_leaf'&&id!=='wisdom_of_the_ages')return null;
+    }else continue;
+    named+=source.damage;
+  }
+  return named===support?debuff:null;
+}
+
 function collectHuntRecords(rows,excluded=false){
   const records=new Map(),rooms=new Map(),segments=new Map(),members=new Map(),players=new Set();
   let date=Infinity,cave='';
@@ -23,9 +48,12 @@ function collectHuntRecords(rows,excluded=false){
     addRoomChoice(rooms,r);
     const cap=stableMana(r),key=JSON.stringify([r.actor,r.weapon,r.kit,r.room,r.cave,r.size,cap]);
     if(!records.has(key))records.set(key,{name:r.actor,weapon:r.weapon,kit:r.kit,room:r.room,cave:r.cave,
-      roomName:r.roomName,size:r.size,cap,ms:0,damage:0,proc:0,area:0,coverage:0});
+      roomName:r.roomName,size:r.size,cap,ms:0,damage:0,support:0,debuff:0,proc:0,area:0,coverage:0});
     const t=records.get(key);
     t.ms+=ms;t.damage+=r.damage;
+    const support=archivedSupportDamage(r);
+    t.support=addSupportDamage(t.support,support);
+    t.debuff=addSupportDamage(t.debuff,recordDebuffDamage(r,support));
     t.proc+=(r.stats?.procs?.natural?.damage||0)+(r.stats?.procs?.forced?.damage||0);
     addBagObservation(t,r);
     if(r.mana?.ms&&Number.isFinite(r.mana.mean)){t.area+=r.mana.mean*r.mana.ms;t.coverage+=r.mana.ms}
@@ -43,7 +71,7 @@ function betterRecord(candidate,prior,rank){
 }
 
 // Keep attendance independent of score eligibility. A hunt can have several setups or no timed reading.
-function buildRecordBoard(hunts,{main,actor,rank,basis,room,weapon,min}){
+function buildRecordBoard(hunts,{main,actor,rank,basis,room,weapon,min,credit='total'}){
   const members=new Map(),history=[];
   for(const [id,hunt] of hunts){
     const present=[];
@@ -65,8 +93,15 @@ function buildRecordBoard(hunts,{main,actor,rank,basis,room,weapon,min}){
     for(const r of hunt.records){
       if(hunt.players.has(r.name)!==main||(actor&&r.name!==actor)||r.ms<min||
         (room&&r.room!==room)||(weapon&&r.weapon!==weapon))continue;
-      const dps=1000*r.damage/r.ms,mana=basis==='cap'?r.cap:r.coverage>=.95*r.ms?r.area/r.coverage:null;
-      const score={...r,dps,mana,ratio:mana>0?dps*1e6/mana:null,date:hunt.date,hunt:id};
+      let damage=r.damage;
+      if(credit!=='total'){
+        if(r.support===null||(credit==='debuffs'&&r.debuff===null))continue;
+        damage-=r.support;
+        if(credit==='debuffs')damage+=r.debuff;
+      }
+      const dps=1000*damage/r.ms,mana=basis==='cap'?r.cap:r.coverage>=.95*r.ms?r.area/r.coverage:null;
+      const debuffDps=r.debuff===null?null:1000*r.debuff/r.ms;
+      const score={...r,dps,debuffDps,mana,ratio:mana>0?dps*1e6/mana:null,date:hunt.date,hunt:id};
       if(!Number.isFinite(score[rank]))continue;
       const member=members.get(r.name);
       if(betterRecord(score,member.best,rank))member.best=score;
@@ -92,7 +127,10 @@ function renderRecruitBests(root,ranked,rank){
     lineupElement(link,'span','recordArrow','›').setAttribute('aria-hidden','true');
     const score=lineupElement(link,'span','recordScore'),r=member.best;
     lineupElement(score,'b','',r?format(r[rank])+' '+unit:'No qualifying reading');
-    if(r)lineupElement(score,'small','',[readableItem(r.weapon),caveLabel(r.room,r.cave,r.roomName)].join(' · '));
+    if(r){
+      lineupElement(score,'small','',[readableItem(r.weapon),caveLabel(r.room,r.cave,r.roomName)].join(' · '));
+      if(r.debuffDps>0)lineupElement(score,'small','',format(r.debuffDps)+' debuff DPS');
+    }
   }
   if(!ranked.length)root.textContent='No recruits in the recorded hunts yet.';
   return ranked.length;
@@ -102,22 +140,22 @@ function renderRecordHistory(root,history,rank,main){
   root.className='tablewrap';
   if(!history.length){root.textContent='No recorded hunts for this character yet.';return 0}
   const numeric=n=>Number.isFinite(n)?format(n):'—';
-  const fields=[h=>h.date,h=>h.best?.dps,h=>h.best?.ratio,h=>h.best?.weapon,
+  const fields=[h=>h.date,h=>h.best?.dps,h=>h.best?.ratio,h=>h.best?.debuffDps,h=>h.best?.weapon,
     h=>h.best?roomLabel(h.best.room,h.best.cave,h.best.roomName):h.cave,h=>h.best?.ms,
     h=>h.best?.size,h=>h.best?h.best.proc*1000/h.best.ms:null,h=>h.best?.mana,h=>h.sentryPct];
   const rows=sortedBy('recordHistory',history,fields,(a,b)=>(b.date??0)-(a.date??0)||a.id.localeCompare(b.id)).slice(0,bestLimit);
-  metricTable(root,['Hunt','DPS','DPS per 1M mana','Weapon / kit','Room','Seconds','Party size','Weapon proc DPS','Poet mana','Hunt Sentry time'],rows.map(h=>{
+  metricTable(root,['Hunt','DPS','DPS per 1M mana','Debuff DPS','Weapon / kit','Room','Seconds','Party size','Weapon proc DPS','Poet mana','Hunt Sentry time'],rows.map(h=>{
     const r=h.best;
-    return ['',numeric(r?.dps),numeric(r?.ratio),r?[readableItem(r.weapon),r.kit].filter(Boolean).join(' · '):h.excluded?'Excluded from rankings':'No qualifying reading',
-      fields[4](h)||'—',numeric(r?r.ms/1000:null),r?.size||'—',numeric(fields[7](h)),numeric(r?.mana),formatSentryPercent(h.sentryPct)];
-  }),{key:'recordHistory',initial:{col:0,desc:true},descending:[0,1,2,5,6,7,8,9],refresh:renderRecordPage});
+    return ['',numeric(r?.dps),numeric(r?.ratio),numeric(r?.debuffDps),r?[readableItem(r.weapon),r.kit].filter(Boolean).join(' · '):h.excluded?'Excluded from rankings':'No qualifying reading',
+      fields[5](h)||'—',numeric(r?r.ms/1000:null),r?.size||'—',numeric(fields[8](h)),numeric(r?.mana),formatSentryPercent(h.sentryPct)];
+  }),{key:'recordHistory',initial:{col:0,desc:true},descending:[0,1,2,3,6,7,8,9,10],refresh:renderRecordPage});
   const body=root.querySelector('tbody');
   for(const [i,h] of rows.entries()){
     const cell=body.rows[i].cells[0],r=h.best;
     const link=lineupElement(cell,'a','recordHuntLink',h.date==null?'Open hunt':huntDateFormat.format(h.date));
     link.href='#history/hunt/'+encodeURIComponent(h.id);
     if(main)lineupElement(cell,'small','',r?.name||h.names.join(', '));
-    if(r&&isSoniaName(r.name))body.rows[i].cells[3].append(soniaBagBadge(r.bagItems));
+    if(r&&isSoniaName(r.name))body.rows[i].cells[4].append(soniaBagBadge(r.bagItems));
     if(r)body.rows[i].cells[rank==='dps'?1:2].classList.add('recordMetric');
   }
   return history.length;
@@ -130,7 +168,8 @@ function renderRecordPage(){
   seconds.value=String(minimum);
   const filters=[room,weapon,minimum!==60,basis!=='cap'].filter(Boolean).length;
   $('recordFilters').querySelector('summary').textContent='Record filters'+(filters?' ('+filters+')':'');
-  const {ranked,history}=buildRecordBoard(recordHuntCache,{main,actor,rank,basis,room,weapon,min:minimum*1000});
+  const credit=$('recordCredit').value;
+  const {ranked,history}=buildRecordBoard(recordHuntCache,{main,actor,rank,basis,room,weapon,min:minimum*1000,credit});
   const root=$('recordTable');
   root.replaceChildren();
   const count=overview?renderRecruitBests(root,ranked,rank):renderRecordHistory(root,history,rank,main);
@@ -138,6 +177,7 @@ function renderRecordPage(){
   const peak=best?'All-time best '+format(best[rank])+(rank==='dps'?' DPS':' DPS per 1M mana')+' · ':'';
   $('recordNote').textContent=overview?'Select a recruit to see every recorded hunt.':peak+count+
     (count===1?' recorded hunt.':' recorded hunts.')+' Each hunt shows its best qualifying setup.';
+  if(credit==='debuffs')$('recordNote').textContent+=' Debuff DPS is the extra damage this character enabled on traced hits. Rankings require a recorded debuff breakdown.';
   $('recordMore').hidden=count<=bestLimit;
   $('recordMore').textContent=overview?'Show more recruits':'Show more hunts';
 }
@@ -174,7 +214,7 @@ function openRecordPage(scope,name){
   if(recordActorName||wasActor)$('recordTitle').focus({preventScroll:true});
   refreshBests();
 }
-for(const id of ['recordOrder','recordMana','recordRoom','recordWeapon','recordSeconds']){
+for(const id of ['recordOrder','recordCredit','recordMana','recordRoom','recordWeapon','recordSeconds']){
   $(id).onchange=()=>{bestLimit=50;renderRecordPage()};
 }
 $('recordMore').onclick=()=>{bestLimit+=50;renderRecordPage()};

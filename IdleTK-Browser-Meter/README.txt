@@ -176,7 +176,12 @@ performance report requires 15 minutes. Historical baselines only use preceding,
 captures at the same stable maximum mana with at least 95% mana coverage. Loadout baselines also
 match character, weapon and skill kit. Party baselines match room, party size and LFG rank.
 
-Open DPS records to see each recruit’s all-time best, ranked by raw DPS. Select a recruit for a dated
+Open DPS records to see each recruit’s all-time best. Damage credit defaults to Total (all support).
+Choose Personal + debuffs to count personal damage and the extra damage the character enabled on
+traced hits through armor breaks, curses, sleep or other tracked enemy debuffs. Personal only
+uses the character’s personal damage. Both options use the archived split and apply to raw and
+mana-normalized rankings. A setup with a missing split can still qualify for Total.
+The Debuff DPS column shows the contribution over the same sampled seconds. Select a recruit for a dated
 history of every recorded hunt they joined, or select Main Poet for the player’s hunts. Each hunt
 shows its best qualifying setup. Hunts without a qualifying reading still appear in the history.
 Filter by room, weapon or minimum seconds, or rank by DPS per million mana using stable maximum

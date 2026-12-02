@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs'),vm=require('node:vm');
 
 const env=vm.createContext({$:()=>({})});
-for(const file of ['cave-catalog','cave-labels','database','performance','hunt-summary','table-sort','evidence-pickers','records']){
+for(const file of ['cave-catalog','cave-labels','database','performance','hunt-summary','table-sort','evidence-pickers','held-model','role-ratings','tier-model','records']){
   vm.runInContext(fs.readFileSync('IdleTK-Browser-Meter/'+file+'.js','utf8'),env);
 }
 const row=(actor,damage,extra={})=>({
@@ -64,4 +64,45 @@ test('excluded hunts appear in the character history and cannot win a record',()
   assert.equal(result.ranked[0].hunts,2);
   assert.equal(result.history[1].excluded,true);
   assert.equal(result.history[1].best,null);
+});
+
+test('personal, personal plus debuffs, and total rank by the selected damage credit',()=>{
+  const skills={
+    'Weapon · winter scepter':{damage:2400},'Weapon support · winter scepter':{damage:3000},
+    'Skill support · Requiem':{damage:1200},'Skill support · Valor':{damage:1800},
+    'Weapon support · spectral leaf':{damage:600}
+  };
+  const mana={ms:60000,capMin:2e6,capMax:2e6,mean:1e6};
+  const hunts=new Map([['one',env.collectHuntRecords([
+    row('Vale',9000,{mana,supportDamage:6600,stats:{skills},rawDamage:5000}),
+    row('Moss',7200,{mana,supportDamage:0}),row('Lyra',1200,{mana,stats:{skills:{'Skill support · Scourge':{damage:1200}}}})
+  ])]]);
+  assert.deepEqual(Array.from(board(hunts).ranked,m=>[m.name,m.best.dps]),[['Vale',150],['Moss',120]]);
+  assert.deepEqual(Array.from(board(hunts,{credit:'debuffs'}).ranked,m=>[m.name,m.best.dps]),[['Moss',120],['Vale',110]]);
+  const best=changes=>board(hunts,{actor:'Vale',...changes}).history[0].best;
+  assert.equal(best({credit:'personal'}).dps,40);
+  assert.equal(best({credit:'debuffs',rank:'ratio'}).ratio,55);
+  assert.equal(best({credit:'debuffs',rank:'ratio',basis:'mean'}).ratio,110);
+  assert.equal(best({credit:'total'}).debuffDps,70);
+  assert.equal(board(hunts,{main:true,credit:'debuffs'}).history[0].best.dps,20);
+});
+
+test('debuff records pool captured time and require a breakdown for the whole setup',()=>{
+  const known=row('Vale',6000,{stats:{skills:{
+    'Swing / on-hit':{damage:3600},'Weapon support · Sa san cursed blade++':{damage:1200},
+    'Weapon support · musical charm':{damage:600},'Skill support · Inspire':{damage:600}
+  }}});
+  const best=(extra,credit)=>board(new Map([['one',env.collectHuntRecords([known,
+    row('Vale',1200,{duration:120000,segment:'b',...extra})])]]),{actor:'Vale',credit}).history[0].best;
+  const pooled=best({supportDamage:0},'debuffs');
+  assert.equal(pooled.dps,6600/180);
+  assert.equal(pooled.debuffDps,10);
+  for(const extra of [{supportDamage:600},{contributed:600},
+    {supportDamage:600,stats:{skills:{'Skill support · Scourge':{damage:300},'Other skills':{damage:900}}}},
+    {supportDamage:600,stats:{skills:{'Skill support · Unknown':{damage:600}}}}]){
+    assert.equal(best(extra,'debuffs'),null);
+    assert.equal(best(extra,'total').dps,40);
+    assert.equal(best(extra,'total').debuffDps,null);
+  }
+  assert.equal(best({supportDamage:600},'personal').dps,4200/180);
 });
