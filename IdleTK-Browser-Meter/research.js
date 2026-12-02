@@ -291,7 +291,7 @@ function rankTable(body,entries,{prefix,total,ms,meta,selectedName,base,ref,acti
     if(party){
       const im=button.firstChild;
       updatePortraitBag(im,name,recordedBagItems(person));
-      showPortrait(im,portrait,'center',64);
+      showPortrait(im,portrait);
       im.title=portrait.startsWith('data:')?'Character’s in-game sprite':'Illustrated class icon';
     }else{
       const description=formula(name,person,'skill',side);

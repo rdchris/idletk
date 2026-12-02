@@ -331,6 +331,9 @@ body.meter {max-width:1600px}
   .rosterBody > .tablewrap,.skillScopeBody > .tablewrap {flex:auto;width:100%}
   #party > tr[data-key] > td:nth-child(5),.rosterWrap > table > thead > tr > th:nth-child(5) {display:none}
 }
+@media(max-width:375px){
+  #combatBreakdown:has(#portraits[aria-pressed=true]) .rosterWrap th:first-child {width:148px}
+}
 
 .previousHunt {margin:12px 0 16px;padding:0 14px 10px;border-top:3px solid #996534}
 .previousHunt>h2 {margin:0 -14px 8px}
