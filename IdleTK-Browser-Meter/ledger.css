@@ -113,7 +113,6 @@ h2,summary {font-size:16px;line-height:1.25}
 .panelhead h2 {background:none;padding:5px;margin:0 auto 0 0}
 .panelhead span:empty {display:none}
 .panelhead button {min-height:28px;padding:4px 8px;font-size:12px}
-#charts[aria-pressed=true] {background:#e9c793;color:#392414}
 .breakdown {padding:7px 11px;background:none;gap:10px;align-items:start}
 .breakdown:has(canvas[hidden]) {display:block}
 .breakdown canvas {align-self:center}
@@ -127,8 +126,7 @@ h2,summary {font-size:16px;line-height:1.25}
 td button.link {color:#382311;text-decoration:none}
 td button.link:hover {text-decoration:underline}
 #party button.link,#skills button.link {display:inline-flex;align-items:center;line-height:1.15;min-height:32px}
-#party button .swatch,#skills button .swatch {display:none}
-body:has(#charts[aria-pressed=true]) :is(#skills,#party) button .swatch {display:inline-block;flex:none}
+:is(#skills,#party) button .swatch {display:inline-block;flex:none}
 .shareCell {min-width:55px}
 .shareTrack {--share:0%;display:block;width:100%;max-width:75px;height:5px;margin:3px 0 0 auto;border:1px solid #775735;background:linear-gradient(to right,#94512d var(--share),#cdac77 var(--share))}
 .loadout {line-height:1.8;color:#51351e}

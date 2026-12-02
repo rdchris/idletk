@@ -10,16 +10,18 @@ function mergeStats(to,from){
 }
 function archivedShareCharts(party,total,selectActor,selectSkill){
   const panel=document.createElement('details'),summary=document.createElement('summary');
-  summary.textContent='Damage share';panel.open=localStorage.getItem('ledger-charts-above')!=='false';
+  summary.textContent='Damage share';panel.open=true;
   const charts=document.createElement('div');charts.className='shareOverview';panel.append(summary,charts);
   function chart(){
     const figure=document.createElement('figure'),label=document.createElement('figcaption'),canvas=document.createElement('canvas');
     canvas.width=canvas.height=640;canvas.setAttribute('role','img');
-    figure.append(label,canvas);charts.append(figure);
+    const selection=document.createElement('small');
+    figure.append(label,canvas,selection);charts.append(figure);
     return (title,rows,damage,prefix,focus,onSelect)=>{
       label.textContent=title;
       canvas.setAttribute('aria-label',title+(damage?'. Values in the breakdown table.':'. No skill damage was recorded.'));
-      const at=drawShareRing(canvas,rows,damage,prefix,focus);
+      selection.textContent=sharePieLabel(focus,damage);
+      const at=drawSharePie(canvas,rows,damage,prefix);
       canvas.onpointermove=e=>{
         const slice=at(e);
         canvas.title=slice?slice.name+' · '+format(slice.damage)+' damage · '+(100*slice.damage/damage).toFixed(1)+'%':'';

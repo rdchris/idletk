@@ -7,10 +7,16 @@ const vm = require('node:vm');
 function meter() {
   let now = 0, paints = 0;
   const controls = new Map();
+  const canvasContext = {
+    clearRect() { paints++; },
+    beginPath() {}, moveTo() {}, arc() {}, closePath() {}, fill() {}, stroke() {}
+  };
   const context = vm.createContext({
     $: id => {
       if (!controls.has(id)) controls.set(id, {
-        value: '', options: [], setAttribute() {}, closest() {},
+        value: '', options: [], setAttribute() {}, closest() {}, width: 640,
+        getContext: () => canvasContext,
+        getBoundingClientRect: () => ({left: 10, top: 20, width: 160, height: 160}),
         replaceChildren(...options) { this.options = options; }
       });
       return controls.get(id);
@@ -22,10 +28,9 @@ function meter() {
     Option: class { constructor(_, value) { this.value = value; } },
     setInterval() {}, mountDamageViews() {}, sortableTable() {},
     context: '', currentCaveTitle: () => 'Dragon 6', huntKills: 0, huntXp: 0,
-    liveSentryMs: time => time, sentryPartyTotals: time => ({damage:0,ms:time}),
-    drawShareRing: () => { paints++; return () => undefined; }
+    liveSentryMs: time => time, sentryPartyTotals: time => ({damage:0,ms:time})
   });
-  for (const file of ['database.js', 'research.js']) {
+  for (const file of ['database.js', 'share-chart.js', 'research.js']) {
     vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'IdleTK-Browser-Meter', file), 'utf8'), context);
   }
   return {
@@ -35,7 +40,7 @@ function meter() {
   };
 }
 
-test('clock ticks reuse live aggregates and share rings until another hit arrives', () => {
+test('clock ticks reuse live aggregates and share pies until another hit arrives', () => {
   const ui = meter();
   ui.run("startTimer(); selected='Sonia'; remember({actor:'Sonia',side:'Outgoing',skill:'Direct',amount:100})");
   ui.advance(1000);
@@ -51,6 +56,23 @@ test('clock ticks reuse live aggregates and share rings until another hit arrive
   assert.equal(ui.run("next.skillsFor('Sonia')[0].damage"), 200);
   ui.run("pie('partyPie',next.party,next.total,'actor',()=>{})");
   assert.equal(ui.paints(), 2);
+});
+
+test('damage pie slices extend to the center and report the selected share', () => {
+  const ui = meter();
+  ui.run(`
+    const data = [{name:'Sonia',damage:75},{name:'Kardov',damage:25}];
+    let choice;
+    pie('partyPie',data,100,'actor',name=>{choice=name});
+  `);
+  assert.equal(ui.run("$('partyPieLabel').textContent"), 'Whole party · 100%');
+  ui.run("$('partyPie').onclick({clientX:86,clientY:96})");
+  assert.equal(ui.run('choice'), 'Kardov');
+  ui.run("selected=choice; pie('partyPie',data,100,'actor',name=>{choice=name})");
+  assert.equal(ui.run("$('partyPieLabel').textContent"), 'Kardov · 25.0%');
+  assert.equal(ui.paints(), 1);
+  ui.run("choice=undefined; $('partyPie').onclick({clientX:11,clientY:21})");
+  assert.equal(ui.run('choice'), undefined);
 });
 
 test('timeline filters party, actor and side, and retains cast-only skills across merged buckets and snapshots',()=>{

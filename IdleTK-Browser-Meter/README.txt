@@ -30,8 +30,8 @@ midnight are split proportionally across the affected days and marked Estimated.
 Combat ledger 1.15.0
 Select a party member to inspect their skills and the portion of credited damage supplied by their
 weapon support. Open Compare recruits and expand Buff contribution by cast for individual spell casts. Compact numbers are the default.
-Choose Exact to see full live totals, or hover a number for its exact value. Share charts toggles
-the share chart on the Roster and Skills tabs. Click a chart slice or character name to select
+Choose Exact to see full live totals, or hover a number for its exact value. The Roster and Skills tabs show
+pie charts for their damage shares. Click a chart slice or character name to select
 the character, see their portrait and inspect their skills. Click a column heading to sort.
 Archived hunt details also show both charts and the selected character’s portrait.
 Click again to reverse direction. Hunt history, leaderboard, records and cast pages sort across
