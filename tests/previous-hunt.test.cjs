@@ -207,6 +207,7 @@ test('the all-time board includes older and other-cave records and preserves the
   assert.deepEqual(Array.from(h.caveLeaders[0].roster,m=>m.name),['Sonia','Core']);
   assert.equal(h.priorBest.id,'old champion');
   assert.equal(h.leaders.find(r=>r.id==='current').xpRate,60000);
+  assert.equal(h.caveLeaders.find(r=>r.id==='current').totalXpRate,120000);
   assert.ok(!h.leaders.some(r=>r.id==='old unknown bonus'));
   assert.deepEqual(Array.from(h.withCharms.leaders.slice(0,3),r=>r.id),['old unknown bonus','boosted','current']);
   assert.equal(h.withCharms.priorBest.id,'old unknown bonus');
@@ -234,6 +235,9 @@ test('hunt report ranks the party by measured damage over the selected room scop
   const {caveHistory:h}=await archive(rows)('fast total');
   assert.deepEqual(Array.from(h.totalDps.caveLeaders,r=>[r.id,r.totalDps]),[['fast total',106],['fast Sentry',40]]);
   assert.deepEqual(Array.from(h.dps.leaders,r=>[r.id,r.dps]),[['fast Sentry',80],['fast total',12],['old',12]]);
+  for(const board of [h.withCharms,h.dps,h.totalDps,h.sentryMs]){
+    assert.equal(board.caveLeaders.find(r=>r.id==='fast total').totalXpRate,360000);
+  }
 });
 
 test('both report boards count ten confirmed Sentry minutes across visits once per party',async()=>{

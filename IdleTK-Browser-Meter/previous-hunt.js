@@ -60,7 +60,7 @@ async function withPreviousHunt(report,{completionScreen=false}={}){
     if(!rankEligible&&!timeEligible&&!compare&&!completionScreen)return;
     const roomYields=Array.from(segments.values(),s=>({key:s.room,cave:s.cave,ms:s.duration,damage:s.hasDamage}));
     const exact=comparisonCave({completed:true,duration:h.ms,started:0,roomYields});
-    const run={id:h.id,ended:h.ended,cave:exact||h.cave,confirmedSentryMs:h.confirmedSentryMs,sentryMs:h.sentryMs,sentryPct:h.sentryPct,xpRate:h.rankRate,
+    const run={id:h.id,ended:h.ended,cave:exact||h.cave,confirmedSentryMs:h.confirmedSentryMs,sentryMs:h.sentryMs,sentryPct:h.sentryPct,xpRate:h.rankRate,totalXpRate:h.rate,
       roster:isCurrent?current.members:rankedHuntRoster(h)};
     if(!isCurrent&&(completionScreen||compare)&&cave&&exact===cave&&h.ended<=report.started){
       keepTopHunts(recent,run,completionScreen?completionHistoryLimit:caveHistoryLimit,newestHunt);

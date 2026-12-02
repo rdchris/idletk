@@ -2,6 +2,8 @@ const huntDateFormat=new Intl.DateTimeFormat(undefined,{month:'short',day:'numer
 const lineupNumber=n=>Number.isFinite(n)?Math.round(n).toLocaleString():'—';
 const leaderboardNumber=new Intl.NumberFormat(undefined,{notation:'compact',maximumFractionDigits:1});
 const leaderboardScore=n=>Number.isFinite(n)?leaderboardNumber.format(n):'—';
+const totalXpRateLabel='Total XP/hour';
+const totalXpRateText=rate=>totalXpRateLabel+' · '+leaderboardScore(rate);
 function lineupElement(parent,tag,className,text){
   const el=document.createElement(tag);
   if(className)el.className=className;
@@ -108,8 +110,13 @@ function renderHuntLeaders(parent,current,history,notice){
       lineupTime(entry,run.ended);
       const share=Number.isFinite(run.sentryPct)?' ('+formatSentryPercent(run.sentryPct)+')':'';
       if(key!=='sentryMs')lineupElement(entry,'span','','Sentry Room time '+formatSentryDuration(run.sentryMs)+share);
+      const totalIsScore=xp&&toggle.checked;
+      if(!totalIsScore)lineupElement(entry,'span','',totalXpRateText(run.totalXpRate));
       if(run.id===current.id)lineupElement(entry,'span','rankMarker','This hunt');
-      lineupElement(summary,'strong','rankRate',key==='sentryMs'?formatSentryDuration(run[key]):leaderboardScore(run[key])+' '+(xp?'XP/hr':'DPS'));
+      let score=leaderboardScore(run[key])+' DPS';
+      if(xp)score=totalIsScore?totalXpRateText(run.totalXpRate):leaderboardScore(run.xpRate)+' XP/hr without charms';
+      if(key==='sentryMs')score=formatSentryDuration(run.sentryMs);
+      lineupElement(summary,'strong','rankRate',score);
       renderHuntParty(li,{members:run.roster},history.profiles,'Sentry DPS');
     });
     if(!leaders.length){

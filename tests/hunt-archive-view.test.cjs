@@ -222,6 +222,40 @@ test('the open party leaderboard reranks on each committed hunt and loads missed
   assert.match($('rankLatestStatus').textContent, /#1 of 3/);
 });
 
+test('party leaderboard cards retain the absolute XP/hour with charms for every score basis', async () => {
+  const {env,$,capture}=view();
+  const hunt=capture('party',1,1000,2e6,'Dragon 6',600000);
+  const segment=hunt.segments.get('party');
+  Object.assign(segment,{xp:100,charmXp:20});
+  env.visitHuntSummaries=async visit=>visit(env.summarizeHunt(hunt),hunt.segments);
+  env.renderHuntParty=()=>{};
+  $('huntMetric').value='rate';$('huntBasis').value='raw';$('rankIncludeCharms').checked=true;
+  $('rankOrder').value='rank';
+  function readings(){
+    const [head,facts]=$('rankTable').children[0].children;
+    return [head.children[2],...facts.children].map(pair=>pair.children.map(el=>el.textContent));
+  }
+  const totals=()=>readings().filter(([label])=>label==='Total XP/hour');
+  await env.loadHuntRanks();
+  assert.deepEqual(totals(),[['Total XP/hour','600']]);
+  assert.deepEqual(readings()[0],totals()[0]);
+  $('huntMetric').value='dps';$('huntMetric').onchange();
+  assert.deepEqual(totals(),[['Total XP/hour','600']]);
+  assert.match($('rankLatestStatus').textContent,/Total XP\/hour · 600/);
+  $('huntMetric').value='rate';$('huntBasis').value='mana';$('huntMetric').onchange();
+  assert.deepEqual(totals(),[['Total XP/hour','600']]);
+  assert.deepEqual(readings()[0],['Total XP/hour / 1M mana','300']);
+  $('rankIncludeCharms').checked=false;$('rankIncludeCharms').onchange();
+  assert.deepEqual(totals(),[['Total XP/hour','600']]);
+  assert.deepEqual(readings()[0],['XP/hour without charms / 1M mana','240']);
+  $('huntMetric').value='sentryMs';$('huntMetric').onchange();
+  for(const [xp,expected] of [[100,'600'],[0,'0'],[undefined,'—']]){
+    Object.assign(segment,{xp,charmXp:undefined});
+    await env.loadHuntRanks();
+    assert.deepEqual(totals(),[['Total XP/hour',expected]]);
+  }
+});
+
 test('party standings rank whole-hunt DPS, Sentry DPS and XP/hour independently', async () => {
   const {env,$,capture}=view();
   const sentry=capture('sentry',2,120000,1e6,'Dragon 6',600000);
