@@ -44,8 +44,7 @@ const c316SiteNames={
   'physical-estimate':{...siteNames['physical-estimate'], I:'C'},
   'amber-drops':{O:'I', I:'C'}
 };
-// Build 90eec88e5d79 uses the same site-local names as 00dd2ff6f25e.
-const latestNames={
+const build90eecNames={
   ...c316Names,
   kk:'P2', Dw:'qw', y_:'E_', ou:'fu', YDe:'y8e', wn:'vn', cV:'GV', Pm:'$m', Ude:'Q0e',
   Fr:'Vr', Bm:'jm', n7:'S7', ts:'Wt', en:'an', Ft:'$t', E1:'L1', RDe:'sue',
@@ -59,6 +58,30 @@ const latestNames={
   qL:'E8', ld:'pd', F0:'V0', XR:'wI', s8:'N8', Zz:'OV', LNe:'cLe', jde:'q0e',
   i7t:'rTt', Oe:'Oe', dt:'pt', os:'ns', ke:'xe'
 };
+const build9f6Names={
+  kk:'fx', Dw:'Ak', y_:'B_', ou:'vu', YDe:'UPe', wn:'An', cV:'yq', Pm:'Jm', Ude:'X_e',
+  Fr:'_r', Bm:'tg', n7:'l7', ts:'Wt', en:'Ks', pt:'wt', Ft:'$t', ro:'wo', yh:'Dh',
+  E1:'J1', RDe:'epe', zm:'dg', Ede:'I_e', Lvt:'Q5t', Pvt:'Z5t', ZS:'t7', VL:'C9', EDe:'TPe',
+  Bz:'qX', BNe:'H9e', KNe:'B9e', Ade:'M_e', Sde:'E_e', QNe:'q9e', qNe:'X9e',
+  Nvt:'X5t', Ovt:'V5t', pf:'If', Ho:'Go', C_:'Q_', Bo:'Uo', B1:'hy', h7:'_7',
+  T1:'Z1', A1:'Q1', X7:'nT', D1:'ry', kr:'Dr', J$e:'tze', p7:'y7', m8:'J9',
+  Dn:'Rn', g2:'c2', r7:'d7', j0:'lu', H1:'cy', j4:'nI', l7:'f2', k2:'u2',
+  Um:'hg', h4:'yR', T2:'b2', l0e:'mpe', MV:'Dq', EV:'Nq', bV:'tI', y0e:'Epe',
+  H_:'np', xa:'Ia', Y0:'cu', H7t:'n4t', z1:'yy', bSt:'DEt', Ms:'Cs', FDe:'BPe',
+  KDe:'HPe', IL:'d9', T_:'Y_', R1:'ty', qL:'N9', ld:'Rd', F0:'au', XR:'eI',
+  s8:'K9', Zz:'lq', LNe:'D9e', jde:'V_e', gl:'Sl', i7t:'TMt', Oe:'Ie', dt:'_t', os:'is', ke:'ye'
+};
+const build9f6SiteNames={
+  'spite-estimate':{e:'t'}, 'spite-credit':{e:'t',r:'l',a:'e'},
+  'heal-player':siteNames['heal-player'], 'wind-master':siteNames['wind-master'],
+  'poet-retribution':siteNames['poet-retribution'], 'poet-requiem':siteNames['poet-requiem'],
+  'poet-requiem-effect':siteNames['poet-requiem'], 'poet-awe':siteNames['poet-awe'],
+  'physical-estimate':{b:'g',g:'b',I:'R',M:'C'}, 'amber-drops':{O:'D',I:'R',R:'M'},
+  'hunt-xp':siteNames['hunt-xp'], destiny_spear:{r:'c'}
+};
+// Spite can temporarily suppress the wake multiplier. Read the same target state
+// the game passes to its damage function, after that temporary change.
+const build9f6SiteOverrides={'spite-estimate':{prefix:'let l;try{l=Math.max(1,'}};
 function currentCode(code,site,names=clientNames,localNames=siteNames){
   const locals=localNames[site];
   // Substitute whole identifiers in one pass so swapped names stay distinct.
@@ -82,12 +105,14 @@ function currentSite(probe,translate=currentCode){
   }
   return result;
 }
-function mappedProfile(names,locals){
+function mappedProfile(names,locals,overrides={}){
   const code=(source,site)=>currentCode(source,site,names,locals);
-  return {code,site:probe=>currentSite(probe,code),extra:[summonSite]};
+  return {code,site:probe=>currentSite({...probe,...overrides[probe.kind]},code),extra:[summonSite]};
 }
+const currentClientBuild='9f6aeea5afea';
 const clientProfiles=new Map([
-  ['90eec88e5d79',mappedProfile(latestNames,siteNames)],
+  [currentClientBuild,mappedProfile(build9f6Names,build9f6SiteNames,build9f6SiteOverrides)],
+  ['90eec88e5d79',mappedProfile(build90eecNames,{...siteNames,destiny_spear:{r:'c'}})],
   ['c316a79ef396',mappedProfile(c316Names,c316SiteNames)],
   ['00dd2ff6f25e',mappedProfile(clientNames,siteNames)],
   ['722672a1fed8',{code:code=>code,site:probe=>probe,extra:[]}]
@@ -99,5 +124,5 @@ function clientProfile(build,source){
     const party=profile.site(probes[0]);
     if(source.includes(party.prefix+party.anchor))return profile;
   }
-  return clientProfiles.get('90eec88e5d79');
+  return clientProfiles.get(currentClientBuild);
 }

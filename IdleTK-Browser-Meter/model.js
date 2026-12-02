@@ -223,7 +223,7 @@ function layout(source,advanced=false,extra=[],profile) {
     ['zangzes_club','ZS(n,e,this,l,e.time.now,16764040,16764040,r*VL)'],
     ['zinte_club','Ft(n,u,ro(n,u,d,this.floorPct,e.time.now),e,{color:10083839,honorAC:!1})']
   ].flatMap(([weapon,signature])=>{
-    const call=code(signature);
+    const call=code(signature,weapon);
     const index=source.indexOf(call);
     return index>=0&&source.indexOf(call,index+1)<0?[{weapon,start:index,end:index+call.length}]:[];
   });

@@ -91,7 +91,8 @@ Outgoing shares use the client’s credited damage, including overkill if the ga
 labels come from the executing combat code. The client can combine venom sources and some weapon effects.
 New captures identify Ultimate Tornado, primary recruit swings, active swing bonuses and delayed Zibong soul wisps. Venom ticks retain their provider when one observed application owns the mark. Overlapping providers stay shared. The archive preserves supported item slots through delayed damage and shows shared timer intervals once. The meter preserves those shared or unresolved categories. Incoming tracks the main player's damage taken.
 Live damage shares use the party or selected combatant’s outgoing total. Only aggregate statistics are retained during capture. If DevTools or another debugger takes over, reconnect in the meter.
-New game builds automatically use the damage trace locations from c316a79ef396. The meter checks those locations in the loaded client when it connects. Builds 722672a1fed8 and 00dd2ff6f25e use their original mappings.
+The meter supports IdleTK client 9f6aeea5afea and the earlier checked builds 90eec88e5d79,
+c316a79ef396, 00dd2ff6f25e, and 722672a1fed8. It checks the loaded client's trace locations when it connects.
 In 00dd2ff6f25e the client credits Wind Master hits to the Poet and groups a recruit’s leashed troop
 with its owner. The meter follows those credits and counts each forwarded hit once.
 

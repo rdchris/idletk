@@ -22,18 +22,18 @@ test('build profiles select their own recruit credit function and Wind Master re
 
 test('unversioned and retagged bundles use the matching party profile', () => {
   const probe = vm.runInContext('probes[0]', meter);
-  for (const [id,helper] of [['722672a1fed8','kk'],['00dd2ff6f25e','Ek'],['c316a79ef396','Lk'],['90eec88e5d79','P2']]) {
+  for (const [id,helper] of [['722672a1fed8','kk'],['00dd2ff6f25e','Ek'],['c316a79ef396','Lk'],['90eec88e5d79','P2'],['9f6aeea5afea','fx']]) {
     const source = 'function '+helper+'(n,e,t=n?._scene?.time?.now??0){let s=Number(e)||0';
     const profile = meter.clientProfile(id);
     assert.equal(profile.site(probe).prefix+profile.site(probe).anchor, source);
     for (const build of ['future-build', null]) assert.equal(meter.clientProfile(build, source), profile);
   }
-  assert.equal(meter.clientProfile(null).code('kk'), 'P2');
+  assert.equal(meter.clientProfile(null).code('kk'), 'fx');
   assert.equal(meter.clientProfile('c316a79ef396').code('O,I', 'amber-drops'), 'I,C');
   assert.equal(meter.clientProfile('90eec88e5d79').code('O,I', 'amber-drops'), 'C,I');
 });
 
-test('the 90eec88e5d79 client resolves party credit and direct weapon hits', () => {
+test('the previous client resolves party credit and direct weapon hits', () => {
   const source = [
     'function P2(n,e,t=n?._scene?.time?.now??0){let s=Number(e)||0;',
     'recordDamage(e,t){this.totalDamage+=e',
@@ -53,6 +53,53 @@ test('the 90eec88e5d79 client resolves party credit and direct weapon hits', () 
   assert.equal(directHit(5), true);
   assert.equal(directHit(6), false);
   assert.throws(() => meter.layout(source+'\n'+source.split('\n')[0], false, [], profile), /Unsupported client source at party/);
+});
+
+test('the current client resolves direct hits and scheduled Destiny Spear damage', () => {
+  const source = [
+    'function fx(n,e,t=n?._scene?.time?.now??0){let s=Number(e)||0;',
+    'recordDamage(e,t){this.totalDamage+=e',
+    '_applyKitHit(e,t,s,a){let o=Math.max(1,_t.applyDefenseModifiers(this._kitHit(t,a,e),e,a));return e.currentHp-=o,e.aggroFromHit?.(),this._creditDamage(o,a)',
+    'taken(n,e="other"){if(!Ak)return',
+    '_fireKitMove(e,t,s){default:return!0}}_swingAt',
+    '$t(n,e,wo(n,e,1))',
+    'recordDamage:{value:a=>fx(e,a)}',
+    '$t(n,c,wo(n,c,I_e,0,e.time.now),e,{color:13395524,honorAC:!1})'
+  ].join('\n');
+  const profile = meter.clientProfile('9f6aeea5afea');
+  const plan = meter.layout(source, false, [], profile);
+  assert.equal(plan.allyHelper, 'fx');
+  const frame = lineNumber => ({scriptId:'game',lineNumber,columnNumber:0});
+  assert.equal(plan.directProcCall([{scriptId:'game',functionName:'$t'},frame(5)],'game'),true);
+  assert.equal(plan.delayedWeapon([frame(6),frame(7)],'game'),'destiny_spear');
+  assert.equal(plan.delayedWeapon([frame(7)],'game'),'');
+});
+
+test('current Spite attribution uses the sleep state the damage call sees', () => {
+  const sites = vm.runInContext("supportSites.filter(site=>site.kind.startsWith('spite-'))", meter);
+  const [estimate,credit] = Array.from(sites,site=>meter.clientProfile('9f6aeea5afea').site(site));
+  const source = 'let l;try{l=Math.max(1,_t.applyDefenseModifiers(i,t,s))}finally{a&&(t.sleep=r)}return t.currentHp-=l,e.recordDamage?.(l,"hyun_moo_spite_poet")';
+  assert.ok(source.includes(estimate.prefix+estimate.anchor));
+  assert.ok(source.includes(credit.prefix+credit.anchor));
+  const tracker = meter.buildSupportTracker();
+  const target = {sleep:2,_sleepUntil:100,procRendAc:4,procRendUntil:0};
+  const sleeper = {name:'Sleeper'}, armorBreak = {name:'Armor Break'};
+  tracker.grant(target,armorBreak,'cursed_staff',0,100,4);
+  target.procRendUntil = 100;
+  tracker.sleep(target,sleeper,'midnight_sword',2,1);
+  const damage = vm.runInNewContext(
+    '(t,i,s)=>{'+estimate.action+';const l=_t.applyDefenseModifiers(i,t,s);return ['+credit.args+']}',
+    {tracker,_t:{applyDefenseModifiers:(raw,mob)=>(raw+mob.procRendAc)*mob.sleep},e:{name:'Poet'}}
+  );
+  const [actor,normalDamage,normalShares] = damage(target,100,10);
+  assert.equal(actor,'Poet');
+  assert.equal(normalDamage,208);
+  assert.deepEqual(JSON.parse(normalShares),[['Armor Break','cursed_staff',4],['Sleeper','midnight_sword',104]]);
+  // The client sets sleep to one during a keep-sleep hit and restores it afterward.
+  target.sleep = 1;
+  const [,preservedDamage,preservedShares] = damage(target,100,10);
+  assert.equal(preservedDamage,104);
+  assert.deepEqual(JSON.parse(preservedShares),[['Armor Break','cursed_staff',4]]);
 });
 
 test('a recruit summon owns one forwarded hit even when a free troop deals identical damage', () => {
@@ -116,7 +163,7 @@ test('amber capture emits the raw item and stack quantity across client builds',
   const items=[...raw,'crafted_white_amber','amber_bracelet','well_crafted_amber','tarnished_dark_amber']
     .map((identifier,i)=>({item:{identifier},amount:i+1}));
   items.push({item:null,amount:1});
-  for(const [build,loot] of [['722672a1fed8','I'],['00dd2ff6f25e','I'],['c316a79ef396','C'],['90eec88e5d79','I']]){
+  for(const [build,loot] of [['722672a1fed8','I'],['00dd2ff6f25e','I'],['c316a79ef396','C'],['90eec88e5d79','I'],['9f6aeea5afea','R']]){
     const site=meter.clientProfile(build).site(probe),events=[];
     vm.runInNewContext('(function(){'+site.action+'}).call({_mapId:"room"})',
       {[loot]:items,tracker:{emit:(...args)=>events.push(args)}});
