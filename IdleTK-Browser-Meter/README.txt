@@ -1,9 +1,9 @@
-Poet Combat Ledger • Chrome
-=============================
+POet companion • Chrome
+=======================
 
 1. Extract the ZIP. In Chrome, open chrome://extensions and enable Developer mode if needed.
 2. Choose Load unpacked and select the extracted IdleTK-Browser-Meter folder (the folder containing manifest.json).
-3. In your existing play.idletk.com game tab, open the Extensions menu and click Poet Combat Ledger.
+3. In your existing play.idletk.com game tab, open the Extensions menu and click POet companion.
 4. In the separate meter window, click Connect to IdleTK. Chrome requires debugger permission when loading the extension.
    The game tab can stay open throughout. Chrome displays its debugging banner while attached.
 5. Switch between Live meter, Hunt archive and Tier lists in the meter window. The Live hunt clock measures observed time in the current cave across room changes. Connecting partway through a hunt starts timing from connection.

@@ -1,4 +1,4 @@
-# IdleTK combat meter
+# POet companion
 
 The Chrome extension records combat from an open IdleTK game tab and displays a live party damage ledger, hunt history, and weapon tier lists. This repository also includes the macOS meter app and packaged ZIPs.
 
@@ -6,7 +6,7 @@ The Chrome extension records combat from an open IdleTK game tab and displays a 
 
 1. Open `chrome://extensions` and enable **Developer mode**.
 2. Click **Load unpacked** and select `IdleTK-Browser-Meter/`, the folder containing `manifest.json`. If you downloaded the extension ZIP, extract it first.
-3. Open your game tab at `https://play.idletk.com`, click **Poet Combat Ledger** in Chrome’s Extensions menu, then click **Connect to IdleTK** in the meter window. The **Live** indicator confirms capture has started.
+3. Open your game tab at `https://play.idletk.com`, click **POet companion** in Chrome’s Extensions menu, then click **Connect to IdleTK** in the meter window. The **Live** indicator confirms capture has started.
 
 See the [meter guide](IdleTK-Browser-Meter/README.txt) for debugger permissions, hunt controls, and damage attribution.
 
