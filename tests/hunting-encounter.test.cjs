@@ -111,12 +111,12 @@ test('the timer keeps Bored between hunts and assigns stable, distinct emotes to
   }
   render([['bored',56]],'Sonia (Bored)',false);
   context.activeCave='dragon';
-  render([['standing',64],['recruit',64]],'Sonia, Recruit',true);
+  render([['standing',96],['recruit',96]],'Sonia, Recruit',true);
   await new Promise(resolve=>setImmediate(resolve));
   const label=Array.from(requests[0],([name,emote])=>name+' ('+emote[0]+emote.slice(1).toLowerCase()+')').join(', ');
   assert.equal(new Set(requests[0].map(([,emote])=>emote)).size,2);
   assert.ok(requests[0].every(([,emote])=>emote!=='BORED'));
-  render([['Sonia emote',64],['Recruit emote',64]],label,true);
+  render([['Sonia emote',96],['Recruit emote',96]],label,true);
   assert.equal(requests.length,1);
   context.activeCave='';
   render([['bored',56]],'Sonia (Bored)',false);

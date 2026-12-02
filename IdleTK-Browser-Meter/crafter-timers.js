@@ -145,7 +145,7 @@ function renderTimers() {
     }
     const [image,labels,timer]=row.children;
     image.hidden=!item.sprite;
-    if (item.sprite) showPortrait(image,'crafter-sprites/'+item.sprite+'.png','center',96);
+    if (item.sprite) showPortrait(image,'crafter-sprites/'+item.sprite+'.png','center',timerPortraitSize);
     setText(labels.children[0],item.worker);
     setText(labels.children[1],item.task);
     setText(labels.children[2],item.detail);

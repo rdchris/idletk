@@ -1022,41 +1022,41 @@ body.hidePortraits #combatBreakdown :is(#partyFaces,#partyShareLegend img) {visi
   background:linear-gradient(90deg,var(--hud-line),transparent);
 }
 .timerPanels {
-  display:grid;grid-template-columns:minmax(260px,1fr) minmax(0,2fr);
+  display:grid;grid-template-columns:minmax(276px,1fr) minmax(0,2fr);
   gap:clamp(9px,1.4vw,16px);margin-top:10px;
 }
 .huntingTimer {
-  display:grid;align-content:start;grid-template-areas:"title" "art" "label" "value";
-  gap:4px 8px;padding:6px 8px 6px 0;
-  border-inline-end:1px solid var(--hud-line);container-type:inline-size;
+  display:grid;align-content:start;gap:4px;padding:6px 8px 6px 0;
+  border-inline-end:1px solid var(--hud-line);min-width:0;
 }
-.huntingTimer h3 {grid-area:title;margin:0;color:#ffe5bb;font:600 16px/1.2 var(--title)}
-.huntingTimer > span,.crafterTimers p {color:#e0ceb0}
-.huntingTimer > span {grid-area:label;font-size:12px}
-.huntingTimer strong {grid-area:value;color:var(--amber);font:600 13px/1.4 var(--display)}
-.huntingEncounter {
-  grid-area:art;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(48px,20%);align-items:center;
-  gap:3px 5px;margin:0;padding:4px;border:1px solid #80583b;border-radius:6px;
+.huntingTimer h3 {margin:0;color:#ffe5bb;font:600 16px/1.2 var(--title)}
+.huntingEncounter {display:grid;gap:4px;margin:0;min-width:0}
+.crafterTimers:not([data-hide-preview]) .huntingEncounter[data-in-cave] {
+  padding:4px;border:1px solid #80583b;border-radius:6px;
   background:radial-gradient(ellipse at 24% 68%,#4f6c563d,transparent 60%),
     radial-gradient(ellipse at 78% 68%,#b7633e44,transparent 60%),#291a16;
 }
-body:not(.hidePortraits) .crafterTimers:not([data-hide-preview]) .huntingTimer:has(.huntingEncounter:not([data-in-cave],[hidden])) {
-  grid-template:"title art" "label art" "value art" / max-content minmax(0,1fr);
+.huntingEncounter figcaption {display:flex;align-items:baseline;flex-wrap:wrap;justify-content:space-between;gap:2px 8px;padding:2px 3px}
+.crafterTimers:not([data-hide-preview]) .huntingEncounter[data-in-cave] figcaption {border-bottom:1px solid #7b513e}
+#huntingTimerCave {color:#ffdfab;font:600 11px/1.25 system-ui,sans-serif;overflow-wrap:anywhere}
+#huntingTimerCave:empty {display:none}
+.huntingXp {display:inline-flex;align-items:baseline;flex-wrap:wrap;gap:2px 6px;color:#e0ceb0;font-size:12px}
+.huntingXp strong {color:var(--amber);font:600 13px/1.4 var(--display);font-variant-numeric:tabular-nums}
+body:not(.hidePortraits) .crafterTimers:not([data-hide-preview]) .huntingEncounter[data-has-party]:not([data-in-cave]) {
+  grid-template-columns:minmax(0,max-content) auto;justify-content:start;align-items:center;column-gap:8px;
 }
-.huntingEncounter:not([data-in-cave]) {
-  justify-self:start;align-self:center;border:0;padding:0;background:none;
-}
-[data-hide-preview] .huntingTimer {grid-template-areas:"title" "label" "value"}
-[data-hide-preview] .huntingEncounter {display:none}
-.huntingEncounter:not([data-in-cave]),.huntingEncounter:not([data-has-party]),
-.hidePortraits .huntingEncounter {grid-template-columns:minmax(0,1fr)}
-.huntingEncounter:not([data-in-cave]) :is(.timerVersus,.timerBoss,figcaption),
+.huntingEncounter:not([data-in-cave]) .huntingXp {display:grid}
+.huntingEncounter:not([data-in-cave]) :is(.timerOpponent,#huntingTimerCave),
+.huntingEncounter:not([data-in-cave],[data-has-party]) .timerMatch,
 .huntingEncounter:not([data-has-party]) :is(.timerParty,.timerVersus),
 .hidePortraits .huntingEncounter :is(.timerParty,.timerVersus),
-.hidePortraits .huntingEncounter:not([data-in-cave]) {display:none}
+.hidePortraits .huntingEncounter:not([data-in-cave]) .timerMatch,
+[data-hide-preview] .huntingEncounter :is(.timerMatch,#huntingTimerCave) {display:none}
+.timerMatch {display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px 6px;min-width:0}
 .timerParty {display:flex;justify-content:center;align-items:end;flex-wrap:wrap;gap:4px;min-width:0}
 .timerParty img {filter:drop-shadow(0 1px #1b130f)}
-.timerBoss {display:grid;place-items:center;min-width:0;height:56px}
+.timerOpponent {display:flex;align-items:center;gap:6px}
+.timerBoss {display:grid;place-items:center;width:56px;height:64px}
 .timerBoss img {width:100%;height:100%;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(0 1px #1b130f)}
 .timerBoss span {color:#ab8260;font:700 19px/1 var(--display)}
 .timerVersus {
@@ -1066,19 +1066,8 @@ body:not(.hidePortraits) .crafterTimers:not([data-hide-preview]) .huntingTimer:h
   clip-path:polygon(2px 0,calc(100% - 2px) 0,calc(100% - 2px) 2px,100% 2px,100% calc(100% - 2px),
     calc(100% - 2px) calc(100% - 2px),calc(100% - 2px) 100%,2px 100%,2px calc(100% - 2px),0 calc(100% - 2px),0 2px,2px 2px);
 }
-.huntingEncounter figcaption {
-  grid-column:1/-1;overflow-wrap:anywhere;padding:3px 0 1px;border-top:1px solid #7b513e;
-  text-align:center;color:#ffdfab;font:600 11px/1.25 system-ui,sans-serif;
-}
-.huntingEncounter figcaption:empty {display:none}
-@container (max-width:300px) {
-  body:not(.hidePortraits) .huntingEncounter[data-in-cave][data-has-party] {grid-template-columns:1fr auto 1fr}
-  .timerParty {grid-column:1/-1}
-  body:not(.hidePortraits) .timerVersus {justify-self:end}
-  body:not(.hidePortraits) .huntingEncounter[data-has-party] .timerBoss {width:48px;height:48px}
-}
 .craftingJobs {align-self:start;min-width:0}
-.crafterTimers p {margin:6px 0}
+.crafterTimers p {margin:6px 0;color:#e0ceb0}
 .crafterTimers ul {
   display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr));
   gap:8px; margin:0; padding:0; list-style:none;

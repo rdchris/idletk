@@ -19,17 +19,22 @@
   <div class="timerPanels">
     <div class="huntingTimer">
       <h3>Hunting</h3>
-      <figure id="huntingEncounter" class="huntingEncounter" hidden>
-        <div id="huntingTimerParty" class="timerParty" role="img" aria-label="Party"></div>
-        <span class="timerVersus" aria-hidden="true">VS</span>
-        <div class="timerBoss">
-          <span id="huntingTimerBossPlaceholder" aria-hidden="true">?</span>
-          <img id="huntingTimerBoss" alt="" hidden>
+      <figure id="huntingEncounter" class="huntingEncounter">
+        <figcaption>
+          <span id="huntingTimerCave"></span>
+          <span class="huntingXp"><span>Time to full XP</span><strong id="huntingTimerValue">Connect to IdleTK</strong></span>
+        </figcaption>
+        <div class="timerMatch">
+          <div id="huntingTimerParty" class="timerParty" role="img" aria-label="Party"></div>
+          <div class="timerOpponent">
+            <span class="timerVersus" aria-hidden="true">VS</span>
+            <div class="timerBoss">
+              <span id="huntingTimerBossPlaceholder" aria-hidden="true">?</span>
+              <img id="huntingTimerBoss" alt="" hidden>
+            </div>
+          </div>
         </div>
-        <figcaption id="huntingTimerCave"></figcaption>
       </figure>
-      <span>Time to full XP</span>
-      <strong id="huntingTimerValue">Connect to IdleTK</strong>
     </div>
     <div class="craftingJobs">
       <p id="crafterEmpty">Connect to IdleTK to see your character’s crafting and digging jobs.</p>
