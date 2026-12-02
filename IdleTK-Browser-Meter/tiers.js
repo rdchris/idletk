@@ -371,7 +371,7 @@ async function updateTiers(){
     printTierList();return;
   }
   const filters=tierFilters();
-  const key=JSON.stringify(filters);
+  const effective=hideOverkill,key=JSON.stringify([effective,filters]);
   if(key!==tierEvidence?.key || tierData!==tierEvidence?.data){
     tierPreview=tierMode().recommended;
     $('tierCycle').textContent='';
@@ -387,12 +387,12 @@ async function updateTiers(){
   if(tierReading)return;
   tierReading=true;
   try{
-    const cycle=hideOverkill?await tierRecord(cycleKey):await readTierCycle();
+    const cycle=effective?await tierRecord(cycleKey):await readTierCycle();
     if(request!==tierRequest)return;
     const study=makeTierStudy({...filters,now:cycle?.asOf??Date.now(),asOf:cycle?.asOf??Infinity});
     const choices=new Map();
     const waiting=new Set(cycle?.pending.map(h=>h.id));
-    await visitEvidenceIndex('hunt',null,row=>{addRoomChoice(choices,row);if(!waiting.has(row.hunt))study.add(row)});
+    await visitEvidenceIndex('hunt',null,row=>{addRoomChoice(choices,row);if(!waiting.has(row.hunt))study.add(row)},effective);
     if(request!==tierRequest||$('tiers').hidden)return;
     tierData=study.finish();
     tierPreview=false;
@@ -417,7 +417,7 @@ async function updateTiers(){
 }
 function selectTierView(){
   tierLimit=tierPageSize;syncTierControls();
-  if(!tierReading&&!tierMode().theory&&!tierEvidence?.stale&&tierEvidence?.key===JSON.stringify(tierFilters())){
+  if(!tierReading&&!tierMode().theory&&!tierEvidence?.stale&&tierEvidence?.key===JSON.stringify([hideOverkill,tierFilters()])){
     tierPreview=false;tierData=tierEvidence.data;showLatestTierReview(tierEvidence.cycle);printTierList();
   }else updateTiers();
 }

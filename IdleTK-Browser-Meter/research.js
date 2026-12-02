@@ -257,6 +257,7 @@ function syncCombatPanels(party){
   const roster=combatPanel==='partyPanel';
   $('scopeControl').hidden=roster;
   $('rosterUnit').hidden=!roster;
+  $('portraitControl').hidden=!roster;
   if(roster)return;
   const picker=$('combatScope'),names=party.map(p=>p.name).sort((a,b)=>a.localeCompare(b));
   const key=JSON.stringify(names);
@@ -429,13 +430,14 @@ function draw(force=false){
   $('meterIdle').hidden=!idle;
   $('huntDashboard').hidden=idle;
   $('huntDetails').hidden=idle;
+  $('lootPanel').hidden=idle;
+  renderExpCharms(live.charmMeter,elapsed(),live.manaFoods,live.mealSupply,live.vitaFoods,live.vitaFoodUsed,tracksVitaFood);
   if(idle)return;
   const hunt=snapshot(false),side='Outgoing',view=damageView(hunt.rows,side);
   const {total}=view;
   const absent=Object.entries(hunt.people).filter(([name,meta])=>meta.roster&&!view.byActor.has(name));
   const party=absent.length?[...view.party,...absent.map(([name])=>({name,damage:0,supportDamage:0,hits:0,peak:0}))]:view.party;
   if(selected&&!party.some(p=>p.name===selected)){selected='';skillFilter=''}
-  renderExpCharms(live.charmMeter,hunt.elapsed,live.manaFoods,live.mealSupply,live.vitaFoods,live.vitaFoodUsed,tracksVitaFood);
   renderLiveUptime(hunt.elapsed);
   const sentry=hideOverkill?sentryPartyTotals(hunt.elapsed,true):hunt.sentryParty;
   const sentryDps=sentry?.ms>0?rate(sentry.damage,sentry.ms):null;

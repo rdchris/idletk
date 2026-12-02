@@ -65,7 +65,7 @@ Older hunts with unknown charm contributions qualify for the inclusive XP view a
 “All EXP charms in the bag” shows the total usable charm count and estimated hunting time. It counts the active charm’s remaining charge once, along with every usable spare.
 The meter measures charge spent over the last three minutes, with the first estimate after ten seconds of observation and measured drain. Supply estimates of 24 hours or more use days and whole hours.
 Mana foods in bag lists each mana consumable you currently carry. Stacks of the same food share a count and an estimated time remaining based on observed use. The estimate starts fresh for that food when you restock it. The last serving disappearing removes the food from the list.
-Meal time includes the active portion and bag servings of your standing meal at your farming rank. With no standing meal selected, it shows the time available from eating your bag meals manually. Options → Consumable supply levels sets the two time cutoffs. By default, a supply is green (Good) at 24 hours or more, yellow (Medium) from 2 hours to under 24 hours, and red (Low) below 2 hours. The collapsed panel shows the lowest known level and alerts you when any supply is low. Estimates still being measured have no level.
+Meal time includes the active portion and bag servings of your standing meal at your farming rank. With no standing meal selected, it shows the time available from eating your bag meals manually. Open Supply thresholds in Consumables to set the two time cutoffs. By default, a supply is green (Good) at 24 hours or more, yellow (Medium) from 2 hours to under 24 hours, and red (Low) below 2 hours. The collapsed panel shows the lowest known level and alerts you when any supply is low. Estimates still being measured have no level.
 Both leaderboards show character models alongside each score. Under Leaderboard, expand Top 10 characters to see average Sentry DPS from each character’s ten most recent completed Dragon 6 or Hill Ogres 6 hunts.
 
 Open Room performance in a final report or archived hunt for time-weighted room DPS, kill XP
@@ -115,7 +115,7 @@ are labeled in the archive and included in backups.
 
 On connection the meter reads the loaded front-facing standing frames from character atlases and assembles portraits on a
 detached canvas at native resolution. Roster rows use compact standing portraits, and the chart shows faces from the same models.
-In Options, Show party portraits in the live meter toggles the images in the roster and its chart. An illustrated class icon stands
+Show party portraits in the live Roster controls the party images on the dashboard. An illustrated class icon stands
 in when sprite art is unavailable. The recorded kit and weapon proc reflect the latest observed loadout.
 For clean comparisons, start a new hunt after changing gear. Shared venom uses its own row.
 
@@ -128,7 +128,7 @@ older resolution into wider intervals and hold at most 720 buckets per series. A
 4,096 distinct detail rows, additional combinations share overflow totals.
 
 Character archive (1.3.0)
-Open Character archive in the live meter, use Extension options, or click the extension on another tab.
+Open Hunt archive from the Hunts tab or click the extension from a tab outside the game.
 The archive works locally with the game closed. Its directory starts with the 92 default names in this
 client build. The meter also discovers custom names, your clan, and observed party members. A name in
 the directory does not imply any particular loadout or measured DPS.
@@ -282,11 +282,11 @@ and room changes do not count toward the next review.
 Tiger Palace (the Tiger’s Steps tower floors) is archived for inspection. An entire hunt containing a palace segment is excluded from the evidence used for tiers, records, comparisons, and post-hunt advice.
 
 Private GitHub hunt sync
-Open Offline database > Backups > Private GitHub hunt sync. Connect each Chrome profile with a
+Open Utilities > Backups and sync > Private GitHub hunt sync. Connect each Chrome profile with a
 fine-grained token for Sonia’s private archive, rdchris/idletk-sonia-hunts. The meter merges existing
 Sonia hunts and sends new captures automatically. See the repository README for token permissions.
 
 Dragon 6 target formations are recorded with eligible four-person hunts for offline analysis.
 
-Under Options > Display preferences, use Damage and DPS to include overkill (full hits) or exclude it (damage capped at the enemy’s remaining HP). Direct damage uses the available HP first. When multiple support effects share the rest, their shares keep the recorded proportions. Sentry and whole-hunt readings keep their original clocks.
-The archive retains full damage and the HP-capped amounts together. Earlier positive totals without target HP have no exact capped value. The coverage count under Options includes historical and restored records. Backups and private sync keep the original evidence in either display mode.
+Use the Overkill switch in the toolbar. On counts full hits. Off caps damage at the enemy’s remaining HP. Direct damage uses the available HP first. When multiple support effects share the rest, their shares keep the recorded proportions. Sentry and whole-hunt readings keep their original clocks.
+The archive retains full damage and the HP-capped amounts together. Earlier positive totals without target HP have no exact capped value. Overkill coverage in Hunt archive includes historical and restored records. Backups and private sync keep the original evidence in either display mode.

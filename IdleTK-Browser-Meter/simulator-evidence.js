@@ -50,7 +50,7 @@ function drawCurrentCasts(force=false){
   if(document.hidden||window.frameElement?.hidden||!castPanelActive||castPicker.value!=='live')return;
   if(!force&&castResults.contains(document.activeElement))return;
   const data=window.parent.simulatorLiveCasts();
-  const version=[data.hunt,data.revision,Math.floor(data.ms/1000)].join('|');
+  const version=[data.hunt,data.revision,data.effective,Math.floor(data.ms/1000)].join('|');
   if(!force&&version===lastLiveCastVersion)return;
   lastLiveCastVersion=version;
   renderCastHunt(data.actors,data.ms,data.sentryMs,data.damageMs);

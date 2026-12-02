@@ -1,15 +1,25 @@
-function syncMeterPreferences(){
-  const portraits=localStorage.getItem('ledger-party-portraits')!=='false';
-  document.body.classList.toggle('hidePortraits',!portraits);
+function redrawMeterPreferences(){
+  updated=true;draw(true);
 }
-syncMeterPreferences();
+const portraitPreference='ledger-party-portraits',portraitOption=$('showPortraits');
+function syncPortraitPreference(){
+  portraitOption.checked=localStorage.getItem(portraitPreference)!=='false';
+  document.body.classList.toggle('hidePortraits',!portraitOption.checked);
+}
+portraitOption.addEventListener('change',()=>{
+  localStorage.setItem(portraitPreference,String(portraitOption.checked));
+  syncPortraitPreference();redrawMeterPreferences();
+});
+syncPortraitPreference();
 window.addEventListener('storage',event=>{
-  if(event.key===supplyThresholdKey||event.key===null)supplyThresholds=readSupplyThresholds();
-  if(event.key===overkillPreference||event.key==='ledger-party-portraits'||event.key===supplyThresholdKey||event.key===null){
-    hideOverkill=localStorage.getItem(overkillPreference)==='true';
-    syncMeterPreferences();updated=true;draw(true);
+  if(event.key===portraitPreference||event.key===null){
+    syncPortraitPreference();redrawMeterPreferences();
   }
 });
+bindSupplyThresholds(thresholds=>{
+  supplyThresholds=thresholds;redrawMeterPreferences();
+});
+bindOverkillSwitch($('meterOverkillToggle'),redrawMeterPreferences);
 
 const archiveFrame=$('archiveView');
 const libraryBar=document.querySelector('.libraryBar');
@@ -116,6 +126,7 @@ function markView(view,board){
     else screen.searchParams.set('view',view);
     history.replaceState(history.state,'',screen);
   }
+  $('meterOverkill').hidden=!viewUsesDamage(screen.searchParams.get('board')==='power'?'power-board':view);
   meterNavigation.mark(view);
 }
 function selectView(view,huntId){
@@ -168,7 +179,7 @@ updateHuntClock();
 // The embedded simulator reads this only while its live cast details are visible.
 function simulatorLiveCasts(){
   const ms=elapsed();
-  return {actors:hideOverkill?new Map([...huntAnalysis].map(([name,s])=>[name,effectiveStats(s)])):huntAnalysis,ms,sentryMs:liveSentryMs(ms),hunt:huntId,revision};
+  return {actors:hideOverkill?new Map([...huntAnalysis].map(([name,s])=>[name,effectiveStats(s)])):huntAnalysis,ms,sentryMs:liveSentryMs(ms),hunt:huntId,revision,effective:hideOverkill};
 }
 
 const restoredView=new URL(location.href).searchParams.get('view');
@@ -177,4 +188,5 @@ if(Object.hasOwn(previousSimulatorTools,restoredView)){
   selectView('simulator');archiveFrame.src='archive.html#simulator/'+previousSimulatorTools[restoredView];
 }else if(restoredView==='power-board'){
   markView('leaderboard','power');selectView('leaderboard');
-}else if(meterNavigation.views.has(restoredView))selectView(restoredView);
+}else if(restoredView==='options')selectView('history');
+else if(meterNavigation.views.has(restoredView))selectView(restoredView);

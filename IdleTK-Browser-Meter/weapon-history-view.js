@@ -1,5 +1,5 @@
 const weaponHistoryName=key=>damageItemNames.get(key)||readableItem(key);
-const weaponHistoryCache='weapon-history-v3'+(typeof hideOverkill!=='undefined'&&hideOverkill?'-effective':'');
+const weaponHistoryCache=effective=>'weapon-history-v4'+(effective?'-effective':'');
 let weaponHistoryRecords=[],weaponHistoryLoading=false,weaponHistoryDirty=false,weaponSelection='',weaponDetailRequest=0;
 
 function weaponArchiveValues(store,index,range){
@@ -8,32 +8,34 @@ function weaponArchiveValues(store,index,range){
     q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error);
   });
 }
-async function rawWeaponHunt(hunt){
+async function rawWeaponHunt(hunt,effective=hideOverkill){
   const db=await archiveDB();
-  return (await weaponArchiveValues(db.transaction('runs').objectStore('runs'),'hunt',hunt)).map(displayRun);
+  return (await weaponArchiveValues(db.transaction('runs').objectStore('runs'),'hunt',hunt)).map(row=>displayRun(row,effective));
 }
 async function refreshWeaponHistory(){
   if($('weapon-data').hidden)return;
   if(weaponHistoryLoading){weaponHistoryDirty=true;return}
   weaponHistoryLoading=true;
+  const effective=hideOverkill,cache=weaponHistoryCache(effective);
   try{
     const db=await archiveDB();
     const tx=db.transaction(['huntRevisions','reviews']);
     const [revisions,cached]=await Promise.all([
       weaponArchiveValues(tx.objectStore('huntRevisions')),
-      weaponArchiveValues(tx.objectStore('reviews'),null,IDBKeyRange.bound([weaponHistoryCache],[weaponHistoryCache,[]]))]);
+      weaponArchiveValues(tx.objectStore('reviews'),null,IDBKeyRange.bound([cache],[cache,[]]))]);
     const byHunt=new Map(cached.map(c=>[c.id[1],c])),records=[];
     let done=0;
     for(const meta of revisions){
       let entry=byHunt.get(meta.id);
       if(entry?.revision!==meta.revision){
         if(!weaponHistoryRecords.length)$('weaponStatus').textContent='Reading archived hunts · '+(done+1)+' of '+revisions.length;
-        const rows=await rawWeaponHunt(meta.id);
-        entry={id:[weaponHistoryCache,meta.id],revision:meta.revision,records:summarizeWeaponHunt(rows)};
+        const rows=await rawWeaponHunt(meta.id,effective);
+        entry={id:[cache,meta.id],revision:meta.revision,records:summarizeWeaponHunt(rows)};
         await transact('reviews','readwrite',s=>s.put(entry));
       }
       records.push(...entry.records);done++;
     }
+    if(effective!==hideOverkill)return;
     weaponHistoryRecords=records;
     const caves=list(records.map(r=>r.cave));
     options($('weaponCave'),caves.map(c=>[c,c]),'All caves');

@@ -19,3 +19,39 @@ function supplyLevel(ms,{lowHours,goodHours}){
   if(hours<goodHours)return 'Medium';
   return 'Good';
 }
+
+function bindSupplyThresholds(onSaved){
+  const form=$('supplyOptions'),good=$('supplyGoodHours'),low=$('supplyLowHours'),status=$('supplySaveStatus');
+  function validate(){
+    const thresholds={lowHours:low.valueAsNumber,goodHours:good.valueAsNumber};
+    low.setCustomValidity(thresholds.lowHours<=0?'Enter a low cutoff greater than zero.':'');
+    good.setCustomValidity(thresholds.goodHours<=thresholds.lowHours?'The good cutoff must be higher than the low cutoff.':'');
+    $('supplyMediumRange').textContent=validSupplyThresholds(thresholds)?
+      'from '+thresholds.lowHours+' to under '+thresholds.goodHours+' hours':'between the two cutoffs';
+    return thresholds;
+  }
+  function show(thresholds){
+    good.value=thresholds.goodHours;
+    low.value=thresholds.lowHours;
+    status.textContent='';
+    validate();
+  }
+  form.addEventListener('input',()=>{
+    status.textContent='';
+    validate();
+  });
+  form.addEventListener('submit',event=>{
+    event.preventDefault();
+    const thresholds=validate();
+    if(!form.reportValidity())return;
+    localStorage.setItem(supplyThresholdKey,JSON.stringify(thresholds));
+    status.textContent='Thresholds saved.';
+    onSaved(thresholds);
+  });
+  window.addEventListener('storage',event=>{
+    if(event.key!==supplyThresholdKey&&event.key!==null)return;
+    const thresholds=readSupplyThresholds();
+    show(thresholds);onSaved(thresholds);
+  });
+  show(readSupplyThresholds());
+}

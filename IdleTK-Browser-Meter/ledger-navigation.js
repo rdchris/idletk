@@ -16,10 +16,7 @@ const ledgerSections = {
     ['weapon-data', 'Weapon data']
   ],
   Utilities: [
-    ['xp-progress', 'XP progress']
-  ],
-  Options: [
-    ['options', 'Display preferences'],
+    ['xp-progress', 'XP progress'],
     ['backups', 'Backups and sync']
   ]
 };
@@ -32,7 +29,8 @@ function createLedgerNavigation(nav, {meter = false, openView}) {
   tabList.setAttribute('role', 'tablist');
   tabList.setAttribute('aria-label', 'Sections');
   top.append(tabList);
-  if (meter) top.append(nav.querySelector('#meterControls'));
+  const controls=nav.querySelector('[data-navigation-controls]');
+  if(controls)top.append(controls);
   nav.prepend(top);
 
   const views = new Map();

@@ -70,7 +70,7 @@ h2,summary {font-family:var(--title)}
 .libraryBar,#archiveNav {
   border:1px solid var(--hud-line);border-top:0;border-radius:0 0 10px 10px;background:#211811;
 }
-.libraryBar {position:sticky;top:0;z-index:4}
+:is(.libraryBar,#archiveNav) {position:sticky;top:0;z-index:4}
 .navigationTop {display:flex;flex-wrap:wrap;align-items:center;gap:3px 8px;padding:5px 8px}
 .sectionTabs {display:flex;flex-wrap:wrap;gap:3px}
 .sectionTabs button,.sectionPages :is(button,a) {
@@ -93,6 +93,27 @@ h2,summary {font-family:var(--title)}
 .sectionPages select {display:none}
 :is(.libraryBar,#archiveNav) :focus-visible {outline:2px solid #ffe0a7;outline-offset:-2px}
 #meterControls {display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-inline-start:auto;min-width:0}
+#archiveOverkill {margin-inline-start:auto}
+.overkillSwitch {
+  position:relative;display:inline-flex;align-items:center;gap:7px;min-height:44px;
+  padding:5px 8px;border:1px solid var(--hud-line);border-radius:6px;
+  background:#302319;color:#f7e7cc;font:650 13px/1 system-ui,sans-serif;cursor:pointer;white-space:nowrap
+}
+.overkillSwitch:hover {background:#4b3526}
+.overkillSwitch:has(input:focus-visible) {outline:2px solid #ffe0a7;outline-offset:2px}
+.overkillSwitch input {position:absolute;inset:0;inline-size:100%;block-size:100%;margin:0;opacity:0;cursor:pointer}
+.overkillTrack {display:grid;align-items:center;width:28px;height:16px;padding-inline:2px;border:1px solid #c6a98b;border-radius:10px;background:#493a2f}
+.overkillTrack::before {content:"";width:10px;height:10px;border-radius:50%;background:#f7e7cc}
+.overkillSwitch input:checked+.overkillTrack {background:#eec488;border-color:#eec488}
+.overkillSwitch input:checked+.overkillTrack::before {justify-self:end;background:#422b1c}
+.overkillState {width:2em;text-align:center;color:#efd3a9}
+@media (forced-colors:active) {
+  .overkillTrack::before {background:CanvasText}
+  .overkillSwitch input:checked+.overkillTrack {background:Highlight;border-color:Highlight;forced-color-adjust:none}
+  .overkillSwitch input:checked+.overkillTrack::before {background:HighlightText}
+}
+#portraitControl {display:inline-flex;align-items:center;gap:5px;font-size:13px;min-height:34px}
+#portraitControl input {margin:0;accent-color:#98623d}
 #dashboardTools {display:flex;align-items:center;min-width:0}
 .minimizedPanels {
   display:flex;flex-wrap:nowrap;gap:5px;max-width:100%;overflow-x:auto;
@@ -316,11 +337,11 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible,su
 }
 #skillInsight {margin:8px 12px 3px;padding:6px 8px;border-left:3px solid #976337;background:#e5bf80;font-size:13px;line-height:1.4}
 @media(max-width:679px){
-  .libraryBar {position:static}
+  :is(.libraryBar,#archiveNav) {position:static}
   .navigationTop {padding:4px 6px;gap:4px}
   .sectionTabs {width:100%;gap:2px}
   .sectionTabs button {padding:3px 5px;font-size:12px;min-height:35px}
-  .meter .sectionTabs {display:grid;grid-template-columns:minmax(6.6rem,1.7fr) repeat(5,minmax(0,1fr))}
+  .meter .sectionTabs {display:grid;grid-template-columns:minmax(6.6rem,1.7fr) repeat(4,minmax(0,1fr))}
   .meter .sectionTabs button {padding-inline:1px;letter-spacing:-.01em}
   .sectionPages {padding:5px 8px}
   .sectionPages [data-view] {display:none}
@@ -334,7 +355,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible,su
 @media(max-width:380px){
   .meter .sectionTabs {grid-template-columns:repeat(3,minmax(0,1fr))}
 }
-@media(max-height:400px){.libraryBar {position:static}}
+@media(max-height:400px){:is(.libraryBar,#archiveNav) {position:static}}
 #partyPanel td:not(:first-child),#skillPanel td:not(:first-child) {font-variant-numeric:tabular-nums}
 #partyPanel .tablewrap:focus-visible,#skillPanel .tablewrap:focus-visible {outline:3px solid #2375a5;outline-offset:-3px}
 @media(max-width:679px){
@@ -880,22 +901,21 @@ body.hidePortraits #combatBreakdown :is(#partyFaces,#partyShareLegend img) {visi
 .settingsBody h3 {margin:0 0 8px;font:650 21px/1.25 var(--title)}
 .settingsBody p {margin:8px 0;line-height:1.55}
 .settingsBody label {display:flex;align-items:center;gap:7px;min-height:34px;font-weight:650}
-#options .settingsBody {max-width:48rem}
-.damagePreference {margin-bottom:12px}
-.damagePreference label {min-height:0;margin-bottom:6px}
-.damagePreference select {
-  min-height:36px;max-width:100%;border-color:#ad8a5d;background:#fff3db;color:#302115;color-scheme:light;
-}
-#supplyOptions fieldset {
-  min-width:0;margin:1rem 0 1.4rem;padding:10px 14px 14px;border:1px solid #ad8a5d;
-  border-radius:8px;background:#fbedce;
-}
-#supplyOptions legend {padding-inline:5px;font-weight:700}
-#supplyOptions label {margin:6px 0;flex-wrap:wrap}
-#supplyOptions label span {min-width:min(11rem,100%)}
-#supplyOptions input {width:5.5rem}
-#supplyOptions .supplyBand {margin:8px 0;color:#654b34}
-#supplyOptions button {margin-top:8px}
+.archiveDataTools {display:flex;justify-content:space-between;align-items:start;gap:6px 16px;flex-wrap:wrap;margin-bottom:12px}
+.archiveDataTools>a {display:inline-flex;align-items:center;min-height:36px;color:#6a361c;font-weight:650;text-underline-offset:3px}
+.archiveDataTools>details {margin:0;max-width:38rem;border:1px solid var(--rule);border-radius:5px;background:#faebce;box-shadow:none}
+.archiveDataTools summary {padding:7px 10px;border:0;background:none;color:#573722;font:650 13px/1.35 system-ui,sans-serif}
+.archiveDataTools p {margin:0;padding:3px 10px 9px;line-height:1.5}
+.supplySettings {margin:6px;min-width:0;border:1px solid var(--hud-line);border-radius:4px;background:none;box-shadow:none;color:inherit}
+.supplySettings>summary {padding:7px 9px;border:0;background:none;color:#f2d9b3;font:600 13px/1.4 system-ui,sans-serif}
+.supplySettings>summary:hover {background:#ac7c4126}
+.supplySettings[open]>summary {border-bottom:1px solid var(--hud-line)}
+#supplyOptions {padding:0 9px 9px}
+#supplyOptions p {margin:8px 0;line-height:1.45}
+.supplyCutoffs {display:flex;flex-wrap:wrap;gap:8px 18px}
+.supplyCutoffs label {display:flex;align-items:center;flex-wrap:wrap;gap:5px}
+.supplyCutoffs input {width:5.5em;min-height:34px;padding:3px 5px;border:1px solid #987652;border-radius:4px;background:#302319;color:#f4dfbe}
+#supplySaveStatus {color:#bde8b9}
 .backupGrid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,24rem),1fr));gap:14px}
 .backupCard {min-width:0;padding:clamp(12px,2vw,22px);border:1px solid #c4a170;border-radius:9px;background:#fbedce}
 .backupCard p {max-width:52ch;overflow-wrap:anywhere}
@@ -1020,7 +1040,6 @@ body.hidePortraits #combatBreakdown :is(#partyFaces,#partyShareLegend img) {visi
   .crafterTimers li img {grid-row:1 / span 2;width:34px;height:34px}
   .crafterTimers li b {grid-column:2;max-width:none;text-align:start}
 }
-.damageBasis {margin:.3rem 0 .6rem;font-size:.85rem;font-weight:600}
 .archivePartyStage > .partyDamageCaption {margin:.4rem auto 0;padding:2px 6px;border-radius:3px;background:#251c15ed;text-align:center}
 .archivePartyMember > .partyDamageCaption {background:#251c15ed;border-radius:3px;color:#fff4d6}
 .archivePartyMember .partyDamageCaption small {font-size:10px;line-height:1.25;white-space:normal}

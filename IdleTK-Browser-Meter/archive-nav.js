@@ -17,13 +17,14 @@ const refreshCaveRankings=setupCaveRankings();
 let visibleArchivePage;
 function openArchivePage(){
   const [key,tool,hunt]=location.hash.slice(1).split('/');
+  if(key==='options'){location.replace('#history');return}
   if(key==='power-board'){location.replace('#leaderboard/power');return}
   const legacy={ 'compare-builds':'builds', buffs:'buffs', explorer:'explorer', characters:'characters' };
   if(Object.hasOwn(legacy,key)){location.replace('#simulator/'+legacy[key]);return}
   const active=archivePages.includes(key)?key:'history';
   const power=active==='leaderboard'&&tool==='power';
   const section=power?'power-board':active;
-  $('damageBasis').hidden=!hideOverkill||active==='options';
+  $('archiveOverkill').hidden=!viewUsesDamage(section);
   for(const link of $('boardNav').querySelectorAll('a')){
     if(link.hash===(power?'#leaderboard/power':'#leaderboard'))link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');
   }
@@ -55,7 +56,7 @@ function openArchivePage(){
     if(tool==='hunt'&&hunt){
       openHuntArchive();
       try{openArchivedHunt(decodeURIComponent(hunt)).catch(fail)}catch(error){fail(error)}
-    }else openHuntArchive(tool);
+    }else{openHuntArchive(tool);refreshHuntDamageDetails()}
   }
   if(active==='recent-hunts'){
     recentHuntId='';
@@ -71,6 +72,48 @@ function openArchivePage(){
   syncArchiveComparison().catch(fail);
   archiveNavigation.mark(active);
 }
+function refreshArchiveDamage(){
+  comparisonDirty=true;comparisonRoster=null;
+  refreshHuntDuel().catch(fail);
+  if(visibleArchivePage==='history'||visibleArchivePage==='recent-hunts'){
+    refreshHuntArchive().catch(fail);
+    if(visibleArchivePage==='history')refreshHuntDamageDetails();
+    else refreshCharacterRanks().catch(fail);
+  }
+  if(visibleArchivePage==='leaderboard')refreshHuntRanks();
+  if(visibleArchivePage==='cave-rankings')refreshCaveRankings();
+  if(visibleArchivePage==='records')loadBests().catch(fail);
+  if(visibleArchivePage==='weapon-records')refreshWeaponRecords();
+  if(visibleArchivePage==='weapon-data')refreshWeaponHistory();
+  if(visibleArchivePage==='tiers')updateTiers();
+  if(visibleArchivePage==='simulator'){
+    syncArchiveComparison().catch(fail);
+    if(castPanelActive)showCastSource().catch(castFailure);
+    if($('explorer').open)refreshBuilds();
+  }
+  window.dispatchEvent(new Event('damage-basis-change'));
+}
+async function showDamageCoverage(){
+  if(!$('damageCoverage').open||$('history').hidden)return;
+  $('healthCoverage').textContent='Reading hunt records…';
+  let hunts=0,complete=0,rows=0,known=0;
+  await visitCompactEvidenceHunts(records=>{
+    let missing=false;
+    for(const row of records){
+      rows++;
+      const field=Number.isFinite(row.standardDamage)?'standardDamage':'damage';
+      if(effectiveValue(row,field)!==null)known++;
+      else missing=true;
+    }
+    hunts++;if(!missing)complete++;
+  },{includeExcluded:true,effective:false});
+  $('healthCoverage').textContent=complete.toLocaleString()+' of '+hunts.toLocaleString()+' hunts have a reading for every stored damage total. '+
+    known.toLocaleString()+' of '+rows.toLocaleString()+' actor records can exclude overkill. Older positive totals need target HP from the original hit. A dash means that reading is unavailable.';
+}
+function refreshDamageCoverage(){showDamageCoverage().catch(()=>{$('healthCoverage').textContent='Could not read archived damage coverage.'})}
+$('damageCoverage').addEventListener('toggle',refreshDamageCoverage);
+$('refresh').addEventListener('click',refreshDamageCoverage);
+bindOverkillSwitch($('archiveOverkillToggle'),refreshArchiveDamage);
 window.addEventListener('hashchange',openArchivePage);
 setupXpProgress();
 setupWeaponHistory();

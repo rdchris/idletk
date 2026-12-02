@@ -1,4 +1,4 @@
-const weaponRecordCache='weapon-slot-records-v5-mana'+(typeof hideOverkill!=='undefined'&&hideOverkill?'-effective':'');
+const weaponRecordCache=effective=>'weapon-slot-records-v6-mana'+(effective?'-effective':'');
 const weaponRecordOrders={
   name:{label:'Weapon',value:w=>weaponHistoryName(w.family)},
   bestDps:{label:'Best contributed DPS',value:w=>w.bestDps?contributedDps(w.bestDps):null},
@@ -25,24 +25,26 @@ async function refreshWeaponRecords(){
   if($('weapon-records').hidden)return;
   if(weaponRecordsBusy){weaponRecordsChanged=true;return}
   weaponRecordsBusy=true;
+  const effective=hideOverkill,cache=weaponRecordCache(effective);
   try{
     const db=await archiveDB();
     const revisions=await weaponArchiveValues(db.transaction('huntRevisions').objectStore('huntRevisions'));
     const index=new Map();
     for(const meta of revisions){
       let entry=weaponRecordIndex.get(meta.id);
-      if(!entry){
-        const [saved]=await weaponArchiveValues(db.transaction('reviews').objectStore('reviews'),null,[weaponRecordCache,meta.id]);
+      if(entry?.id?.[0]!==cache){
+        const [saved]=await weaponArchiveValues(db.transaction('reviews').objectStore('reviews'),null,[cache,meta.id]);
         entry=saved;
       }
       if(entry?.revision!==meta.revision){
         if(!weaponRecordIndex.size)$('wrStatus').textContent='Indexing hunt '+(index.size+1)+' of '+revisions.length+'…';
-        const record=summarizeWeaponRecordHunt(await rawWeaponHunt(meta.id));
-        entry={id:[weaponRecordCache,meta.id],revision:meta.revision,record};
+        const record=summarizeWeaponRecordHunt(await rawWeaponHunt(meta.id,effective));
+        entry={id:[cache,meta.id],revision:meta.revision,record};
         await transact('reviews','readwrite',store=>store.put(entry));
       }
       index.set(meta.id,entry);
     }
+    if(effective!==hideOverkill)return;
     weaponRecordIndex=index;
     const caves=list([...index.values()].flatMap(e=>e.record.caves));
     options($('wrCave'),caves.map(c=>[c,c]),'All caves');

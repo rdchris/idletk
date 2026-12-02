@@ -116,7 +116,7 @@ async function excludedHuntKeys(){
   await transact('excludedHunts','readonly',s=>{const q=s.getAllKeys();q.onsuccess=()=>{keys=q.result}});
   return keys;
 }
-async function visitEvidenceIndex(index,range,visit){
+async function visitEvidenceIndex(index,range,visit,effective=hideOverkill){
   const db=await archiveDB();
   return new Promise((resolve,reject)=>{
     const tx=db.transaction(['runs','excludedHunts'],'readonly');
@@ -124,7 +124,7 @@ async function visitEvidenceIndex(index,range,visit){
     const keys=tx.objectStore('excludedHunts').getAllKeys();
     keys.onsuccess=()=>{
       const excluded=new Set(keys.result),q=tx.objectStore('runs').index(index).openCursor(range);
-      q.onsuccess=()=>{const c=q.result;if(c){const row=c.value;if(!excluded.has(row.hunt))visit(displayRun(archiveEvidenceRun(row)));c.continue()}};
+      q.onsuccess=()=>{const c=q.result;if(c){const row=c.value;if(!excluded.has(row.hunt))visit(displayRun(archiveEvidenceRun(row),effective));c.continue()}};
     };
   });
 }

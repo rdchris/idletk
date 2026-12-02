@@ -15,6 +15,15 @@ function pickHunt(side,hunt){
   renderHuntDuel();
   if(picks.A&&picks.B)$('huntDuel').scrollIntoView({block:'start'});
 }
+async function refreshHuntDuel(){
+  const selected={...picks},ids=Object.values(selected).filter(Boolean).map(hunt=>hunt.id);
+  if(!ids.length)return;
+  const next=new Map(),effective=hideOverkill;
+  await visitHuntSummaries(hunt=>next.set(hunt.id,hunt),true,{ids,includeExcluded:false,effective});
+  if(effective!==hideOverkill)return;
+  for(const side of ['A','B'])if(picks[side]===selected[side]&&picks[side])picks[side]=next.get(picks[side].id)??null;
+  renderHuntDuel();
+}
 function renderHuntDuel(){
   const labels=$('huntPicks'),box=$('huntDuelTable');
   labels.replaceChildren();box.replaceChildren();

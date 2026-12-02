@@ -23,6 +23,7 @@
     index = null; revision++;
     refresh();
   };
+  window.addEventListener('damage-basis-change',()=>{index=null;revision++;refresh()});
   window.addEventListener('hashchange',refresh);
   refresh();
 })();

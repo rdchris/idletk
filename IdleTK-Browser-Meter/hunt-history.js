@@ -1,4 +1,8 @@
-let detailVersion=0;
+let detailVersion=0,archiveHuntDetail=null;
+function refreshHuntDamageDetails(){
+  const detail=archiveHuntDetail;
+  if(detail&&detail.effective!==hideOverkill&&!$('huntDetails').hidden)showHunt(detail.id,{actor:detail.actor}).catch(fail);
+}
 function mergeStats(to,from){
   for(const section of ['skills','buffs','procs','buffCasts']){
     for(const [key,fields] of Object.entries(from?.[section]||{})){
@@ -49,13 +53,14 @@ function archivedShareCharts(party,total,selectActor,selectSkill){
   }};
 }
 async function showHunt(id,{actor}={}){
+  const selection=archiveHuntDetail={id,actor,effective:hideOverkill};
   let legacySplit=false,legacyTiming=false;
   const targetReadings=new Map();
   const token=++detailVersion,situations=new Map(),actors=new Map(),segments=new Map(),wayfare=new Map(),db=await archiveDB();
   await new Promise((resolve,reject)=>{
     const q=db.transaction('runs').objectStore('runs').index('hunt').openCursor(IDBKeyRange.only(id));
     q.onerror=()=>reject(q.error);q.onsuccess=()=>{
-      const c=q.result;if(!c){resolve();return}const r=displayRun(archiveEvidenceRun(c.value));legacySplit||=!Number.isFinite(r.supportDamage)&&!Number.isFinite(r.contributed);
+      const c=q.result;if(!c){resolve();return}const r=displayRun(archiveEvidenceRun(c.value),selection.effective);legacySplit||=!Number.isFinite(r.supportDamage)&&!Number.isFinite(r.contributed);
       legacyTiming||=r.sentryDamageUnavailable===true;
       addTargetReading(targetReadings,r);
       const key=r.segment||(r.source==='Capture'?r.id.slice(0,-(r.actor.length+1)):id);
@@ -131,6 +136,7 @@ async function showHunt(id,{actor}={}){
     shares.selectSkill(name);markSelection(skillButtons,name);
   }
   function inspect(p){
+    selection.actor=p.name;
     shares.select(p);skillButtons.clear();detail.replaceChildren();
     markSelection(memberButtons,p);
     const hero=document.createElement('div'),identity=document.createElement('div');
