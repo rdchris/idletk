@@ -27,14 +27,19 @@ function view(preferences = new Map()) {
   $('recentMetric').value = archiveHtml.match(/<select id="recentMetric">\s*<option value="([^"]+)"/)[1];
   const env = vm.createContext({
     localStorage: {getItem: key => preferences.get(key), setItem: (key,value) => preferences.set(key,value)},
-    $, document: {createElement: element,createTextNode: text => ({textContent:text})}, format: String, fail: error => { throw error; },
+    $, document: {createElement: element,createTextNode: text => ({textContent:text}),addEventListener() {}},
+    window:{}, IntersectionObserver:class {
+      constructor(callback) { env.podiumVisibility = visible => callback([{isIntersecting:visible}]); }
+      observe() {}
+    },
+    navigator:{locks:{request:async (_key,callback)=>callback()}}, format: String, fail: error => { throw error; },
     loadLineupProfiles: async () => {},
     tierRecord:async()=>null, simReviewVersion:1,reviewSimHunt:async()=>({groups:[]}),
     setTimeout: callback => setImmediate(callback), clearTimeout: clearImmediate,
     BroadcastChannel: class { constructor(name) { channels.set(name, this); } }
   });
   for (const name of ['weapon-data','tier-catalog','hunt-rank-roster','portrait-view','database', 'table-sort', 'cave-catalog', 'cave-labels', 'cave-art','previous-hunt','hunt-insights','hunt-summary',
-    'hunt-lineups', 'hunt-archive-ranks', 'hunt-search', 'hunt-history', 'hunt-leaderboard']) {
+    'hunt-lineups', 'hunt-archive-ranks', 'hunt-celebration', 'hunt-search', 'hunt-history', 'hunt-leaderboard']) {
     vm.runInContext(fs.readFileSync('IdleTK-Browser-Meter/' + name + '.js', 'utf8'), env);
   }
   env.memberAvatar=(member,profile,align,bag,frame)=>({portrait:member.portrait||profile?.portrait,align,bag,frame});
@@ -628,6 +633,44 @@ test('Recent hunts highlights the selected all-time ranks alongside the latest h
   assert.deepEqual(rows().map(huntId),['first-in-cave','global-3','global-2','global-1','new-30','new-29','new-28','new-27','new-26','new-25',
     'new-24','new-23','new-22']);
   assert.ok(rows().every(row=>row.children[0].children.every(label=>label.textContent!=='Cave best')));
+});
+
+test('Recent Hunts celebrates the focused hunt’s qualifying placement and plays the level-up sound once',async()=>{
+  const preferences=new Map(), {env,$,capture}=view(preferences);
+  $('history').hidden=true;$('recent-hunts').hidden=false;$('recentMetric').value='dps';
+  const hunts=[], sounds=[];
+  const add=(id,damage,duration=600000)=>hunts.push(capture(id,(hunts.length+1)*900000,damage,1e6,'Dragon 6',duration));
+  env.visitHuntSummaries=async visit=>hunts.forEach(h=>visit(env.summarizeHunt(h),h.segments));
+  let blocked=false;
+  env.Audio=class {
+    constructor(src){this.src=src}
+    async play(){if(blocked)throw new Error('User gesture required');sounds.push(this.src)}
+  };
+  const refresh=async()=>{await env.refreshHuntArchive();await new Promise(resolve=>setImmediate(resolve))};
+  env.podiumVisibility(true);
+  for(const [id,damage,rank] of [['gold',900,1],['silver',600,2],['bronze',300,3]]){
+    add(id,damage);await refresh();
+    assert.equal($('recentPodium').hidden,false);
+    assert.equal($('podiumPlace').textContent,'All-time #'+rank);
+    assert.equal($('podiumCongrats').textContent,'Congrats, Sonia!');
+    assert.match($('podiumResult').textContent,/Sentry DPS · Dragon 6/);
+    assert.equal(preferences.get('ledger-podium-chime:'+id),'1');
+  }
+  await refresh();
+  assert.deepEqual(sounds,Array(3).fill('celebration/level-up.wav'));
+  add('fourth',100);await refresh();assert.equal($('recentPodium').hidden,true);
+  add('short',9000,599999);await refresh();assert.equal($('recentPodium').hidden,true);
+  assert.equal(sounds.length,3);
+  add('tie',300);blocked=true;await refresh();
+  assert.equal($('podiumPlace').textContent,'All-time #3');assert.equal($('podiumPlay').hidden,false);
+  assert.equal(preferences.has('ledger-podium-chime:tie'),false);
+  blocked=false;await $('podiumPlay').onclick();await refresh();
+  assert.equal($('podiumPlay').hidden,true);assert.equal(sounds.length,4);
+  // Reopen the older hunt now sharing third from outside the three displayed winners.
+  vm.runInContext("recentHuntId='bronze'",env);await refresh();
+  assert.equal($('podiumPlace').textContent,'All-time #3');
+  assert.equal(recentHuntRows($)[0].children[0].children.at(-1).textContent,'All-time #3');
+  assert.equal(sounds.length,4);
 });
 
 test('Recent Hunts compares tied records to a distinct hunt and explains a missing benchmark',async()=>{

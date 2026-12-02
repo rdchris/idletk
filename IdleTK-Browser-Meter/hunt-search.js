@@ -459,7 +459,7 @@ function renderRecentComparison(){
   const {latest,recentScopes,leaders}=huntArchive, rows=$('recapRunRows');
   rows.replaceChildren();
   $('recapRuns').hidden=!latest;
-  if(!latest)return;
+  if(!latest){hideRecentPodium();return}
   const metric=$('recentMetric').value,weighted=$('recentBasis').value==='mana';
   const includeCharms=$('recentIncludeCharms').checked;
   const scope=$('recentScope').value;
@@ -467,7 +467,14 @@ function renderRecentComparison(){
   const ranked=rankHuntScores(huntBoardXp(pool,includeCharms),metric,weighted);
   const winners=ranked.slice(0,3);
   const caveBest=latest.caveKey && ranked.find(h=>h.run.caveKey===latest.caveKey);
-  const ranks=huntPlacements(winners,metric,weighted);
+  const ranks=huntPlacements(ranked,metric,weighted);
+  const podiumRanks=new Map(winners.map(h=>[h.id,ranks.get(h.id)]));
+  const latestRank=ranks.get(latest.id);
+  if(latestRank<=3){
+    // A focused hunt can share third place beyond the three comparison rows.
+    podiumRanks.set(latest.id,latestRank);
+    renderRecentPodium(latest,latestRank,metric,weighted,includeCharms,scope);
+  }else hideRecentPodium();
   const benchmark=winners.find(h=>h.id!==latest.id);
   $('recentRankStatus').hidden=!!benchmark;
   $('recentRankStatus').textContent=winners.length?'This hunt is the only qualifying hunt in this ranking.':'No qualifying hunts for this ranking.';
@@ -478,7 +485,7 @@ function renderRecentComparison(){
   const currentParty=recentPartyPositions(latest.roster);
   for(const run of ordered.values()){
     const scores=recentScores(run,includeCharms,weighted);
-    const current=run===latest,rank=ranks.get(run.id),best=run.id===caveBest?.id;
+    const current=run===latest,rank=podiumRanks.get(run.id),best=run.id===caveBest?.id;
     const row=lineupElement(rows,'tr',((best||rank?'recentWinner ':'')+(current?'recentLatest':'')).trim());
     const heading=lineupElement(row,'th');
     heading.setAttribute('scope','row');

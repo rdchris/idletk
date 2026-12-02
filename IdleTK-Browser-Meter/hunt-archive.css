@@ -16,6 +16,32 @@
   font: 700 21px Georgia, serif;
 }
 .archiveHuntRows { display: grid; gap: 16px; }
+.recentPodium {
+  --medal: #f4cc72;
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px;
+  margin: 0 0 16px; padding: 12px 18px 12px 10px; border: 1px solid var(--medal);
+  border-left-width: 4px; border-radius: 4px; color: #fff3db;
+  background: linear-gradient(105deg, #47392c, #2c2626 65%);
+  box-shadow: inset 0 0 0 3px #282122;
+}
+.recentPodium[data-rank="2"] { --medal: #d4dde7; }
+.recentPodium[data-rank="3"] { --medal: #efb38a; }
+.podiumScene {
+  position: relative; display: grid; place-items: center; width: 70px; height: 70px;
+  background: radial-gradient(ellipse at 50% 75%, #75624d, transparent 70%);
+}
+.podiumScene::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; image-rendering: pixelated;
+  background: url("celebration/level-up.png") -630px 0 / 700px 70px no-repeat;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .podiumScene::after { animation: podiumLevelUp 750ms steps(9) 1; }
+  @keyframes podiumLevelUp { from { background-position-x: 0; } to { background-position-x: -630px; } }
+}
+.recentPodium [role="status"] { flex: 1 1 10rem; overflow-wrap: anywhere; }
+.podiumPlace { color: var(--medal); font: 700 13px/1.4 Georgia, serif; letter-spacing: .04em; }
+.archiveHistoryBody .recentPodium h3 { margin: 2px 0; color: #fff4de; font: 700 clamp(21px,3vw,28px)/1.15 Georgia, serif; }
+.recentPodium p { margin: 5px 0 0; font-size: 13px; line-height: 1.4; color: #eadcc9; }
 #archiveXpLeaders,.recapRuns { margin: 0; border: 0; box-shadow: none; background: transparent; }
 #archiveXpLeaders { margin-bottom: 20px; }
 #archiveXpLeaders .archiveRankMethod { margin: 0 0 8px; }
