@@ -1,7 +1,7 @@
 // One archived row is a wielder's checkpoint for one segment. The runs store already
 // merges repeated saves of that checkpoint. Keep hunt identity until peaks are selected.
 const weaponRecordRoles = {
-  main: 'Poet main hand', bag: 'Poet bag relic', recruit: 'Recruit weapons', unknown: 'Unresolved slot'
+  main: 'Poet main hand', bag: 'Poet bag relic', recruit: 'Recruit weapons', armor:'Poet body armor', helm:'Poet helm', defensive:'Defensive gear · slot unverified', unknown: 'Unresolved slot'
 };
 const weaponTriggerNames={natural:'Natural',overcharge:'Overcharge',retribution:'Retribution',forced:'Unresolved forced'};
 const activationOrigins={'Natural':'natural','Bag natural':'natural','Overcharge':'overcharge','Retribution':'retribution'};
@@ -113,6 +113,36 @@ function segmentEffectTimes(segment,kind){
     const measured=Number.isFinite(active)&&active>=0&&active<=sampledMs;
     const sources=segment.sources.get(key);
     if(!sources?.size&&!times.some(ms=>ms>0)&&!(active>0))continue;
+    const observedSlots=checkpoint.slotMs?.[key];
+    if(measured&&observedSlots&&Object.keys(observedSlots).length){
+      const parts=new Map();
+      function part(slot){
+        if(!parts.has(slot))parts.set(slot,{activeMs:0,effects:{}});
+        return parts.get(slot);
+      }
+      // A shared window uses the unknown row once. Time exclusive to one
+      // provider stays with that slot even if its relic was swapped meanwhile.
+      function distribute(total,field){
+        let remaining=total;
+        for(const [slot,row] of Object.entries(observedSlots)){
+          if(!Object.hasOwn(weaponRecordRoles,slot))continue;
+          const raw=field?row.effects?.[field]:row.activeMs;
+          if(!(Number.isFinite(raw)&&raw>0))continue;
+          const ms=Math.min(raw,remaining);remaining-=ms;
+          if(field)part(slot).effects[field]=ms;else part(slot).activeMs=ms;
+        }
+        if(remaining>0.51){if(field)part('unknown').effects[field]=remaining;else part('unknown').activeMs+=remaining}
+      }
+      distribute(active);
+      for(const [name,time] of Object.entries(effects))distribute(time,name);
+      for(const [,slot] of sources?.values()||[])if(slot!=='unknown')part(slot);
+      for(const [slot,amounts] of parts){
+        const matching=[...(sources?.values()||[])].filter(([,s])=>s===slot);
+        const family=matching.length===1?matching[0][0]:key;
+        readings.push({family,slot,time:{...amounts,sampledMs,observedMs:sampledMs}});
+      }
+      continue;
+    }
     const [family,slot]=sources?.size===1?[...sources.values()][0]:[key,'unknown'];
     readings.push({family,slot,time:{sampledMs,effects,activeMs:measured?active:0,observedMs:measured?sampledMs:0}});
   }
@@ -189,6 +219,13 @@ function summarizeWeaponRecordHunt(rows){
     caves.add(cave);
     segment.debuffs=fullestDebuffCheckpoint(segment.debuffs,row.mobDebuffs);
     segment.buffs=fullestDebuffCheckpoint(segment.buffs,row.weaponBuffs);
+    for(const [family,slots] of Object.entries(row.defensiveSlots||{})){
+      if(!Array.isArray(slots))continue;
+      if(!segment.sources.has(family))segment.sources.set(family,new Map());
+      for(const slot of slots.filter(s=>['bag','armor','helm'].includes(s))){
+        segment.sources.get(family).set(JSON.stringify([family,slot]),[family,slot]);
+      }
+    }
     if(!evidenceActor(row))continue;
     const poet=players.has(row.actor)||(!players.size&&isSoniaName(row.actor));
     const recruit=!poet&&(recruits.has(row.actor)||!!row.role);
@@ -196,10 +233,12 @@ function summarizeWeaponRecordHunt(rows){
     for(const [family,e] of weaponActorEvidence(row)){
       if(!family)continue;
       const mixed=poet&&(e.held&&e.bag||e.sharedEffect);
-      const slot=poet?(mixed?'unknown':e.bag?'bag':e.held?'main':'unknown'):recruit?'recruit':'unknown';
+      const defensive=poet&&['ice_robes','musical_charm'].includes(family);
+      const slot=poet?(mixed?'unknown':e.bag?'bag':e.held?'main':defensive?'defensive':'unknown'):recruit?'recruit':'unknown';
       const effect=e.held&&historyWeaponKey(row.weaponCheck?.key)||family;
       if(!segment.sources.has(effect))segment.sources.set(effect,new Map());
-      segment.sources.get(effect).set(JSON.stringify([family,slot]),[family,slot]);
+      if(!defensive||!row.defensiveSlots?.[family]?.length)
+        segment.sources.get(effect).set(JSON.stringify([family,slot]),[family,slot]);
       const itemList=e.items.length?[...new Set(e.items)]:[];
       function save(slot,items,reading,itemFamily=family){
         const key=JSON.stringify([itemFamily,slot,cave,row.actor,items,row.role||'']);
@@ -224,6 +263,19 @@ function summarizeWeaponRecordHunt(rows){
       reading.hasDirect=complete||direct!=null;
       reading.hasSupport=complete||e.support!=null;
       reading.partial=Number(!complete);
+      for(const [observed,damage] of Object.entries(e.slotDamage||{})){
+        if(observed===slot)continue;
+        const attributed=emptyWeaponReading();
+        for(const [field,flag] of [['direct','hasDirect'],['support','hasSupport']]){
+          attributed[field]=damage[field];attributed[flag]=damage[field]>0;
+          reading[field]-=damage[field];
+        }
+        attributed.partial=Number(!complete);
+        const items=observed==='bag'?(recordedBagItems(row,true)||[]).filter(i=>historyWeaponKey(i)===family):
+          observed==='main'&&e.held?itemList:[];
+        save(observed,items,attributed);
+      }
+      if(e.slotDamage&&!e.held&&!e.bag&&!e.natural&&!e.forced&&!reading.direct&&!reading.support)continue;
       const forcedOrigin=poet||e.bag?'overcharge':recruit?'retribution':'forced';
       const samples=e.triggerSamples||[],tagged={};
       for(const [name,s] of samples){

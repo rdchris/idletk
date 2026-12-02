@@ -1,3 +1,64 @@
+// Target ownership is scoped to one continuous venom application. Multiple
+// contributors share the native percentage and cap until that mark expires.
+function createHitReader(){
+  const marks=new WeakMap(),ticks=new WeakMap(),bonuses=new WeakMap();
+  function mark(mob,actor,skill,active){
+    const old=marks.get(mob);
+    marks.set(mob,!active||old?.actor===actor&&old.skill===skill?{actor,skill}:null);
+  }
+  function tick(mob,amount){
+    const player=mob.playerVenomSource,source=marks.get(mob);
+    if(!player)return;
+    ticks.delete(player);
+    if(source?.actor?.name){
+      const a=source.actor;
+      ticks.set(player,{amount,value:JSON.stringify([a.name,a._isRecruit?a.classId:'Player',source.skill])});
+    }
+  }
+  function take(map,actor,amount){
+    const entry=map.get(actor);map.delete(actor);
+    return entry?.amount===amount?entry.value:'';
+  }
+  function bonus(actor,now,combined,amount,relation){
+    const factors=[];
+    function add(label,mult){if(label&&mult>1)factors.push([label,mult])}
+    if(now<actor._berserkUntil)add('Berserk',actor._berserkMult);
+    if(now<actor._ascentUntil)add('Ju Jak Ascent',actor._ascentMult);
+    add(now<actor._stealthUntil&&actor._stealthIsVanish?'Vanish':'Invisible',actor._stealthMultAt(now));
+    const kit=(actor._kit||[]).filter(k=>!actor._kitDisabled?.has(k.id));
+    const rage=kit.find(k=>k.kind==='rageClimb');
+    add('Rage',rage?.stageMult?.[actor._rageStage]);
+    const position=relation==='side'?'flank':relation==='back'?'backstab':'';
+    const passive=kit.find(k=>k.kind==='passive'&&k.passive===position);
+    if(passive)add(passive.label,passive.mult);
+    const product=factors.reduce((v,[,mult])=>v*mult,1);
+    const value=Math.abs(product-combined)<=1e-9*combined?factors.map(([label])=>label).join(' + '):'';
+    bonuses.set(actor,{amount,value});
+  }
+  return {mark,tick,bonus,takeBonus:(a,n)=>take(bonuses,a,n),takeTick:(a,n)=>take(ticks,a,n)};
+}
+function attributionSites(source,profile){
+  const sites=[];
+  function site(kind,prefix,anchor,action){
+    if(source.indexOf(prefix+anchor)<0||source.indexOf(prefix+anchor)!==source.lastIndexOf(prefix+anchor))return;
+    sites.push({kind,resolved:true,prefix,anchor,action});
+  }
+  const relation=(profile?.code('dt')||'dt')+'.attackRelation(e,this)';
+  site('swing-bonus','let r=Math.max(1,Math.floor(a*(i-1)));e.currentHp-=r,','this._creditDamage(r,t)',
+    'tracker.hits.bonus(this,t,i,r,'+relation+')');
+  site('frostbite-mark','c.playerVenomMultiplier=1,','c.playerVenomSource=a.player',
+    "tracker.hits.mark(c,this,'Frostbite',h)");
+  site('venom-blade-mark','e.playerVenomMultiplier=1,','e.playerVenomSource=this._scene.player',
+    "tracker.hits.mark(e,this,'Venom Blade',a)");
+  site('player-venom-mark','r.playerVenomMultiplier=1,','r.playerVenomSource=n',
+    "tracker.hits.mark(r,n,'blind_mage',f)");
+  site('shared-venom-tick','this.currentHp-=t,','this.playerVenomSource?.recordDamage?.(t,\"dot:venom\")',
+    'tracker.hits.tick(this,t)');
+  const writers=(source.match(/\.playerVenomSource\s*=(?!=)/g)||[]).length;
+  if(writers!==3||sites.filter(s=>s.kind.endsWith('-mark')).length!==3)
+    return sites.filter(s=>s.kind==='swing-bonus');
+  return sites;
+}
 /* Source anchors apply only to the checked IdleTK client build. */
 const GAME_ORIGIN='https://play.idletk.com';
 const probes=[
@@ -21,6 +82,8 @@ for(const [probe,scene,player] of [[probes[0],'n._scene','n._scene?.player'],[pr
 probes[0].args+=",n._weaponPassive?.key||''";
 probes[1].args+=",this._weaponPassive?.cleave&&typeof YDe!=='undefined'&&this._weaponPassive.cleave===YDe.war_axe.cleave";
 const killXpProbe={kind:'hunt-xp',prefix:'w=pt.grantXP(this.player,_,{live:!0,source:"kills"});this.player.',anchor:'recordXp(b)',when:'Number.isFinite(b)&&b>0',args:['b','this.player.name','this.player.mana','this.player.maxMana',roomFor('this'),lineupFor('this'),'this._sentryRoomTick?this._sentryDeadlineWall||0:0'].join(',')};
+probes[0].args+=",tracker.hits.takeBonus(n,e)";
+probes[1].args+=",t==='dot:venom'?tracker.hits.takeTick(this,e):'',tracker.debuffs.damageSlot(this,t??y_??'')";
 const advancedProbes=[
   {kind:'cast',prefix:'this._fireKitMove(a,t,e)?(this._kitNextAt.',anchor:'set(a.id,e+a.everyMs',when:"this._isRecruit&&a.kind!=='ambush'&&(a.kind!=='rageClimb'||this._rageLastSwingAt===e)",args:"this.name,a.label,"+windowsFor('this','e')},
   {kind:'ambush',prefix:'s>=u&&(this.',anchor:'_applyKitHit(t,e.coeff*e.mult',when:'this._isRecruit',args:"this.name,e.label,''"},
@@ -113,6 +176,7 @@ function layout(source,advanced=false,extra=[],profile) {
   const proxy=code('recordDamage:{value:a=>kk(e,a)}');
   const proxyStart=source.indexOf(proxy);
   const scheduled=[
+    ['zibong_blade','Ft(n,a,ro(n,a,t.dmgMult,t.floorPct,e.time.now),e,{color:13395711,honorAC:!1})'],
     ['stone_axe','h(r[d]),u&&f()'],
     ['destiny_spear','Ft(n,r,ro(n,r,Ede,0,e.time.now),e,{color:13395524,honorAC:!1})'],
     ['staff_of_elements','Ft(n,t,ro(n,t,Lvt,Pvt,e.time.now),e,{color:a.color,honorAC:!1})'],
@@ -138,7 +202,31 @@ function layout(source,advanced=false,extra=[],profile) {
     }
     return '';
   }
-  return {sites,kindAt,origin,directProcCall,delayedWeapon,staffHit,axeZap,allyHelper};
+  function uniqueCall(call,prefix=''){
+    const text=prefix+call,i=source.indexOf(text);
+    return i<0||source.lastIndexOf(text)!==i?null:[i+prefix.length,i+text.length];
+  }
+  const basic=uniqueCall(allyHelper+'(this,r,t)','e.currentHp-=r,e.aggroFromHit?.(),');
+  const chorus=uniqueCall(allyHelper+'(this,u,t)','f.currentHp-=u,f.aggroFromHit?.(),');
+  const ultimate=/tornado_poet:\{cast\([^}]+\},castUltimate\([^}]+?\)\{return ([\w$]+\([^}]+\))\}/.exec(source);
+  const tornado=ultimate&&uniqueCall(ultimate[1],ultimate[0].slice(0,ultimate[0].lastIndexOf(ultimate[1])));
+  const hitCalls=source.match(/\ba\(f,[\w$]+,Math\.max\(w,[\w$]+\)\*k,u,\{color:7314800\}\)/g);
+  const tornadoHit=hitCalls?.length===1?uniqueCall(hitCalls[0]):null;
+  const wisp=scheduled.find(s=>s.weapon==='zibong_blade');
+  function inCall(f,id,range){
+    const index=lines[f.lineNumber]+f.columnNumber;
+    return range&&f.scriptId===id&&index>=range[0]&&index<range[1];
+  }
+  function swing(frames,id){
+    const n=frames.findIndex(f=>f.scriptId===id&&f.functionName.split('.').pop()===allyHelper);
+    const caller=n>=0&&frames[n+1];if(!caller)return '';
+    return inCall(caller,id,basic)?'Basic swing':inCall(caller,id,chorus)?'Inspire chorus':'';
+  }
+  function untaggedPlayer(frames,id){
+    if(wisp&&frames.some(f=>inCall(f,id,[wisp.start,wisp.end])))return 'proc:zibong_blade';
+    return frames.some(f=>inCall(f,id,tornado))&&frames.some(f=>inCall(f,id,tornadoHit))?'Ultimate Tornado':'';
+  }
+  return {sites,kindAt,origin,directProcCall,delayedWeapon,staffHit,axeZap,allyHelper,swing,untaggedPlayer};
 }
 function partyLabel(kind,frames,weapon,color){
   const functions=frames.map(f=>f.functionName.split('.').pop());
@@ -153,7 +241,8 @@ function partyLabel(kind,frames,weapon,color){
   return 'Unattributed recruit damage';
 }
 function inspectEvent(kind,args,frames,state,plan,scriptId){
-  const [actor,amount,detail,color]=args;
+  const [actor,amount,rawDetail,color]=args;
+  const detail=kind==='player'&&rawDetail==='Unattributed'?(plan.untaggedPlayer?.(frames,scriptId)||rawDetail):rawDetail;
   if(typeof actor!=='string'||!Number.isFinite(amount)||amount<=0)return null;
   if(kind==='summon-owner'){
     state.summon={actor,amount,skill:'Summon · '+detail,role:color,source:args[4]};
@@ -165,14 +254,16 @@ function inspectEvent(kind,args,frames,state,plan,scriptId){
     const match=fromKit && state.kit?.actor===actor && state.kit.amount===amount?state.kit:null;
     state.kit=null;
     const staff=plan.staffHit?.(frames,scriptId),weapon=staff||detail;
-    const origin=staff?'natural':plan.origin?.(frames,scriptId)||'';
+    let origin=staff?'natural':plan.origin?.(frames,scriptId)||'',procWeapon;
     let skill=origin&&weapon?'Weapon · '+weapon:partyLabel(plan.kindAt(frames,scriptId),frames,weapon,match?.color);
+    if(skill==='Swing / on-hit')skill=plan.swing?.(frames,scriptId)||skill;
+    if(skill==='Swing modifier'&&args[14])skill=args[14];
     if(skill==='Cleave'&&args[13]==='war_axe')skill='Weapon · war_axe';
     if(skill==='Unattributed recruit damage'){
       const delayed=plan.delayedWeapon?.(frames,scriptId);
-      if(delayed)skill='Weapon · '+delayed;
+      if(delayed){skill='Weapon · '+delayed;procWeapon=delayed;origin='natural'}
     }
-    return {supportShares:match?.support,poet:args[9],mana:args[10],maxMana:args[11],stamp:args[12],actor,amount,origin,item:args[5]||'',room:args[6]||'',lineup:args[7]||'',windows:args[8]||'',direct:!!match||plan.kindAt(frames,scriptId)==='desperateAttack',role:args[3]||'Recruit',kit:args[4]||'',weapon:weapon||'',skill,target:match?.target||'',side:'Outgoing'};
+    return {supportShares:match?.support,poet:args[9],mana:args[10],maxMana:args[11],stamp:args[12],actor,amount,origin,procWeapon,item:args[5]||'',room:args[6]||'',lineup:args[7]||'',windows:args[8]||'',direct:!!match||plan.kindAt(frames,scriptId)==='desperateAttack',role:args[3]||'Recruit',kit:args[4]||'',weapon:weapon||'',skill,target:match?.target||'',side:'Outgoing'};
   }
   if(kind==='incoming')return {actor,amount,skill:String(detail||'Unattributed'),side:detail==='self'?'Self cost':'Incoming',target:'Player'};
   if(kind==='player'){
@@ -183,12 +274,16 @@ function inspectEvent(kind,args,frames,state,plan,scriptId){
       return {actor:summon.actor,role:summon.role,amount,skill:summon.skill,side:'Outgoing',target:'',
         room:args[3],lineup:args[4],poet:args[6],mana:args[7],maxMana:args[8],stamp:args[9]};
     }
+    if(detail==='dot:venom'&&args[11]&&frames.some(f=>f.scriptId===scriptId&&f.functionName.split('.').pop()==='_playerVenomTick')){
+      const [owner,role,skill]=JSON.parse(args[11]);
+      return {actor:owner,role,skill,amount,side:'Outgoing',target:'',room:args[3],lineup:args[4],poet:args[6],mana:args[7],maxMana:args[8],stamp:args[9]};
+    }
     const shared=detail==='dot:venom'||String(detail).startsWith('ally:');
     const staff=!shared&&plan.staffHit?.(frames,scriptId);
     const axe=!shared&&args[10]&&(detail==='pas:cleave'||plan.axeZap?.(frames,scriptId));
     const weapon=staff||(axe?'war_axe':String(detail).startsWith('proc:')?detail.slice(5):'');
-    const origin=staff?'natural':weapon?plan.origin?.(frames,scriptId)||'':'';
-    return {poet:args[6],mana:args[7],maxMana:args[8],stamp:args[9],item:shared?'':args[5]||'',room:args[3]||'',lineup:args[4]||'',actor:detail==='dot:venom'?'Shared venom':detail==='ally:spirit'?'Spirits':detail==='ally:troop'?'Troops':actor,amount,role:detail==='dot:venom'?'Unassigned':shared?'Ally':'Player',skill:detail==='dot:venom'?'Venom tick · shared source':weapon?'proc:'+weapon:String(detail),...(weapon?{origin,procWeapon:weapon}:{}),target:'',side:'Outgoing'};
+    const origin=staff||rawDetail==='Unattributed'&&weapon==='zibong_blade'?'natural':weapon?plan.origin?.(frames,scriptId)||'':'';
+    return {poet:args[6],mana:args[7],maxMana:args[8],stamp:args[9],item:shared?'':args[5]||'',room:args[3]||'',lineup:args[4]||'',actor:detail==='dot:venom'?'Shared venom':detail==='ally:spirit'?'Spirits':detail==='ally:troop'?'Troops':actor,amount,role:detail==='dot:venom'?'Unassigned':shared?'Ally':'Player',skill:detail==='dot:venom'?'Venom tick · shared source':weapon?'proc:'+weapon:String(detail),...(weapon?{origin,procWeapon:weapon,effectSlot:args[12]}:{}),target:'',side:'Outgoing'};
   }
   return null;
 }

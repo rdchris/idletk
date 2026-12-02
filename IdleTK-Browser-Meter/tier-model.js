@@ -119,7 +119,7 @@ function makeTierStudy({room='',basis='actor',testGroup='all',heldSettings=heldD
       if(equipped&&!catalog.has(tierKey('held',family)))registerWeapon(item);
       for(const k of kit)entry('Skill',k,k);
       const skillRows=r.stats?.skills||{};
-      const observed=Object.keys(skillRows).filter(n=>!n.startsWith('Skill support · ')&&!n.startsWith('Weapon support · ')&&!n.startsWith('Weapon · ')&&!n.startsWith('proc:')&&!['Unattributed recruit damage','Swing modifier','Swing / on-hit','Other sources','Unattributed','Venom tick · shared source'].includes(n));
+      const observed=Object.keys(skillRows).filter(n=>!n.startsWith('Skill support · ')&&!n.startsWith('Weapon support · ')&&!n.startsWith('Weapon · ')&&!n.startsWith('proc:')&&!n.includes(' + ')&&!['Basic swing','Inspire chorus','Ultimate Tornado','Vanish','Unattributed recruit damage','Swing modifier','Swing / on-hit','Other sources','Unattributed','Venom tick · shared source'].includes(n));
       for(const k of observed)entry('Skill',k,k);
       if(!finished||!(archiveDamageMs(r)>0))continue;
       if(r.room)rooms.add(r.room);

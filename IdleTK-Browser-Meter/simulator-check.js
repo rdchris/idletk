@@ -19,7 +19,7 @@ function simObservedParts(row,weapon,kit,priced){
   for(const [label,s] of Object.entries(skills)){
     if(!Number.isFinite(s.damage)||s.damage<0)return null;
     recorded+=s.damage;
-    if(label==='Swing / on-hit')out.swing+=s.damage;
+    if(label==='Basic swing'||label==='Swing / on-hit')out.swing+=s.damage;
     else if(simDirectMoves.has(label)&&(kit.includes(label)||(label==='Ambush'&&String(row.role).toLowerCase()==='rogue')))out.skill+=s.damage;
     else if(priced){const bucket=tierWeaponBucket(label);if(bucket?.id===weapon&&!bucket.support)out.weapon+=s.damage}
   }

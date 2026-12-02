@@ -86,7 +86,8 @@ async function visitEvidenceIndex(index,range,visit){
   });
 }
 function fullestDebuffCheckpoint(preferred,other){
-  return (other?.observedMs??0)>(preferred?.observedMs??0)?other:preferred;
+  const before=preferred?.observedMs??0,after=other?.observedMs??0;
+  return after>before||after===before&&other?.slotMs&&!preferred?.slotMs?other:preferred;
 }
 function sameIntervalWeaponStats(kept,other){
   return kept.weaponStats??(!kept.stats&&kept.sentryRoom!==true&&kept.duration===other.duration?
@@ -189,7 +190,7 @@ function compactEvidenceRow(source){
     duration,archiveSentryOnly,sentryRoom,sentryMs,sentryDamageUnavailable,started,date,mana,lfg,lfgObserved,standardDamage,damage,rawDamage,supportDamage,
     hits,control,heldControl,maxVita,kills,xp,charmXp,ambers,amberTypes,rawGold,combatMs,other,finished,huntComplete,palace,...(row.endXpBar&&{endXpBar:row.endXpBar}),
     ...(row.mobDebuffs&&{mobDebuffs:row.mobDebuffs}),
-    ...(row.weaponBuffs&&{weaponBuffs:row.weaponBuffs}),
+    ...(row.weaponBuffs&&{weaponBuffs:row.weaponBuffs}),...(row.defensiveSlots&&{defensiveSlots:row.defensiveSlots}),
     ...(row.targetRules&&{targetRules:row.targetRules}),...(row.targetingNote&&{targetingNote:row.targetingNote}),
     ...(row.xpProgress&&{xpProgress:row.xpProgress}),
     stats:stats?{skills:stats.skills,buffs:stats.buffs,procs:stats.procs,wayfare:stats.wayfare,healing}:undefined};
@@ -411,7 +412,7 @@ function partyAnalysis(actors){
     for(const field of fields)row[field]=(row[field]||0)+(entry[field]||0);
   }
   for(const [actor,stats] of actors){
-    for(const [key,entry] of Object.entries(stats.skills||{}))add(combined.skills,key,entry,['casts','direct','damage']);
+    for(const [key,entry] of Object.entries(stats.skills||{}))add(combined.skills,key,entry,['casts','direct','damage','hits']);
     // Two characters can have the same buff simultaneously. Keep each uptime on its own clock.
     for(const [key,entry] of Object.entries(stats.buffs||{}))combined.buffs[actor+' · '+key]=entry;
     const procs=Object.entries(stats.procs||{}),named=procs.filter(([key])=>key.includes('|'));
@@ -432,8 +433,8 @@ function renderAnalysis(root,stats,actor,ms,actors=[[actor,stats]]){
   const bags=Object.entries(stats.bags||{});
   if(bags.length)metricTable(root,['Bagged weapon','Observed min','Natural','Overcharges','Activations/min','Eligible natural rolls','Natural success'],bags.map(([k,b])=>[
     readableItem(k),f(b.ms/60000),b.natural,b.overcharges,b.ms?f((b.natural+b.overcharges)*60000/b.ms):'—',b.rolls,b.rolls?f(100*b.natural/b.rolls)+'%':'—']));
-  const skills=Object.entries(stats.skills).filter(([,s])=>s.casts||s.direct).sort((a,b)=>b[1].damage-a[1].damage);
-  if(skills.length)metricTable(root,['Skill','Casts','Direct targets / cast','Damage / cast'],skills.map(([k,s])=>[k,s.casts,s.casts&&s.direct?f(s.direct/s.casts):'—',s.casts&&s.damage?f(s.damage/s.casts):'—']));
+  const skills=Object.entries(stats.skills).filter(([,s])=>s.damage||s.casts||s.direct).sort((a,b)=>b[1].damage-a[1].damage);
+  if(skills.length)metricTable(root,['Damage source','Damage','Hits','Casts','Direct targets / cast','Damage / cast'],skills.map(([k,s])=>[k,f(s.damage||0),Number.isFinite(s.hits)?f(s.hits):'—',s.casts||0,s.casts&&s.direct?f(s.direct/s.casts):'—',s.casts&&s.damage?f(s.damage/s.casts):'—']));
   const buffs=Object.entries(stats.buffs);if(buffs.length)metricTable(root,['Observed buff','Est. active seconds','Uptime','Damage while active'],buffs.map(([k,b])=>[k,f(b.ms/1000),ms?f(100*b.ms/ms)+'%':'—',f(b.damage)]));
   const named=Object.entries(stats.procs).filter(([key])=>key.includes('|'));const procs=named.length?named:Object.entries(stats.procs);if(procs.length)metricTable(root,['Weapon trigger','Activations','Directly attributed damage'],procs.map(([k,p])=>[(k.startsWith('forced')?'Forced / overcharge':'Natural roll')+(k.includes('|')?' · '+readableItem(k.split('|')[1]):''),p.casts,f(p.damage)]));
   if(!root.childElementCount)root.textContent='No advanced measurements recorded for this selection.';

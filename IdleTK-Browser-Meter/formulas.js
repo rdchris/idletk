@@ -45,6 +45,9 @@ function formula(label,meta={},type='skill',side='Outgoing'){
   }
   if(side==='Outgoing'&&Object.hasOwn(kits,label))return kits[label];
   if(label==='Venom tick · shared source')return 'Tick = min(ceil(target max vita × active venom percentage × tick multiplier), active positive cap). Frostbite and Venom Blade can share this channel.';
+  if(label==='Basic swing')return 'Primary recruit swing credited by the client after target defenses.';
+  if(label==='Inspire chorus')return 'Secondary recruit swing against an adjacent foe during Inspire.';
+  if(label==='Ultimate Tornado')return 'Rank-six Poet Tornado with the ultimate cave multiplier applied before defenses.';
   if(label==='Swing / on-hit')return 'Includes base swings and on-hit effects. At LFG 6 the mana-based swing starts at effective mana × 0.12478125 × spell modifiers × gear/training, before defenses. Secondary effects may use other formulas.';
   if(label==='healers_revenge_poet')return 'Before defenses: max(1, ceil(revenge bank × max mana × spell modifiers × rank coefficient)). Coefficients for ranks 1–6: 2.5, 3, 3.5, 4, 4.5, 5.';
   if(label==='retribution_poet')return kits.Retribution;

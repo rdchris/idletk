@@ -1,4 +1,4 @@
-const weaponRecordCache='weapon-slot-records-mana-v1';
+const weaponRecordCache='weapon-slot-records-v5-mana';
 const weaponRecordOrders={
   name:{label:'Weapon',value:w=>weaponHistoryName(w.family)},
   bestDps:{label:'Best contributed DPS',value:w=>w.bestDps?contributedDps(w.bestDps):null},
@@ -102,7 +102,7 @@ function showWeaponRecordBoards(){
   $('wrDirection').title='Sorted '+direction+'. Reverse sort order';
   const matches=orderWeaponRecords(weaponRecordGroups.filter(w=>!query||
     [weaponHistoryName(w.family),...Array.from(w.items,i=>rankWeapon(i).label)].some(name=>name.toLowerCase().includes(query))),order);
-  const roles=Object.entries(weaponRecordRoles).filter(([key])=>key!=='unknown'||weaponRecordGroups.some(w=>w.slot==='unknown'));
+  const roles=Object.entries(weaponRecordRoles).filter(([key])=>['main','bag','recruit'].includes(key)||weaponRecordGroups.some(w=>w.slot===key));
   if(weaponRecordRole&&!roles.some(([key])=>key===weaponRecordRole))weaponRecordRole='';
   // Retain focus on a slot button when a filter or a live checkpoint updates the board.
   const focused=roleBar.contains(document.activeElement)?document.activeElement.dataset.slot:null;

@@ -70,6 +70,14 @@ function weaponActorEvidence(row){
     if(!bucket||!Number.isFinite(skill.damage))continue;
     const e=entry(familyOf(bucket.id)),field=bucket.support?'support':'direct';
     e[field]=(e[field]||0)+skill.damage;
+    const slots=Object.entries(skill.slots||{});
+    if(slots.length&&slots.every(([slot,amount])=>['armor','helm','bag','main','recruit','unknown'].includes(slot)&&Number.isFinite(amount)&&amount>=0)&&
+      slots.reduce((sum,[,amount])=>sum+amount,0)<=skill.damage){
+      for(const [slot,amount] of slots){
+        const detail=((e.slotDamage??={})[slot]??={direct:0,support:0});
+        detail[field]+=amount;
+      }
+    }
   }
   for(const [key,p] of Object.entries(stats?.procs||{})){
     const [origin,item]=key.split('|');

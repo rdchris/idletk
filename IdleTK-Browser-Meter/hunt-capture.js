@@ -133,6 +133,12 @@ function readHuntState(weaponInfo,xpBarFor,charmBalanceFor,mealSupplyFor){
         item:check?.item||(a===p?p.equipment?.[0]?.identifier:p.clanMembers?.find(m=>m.name===a.name)?.equipment?.weapon),
         weaponCheck:check,activeProc:a._weaponProc?.key||'',effect:a._weaponProc?.key||a._weaponPassive?.key||''};
   });
+  const defensiveSlots={};
+  for(const [slot,proc] of [['armor',p._armorProc],['helm',p._helmProc],
+    ...[...(p._bagArmorProcs||[]),...(p._bagHelmProcs||[])].map(s=>['bag',s?.cfg])]){
+    if(['ice_robes','musical_charm'].includes(proc?.key))(defensiveSlots[proc.key]??=[]).push(slot);
+  }
+  roster[0].defensiveSlots=defensiveSlots;
   const autocasts=[...(scene._autocastState||[])].filter(([,v])=>v.enabled).map(([k,v])=>
     k==='wayfare_poet'?[k,v.rank,Math.min(p.skillRanks?.get(k)||1,v.castRank??6)]:[k,v.rank]).sort();
   const control=JSON.stringify([bags,autocasts,

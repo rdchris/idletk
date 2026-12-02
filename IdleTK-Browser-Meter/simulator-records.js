@@ -57,8 +57,9 @@ function simLoadout(best) {
       const m=members[i];m.damage+=r.damage;
       const credit=weaponCredit(r,m.weapon);
       if(credit){m.support+=credit.support;m.supportMs+=ms}
-      const swing=r.stats?.skills?.['Swing / on-hit'];
-      if(swing){swingHits+=swing.hits||0;swingDamage+=swing.damage||0;swingMs+=ms}
+      const swings=['Basic swing','Swing / on-hit'].map(label=>r.stats?.skills?.[label]).filter(Boolean);
+      if(swings.length)swingMs+=ms;
+      for(const swing of swings){swingHits+=swing.hits||0;swingDamage+=swing.damage||0}
       if(cap>0&&m.kit){
         const active=r.stats?.buffs?.Ascent?.ms;
         const ascent=m.kit.includes('Ju Jak Ascent')?1+.65*(Number.isFinite(active)?Math.min(ms,active)/ms:7/24):1;

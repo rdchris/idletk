@@ -17,6 +17,32 @@ function countEffectInterval(totals,ends,anyUntil,span,covered){
     if(ms>0)totals.effects[name]=(totals.effects[name]||0)+ms;
   }
 }
+// Divide the union into single-slot and shared time. Each slot covers [now,end],
+// so their overlap ends when the second-longest contributing window expires.
+function addSlotIntervals(total,groups,covered){
+  if(!groups)return;
+  const families=new Map();
+  function accumulate(family,name,ends){
+    const ordered=Object.entries(ends).map(([slot,end])=>[slot,covered(end)]).filter(([,ms])=>ms>0).sort((a,b)=>b[1]-a[1]);
+    if(!ordered.length)return;
+    const slots=((total.slotMs??={})[family]??={});
+    function add(slot,ms){
+      if(!(ms>0))return;
+      const row=slots[slot]??={activeMs:0,effects:{}};
+      if(name)row.effects[name]=(row.effects[name]||0)+ms;else row.activeMs+=ms;
+    }
+    const [[slot,longest],second]=ordered,overlap=second?.[1]||0;
+    add(slot,longest-overlap);add('unknown',overlap);
+  }
+  for(const [name,ends] of Object.entries(groups)){
+    const family=weaponRiderFamily(name)||name;
+    accumulate(family,name,ends);
+    const union=families.get(family)||{};
+    for(const [slot,end] of Object.entries(ends))union[slot]=Math.max(union[slot]||0,end);
+    families.set(family,union);
+  }
+  for(const [family,ends] of families)accumulate(family,null,ends);
+}
 function recordMobDebuffFrame(frame,time){
   const prior=previousDebuffFrame;
   previousDebuffFrame=null;
@@ -31,6 +57,7 @@ function recordMobDebuffFrame(frame,time){
   const totals=segmentDebuffs??=effectClock();
   const covered=end=>span*Math.min(1,Math.max(0,end-prior.now)/clock);
   countEffectInterval(totals,prior.ends,prior.anyUntil,span,covered);
+  addSlotIntervals(totals,prior.slotEnds,covered);
   countEffectInterval(huntDebuffUptime,prior.ends,prior.anyUntil,span,covered);
   if(prior.partyBuffEnds&&frame.partyBuffEnds){
     const until=Math.max(prior.now,...Object.values(prior.partyBuffEnds));
@@ -39,6 +66,7 @@ function recordMobDebuffFrame(frame,time){
   if(prior.buffEnds&&frame.buffEnds){
     const buffs=segmentWeaponBuffs??={observedMs:0,effects:{}};
     buffs.observedMs+=span;
+    addSlotIntervals(buffs,prior.buffSlotEnds,covered);
     for(const [family,end] of Object.entries(prior.buffEnds)){
       buffs.effects[family]=(buffs.effects[family]||0)+covered(end);
     }
@@ -58,6 +86,7 @@ function debuffCheckpoint(){
   if(!segmentDebuffs)return;
   const {observedMs,anyMs,effects}=segmentDebuffs;
   return {observedMs:Math.round(observedMs),anyMs:Math.round(anyMs),
+    ...(segmentDebuffs.slotMs&&{slotMs:JSON.parse(JSON.stringify(segmentDebuffs.slotMs))}),
     ...(segmentDebuffs.weaponMs&&{weaponMs:Object.fromEntries(Object.entries(segmentDebuffs.weaponMs).map(([k,v])=>[k,Math.round(v)]))}),
     effects:Object.fromEntries(Object.entries(effects).map(([name,ms])=>[name,Math.round(ms)]))};
 }
@@ -186,6 +215,7 @@ function journalState(s){
     return b&&((p.item&&b.weapon&&!b.weapon.startsWith('Effect · ')&&p.item!==b.weapon)||(p.weaponCheck===null&&b.weaponCheck)||
       (b.weaponCheck&&p.weaponCheck&&['equippedItemMana','recruitManaFloor'].some(k=>b.weaponCheck[k]!==p.weaponCheck[k]))||
       (b.bagReading!==undefined&&b.bagReading!==p.bagReading)||
+      (b.defensiveSlots&&JSON.stringify(b.defensiveSlots)!==JSON.stringify(p.defensiveSlots))||
       (p.kit!==undefined&&b.kit&&b.kit!==p.kit)||(p.activeProc!==undefined&&b.activeProc!==undefined&&b.activeProc!==p.activeProc));
   });
   const signature=s.control||'';
@@ -200,7 +230,7 @@ function journalState(s){
   recordLevelProgress(s.name,s.level,s.ascension,s.max,time);
   observeMana(s.name,s.current,s.max,time);
   for(const p of s.roster){if(!p.name)continue;const b=benchActor(p.name);if(!b)continue;
-    b.present=true;b.bagReading=p.bagReading;if(p.activeProc!==undefined)b.activeProc=p.activeProc;if(p.weaponCheck!==undefined)b.weaponCheck=p.weaponCheck;
+    b.present=true;b.bagReading=p.bagReading;b.defensiveSlots=p.defensiveSlots;if(p.activeProc!==undefined)b.activeProc=p.activeProc;if(p.weaponCheck!==undefined)b.weaponCheck=p.weaponCheck;
     b.role=b.role||p.role;b.weapon=b.weapon||p.item||(p.effect?'Effect · '+p.effect:'');b.kit=b.kit||p.kit||''}
   if(s.wayfareTracked&&s.name?.toLowerCase()==='sonia'){
     const actor=benchActor(s.name);
@@ -292,7 +322,9 @@ function journalHit(hit){
   const b=benchActor(hit.actor);if(!b)return;
   b.role=hit.role||b.role;b.weapon=weapon||b.weapon;b.kit=hit.kit??b.kit;b.rawDamage=(b.rawDamage||0)+(hit.support?0:(hit.rawAmount??hit.amount));if(hit.support)b.supportDamage=(b.supportDamage||0)+hit.amount;b.damage+=hit.amount;if(!hit.support)b.hits++;
   for(const s of [b.stats,actorStats(huntAnalysis,hit.actor)].filter(Boolean)){
-    const sk=skillStats(s,hit.skill);sk.damage+=hit.amount;if(!hit.support){sk.peak=Math.max(sk.peak||0,hit.amount);sk.hits++;}if(hit.direct)sk.direct++;
+    const sk=skillStats(s,hit.skill);sk.damage+=hit.amount;
+    if(hit.effectSlot&&hit.amount>0){const slots=sk.slots??={};slots[hit.effectSlot]=(slots[hit.effectSlot]||0)+hit.amount}
+    if(!hit.support){sk.peak=Math.max(sk.peak||0,hit.amount);sk.hits++;}if(hit.direct)sk.direct++;
     if(hit.origin){procStats(s,hit.origin).damage+=hit.amount;procStats(s,hit.origin+'|'+(hit.procWeapon||hit.weapon)).damage+=hit.amount}
     windows(s,hit.windows,time,hit.amount);
   }
@@ -319,12 +351,13 @@ function segmentRecords(time){
   return [...bench].map(([actor,b],index)=>sentryArchiveRun({
     ...(!index&&segmentDebuffs&&{mobDebuffs:debuffCheckpoint()}),
     ...(!index&&segmentWeaponBuffs&&{weaponBuffs:{observedMs:Math.round(segmentWeaponBuffs.observedMs),
+      ...(segmentWeaponBuffs.slotMs&&{slotMs:JSON.parse(JSON.stringify(segmentWeaponBuffs.slotMs))}),
       effects:Object.fromEntries(Object.entries(segmentWeaponBuffs.effects).map(([family,ms])=>[family,Math.round(ms)]))}}),
     ...(!index&&segmentTargetRules!==undefined&&{targetRules:segmentTargetRules}),
     ...(!index&&segmentXpProgress&&{xpProgress:xpProgressCheckpoint(segmentXpProgress,Math.floor(started+time))}),
     archiveSentryOnly:true,standardDamage:b.damage,
     id:segmentId+'|'+actor,hunt:huntId,actor,player:poetName||undefined,weapon:b.weapon||'Unknown weapon',kit:b.kit,role:b.role,
-    portrait:live.people.get(actor)?.portrait||undefined,bagReading:b.bagReading,
+    portrait:live.people.get(actor)?.portrait||undefined,bagReading:b.bagReading,...(b.defensiveSlots&&{defensiveSlots:b.defensiveSlots}),
     room:context==='|'?'':context,roomName:roomNames.get(context.split('|')[0])||'',lineup,size:partySize,duration,sentryRoom,sentryMs,supportDamage:b.supportDamage||0,damage:b.damage,rawDamage:b.rawDamage||0,hits:b.hits,
     control:loadoutSignature,heldControl,maxVita:heldVita,kills:segmentKills,ambers:segmentAmbers,amberTypes:{...segmentAmberTypes},rawGold:segmentRawGold,combatMs:combatAt(time),activeProc:b.activeProc,weaponCheck:b.weaponCheck,segment:segmentId,offsetMs:began,cave:currentCaveTitle()||null,xp:segmentXp,charmXp:segmentCharmXp,started,mana:manaSummary(time),other:sentryRoom?Object.values(b.other||{}):undefined,stats:sentryRoom?freezeStats(b.stats,time):b.stats,date:Date.now(),source:'Capture',lfg:6
   }));

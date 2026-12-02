@@ -29,25 +29,26 @@ function buildSupportTracker(onCast,debuffs){
     if(!target||!actor?.name||!item||!(strength>0))return;
     const record=grants.get(target)||{},[field,until]=channels[channel];
     if(!(target[until]>now))debuffs?.clear(target,until);
-    debuffs?.mark(target,until,item,now+ms);
+    const slot=item.startsWith('skill:')?'':debuffs?.slotFor?.(actor,item);
+    debuffs?.mark(target,until,item,now+ms,slot);
     if(item==='bluestones_cutlass')debuffs?.mark(target,'venomUntil',item,now+ms);
     const list=(record[channel]||[]).filter(g=>g.end>now&&target[until]>now);
     if(!list.length&&target[until]>now)list.push({strength:target[field],end:target[until]});
-    const existing=list.find(g=>g.actor===actor.name&&g.strength===strength&&
+    const existing=list.find(g=>g.actor===actor.name&&g.strength===strength&&g.slot===slot&&
       (g.item===item||(item.startsWith('skill:')&&g.item?.startsWith('skill:')&&JSON.parse(item.slice(6))[0]===JSON.parse(g.item.slice(6))[0])));
     if(existing)existing.item=item;
     if(existing)existing.end=Math.max(existing.end,now+ms);
-    else list.push({actor:actor.name,item,strength,end:now+ms});
+    else list.push({actor:actor.name,item,slot,strength,end:now+ms});
     record[channel]=list;grants.set(target,record);
   }
   function sleep(target,actor,item,level,old){
     if(!actor?.name)return;
-    debuffs?.mark(target,'_sleepUntil',item,target._sleepUntil);
+    debuffs?.mark(target,'_sleepUntil',item,target._sleepUntil,item==='musical_charm'?debuffs?.slotFor?.(actor,item):undefined);
     old=Number(old??priorSleep.get(target))||1;
     priorSleep.delete(target);
     let layers=sleeps.get(target)||[];
     if(old<=1)layers=[];
-    if(old<level)layers.push({actor:actor.name,item,from:Math.max(1,old),to:level});
+    if(old<level)layers.push({actor:actor.name,item,slot:item==='musical_charm'?debuffs?.slotFor?.(actor,item):undefined,from:Math.max(1,old),to:level});
     sleeps.set(target,layers);
   }
   function prepare(target,now,calculate,amp){
@@ -92,7 +93,7 @@ function buildSupportTracker(onCast,debuffs){
     for(const step of steps){
       values[step.field]+=step.delta;
       const next=at(amp?.raw);
-      if(next>prior)shares.push([step.actor,step.item,next-prior]);
+      if(next>prior)shares.push(step.slot?[step.actor,step.item,next-prior,step.slot]:[step.actor,step.item,next-prior]);
       prior=next;
     }
     if(amp){
@@ -105,14 +106,17 @@ function buildSupportTracker(onCast,debuffs){
     if(shares.length)pending.set(target,{amount:prior,shares});
   }
   function chargeSource(scene,actor,now){
-    if(actor?.name)charges.set(scene,{caster:actor.name,start:now});
+    if(actor?.name){
+      charges.set(scene,{caster:actor.name,start:now,slot:debuffs?.slotFor?.(actor,'spectral_leaf')});
+      debuffs?.bindLeaf?.(scene,actor,now);
+    }
   }
   function chargeCredit(scene,window,amount,target){
     const source=charges.get(scene);
     const other=JSON.parse(consume(target,amount)||'[]');
     if(!source||source.start!==window.startedAt)return JSON.stringify(other);
     const remaining=amount-other.reduce((sum,s)=>sum+s[2],0);
-    if(remaining>0)other.push([source.caster,'spectral_leaf',remaining]);
+    if(remaining>0)other.push(source.slot?[source.caster,'spectral_leaf',remaining,source.slot]:[source.caster,'spectral_leaf',remaining]);
     return JSON.stringify(other);
   }
   function activeCast(actor,label,window){
@@ -169,11 +173,11 @@ function buildSupportTracker(onCast,debuffs){
     if(!(raw>0&&scaled>0))return;
     const scale=scaled/raw,amount=Math.max(1,Math.floor(scaled));
     let remaining=raw,credited=amount;
-    const shares=match.hit.shares.map(([caster,item,part])=>{
+    const shares=match.hit.shares.map(([caster,item,part,slot])=>{
       remaining-=part;
       const next=Math.max(1,Math.floor(remaining*scale));
       const share=credited-next;credited=next;
-      return [caster,item,share];
+      return slot?[caster,item,share,slot]:[caster,item,share];
     }).filter(s=>s[2]>0);
     pending.set(target,{amount,shares});
   }
@@ -261,7 +265,7 @@ function splitSupport(hit,encoded){
   const bonus=shares.reduce((sum,s)=>sum+s[2],0);
   if(bonus>hit.amount)return [hit];
   const rows=[{...hit,rawAmount:hit.amount,amount:hit.amount-bonus}];
-  for(const [actor,item,amount] of shares){
+  for(const [actor,item,amount,effectSlot] of shares){
     let skill='Weapon support · '+item.replaceAll('_',' '),buffKey;
     if(item.startsWith('skill:')){
       let label;
@@ -270,7 +274,7 @@ function splitSupport(hit,encoded){
       skill='Skill support · '+label;buffKey=item;
     }
     rows.push({side:hit.side,room:hit.room,lineup:hit.lineup,stamp:hit.stamp,poet:hit.poet,mana:hit.mana,maxMana:hit.maxMana,
-      actor,amount,target:hit.target,skill,buffKey,support:true});
+      actor,amount,target:hit.target,skill,buffKey,effectSlot,support:true});
   }
   return rows;
 }
