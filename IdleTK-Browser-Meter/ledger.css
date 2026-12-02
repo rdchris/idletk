@@ -882,22 +882,22 @@ body.hidePortraits #combatBreakdown :is(#partyFaces,#partyShareLegend img) {visi
 #trendReading {margin-top:6px;padding:7px 10px;border-left:3px solid #967039;background:#f6e8c9;color:#3c2c1b;white-space:pre-line;font-size:13px;line-height:1.5}
 
 #meterIdle {
-  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:22px;
-  margin:12px 0 0;padding:clamp(20px,4vw,53px);border:1px solid #946e46;border-radius:12px;
+  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px 20px;
+  margin:12px 0 0;padding:clamp(12px,2vw,22px);border:1px solid #946e46;border-radius:10px;
   background:radial-gradient(ellipse at 83% 105%,#5d452a 0,transparent 64%),linear-gradient(110deg,#36271e,#261b15);
   color:#f8ead1;
 }
 #meterIdleTitle {
   margin:0;color:#ffdfa4;
-  font:600 clamp(26px,4vw,44px)/1.08 var(--title);letter-spacing:-.025em;
+  font:600 clamp(22px,3vw,32px)/1.15 var(--title);letter-spacing:-.025em;
 }
-#meterIdle p {max-width:48ch;margin:10px 0 19px;color:#eddbc1;font-size:1rem;line-height:1.5}
+#meterIdle p {max-width:48ch;margin:5px 0 9px;color:#eddbc1;line-height:1.45}
 #idleArchive {display:inline-flex;align-items:center;gap:9px;min-height:40px;padding:5px 12px;border:1px solid #a47b51;border-radius:6px;background:#302116;color:#ffdda3;font-weight:650;text-decoration:none}
 #idleArchive:hover {background:#4b3323;color:#fff2cb}
 #idleArchive:focus-visible {outline:2px solid #ffdda3;outline-offset:3px;border-radius:2px}
 .idleParty {
-  display:flex;flex-wrap:wrap;align-items:end;justify-content:center;gap:8px;max-width:min(48vw,34rem);
-  padding:24px 16px 14px;border-bottom:1px solid #ad8050;border-radius:50%;
+  display:flex;flex-wrap:wrap;align-items:end;justify-content:center;gap:6px;max-width:min(48vw,22rem);
+  padding:4px 8px 5px;border-bottom:1px solid #ad8050;border-radius:8px;
   background:radial-gradient(ellipse at 50% 84%,#bd8f5850,transparent 68%);
 }
 .idleParty img {image-rendering:pixelated;filter:drop-shadow(0 5px 3px #150d0a)}
@@ -954,8 +954,8 @@ body.hidePortraits #combatBreakdown :is(#partyFaces,#partyShareLegend img) {visi
 #backups :is(#backup,#shareSubmit,#shareNow):hover {background:#512812}
 #backups #restore::file-selector-button {margin-right:6px;border:1px solid var(--rule);border-radius:3px;background:#efd4a7;color:#503724;cursor:pointer}
 @media(max-width:600px){
-  #meterIdle {grid-template-columns:minmax(0,1fr);gap:14px}
-  .idleParty {width:max-content;max-width:100%;padding:5px 10px}
+  #meterIdle {grid-template-columns:minmax(0,1fr)}
+  .idleParty {width:max-content;max-width:100%}
   .archive>header>button {margin-inline-start:0}
 }
 .partyDamageTotal {
@@ -993,22 +993,29 @@ body.hidePortraits #combatBreakdown :is(#partyFaces,#partyShareLegend img) {visi
   background:linear-gradient(90deg,var(--hud-line),transparent);
 }
 .timerPanels {
-  display:grid;grid-template-columns:minmax(280px,1fr) minmax(0,2fr);
+  display:grid;grid-template-columns:minmax(260px,1fr) minmax(0,2fr);
   gap:clamp(9px,1.4vw,16px);margin-top:10px;
 }
 .huntingTimer {
-  display:flex;flex-direction:column;gap:4px;padding:6px 8px 6px 0;
+  display:grid;align-content:start;grid-template-areas:"title" "art" "label" "value";
+  gap:4px 8px;padding:6px 8px 6px 0;
   border-inline-end:1px solid var(--hud-line);container-type:inline-size;
 }
-.huntingTimer h3 {margin:0;color:#ffe5bb;font:600 16px/1.2 var(--title)}
+.huntingTimer h3 {grid-area:title;margin:0;color:#ffe5bb;font:600 16px/1.2 var(--title)}
 .huntingTimer > span,.crafterTimers p {color:#e0ceb0}
-.huntingTimer > span {font-size:12px}
-.huntingTimer strong {color:var(--amber);font:600 13px/1.4 var(--display)}
+.huntingTimer > span {grid-area:label;font-size:12px}
+.huntingTimer strong {grid-area:value;color:var(--amber);font:600 13px/1.4 var(--display)}
 .huntingEncounter {
-  display:grid;grid-template-columns:minmax(0,1fr) auto minmax(64px,27%);align-items:center;
-  gap:4px 6px;margin:2px 0 3px;padding:6px;border:1px solid #80583b;border-radius:6px;
+  grid-area:art;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(48px,20%);align-items:center;
+  gap:3px 5px;margin:0;padding:4px;border:1px solid #80583b;border-radius:6px;
   background:radial-gradient(ellipse at 24% 68%,#4f6c563d,transparent 60%),
     radial-gradient(ellipse at 78% 68%,#b7633e44,transparent 60%),#291a16;
+}
+body:not(.hidePortraits) .huntingTimer:has(.huntingEncounter:not([data-in-cave],[hidden])) {
+  grid-template:"title art" "label art" "value art" / max-content minmax(0,1fr);
+}
+.huntingEncounter:not([data-in-cave]) {
+  justify-self:start;align-self:center;border:0;padding:0;background:none;
 }
 .huntingEncounter:not([data-in-cave]),.huntingEncounter:not([data-has-party]),
 .hidePortraits .huntingEncounter {grid-template-columns:minmax(0,1fr)}
@@ -1016,9 +1023,9 @@ body.hidePortraits #combatBreakdown :is(#partyFaces,#partyShareLegend img) {visi
 .huntingEncounter:not([data-has-party]) :is(.timerParty,.timerVersus),
 .hidePortraits .huntingEncounter :is(.timerParty,.timerVersus),
 .hidePortraits .huntingEncounter:not([data-in-cave]) {display:none}
-.timerParty {display:flex;justify-content:center;align-items:end;flex-wrap:wrap;gap:6px;min-width:0}
+.timerParty {display:flex;justify-content:center;align-items:end;flex-wrap:wrap;gap:4px;min-width:0}
 .timerParty img {filter:drop-shadow(0 1px #1b130f)}
-.timerBoss {display:grid;place-items:center;min-width:0;height:96px}
+.timerBoss {display:grid;place-items:center;min-width:0;height:56px}
 .timerBoss img {width:100%;height:100%;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(0 1px #1b130f)}
 .timerBoss span {color:#ab8260;font:700 19px/1 var(--display)}
 .timerVersus {
@@ -1032,11 +1039,12 @@ body.hidePortraits #combatBreakdown :is(#partyFaces,#partyShareLegend img) {visi
   grid-column:1/-1;overflow-wrap:anywhere;padding:3px 0 1px;border-top:1px solid #7b513e;
   text-align:center;color:#ffdfab;font:600 11px/1.25 system-ui,sans-serif;
 }
-@container (max-width:340px) {
+.huntingEncounter figcaption:empty {display:none}
+@container (max-width:300px) {
   body:not(.hidePortraits) .huntingEncounter[data-in-cave][data-has-party] {grid-template-columns:1fr auto 1fr}
   .timerParty {grid-column:1/-1}
   body:not(.hidePortraits) .timerVersus {justify-self:end}
-  body:not(.hidePortraits) .huntingEncounter[data-has-party] .timerBoss {width:64px;height:64px}
+  body:not(.hidePortraits) .huntingEncounter[data-has-party] .timerBoss {width:48px;height:48px}
 }
 .craftingJobs {align-self:start;min-width:0}
 .crafterTimers p {margin:6px 0}

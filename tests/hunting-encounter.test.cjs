@@ -63,3 +63,34 @@ test('the hunting timer requests a missing boss atlas once the game loader is fr
   assert.equal(context.readHuntingBoss.call(scene),null);
   assert.deepEqual(requested,['warden_atlas']);
 });
+
+test('the timer previews Bored while waiting and switches to standing art as soon as a hunt starts',()=>{
+  const {context}=reader();
+  const attributes=new Map(),children=[];
+  const formation={children,append:image=>children.push(image),
+    get lastElementChild(){return children.at(-1)},
+    getAttribute:name=>attributes.get(name),setAttribute:(name,value)=>attributes.set(name,value)};
+  const elements={huntingTimerParty:formation,huntingTimerBoss:{},huntingTimerBossPlaceholder:{},
+    huntingTimerCave:{},huntingEncounter:{toggleAttribute:(name,set)=>attributes.set(name,set)}};
+  Object.assign(context,{
+    ready:true,activeCave:'',context:'',
+    $:id=>elements[id],setText:(element,value)=>{element.textContent=value},
+    document:{createElement:()=>({remove:()=>children.pop()})},
+    displayedParty:()=>[
+      {name:'Sonia',portrait:'standing',boredPortrait:'bored'},
+      {name:'Recruit',portrait:'recruit'}
+    ],
+    showPortrait:(image,source,align,size)=>Object.assign(image,{source,align,size})
+  });
+  function render(expected,label,hunting){
+    context.renderHuntingEncounter();
+    assert.deepEqual(children.map(p=>[p.source,p.size]),expected);
+    assert.equal(formation.getAttribute('aria-label'),label);
+    assert.equal(attributes.get('data-in-cave'),hunting);
+  }
+  render([['bored',56]],'Sonia (Bored)',false);
+  context.activeCave='dragon';
+  render([['standing',64],['recruit',64]],'Sonia, Recruit',true);
+  context.activeCave='';
+  render([['bored',56]],'Sonia (Bored)',false);
+});

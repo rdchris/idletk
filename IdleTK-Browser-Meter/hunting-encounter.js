@@ -69,28 +69,30 @@ function renderIdleParty() {
       lineup.append(image);
     }
     if (image.alt!==member.name) image.alt=member.name;
-    showPortrait(image,member.portrait,'bottom');
+    showPortrait(image,member.portrait,'bottom',64);
   }
   while (lineup.children.length>members.length) lineup.lastElementChild.remove();
   lineup.hidden=!members.length;
 }
 
-function renderHuntingParty() {
+function renderHuntingParty(hunting) {
   const formation=$('huntingTimerParty');
   const party=displayedParty(),leader=party[0];
-  const members=party.filter(person=>person.portrait || (person===leader && person.boredPortrait));
-  for (const [index,person] of members.entries()) {
+  const bored=!hunting && leader?.boredPortrait;
+  const members=(hunting ? party : party.slice(0,1))
+    .map(person=>({name:person.name,source:(person===leader && bored) || person.portrait}))
+    .filter(member=>member.source);
+  for (const [index,{source}] of members.entries()) {
     let image=formation.children[index];
     if (!image) {
       image=document.createElement('img');
       image.alt='';
       formation.append(image);
     }
-    const source=(person===leader && person.boredPortrait) || person.portrait;
-    showPortrait(image,source,'bottom');
+    showPortrait(image,source,'bottom',hunting ? 64 : 56);
   }
   while (formation.children.length>members.length) formation.lastElementChild.remove();
-  const names=members.map(person=>person.name+(person===leader && person.boredPortrait?' (Bored)':'')).join(', ');
+  const names=members.map(member=>member.name).join(', ')+(bored ? ' (Bored)' : '');
   if (formation.getAttribute('aria-label')!==names) {
     formation.setAttribute('aria-label',names);
     formation.title=names;
@@ -99,11 +101,12 @@ function renderHuntingParty() {
 }
 
 function renderHuntingEncounter() {
-  const hasParty=renderHuntingParty();
-  const cave=ready && activeCave && context ? caveLabel(context,currentCaveTitle(),roomNames.get(context.split('|')[0])) : '';
+  const hunting=ready && Boolean(activeCave);
+  const hasParty=renderHuntingParty(hunting);
+  const cave=hunting && context ? caveLabel(context,currentCaveTitle(),roomNames.get(context.split('|')[0])) : '';
   const encounter=$('huntingEncounter');
-  encounter.hidden=!cave && !hasParty;
-  encounter.toggleAttribute('data-in-cave',!!cave);
+  encounter.hidden=!hunting && !hasParty;
+  encounter.toggleAttribute('data-in-cave',hunting);
   encounter.toggleAttribute('data-has-party',hasParty);
   setText($('huntingTimerCave'),cave);
   const art=cave ? huntingBossArt(cave) : null;
