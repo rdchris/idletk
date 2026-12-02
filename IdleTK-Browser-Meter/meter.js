@@ -70,6 +70,8 @@ chrome.debugger?.onEvent.addListener((t,method,p)=>{
     recordKillEvent(...values.slice(1));
     return;
   }
+  if(values[1]==='item-drops'){recordItemDrops(values[2],JSON.parse(values[3]));return}
+  if(values[1]==='vita-food'){recordVitaFood(...values.slice(2));return}
   if(['activation-sample','bag-roll','bag-overcharge'].includes(values[1])){observeActivation(values.slice(1));return}
   if(values[1]==='wayfare-cast'){recordWayfare(...values.slice(2));return}
   if(values[1]==='hunt-xp'){recordKillXp(...values.slice(2));return}
@@ -137,14 +139,15 @@ async function connect(){
     const trackerKey=JSON.stringify(tag);
     const tracker='globalThis['+trackerKey+']';
     await cmd('Runtime.evaluate',{expression:tracker+'=('+buildSupportTracker.toString()+')((actor,key)=>console.debug('+trackerKey+',"buff-cast",actor,key),('+createMobDebuffReader.toString()+')());'+
-      tracker+'.hits=('+createHitReader.toString()+')();'+tracker+'.emit=(...args)=>console.debug('+trackerKey+',...args);'+tracker+'.activations=('+makeActivationObserver.toString()+')('+tracker+'.emit);void 0'});
+      tracker+'.hits=('+createHitReader.toString()+')();'+tracker+'.emit=(...args)=>console.debug('+trackerKey+',...args);'+tracker+'.activations=('+makeActivationObserver.toString()+')('+tracker+'.emit);'+tracker+'.huntDrops='+reportHuntDrops.toString()+';void 0'});
 
-    const locationsToTrace=new Map();
+    const locationsToTrace=new Map();let vitaFoodTraced=false;
     for(const p of plan.sites){
       const start={scriptId,...p.location};
       const end={...start,columnNumber:start.columnNumber+p.anchor.length};
       const {locations}=await cmd('Debugger.getPossibleBreakpoints',{start,end,restrictToFunction:true});
-      if(!locations.length&&p.kind==='target-hp')continue;
+      const optional=p.kind==='target-hp'||p.kind==='vita-food';
+      if(!locations.length&&optional)continue;
       if(!locations.length)throw Error('No matching trace location for '+p.kind);
       const args=p.kind==='kit'?p.args+',tracker.consume(e,o)':p.args;
       let trace=p.action||('if('+p.when+')console.debug('+trackerKey+','+JSON.stringify(p.kind)+','+args+')');
@@ -164,7 +167,7 @@ async function connect(){
       if(p.kind==='scene-ready')trace='if(!tracker.scene){const game=this.sys.game;tracker.scene=()=>game.scene.keys.GameScene;'+boardBinding+mealBinding+crafterBinding+'tracker.weaponInfo='+profile.code(weaponReader)+';tracker.xpBarFor='+profile.code(xpBarReader)+';tracker.roomInfo=scene=>('+gameRoomInfo.toString()+profile.code(')(scene,ke,Oe,en)')+';console.debug('+trackerKey+',"scene-ready")}';
       const loc=locations[0],key=loc.lineNumber+':'+loc.columnNumber;
       if(loc.lineNumber!==start.lineNumber||loc.columnNumber>=end.columnNumber){
-        if(p.kind==='target-hp')continue;
+        if(optional)continue;
         throw Error('Trace location mismatch for '+p.kind);
       }
       const group=locationsToTrace.get(key)||{loc,traces:[],scene:false};
@@ -172,6 +175,7 @@ async function connect(){
       group.traces.push('try{'+trace+'}catch{}');
       group.scene||=p.kind==='scene-ready';
       locationsToTrace.set(key,group);
+      vitaFoodTraced||=p.kind==='vita-food';
     }
     for(const {loc,traces,scene} of locationsToTrace.values()){
       const condition='(()=>{const tracker='+tracker+';'+traces.join('')+'return false})()';
@@ -180,6 +184,7 @@ async function connect(){
       if(actualLocation.lineNumber!==loc.lineNumber||actualLocation.columnNumber!==loc.columnNumber)throw Error('Trace location mismatch');
     }
     if(token!==generation)return;
+    tracksVitaFood=vitaFoodTraced;
     tracksRawGold=plan.sites.some(site=>site.kind==='raw-gold');
     tracksGatheredGold=tracksRawGold&&plan.sites.some(site=>site.kind==='loot-gold');
     ready=true;newHuntIdentity();resetLiveHunt();began=0;startTimer();pending=false;controls();status('Live · collecting combat events');pollHunt();

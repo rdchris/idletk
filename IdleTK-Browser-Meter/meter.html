@@ -91,10 +91,20 @@
 <details id="liveLoot" class="huntLoot" data-dashboard-screen="loot"></details>
 <details id="charmForecast" class="charmForecast" data-dashboard-screen="consumables" open hidden>
   <summary>Consumables <span class="supplyAlert" id="supplySummary"></span></summary>
-  <div class="supplyGrid">
-    <div><span class="consumableLabel"><img class="consumableIcon" id="expSupplyIcon" src="icons/charm-header.png" alt=""><span>All EXP charms in the bag</span></span><strong id="allCharmsEta"></strong><small id="charmCount"></small></div>
-    <div hidden title="Each estimate uses the observed use rate for that food."><span id="manaFoodLabel">Mana foods in bag</span><ul id="manaFoodList" aria-labelledby="manaFoodLabel"></ul></div>
-    <div title="Time left on the active meal plus bag servings of your standing meal. Manual supply includes all bag meals when no standing meal is selected."><span class="consumableLabel"><img class="consumableIcon" id="mealSupplyIcon" alt="" hidden><span>Meal supply</span></span><strong id="mealEta"></strong><small id="mealStock"></small></div>
+  <div class="huntCategoryGrid supplyGrid">
+    <details open><summary>EXP charms</summary>
+      <div><span class="consumableLabel"><img class="consumableIcon" id="expSupplyIcon" src="icons/charm-header.png" alt=""><span>All EXP charms in the bag</span></span><strong id="allCharmsEta"></strong><small id="charmCount"></small></div>
+    </details>
+    <details open><summary id="manaFoodLabel">Mana foods in bag</summary>
+      <div hidden title="Each estimate uses the observed use rate for that food."><ul id="manaFoodList" class="foodList" aria-labelledby="manaFoodLabel"></ul></div>
+      <p id="manaFoodStatus" hidden></p>
+    </details>
+    <details open><summary id="vitaFoodLabel">Vita food</summary>
+      <div title="Food selected for auto-eat or eaten for Vita during this hunt."><ul id="vitaFoodList" class="foodList" aria-labelledby="vitaFoodLabel"></ul><small id="vitaFoodStatus"></small></div>
+    </details>
+    <details open><summary>Meal supply</summary>
+      <div id="mealSupplyDetails" title="Time left on the active meal plus bag servings of your standing meal. Manual supply includes all bag meals when no standing meal is selected."><img class="consumableIcon" id="mealSupplyIcon" alt="" hidden><strong id="mealEta"></strong><small id="mealStock"></small></div>
+    </details>
   </div>
 </details>
 </div>

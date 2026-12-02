@@ -84,7 +84,7 @@ function snapshot(includeAnalysis=true){
   const time=elapsed();
   live.damageData??={rows:[...live.rows.values()],trend:Object.fromEntries(live.trend),effectiveTrend:Object.fromEntries(live.effectiveTrend),
     activity:{keys:live.activityKeys,bins:live.activityBins.map(ids=>[...ids])}};
-  return {...(live.lastLocation??{cave:currentCaveTitle(),room:context}),kills:huntKills,ambers:huntAmbers,amberTypes:{...huntAmberTypes},rawGold:huntRawGold,gatheredGold:huntGatheredGold,xp:huntXp,charmXp:huntCharmXp,xpBar:live.xpBar,
+  return {...(live.lastLocation??{cave:currentCaveTitle(),room:context}),kills:huntKills,ambers:huntAmbers,amberTypes:{...huntAmberTypes},lootDrops:[...(live.lootDrops?.values()??[])],rawGold:huntRawGold,gatheredGold:huntGatheredGold,xp:huntXp,charmXp:huntCharmXp,xpBar:live.xpBar,
     analysis:includeAnalysis?journalSummary():undefined,...live.damageData,people:Object.fromEntries(live.people),
     binSeconds:live.binSeconds,elapsed:time,sentryParty:sentryPartyTotals(time),sentryTiming:'physical-map',sentryMs:liveSentryMs(time)};
 }
@@ -435,7 +435,7 @@ function draw(force=false){
   const absent=Object.entries(hunt.people).filter(([name,meta])=>meta.roster&&!view.byActor.has(name));
   const party=absent.length?[...view.party,...absent.map(([name])=>({name,damage:0,supportDamage:0,hits:0,peak:0}))]:view.party;
   if(selected&&!party.some(p=>p.name===selected)){selected='';skillFilter=''}
-  renderExpCharms(live.charmMeter,hunt.elapsed,live.manaFoods,live.mealSupply);
+  renderExpCharms(live.charmMeter,hunt.elapsed,live.manaFoods,live.mealSupply,live.vitaFoods,live.vitaFoodUsed,tracksVitaFood);
   renderLiveUptime(hunt.elapsed);
   const sentry=hideOverkill?sentryPartyTotals(hunt.elapsed,true):hunt.sentryParty;
   const sentryDps=sentry?.ms>0?rate(sentry.damage,sentry.ms):null;

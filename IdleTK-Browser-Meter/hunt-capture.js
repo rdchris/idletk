@@ -188,29 +188,34 @@ function readHuntState(weaponInfo,xpBarFor,charmBalanceFor,mealSupplyFor,trialGe
           needed.has('kill|'+m.type?.identifier)||!!m.type?.isBoss&&needed.has('boss|'+m.type?.identifier)])};
     }
   }
-  function inventoryManaFoods(){
-    if(!Array.isArray(p.inventory))return null;
-    const foods=new Map();
+  function inventoryFoods(){
+    if(!Array.isArray(p.inventory))return {manaFoods:null,vitaFoods:null};
+    const mana=new Map(),vita=new Map();
+    const canReadVita=typeof p._autoConsumeKind==='function';
     for(const item of p.inventory){
       if(!item)continue;
       const def=p.itemDefinitionForInstance?.(item)??(item.master_type?item:null);
-      if(!def)return null;
-      if(def.master_type!=='mana')continue;
+      if(!def)return {manaFoods:null,vitaFoods:null};
+      const kind=p._autoConsumeKind?.(def);
+      const foods=kind==='hp'?vita:kind==='mana'||def.master_type==='mana'?mana:null;
+      if(!foods)continue;
       const id=def.identifier||item.identifier;
       const count=item.amount??1;
-      if(!id||!Number.isSafeInteger(count)||count<0)return null;
+      if(!id||!Number.isSafeInteger(count)||count<0)return {manaFoods:null,vitaFoods:null};
       if(!count)continue;
       const food=foods.get(id);
       if(food)food.count+=count;
-      else foods.set(id,{id,name:def.name||item.name||id.replaceAll('_',' '),count});
+      else foods.set(id,{id,name:def.name||item.name||id.replaceAll('_',' '),count,
+        ...(kind==='hp'&&{enabled:!!p.isAutoEatEnabled?.(id)})});
     }
-    return Array.from(foods.values()).sort((a,b)=>a.name.localeCompare(b.name));
+    const byName=(a,b)=>a.name.localeCompare(b.name);
+    return {manaFoods:[...mana.values()].sort(byName),vitaFoods:canReadVita?[...vita.values()].sort(byName):null};
   }
   const targetRules=readTargetRules();
   let trialGear=null;
   try{trialGear=trialGearFor?.(scene,actors,roster,autocasts,targetRules)??null}catch{/* Unread equipment excludes this hunt from exact matches. */}
   for(const member of roster)if(member.weaponCheck)delete member.weaponCheck.trialRecruit;
-  return {targetRules,trialGear,trialRemaining:scene.sentryTimeRemaining,manaFoods:inventoryManaFoods(),mealSupply:mealSupplyFor?.(p),roster,bags,bagsKnown,bagInventory,bagItems,control,heldControl,targetFrame,rawWill:p._preCapStats?.will,maxVita:p.maxHp,expCharms:charmBalanceFor?.(p),xpBar:xpBarFor?.(p),name:p.name,level:p.level,ascension:p.ascensionCount,current:p.mana,max:p.maxMana,stamp:scene._sentryRoomTick?scene._sentryDeadlineWall||0:0,
+  return {targetRules,trialGear,trialRemaining:scene.sentryTimeRemaining,...inventoryFoods(),mealSupply:mealSupplyFor?.(p),roster,bags,bagsKnown,bagInventory,bagItems,control,heldControl,targetFrame,rawWill:p._preCapStats?.will,maxVita:p.maxHp,expCharms:charmBalanceFor?.(p),xpBar:xpBarFor?.(p),name:p.name,level:p.level,ascension:p.ascensionCount,current:p.mana,max:p.maxMana,stamp:scene._sentryRoomTick?scene._sentryDeadlineWall||0:0,
     room:String(scene._mapId||'')+'|'+String(scene._sentryRoomTick?(scene._sentryReturnMapId||'Sentry'):'')};
 }
 async function pollHunt(){

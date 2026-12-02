@@ -157,16 +157,36 @@ test('gathered gold traces the credited amounts from hunt loot exactly once',()=
   assert.equal(meter.huntLootGoldSites(source.replace(' tower tokens',' medals')).length,0);
 });
 
-test('amber capture emits the raw item and stack quantity across client builds', () => {
+test('drop capture records raw ambers, food, and items across client builds', () => {
   const probe=meter.insightSites().find(p=>p.kind==='amber-drops');
   const raw=['amber','dark_amber','white_amber','yellow_amber','green_amber','tarnished_amber','dark_amber'];
   const items=[...raw,'crafted_white_amber','amber_bracelet','well_crafted_amber','tarnished_dark_amber']
     .map((identifier,i)=>({item:{identifier},amount:i+1}));
-  items.push({item:null,amount:1});
+  items.push({item:null,amount:1},{item:{identifier:'vita_snack',name:'Vita snack'},amount:5},
+    {item:{identifier:'cooked_meal',name:'Cooked meal',master_type:'food'},amount:2});
   for(const [build,loot] of [['722672a1fed8','I'],['00dd2ff6f25e','I'],['c316a79ef396','C'],['90eec88e5d79','I'],['9f6aeea5afea','R']]){
     const site=meter.clientProfile(build).site(probe),events=[];
-    vm.runInNewContext('(function(){'+site.action+'}).call({_mapId:"room"})',
-      {[loot]:items,tracker:{emit:(...args)=>events.push(args)}});
-    assert.deepEqual(events,raw.map((type,i)=>['amber-drops','room|',i+1,type]));
+    const scene={_mapId:'room',player:{_autoConsumeKind:item=>item.identifier==='vita_snack'?'hp':null}};
+    vm.runInNewContext('(function(){'+site.action+'}).call(scene)',
+      {scene,[loot]:items,tracker:{huntDrops:meter.reportHuntDrops,emit:(...args)=>events.push(args)}});
+    assert.deepEqual(events.slice(0,-1),raw.map((type,i)=>['amber-drops','room|',i+1,type]));
+    assert.deepEqual(events.at(-1).slice(0,2),['item-drops','room|']);
+    const groups=JSON.parse(events.at(-1)[2]).map(drop=>[drop.id,drop.group,drop.amount]);
+    assert.deepEqual(groups,[['crafted_white_amber','items',8],['amber_bracelet','items',9],
+      ['well_crafted_amber','items',10],['tarnished_dark_amber','items',11],['vita_snack','food',5],['cooked_meal','food',2]]);
   }
+});
+
+test('the Vita use trace requires a successful use by the player with no meal',()=>{
+  const source='_playEatAnimation(),pe.recordConsume(o.identifier);let p=meal&&isMeal(o.identifier)?startMeal():null;return{ok:!0,item:o,manaRestored:d,hpRestored:u,hpLost:h,meal:p}';
+  const [site]=meter.vitaFoodSite(source);
+  assert.equal(site.prefix+site.anchor,source);
+  const counts=new Function('o','p','return '+site.when);
+  const player={scene:{},_autoConsumeKind:item=>item.kind};
+  player.scene.player=player;
+  assert.equal(counts.call(player,{kind:'hp'},null),true);
+  assert.equal(counts.call(player,{kind:'hp'},{}),false);
+  assert.equal(counts.call(player,{kind:'mana'},null),false);
+  assert.equal(counts.call({...player},{kind:'hp'},null),false);
+  assert.equal(meter.vitaFoodSite(source+source).length,0);
 });

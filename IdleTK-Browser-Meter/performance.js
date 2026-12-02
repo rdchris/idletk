@@ -18,7 +18,7 @@ function addReportSegment(segments,key,row){
   const damageMs=Math.max(existing?.damageMs||0,archiveDamageMs(row)||0);
   if(existing&&existing.ms>row.duration){Object.assign(existing,{damage,damageMs});return}
   segments.set(key,{
-    damage,damageMs,kills:row.kills,ambers:row.ambers,amberTypes:row.amberTypes,rawGold:row.rawGold,gatheredGold:row.gatheredGold,combatMs:row.combatMs,control:row.control,ms:row.duration||0,sentryMs:recordedSentryMs(row),xp:row.xp,charmXp:row.charmXp,room:row.room,roomName:row.roomName,offset:row.offsetMs,
+    damage,damageMs,kills:row.kills,ambers:row.ambers,amberTypes:row.amberTypes,lootDrops:row.lootDrops,rawGold:row.rawGold,gatheredGold:row.gatheredGold,combatMs:row.combatMs,control:row.control,ms:row.duration||0,sentryMs:recordedSentryMs(row),xp:row.xp,charmXp:row.charmXp,room:row.room,roomName:row.roomName,offset:row.offsetMs,
     cave:row.cave,mana:row.mana,size:row.size,cap:stableMana(row),start:row.started,lfg:row.lfg
   });
 }

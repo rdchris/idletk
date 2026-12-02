@@ -201,23 +201,23 @@ td button.link:hover {text-decoration:underline}
 .huntLoot,.charmForecast,.huntUptime {--panel-line:#c9af87;margin:6px 0;min-width:0;max-width:100%;border:1px solid var(--panel-line);background:#f7ead0;box-shadow:none;color:#402e1e;text-align:left;white-space:normal;font-size:13px}
 :is(.huntLoot,.charmForecast,.huntUptime)>summary {padding:6px 10px;border:0;background:transparent;color:inherit;font-size:14px}
 :is(.huntLoot,.charmForecast,.huntUptime)[open]>summary {border-bottom:1px solid var(--panel-line)}
-.huntLoot>dl {max-width:28rem;margin:0;padding:2px 10px;font-variant-numeric:tabular-nums}
-.huntLoot>dl>div {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 12px;padding:6px 0}
-.huntLoot>dl>div+div {border-top:1px solid var(--panel-line)}
-.huntLoot dt {display:flex;align-items:center;gap:6px}
-.huntLoot dd {margin:0;font-weight:650}
-.huntLoot .amberBreakdown {grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 14px;padding:3px 0;font-weight:400;line-height:1.45}
-.amberBreakdown>span {display:inline-flex;align-items:center;gap:5px}
-.amberBreakdown strong {white-space:nowrap}
+.huntCategoryGrid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));align-items:start;gap:6px;padding:6px}
+.huntCategoryGrid>details {min-width:0;margin:0;border:1px solid var(--panel-line);box-shadow:none;background:transparent;color:inherit}
+.huntCategoryGrid>details>summary {padding:6px 9px;border:0;background:transparent;color:inherit;font:600 13px/1.4 "Segoe UI",sans-serif}
+.huntCategoryGrid>details>summary:hover {background:#ac7c4126}
+.huntCategoryGrid>details[open]>summary {border-bottom:1px solid var(--panel-line)}
+.huntCategoryGrid>details>summary>span {display:inline-flex;width:calc(100% - 1.25em);justify-content:space-between;gap:6px}
+.lootList {list-style:none;margin:0;padding:3px 9px;font-variant-numeric:tabular-nums}
+.lootList li {display:flex;align-items:center;justify-content:space-between;gap:6px;padding:4px 0}
+.lootList li+li {border-top:1px solid var(--panel-line)}
+.lootList li>span {display:flex;align-items:center;gap:5px;overflow-wrap:anywhere}
+.lootList strong {white-space:nowrap}
 .huntLoot img {width:20px;height:20px;object-fit:contain;image-rendering:pixelated}
 .archiveIdentity>.huntLoot {flex-basis:100%}
 .huntSupplies {display:grid;gap:8px;margin:8px 0;align-items:start}
 .meterGroups:has(>[data-screen-hidden]) {grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr))}
 :is(.huntSupplies,#meterMetrics):not(:has(>:not([hidden],[data-screen-hidden]))) {display:none}
 [data-screen-hidden] {display:none!important}
-@media(min-width:850px){
-  .huntSupplies:has(#charmForecast:not([hidden],[data-screen-hidden])):has(#liveLoot:not([data-screen-hidden])) {grid-template-columns:minmax(15rem,1fr) minmax(0,2fr)}
-}
 #liveLoot,.charmForecast,.huntUptime {--panel-line:var(--hud-line);margin:0;background:var(--hud);color:#f1e0c3}
 :is(#liveLoot,.charmForecast,.huntUptime)>summary {padding:8px 11px;font:600 14px/1.3 "Segoe UI",sans-serif;color:var(--amber)}
 :is(#liveLoot,.charmForecast,.huntUptime)>summary:hover {background:#4b311f}
@@ -239,7 +239,6 @@ td button.link:hover {text-decoration:underline}
 .uptimeGroups li>strong {text-align:right;color:#fff1cf}
 .uptimeGroups .effectActive {margin-inline-start:6px;color:var(--amber)}
 @media(max-width:640px){.uptimeGroups {grid-template-columns:minmax(0,1fr)}}
-#liveLoot>dl {max-width:none}
 .reportMetrics dd {font-size:clamp(14px,2vw,18px);overflow-wrap:anywhere}
 .roomYield p {line-height:1.45;margin:.7em 0}
 .roomYield>div,.roomYield>p {margin:10px 12px}
@@ -721,16 +720,17 @@ body.hidePortraits #combatBreakdown :is(#partyFaces,#partyShareLegend img) {visi
 .simTools a[aria-current] {border-color:var(--accent);background:var(--accent);color:#fff7e6}
 #simulator .simTools+details {margin-top:8px}
 
-.supplyGrid {display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:1px;background:var(--hud-line)}
-.supplyGrid>div {display:grid;align-content:start;gap:4px;padding:9px 11px;background:var(--hud);overflow-wrap:anywhere}
-.supplyGrid>div>span {color:#efdab6;font-weight:600}
+.supplyGrid>details>div {display:grid;gap:4px;padding:7px 9px;overflow-wrap:anywhere}
+.supplyGrid>details>p {margin:0;padding:7px 9px}
+#mealSupplyDetails:has(>img:not([hidden])) {grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:6px}
+#mealStock {grid-column:1/-1}
 .consumableLabel {display:flex;align-items:center;gap:6px}
 .consumableLabel>span {min-width:0}
 .consumableIcon {width:24px;height:24px;flex:none;object-fit:contain;image-rendering:pixelated}
-#manaFoodList {display:grid;gap:6px;list-style:none;margin:0;padding:0}
-#manaFoodList li {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:2px 12px}
-#manaFoodList li+li {border-top:1px solid #493825;padding-top:6px}
-#manaFoodList small {grid-column:1/-1}
+.foodList {display:grid;gap:6px;list-style:none;margin:0;padding:0}
+.foodList li {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:2px 12px}
+.foodList li+li {border-top:1px solid #493825;padding-top:6px}
+.foodList small {grid-column:1/-1}
 .charmForecast strong {font-size:1.15em;color:#f5f0df;font-variant-numeric:tabular-nums}
 .charmForecast small {color:#d3c6ac;font-size:12px;line-height:1.4}
 [data-supply-level="Good"] {--supply-color:#9ae6a8}
@@ -740,9 +740,6 @@ body.hidePortraits #combatBreakdown :is(#partyFaces,#partyShareLegend img) {visi
 .supplyGrid [data-supply-level="Good"] > .consumableLabel > span::after {content:" · Good"}
 .supplyGrid [data-supply-level="Medium"] > .consumableLabel > span::after {content:" · Medium"}
 .supplyGrid [data-supply-level="Low"] > .consumableLabel > span::after {content:" · Low"}
-@media (max-width:700px) {
-  .supplyGrid {grid-auto-flow:row}
-}
 .soniaPortrait {display:inline-flex;align-items:end;justify-content:center;vertical-align:middle;gap:2px}
 .soniaBag, .selectedHero .soniaBag {
   display:inline-grid;grid-template-columns:20px minmax(0,1fr);align-items:center;gap:2px 4px;

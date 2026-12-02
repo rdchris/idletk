@@ -5,6 +5,8 @@ let segmentCharmXp=0,segmentXp=0,huntXp=0,huntCharmXp=0,segmentKills=0,huntKills
 let tracksRawGold=false,segmentRawGold=null,huntRawGold=null,huntAmbers=null;
 let tracksGatheredGold=false,segmentGatheredGold=null,huntGatheredGold=null;
 let segmentAmberTypes={},huntAmberTypes={};
+const segmentLootDrops=new Map();
+let tracksVitaFood=false;
 let combatMs=0,lastCombat=null,loadoutSignature='',bagObservation=null;
 let previousDebuffFrame=null,segmentDebuffs=null,segmentWeaponBuffs=null,segmentXpProgress=null;
 let segmentTargetRules;
@@ -134,6 +136,7 @@ let segmentId=crypto.randomUUID(), huntId=makeHuntId(), context='',lineup='',par
 let started=Date.now(),activeCave=null,mana=null,poetName='';
 function makeHuntId(){return Date.now().toString(36)+'-'+crypto.randomUUID()}
 function newHuntIdentity(){
+  live.lootDrops?.clear();
   segmentGatheredGold=huntGatheredGold=tracksGatheredGold?0:null;
   huntBuffUptime=effectClock();huntDebuffUptime=effectClock();previousDebuffFrame=null;
   closedSentryMs=0;confirmedSentryMs=0;closedSentryDamage=0;closedEffectiveSentryDamage=0;state.retribution=null;huntKills=0;huntXp=0;huntCharmXp=0;huntAmbers=0;huntAmberTypes={};segmentRawGold=huntRawGold=tracksRawGold?0:null;huntId=makeHuntId();started=Date.now();activeCave=null;poetName='';
@@ -179,6 +182,22 @@ function recordKillEvent(kind,room,amount,detail,cave){
   }else return;
   revision++;updated=true;
 }
+function recordItemDrops(room,drops){
+  observeBoundary(room,0,elapsed());
+  if(activeCave==='')return;
+  addItemDrops(segmentLootDrops,drops);
+  addItemDrops(live.lootDrops??=new Map(),drops);
+  revision++;updated=true;
+}
+function recordVitaFood(room,id,name,cave){
+  if(!room||room==='|'||!id)return;
+  if(cave!==undefined)caveMaps.set(room.split('|')[0],cave);
+  observeBoundary(room,0,elapsed());
+  if(!activeCave)return;
+  const foods=live.vitaFoodUsed??=new Map(),used=foods.get(id);
+  foods.set(id,{id,name:name||id.replaceAll('_',' '),used:(used?.used??0)+1});
+  updated=true;
+}
 function recordLevelProgress(name,level,ascension,max,time,xp=0){
   if(!activeCave||!name||!Number.isInteger(level)||!Number.isSafeInteger(ascension)||ascension<0)return;
   if(!segmentXpProgress&&level!==99)return;
@@ -220,6 +239,7 @@ function journalState(s){
   const time=observeBoundary(s.room,s.stamp,elapsed());if(activeCave==='')return;
   live.xpBar=s.xpBar??null;
   if(s.manaFoods!==undefined)live.manaFoods=observeManaFoods(live.manaFoods,s.manaFoods,time);
+  if(s.vitaFoods!==undefined)live.vitaFoods=s.vitaFoods&&{items:s.vitaFoods,time};
   if(s.mealSupply!==undefined)live.mealSupply=s.mealSupply&&{...s.mealSupply,time};
   if(s.expCharms!==undefined)observeCharmBalance(live.charmMeter??={},s.expCharms,time,s.xpBar?.remaining===0);
   const names=s.roster.slice(1).map(a=>a.name).sort().join(' / ');
@@ -369,6 +389,7 @@ function liveSentryMs(time){
 function segmentRecords(time){
   const duration=Math.max(0,time-began),sentryRoom=currentSentryRoom(),sentryMs=roomSentryMs(sentryRoom,duration);
   if(!context)return [];
+  const lootDrops=[...segmentLootDrops.values()].map(drop=>({...drop}));
   return [...bench].map(([actor,b],index)=>sentryArchiveRun({
     ...(!index&&segmentDebuffs&&{mobDebuffs:debuffCheckpoint()}),
     ...(!index&&segmentWeaponBuffs&&{weaponBuffs:{observedMs:Math.round(segmentWeaponBuffs.observedMs),
@@ -381,7 +402,7 @@ function segmentRecords(time){
     id:segmentId+'|'+actor,hunt:huntId,actor,player:poetName||undefined,weapon:b.weapon||'Unknown weapon',kit:b.kit,role:b.role,
     portrait:live.people.get(actor)?.portrait||undefined,bagReading:b.bagReading,...(b.defensiveSlots&&{defensiveSlots:b.defensiveSlots}),
     room:context==='|'?'':context,roomName:roomNames.get(context.split('|')[0])||'',lineup,size:partySize,duration,sentryRoom,sentryMs,supportDamage:b.supportDamage||0,damage:b.damage,rawDamage:b.rawDamage||0,hits:b.hits,
-    control:loadoutSignature,heldControl,maxVita:heldVita,kills:segmentKills,ambers:segmentAmbers,amberTypes:{...segmentAmberTypes},rawGold:segmentRawGold,gatheredGold:segmentGatheredGold,combatMs:combatAt(time),activeProc:b.activeProc,weaponCheck:b.weaponCheck,segment:segmentId,offsetMs:began,cave:currentCaveTitle()||null,xp:segmentXp,charmXp:segmentCharmXp,started,mana:manaSummary(time),other:sentryRoom?Object.values(b.other||{}):undefined,stats:sentryRoom?freezeStats(b.stats,time):b.stats,date:Date.now(),source:'Capture',lfg:6
+    control:loadoutSignature,heldControl,maxVita:heldVita,kills:segmentKills,ambers:segmentAmbers,amberTypes:{...segmentAmberTypes},lootDrops,rawGold:segmentRawGold,gatheredGold:segmentGatheredGold,combatMs:combatAt(time),activeProc:b.activeProc,weaponCheck:b.weaponCheck,segment:segmentId,offsetMs:began,cave:currentCaveTitle()||null,xp:segmentXp,charmXp:segmentCharmXp,started,mana:manaSummary(time),other:sentryRoom?Object.values(b.other||{}):undefined,stats:sentryRoom?freezeStats(b.stats,time):b.stats,date:Date.now(),source:'Capture',lfg:6
   }));
 }
 function rotateSegment(time,finished=false,complete=false){
@@ -401,7 +422,7 @@ function rotateSegment(time,finished=false,complete=false){
   ({damage:closedSentryDamage,ms:confirmedSentryMs}=sentryPartyTotals(time));
   closedSentryMs=liveSentryMs(time);
   segmentDebuffs=null;segmentWeaponBuffs=null;previousDebuffFrame=null;
-  segmentAmberTypes={};
+  segmentAmberTypes={};segmentLootDrops.clear();
   segmentTargetRules=undefined;
   // A room or loadout change preserves the last level reading until the next observation.
   const player=segmentXpProgress?.player;

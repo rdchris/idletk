@@ -57,38 +57,41 @@ function view(preferences = new Map()) {
   return {env, $, channels, capture};
 }
 
-test('Loot opens with each dropped amber’s item graphic and quantity, and stays minimized during updates',()=>{
+test('Loot shows the counts and distinct contents of each collapsible group',()=>{
   const {env,capture}=view(),root=env.document.createElement('details');
-  const hunt=capture('amber',30000,100,1e6,'Dragon 6');
-  Object.assign(hunt.segments.get('amber'),{ambers:7,amberTypes:{dark_amber:3,white_amber:4}});
+  const hunt=capture('loot',30000,100,1e6,'Dragon 6');
+  Object.assign(hunt.segments.get('loot'),{ambers:7,amberTypes:{dark_amber:3,white_amber:4},rawGold:1024,gatheredGold:7024,
+    lootDrops:[{id:'fried_egg',name:'Fried egg',group:'food',amount:2},{id:'iron_ore',name:'Iron ore',group:'items',amount:4}]});
   const run=env.huntArchiveEntry(env.summarizeHunt(hunt),hunt.segments);
   env.renderHuntLoot(root,run);
-  const [heading,list]=root.children,[amber,gold]=list.children,types=amber.lastElementChild;
+  const [heading,grid]=root.children,[amber,gold,food,items]=grid.children;
+  const summary=panel=>panel.children[0].children[0].children.map(node=>node.textContent);
+  const contents=panel=>panel.lastElementChild.children.map(({children:[name,quantity]})=>
+    [...name.children.map(child=>child.src||child.textContent),...(quantity?[quantity.textContent]:[])]);
   assert.equal(heading.tag,'summary');assert.equal(heading.textContent,'Loot');
-  assert.equal(root.open,true);assert.equal(amber.children[1].textContent,'7');
-  const items=()=>types.children.map(item=>item.children.map(child=>child.src||child.textContent));
-  assert.deepEqual(items(),[['icons/dark_amber.png','Dark amber','× 3'],['icons/white_amber.png','White amber','× 4']]);
-  const original=types.children[0];
+  assert.equal(root.open,true);assert.equal(amber.open,true);assert.equal(food.open,false);
+  assert.deepEqual(summary(amber),['Ambers','7']);
+  assert.deepEqual(summary(gold),['Gold','7,024']);
+  assert.deepEqual(summary(food),['Food','2']);
+  assert.deepEqual(summary(items),['Items','4']);
+  assert.deepEqual(contents(amber),[['icons/dark_amber.png','Dark amber','× 3'],['icons/white_amber.png','White amber','× 4']]);
+  assert.deepEqual(contents(gold),[['From kills','1,024'],['Chests and automatic sales','6,000']]);
+  assert.deepEqual(contents(food),[['Fried egg','× 2']]);
+  assert.deepEqual(contents(items),[['Iron ore','× 4']]);
+  const original=amber.lastElementChild.children[0];
+  food.open=true;
   env.renderHuntLoot(root,run);
-  assert.equal(types.children[0],original);
+  assert.equal(amber.lastElementChild.children[0],original);
+  assert.equal(food.open,true);
   root.open=false;
-  const amberTypes={amber:1,dark_amber:2,white_amber:3,yellow_amber:4,green_amber:5,tarnished_amber:6};
-  env.renderHuntLoot(root,{ambers:23,amberTypes,rawGold:1024});
+  env.renderHuntLoot(root,{ambers:5,rawGold:1024});
   assert.equal(root.open,false);assert.equal(root.children[0],heading);
-  assert.equal(gold.children[1].textContent,'1,024');
-  assert.equal(gold.children[0].lastElementChild.textContent,'Gold from kills');
-  env.renderHuntLoot(root,{ambers:23,amberTypes,rawGold:1024,gatheredGold:7024});
-  assert.equal(gold.children[1].textContent,'7,024');
-  assert.equal(gold.children[0].lastElementChild.textContent,'Gold gathered');
-  assert.equal(gold.children[0].title,'1,024 from kills · 6,000 from chests and automatic loot sales');
-  assert.deepEqual(items().slice(0,6).map(([icon,,quantity])=>[icon,quantity]),
-    Object.entries(amberTypes).map(([type,amount])=>['icons/'+type+'.png','× '+amount]));
-  assert.deepEqual(items().at(-1),['Type unrecorded','× 2']);
-  env.renderHuntLoot(root,{ambers:5});
-  assert.deepEqual(items(),[['Type unrecorded','× 5']]);
-  env.renderHuntLoot(root,{ambers:0,amberTypes:{}});
-  assert.equal(root.open,false);assert.deepEqual(items(),[]);assert.equal(types.hidden,true);
-  assert.equal(amber.children[1].textContent,'0');assert.equal(gold.children[1].textContent,'Not recorded');
+  assert.deepEqual(summary(gold),['Gold from kills','1,024']);
+  assert.deepEqual(contents(amber),[['Type unrecorded','× 5']]);
+  assert.deepEqual(contents(food),[['Not recorded']]);
+  env.renderHuntLoot(root,{ambers:0,lootDrops:[]});
+  assert.deepEqual(contents(amber),[['No drops']]);
+  assert.deepEqual(contents(items),[['No drops']]);
 });
 
 test('Recent Hunts preserves each Loot section independently across archive refreshes',async()=>{
@@ -101,9 +104,12 @@ test('Recent Hunts preserves each Loot section independently across archive refr
   for(const panel of [comparison(),report()]){
     assert.equal(panel.tag,'details');assert.equal(panel.open,true);
   }
+  const itemGroup=panel=>panel.lastElementChild.children[3];
+  itemGroup(comparison()).open=true;itemGroup(comparison()).ontoggle();
   comparison().open=false;comparison().ontoggle();
   await env.refreshHuntArchive();
   assert.equal(comparison().open,false);assert.equal(report().open,true);
+  assert.equal(itemGroup(comparison()).open,true);assert.equal(itemGroup(report()).open,false);
   comparison().open=true;comparison().ontoggle();
   await env.refreshHuntArchive();
   assert.equal(comparison().open,true);assert.equal(report().open,true);

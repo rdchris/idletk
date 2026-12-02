@@ -200,7 +200,7 @@ function supplyPage(stored=null,cmd=async()=>({})){
   const page=vm.createContext({$,cmd,GAME_ORIGIN:'https://play.idletk.com',localStorage:{getItem:()=>stored},document:{createElement:element},ready:true,activeCave:'dragon',fmt:new Intl.NumberFormat('en-US'),
     setText(el,value){el.textContent=value}});
   for(const name of ['supply-thresholds','exp-charms'])vm.runInContext(fs.readFileSync('IdleTK-Browser-Meter/'+name+'.js','utf8'),page);
-  return {$,elements,render:(t,c,f,m)=>page.renderExpCharms(c,t,f,m)};
+  return {$,elements,render:(t,c,f,m,v,u,tracked)=>page.renderExpCharms(c,t,f,m,v,u,tracked)};
 }
 
 test('consumables pair each food with its sprite and follow meal changes and expiry',async()=>{
@@ -322,4 +322,32 @@ test('unreadable or overlapping saved cutoffs fall back to the defaults',()=>{
       assert.equal($('supplySummary').textContent,expected);
     }
   }
+});
+
+test('Vita food combines auto-eat stock and actual uses, including depleted foods',()=>{
+  const {$,render}=supplyPage(),time=10000;
+  const {readHuntState}=(() => {
+    const game=vm.createContext({setInterval(){}});
+    vm.runInContext(fs.readFileSync('IdleTK-Browser-Meter/hunt-capture.js','utf8'),game);
+    return game;
+  })();
+  const player={
+    inventory:[{identifier:'soup',name:'Soup',amount:4},{identifier:'soup',name:'Soup',amount:3},
+      {identifier:'bread',name:'Bread',amount:2},{identifier:'tonic',name:'Tonic',amount:3},
+      {identifier:'meal',name:'Meal',amount:2}],
+    itemDefinitionForInstance:item=>item,isAutoEatEnabled:id=>id==='soup',
+    _autoConsumeKind:item=>({soup:'hp',bread:'hp',tonic:'mana'}[item.identifier]??null)
+  };
+  const {vitaFoods,manaFoods}=readHuntState.call({player});
+  assert.deepEqual(Array.from(vitaFoods,f=>[f.id,f.count,f.enabled]),[['bread',2,false],['soup',7,true]]);
+  assert.deepEqual(Array.from(manaFoods,f=>f.id),['tonic']);
+  const used=new Map([['fish',{id:'fish',name:'Fish',used:5}]]);
+  const list=$('vitaFoodList');
+  render(time,null,null,null,{time,items:vitaFoods},used,true);
+  const rows=()=>list.children.map(row=>row.children.map(child=>child.textContent));
+  assert.deepEqual(rows(),[['Fish','0 in bag','5 eaten this hunt'],['Soup','7 in bag','Auto-eat · 0 eaten this hunt']]);
+  render(time+90001,null,null,null,{time,items:vitaFoods},used,true);
+  assert.deepEqual(rows(),[['Fish','—','5 eaten this hunt']]);
+  render(time,null,null,null,{time,items:vitaFoods},null,false);
+  assert.deepEqual(rows(),[['Soup','7 in bag','Auto-eat · Use tracking unavailable']]);
 });

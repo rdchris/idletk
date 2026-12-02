@@ -22,6 +22,30 @@ const wayfareProbe={kind:'wayfare-cast',prefix:',',
   anchor:'t.showFloatingText?.(n.container.x,n.container.y-48,"WAYFARE",10092526)',
   when:'n===t.player',args:'n.name,!!t._castViaAuto'};
 const rawAmberLabels={amber:'Plain',dark_amber:'Dark',white_amber:'White',yellow_amber:'Yellow',green_amber:'Green',tarnished_amber:'Tarnished'};
+// The roll contains the original quantities, even if the game banks or sells a drop.
+function reportHuntDrops(scene,room,drops,amberLabels,emit){
+  const items=[];
+  for(const {item,amount} of drops){
+    const id=item?.identifier;
+    if(!id||!Number.isSafeInteger(amount)||amount<=0)continue;
+    if(Object.hasOwn(amberLabels,id)){
+      emit('amber-drops',room,amount,id);
+      continue;
+    }
+    const food=scene.player?._autoConsumeKind?.(item)||['food','mana'].includes(item.master_type);
+    items.push({id,name:item.name||id.replaceAll('_',' '),amount,group:food?'food':'items'});
+  }
+  if(items.length)emit('item-drops',room,JSON.stringify(items));
+}
+// The final return follows the inventory decrement and exposes whether the food became a meal.
+function vitaFoodSite(source){
+  const matches=[...source.matchAll(/_playEatAnimation\(\),[\w$]+\.recordConsume\(([\w$]+)\.identifier\);let ([\w$]+)=[^;]{1,500};(return\{ok:!0,item:\1,manaRestored:[\w$]+,hpRestored:[\w$]+,hpLost:[\w$]+,meal:\2[,}])/g)];
+  if(matches.length!==1)return [];
+  const [text,item,meal,anchor]=matches[0];
+  return [{kind:'vita-food',resolved:true,prefix:text.slice(0,-anchor.length),anchor,
+    when:`this===this.scene?.player&&!${meal}&&this._autoConsumeKind?.(${item})==="hp"`,
+    args:`${roomFor('this.scene')},${item}.identifier,${item}.name,tracker.roomInfo?.(this.scene)?.cave`}];
+}
 // Each trace runs immediately after the game credits the wallet. Both Spun Gold paths
 // and chest overflow can fire in the same room or on the same kill.
 function huntLootGoldSites(source){
@@ -52,10 +76,11 @@ function insightSites(source=''){
   ...(gold?[{kind:'raw-gold',resolved:true,prefix:gold[1]+'>0&&(',anchor:gold[2],
     when:gold[1]+'>0',args:roomFor('this')+','+gold[1]+',this.player?.name,tracker.roomInfo?.(this)?.cave'}]:[]),
   ...huntLootGoldSites(source),
+  ...vitaFoodSite(source),
   ...(wayfare?[wayfareProbe]:[]),
   {kind:'kill-count',prefix:'this._recordBossKillIfCapped(e),',anchor:'this.player.totalKills++',when:'true',args:roomFor('this')},
   {kind:'amber-drops',prefix:'',anchor:'this.noteKeyGrants(O),R&&this.addChatMessage',
-    action:`for(const drop of I){if(${JSON.stringify(Object.keys(rawAmberLabels))}.includes(drop.item?.identifier))tracker.emit('amber-drops',${roomFor('this')},drop.amount,drop.item.identifier)}`},
+    action:`tracker.huntDrops(this,${roomFor('this')},I,${JSON.stringify(rawAmberLabels)},tracker.emit)`},
   {kind:'recruit-proc-start',prefix:'?!1:',anchor:'s.run({player:this._procActor',action:"tracker.activations.begin(this._procActor,'Natural',s.key)"},
   {kind:'forced-proc-end',prefix:'',anchor:'os(e,t.sfxId,`Your weapon OVERCHARGES:',action:'tracker.activations.finish(n)'},
   {kind:'bag-roll',prefix:'return}if(',anchor:'t<e.readyAt||Math.random()>=o.chance',when:'t>=e.readyAt&&this._procSlots[0]!==e',args:'this.name,o.key'},

@@ -55,23 +55,32 @@ function addSegmentAmberTypes(totals,segment){
   }
   if(segment.ambers>identified)totals.unrecorded=(totals.unrecorded??0)+segment.ambers-identified;
 }
+function addItemDrops(totals,drops){
+  if(!Array.isArray(drops))return;
+  for(const drop of drops){
+    if(!drop||typeof drop.id!=='string'||typeof drop.name!=='string'||!['food','items'].includes(drop.group)||
+      !Number.isSafeInteger(drop.amount)||drop.amount<=0)continue;
+    const total=totals.get(drop.id);
+    if(total)total.amount+=drop.amount;
+    else totals.set(drop.id,{id:drop.id,name:drop.name,group:drop.group,amount:drop.amount});
+  }
+}
 // Each segment repeats its loot counters on every actor row.
 function huntLootTotals(segments){
   let ambers=0,rawGold=0,gatheredGold=0,count=0;
-  const amberTypes={};
+  const amberTypes={},lootDrops=new Map();
+  let dropCapture=true;
   for(const segment of segments){
     count++;
     addSegmentAmberTypes(amberTypes,segment);
+    dropCapture&&=Array.isArray(segment.lootDrops);
+    addItemDrops(lootDrops,segment.lootDrops);
     ambers=ambers!==null&&Number.isFinite(segment.ambers)?ambers+segment.ambers:null;
     gatheredGold=gatheredGold!==null&&Number.isFinite(segment.gatheredGold)?gatheredGold+segment.gatheredGold:null;
     rawGold=rawGold!==null&&Number.isFinite(segment.rawGold)?rawGold+segment.rawGold:null;
   }
-  return {ambers:count?ambers:null,amberTypes,rawGold:count?rawGold:null,gatheredGold:count?gatheredGold:null};
+  return {ambers:count?ambers:null,amberTypes,lootDrops:count&&dropCapture?[...lootDrops.values()]:null,rawGold:count?rawGold:null,gatheredGold:count?gatheredGold:null};
 }
-const lootMetrics=[
-  ['ambers','Amber drops',null,'Raw ambers of all colors, counted by quantity.'],
-  ['gatheredGold','Gold gathered','raw-gold','Gold credited by kills, chests and automatic loot sales during this capture.']
-];
 const lootNumber=new Intl.NumberFormat();
 function amberDrops({ambers,amberTypes}){
   const drops=[];
@@ -89,66 +98,68 @@ function amberDrops({ambers,amberTypes}){
 function amberBreakdown(hunt){
   return amberDrops(hunt).map(({label,amount})=>label+' × '+lootNumber.format(amount)).join(' · ');
 }
-function renderAmberDrops(detail,hunt){
-  const drops=amberDrops(hunt);
-  const counts=drops.map(({type,amount})=>type+'='+amount).join(',');
-  if(detail.dataset.counts===counts)return;
-  detail.dataset.counts=counts;
-  detail.hidden=!drops.length;
-  detail.replaceChildren(...drops.map(({type,label,amount})=>{
-    const item=document.createElement('span'),quantity=document.createElement('strong');
-    if(type){
-      const image=document.createElement('img');
-      image.src='icons/'+type+'.png';image.alt='';
-      item.append(image);
+const huntLootOpen=new Map();
+function restoreLootDisclosure(panel,key,open){
+  panel.open=(key&&huntLootOpen.get(key))??open;
+  if(key)panel.ontoggle=()=>{if(panel.isConnected)huntLootOpen.set(key,panel.open)};
+}
+function renderLootList(list,drops,empty){
+  const content=JSON.stringify([drops,empty]);
+  if(list.dataset.content===content)return;
+  list.dataset.content=content;
+  list.replaceChildren(...(drops.length?drops:[{label:empty}]).map(({icon,label,amount,multiplier})=>{
+    const row=document.createElement('li'),name=document.createElement('span');
+    if(icon){
+      const image=document.createElement('img');image.src='icons/'+icon+'.png';image.alt='';
+      name.append(image);
     }
-    quantity.textContent='× '+lootNumber.format(amount);
-    item.append(document.createTextNode(type?label+' amber':label),quantity);
-    return item;
+    name.append(document.createTextNode(label));row.append(name);
+    if(Number.isFinite(amount)){
+      const quantity=document.createElement('strong');
+      quantity.textContent=(multiplier?'× ':'')+lootNumber.format(amount);
+      row.append(quantity);
+    }
+    return row;
   }));
 }
-const minimizedHuntLoot=new Set();
 function renderHuntLoot(root,hunt,archiveKey){
+  const categories=['Ambers','Gold','Food','Items'];
   if(!root.children.length){
-    const heading=document.createElement('summary'),list=document.createElement('dl');
-    heading.textContent='Loot';root.append(heading,list);
-    for(const [key,label,icon,description] of lootMetrics){
-      const row=document.createElement('div'),term=document.createElement('dt'),amount=document.createElement('dd');
-      if(icon){
-        const image=document.createElement('img');image.src='icons/'+icon+'.png';image.alt='';
-        term.append(image);
-      }
-      const caption=document.createElement('span');caption.textContent=label;term.title=description;term.append(caption);
-      row.append(term,amount);list.append(row);
-      if(key==='ambers'){
-        const detail=document.createElement('dd');detail.className='amberBreakdown';row.append(detail);
-      }
-    }
-    // Archive refreshes recreate cards and comparison rows. Restore each disclosure independently.
-    root.open=!minimizedHuntLoot.has(archiveKey);
-    if(archiveKey){
-      root.ontoggle=()=>{
-        if(!root.isConnected)return;
-        if(root.open)minimizedHuntLoot.delete(archiveKey);else minimizedHuntLoot.add(archiveKey);
-      };
+    const heading=document.createElement('summary'),grid=document.createElement('div');
+    heading.textContent='Loot';grid.className='huntCategoryGrid';root.append(heading,grid);
+    restoreLootDisclosure(root,archiveKey,true);
+    for(const category of categories){
+      const panel=document.createElement('details'),summary=document.createElement('summary'),label=document.createElement('span'),
+        caption=document.createElement('span'),count=document.createElement('strong'),list=document.createElement('ul');
+      label.append(caption,count);summary.append(label);panel.append(summary,list);grid.append(panel);
+      list.className='lootList';
+      restoreLootDisclosure(panel,archiveKey&&archiveKey+':'+category,category==='Ambers');
     }
   }
-  const list=root.lastElementChild;
-  lootMetrics.forEach(([key,label,,description],i)=>{
-    const row=list.children[i],amount=row.children[1];
-    const killsOnly=key==='gatheredGold'&&!Number.isFinite(hunt.gatheredGold)&&Number.isFinite(hunt.rawGold);
-    if(key==='gatheredGold'){
-      const term=row.children[0];
-      term.lastElementChild.textContent=killsOnly?'Gold from kills':label;
-      term.title=killsOnly?'This capture recorded direct kill payouts only.':description;
-      if(Number.isFinite(hunt.gatheredGold)&&Number.isFinite(hunt.rawGold)){
-        term.title=lootNumber.format(hunt.rawGold)+' from kills · '+lootNumber.format(hunt.gatheredGold-hunt.rawGold)+' from chests and automatic loot sales';
-      }
-    }
-    const value=killsOnly?hunt.rawGold:hunt[key];
-    const text=Number.isFinite(value)?lootNumber.format(value):'Not recorded';
-    if(amount.textContent!==text)amount.textContent=text;
-    if(key==='ambers')renderAmberDrops(row.lastElementChild,hunt);
+  const drops=Array.isArray(hunt.lootDrops)?hunt.lootDrops:null;
+  const itemsFor=group=>drops?.filter(drop=>drop.group===group)
+    .sort((a,b)=>b.amount-a.amount||a.name.localeCompare(b.name))??[];
+  const food=itemsFor('food'),items=itemsFor('items');
+  const hasKillGold=Number.isFinite(hunt.rawGold),hasGatheredGold=Number.isFinite(hunt.gatheredGold);
+  const gold=hasGatheredGold?hunt.gatheredGold:hunt.rawGold;
+  const goldBreakdown=hasKillGold?[{label:'From kills',amount:hunt.rawGold}]:[];
+  if(hasGatheredGold&&hasKillGold)goldBreakdown.push({label:'Chests and automatic sales',amount:gold-hunt.rawGold});
+  const quantity=rows=>rows.reduce((total,row)=>total+row.amount,0);
+  const values=[hunt.ambers,gold,drops&&quantity(food),drops&&quantity(items)];
+  const asDrops=rows=>rows.map(({name,amount})=>({label:name,amount,multiplier:true}));
+  const breakdowns=[
+    amberDrops(hunt).map(({type,label,amount})=>({icon:type,label:type?label+' amber':label,amount,multiplier:true})),
+    goldBreakdown,asDrops(food),asDrops(items)
+  ];
+  const grid=root.lastElementChild;
+  categories.forEach((category,i)=>{
+    const panel=grid.children[i],[caption,count]=panel.children[0].children[0].children;
+    const label=category==='Gold'&&hasKillGold&&!hasGatheredGold?'Gold from kills':category;
+    const observed=Number.isFinite(values[i]),value=observed?lootNumber.format(values[i]):'—';
+    if(caption.textContent!==label)caption.textContent=label;
+    if(count.textContent!==value){count.textContent=value;count.title=observed?'':'Not recorded'}
+    const empty=!observed?'Not recorded':category==='Gold'?'Gold gathered from kills, chests and automatic sales.':'No drops';
+    renderLootList(panel.lastElementChild,breakdowns[i],empty);
   });
 }
 function newHuntSummary(id){
@@ -200,7 +211,7 @@ function addHuntRow(h,r){
   }
   // Discard the heavy combat stats as soon as the cursor advances.
   if(segment.duration==null||r.duration>=segment.duration)Object.assign(segment,{
-    room:r.room,cave:r.cave,duration:r.duration,sentryMs,kills:r.kills,ambers:r.ambers,amberTypes:r.amberTypes,rawGold:r.rawGold,gatheredGold:r.gatheredGold,xp:r.xp,charmXp:r.charmXp,mana:r.mana,started:r.started,date:r.date
+    room:r.room,cave:r.cave,duration:r.duration,sentryMs,kills:r.kills,ambers:r.ambers,amberTypes:r.amberTypes,lootDrops:r.lootDrops,rawGold:r.rawGold,gatheredGold:r.gatheredGold,xp:r.xp,charmXp:r.charmXp,mana:r.mana,started:r.started,date:r.date
   });
   segment.hasDamage||=r.damage>0;
   if(r.control)segment.control=r.control;

@@ -112,10 +112,7 @@ function renderConsumableIcon(image,id,fallback=null){
   image.hidden=!src;
 }
 
-function renderManaFoods(meter,time,estimatedTimeLeft,markSupplyTime){
-  const list=$('manaFoodList');
-  const foods=meter&&time>=meter.time&&time-meter.time<=90000?meter.items:[];
-  list.parentElement.hidden=!foods.length;
+function renderFoodRows(list,foods,stockText,detailText){
   for(const [index,food] of foods.entries()){
     let row=list.children[index];
     if(!row){
@@ -127,15 +124,46 @@ function renderManaFoods(meter,time,estimatedTimeLeft,markSupplyTime){
       row.append(label,document.createElement('strong'),document.createElement('small'));
       list.append(row);
     }
-    const eta=food.used>0&&meter.time>food.started?food.count*(meter.time-food.started)/food.used:null;
     const [icon,name]=row.children[0].children;
     renderConsumableIcon(icon,food.id);
     setText(name,food.name);
-    setText(row.children[1],fmt.format(food.count));
-    setText(row.children[2],eta===null?'Measuring use rate':estimatedTimeLeft(eta));
-    markSupplyTime(row,eta);
+    setText(row.children[1],stockText(food));
+    setText(row.children[2],detailText(food,row));
   }
   while(list.children.length>foods.length)list.lastElementChild.remove();
+}
+function freshFoodReading(meter,time){
+  return meter&&time>=meter.time&&time-meter.time<=90000;
+}
+function renderManaFoods(meter,time,estimatedTimeLeft,markSupplyTime){
+  const list=$('manaFoodList'),fresh=freshFoodReading(meter,time);
+  const foods=fresh?meter.items:[];
+  list.parentElement.hidden=!foods.length;
+  const empty=$('manaFoodStatus');
+  empty.hidden=!!foods.length;
+  if(!empty.hidden)setText(empty,fresh?'None in bag':'Awaiting reading');
+  renderFoodRows(list,foods,food=>fmt.format(food.count),(food,row)=>{
+    const eta=food.used>0&&meter.time>food.started?food.count*(meter.time-food.started)/food.used:null;
+    markSupplyTime(row,eta);
+    return eta===null?'Measuring use rate':estimatedTimeLeft(eta);
+  });
+}
+function renderVitaFoods(meter,used,time,tracked){
+  const stock=freshFoodReading(meter,time)?new Map(meter.items.map(food=>[food.id,food])):null;
+  const foods=new Map();
+  for(const food of stock?.values()??[])if(food.enabled)foods.set(food.id,{...food,used:0});
+  for(const food of used?.values()??[]){
+    const bag=stock?.get(food.id);
+    foods.set(food.id,{...food,enabled:bag?.enabled,count:stock?bag?.count??0:null});
+  }
+  const rows=[...foods.values()].sort((a,b)=>b.used-a.used||a.name.localeCompare(b.name));
+  const empty=$('vitaFoodStatus');
+  empty.hidden=!!rows.length;
+  if(!empty.hidden)setText(empty,stock?'No auto-eat food in the bag':meter===null?'Bag reading unavailable':'Awaiting reading');
+  renderFoodRows($('vitaFoodList'),rows,food=>food.count===null?'—':fmt.format(food.count)+' in bag',food=>{
+    const use=tracked?fmt.format(food.used)+' eaten this hunt':'Use tracking unavailable';
+    return food.enabled?'Auto-eat · '+use:use;
+  });
 }
 
 // Use the same player-specific serving duration and clock that the client uses to set meal expiry.
@@ -173,7 +201,7 @@ function readMealSupply(player,durationFor,now){
   return {standing,activeId:active?.id??'',activeMs,count,stockMs,stockId};
 }
 
-function renderExpCharms(meter,time,manaFoods,meal){
+function renderExpCharms(meter,time,manaFoods,meal,vitaFoods,vitaFoodUsed,tracksVitaFood){
   const panel=$('charmForecast');
   panel.hidden=!ready||!activeCave;
   if(panel.hidden)return;
@@ -201,6 +229,7 @@ function renderExpCharms(meter,time,manaFoods,meal){
   renderConsumableIcon($('expSupplyIcon'),sample?.id?.replace(/_p{1,3}$/,''),'icons/charm-header.png');
   setText($('charmCount'),sample?fmt.format(sample.count)+(sample.count===1?' charm':' charms'):'');
   renderManaFoods(manaFoods,time,estimatedTimeLeft,markSupplyTime);
+  renderVitaFoods(vitaFoods,vitaFoodUsed,time,tracksVitaFood);
   const fresh=meal&&time>=meal.time&&time-meal.time<=90000;
   const activeMealMs=fresh?Math.max(0,meal.activeMs-(time-meal.time)):0;
   const mealMs=fresh?activeMealMs+meal.stockMs:null;
