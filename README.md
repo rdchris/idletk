@@ -53,6 +53,8 @@ The job updates files in the installed checkout. After disconnecting from a hunt
 
 Run `python3 tools/package-extension.py` from the project folder to regenerate `IdleTK-Browser-Meter.zip` from the unpacked extension. Run `python3 tools/package-extension.py --check` to verify the ZIP’s version, file list, and contents against the source.
 
+For Chrome's existing unpacked folder on Chris's Mac, the release workflow installs the verified ZIP in place. The installer uses the previous published ZIP to retain local changes. Its first run takes that ZIP via `--previous-release`. Once a release is installed, click **Reload** on POet companion in `chrome://extensions`.
+
 ## Enable automatic commits and pushes on macOS
 
 Run the installer once from Terminal while signed in to your Mac. You need Git, Apple’s command-line tools, and HTTPS Git credentials with write access to this private repository. If you use GitHub CLI for credentials, run `gh auth login` and `gh auth setup-git` first.
