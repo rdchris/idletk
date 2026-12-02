@@ -54,7 +54,7 @@ async function refresh(){
   await syncArchiveComparison();
 }
 function archiveComparisonVisible(){
-  return !$('simulator').hidden&&$('simulator').open&&$('simBuildComparison').open&&
+  return !$('simulator').hidden&&$('simBuildComparison').open&&
     !$('simBuildComparison').hidden&&!window.frameElement?.hidden&&!document.hidden;
 }
 async function syncArchiveComparison(){
@@ -327,12 +327,11 @@ for(const k of sides){
   $('kit'+k).onchange=()=>loadSelections().catch(fail);
 }
 for(const id of ['room','comparePartySize','sameParty','sameMana'])$(id).onchange=()=>loadSelections().catch(fail);
-$('simulator').addEventListener('toggle',()=>syncArchiveComparison().catch(fail));
 $('simBuildComparison').addEventListener('toggle',()=>syncArchiveComparison().catch(fail));
 document.addEventListener('visibilitychange',()=>syncArchiveComparison().catch(fail));
 if(window.frameElement)new MutationObserver(()=>syncArchiveComparison().catch(fail)).observe(window.frameElement,{attributeFilter:['hidden']});
 $('search').oninput=()=>{displayMax=48;directory()};$('more').onclick=()=>{displayMax+=48;directory()};
-$('refresh').onclick=()=>{refresh().catch(fail);refreshVisibleHuntArchive();if($('records').open)refreshBests();if($('tiers').open)updateTiers()};
+$('refresh').onclick=()=>{refresh().catch(fail);refreshVisibleHuntArchive();if(!$('records').hidden)refreshBests();if(!$('tiers').hidden)updateTiers()};
 $('weapons').replaceChildren(...Object.keys(weaponData).sort().map(x=>new Option(readableItem(x),x)));
 $('entry').onsubmit=async e=>{
   e.preventDefault();const actor=$('name').value.trim(),weapon=$('item').value.trim();

@@ -1,8 +1,7 @@
 const ledgerSections = {
   Hunts: [
-    ['live', 'Overview'],
     ['recent-hunts', 'Recent hunts'],
-    ['loadout-trials', 'Party composition comparison'],
+    ['loadout-trials', 'Compare parties'],
     ['history', 'Hunt archive'],
     ['weapon-records', 'Weapon database'],
     ['leaderboard', 'Leaderboard'],
@@ -33,19 +32,34 @@ function createLedgerNavigation(nav, {meter = false, openView}) {
   tabList.setAttribute('role', 'tablist');
   tabList.setAttribute('aria-label', 'Sections');
   top.append(tabList, nav.querySelector('.overkillToggle'));
+  if (meter) top.append(nav.querySelector('#dashboardTools'));
   nav.prepend(top);
 
   const views = new Map();
   const groups = [];
   let current;
-  for (const [title, pages] of Object.entries(ledgerSections)) {
-    const label = meter && title === 'Hunts' ? 'Live Dashboard' : title;
+  const sections = Object.entries(ledgerSections);
+  if (meter) sections.unshift(['Live Dashboard', [['live', 'Live Dashboard']]]);
+  for (const [title, pages] of sections) {
+    const isDashboard = pages[0][0] === 'live';
     const tab = document.createElement('button');
     tab.type = 'button';
-    tab.id = 'tab-' + title.toLowerCase();
-    tab.textContent = label;
+    tab.id = 'tab-' + (isDashboard ? 'live' : title.toLowerCase());
+    tab.textContent = title;
     tab.setAttribute('role', 'tab');
     tabList.append(tab);
+
+    if (isDashboard) {
+      const panel = document.getElementById('liveView');
+      panel.setAttribute('role', 'tabpanel');
+      panel.setAttribute('aria-labelledby', tab.id);
+      tab.setAttribute('aria-controls', panel.id);
+      tab.onclick = () => { if (current !== 'live') openView('live'); };
+      const group = {tab, panel, lastView: 'live'};
+      groups.push(group);
+      views.set('live', {group});
+      continue;
+    }
 
     const panel = document.createElement('div');
     panel.className = 'sectionPages';
@@ -56,13 +70,12 @@ function createLedgerNavigation(nav, {meter = false, openView}) {
     nav.append(panel);
 
     const picker = document.createElement('select');
-    picker.setAttribute('aria-label', label + ' page');
+    picker.setAttribute('aria-label', title + ' page');
     picker.onchange = () => openView(picker.value);
     panel.append(picker);
     const group = {tab, panel, picker, lastView: null};
     groups.push(group);
     for (const [id, label] of pages) {
-      if (!meter && id === 'live') continue;
       const item = document.createElement(meter ? 'button' : 'a');
       if (meter) {
         item.type = 'button';
@@ -102,11 +115,11 @@ function createLedgerNavigation(nav, {meter = false, openView}) {
   function mark(id) {
     const view = views.get(id);
     if (!view) return;
-    views.get(current)?.item.removeAttribute('aria-current');
+    views.get(current)?.item?.removeAttribute('aria-current');
     current = id;
-    view.item.setAttribute('aria-current', 'page');
+    view.item?.setAttribute('aria-current', 'page');
     view.group.lastView = id;
-    view.group.picker.value = id;
+    if (view.group.picker) view.group.picker.value = id;
     for (const group of groups) {
       const selected = group === view.group;
       group.tab.setAttribute('aria-selected', String(selected));

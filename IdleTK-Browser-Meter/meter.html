@@ -16,14 +16,17 @@
       <label><input type="checkbox" value="combat" checked> Combat breakdown</label>
     </div>
   </details>
-  <div class="huntClock" title="Elapsed since the meter started observing this hunt"><span>Live hunt</span><strong id="huntClock" role="timer">—</strong></div>
+  <div class="huntClock" hidden title="Elapsed since the meter started observing this hunt"><span>Live hunt</span><strong id="huntClock" role="timer">—</strong></div>
 </div></nav>
 <div id="liveView"><main id="main" tabindex="-1">
 <section id="meterIdle" aria-labelledby="meterIdleTitle">
   <div>
     <h2 id="meterIdleTitle">Ready for your next hunt</h2>
-    <p>Choose <strong>Connect to IdleTK</strong> to follow your party’s damage, XP and loot as you hunt.</p>
-    <a id="idleArchive" href="archive.html#history">Browse hunt archive <span aria-hidden="true">→</span></a>
+    <p>Follow your party’s damage, XP and loot in real time.</p>
+    <div class="idleActions">
+      <button id="idleConnect" type="button">Connect to IdleTK</button>
+      <a id="idleArchive" href="archive.html#history">Browse hunt archive <span aria-hidden="true">→</span></a>
+    </div>
   </div>
   <div class="idleParty" aria-hidden="true">
     <img src="poet.png" alt=""><img src="warrior.png" alt=""><img src="mage.png" alt=""><img src="rogue.png" alt="">
@@ -31,12 +34,13 @@
 </section>
 <div id="huntDashboard" hidden>
 <div class="meterGroups" id="meterMetrics">
-  <section aria-labelledby="damageHeading" data-dashboard-screen="damage">
+  <section class="primaryMetric" aria-labelledby="damageHeading" data-dashboard-screen="damage">
     <h2 id="damageHeading">Party damage</h2>
     <div class="metrics">
       <div title="Party damage across all rooms divided by captured hunt time, including idle time"><span>Total DPS</span><strong id="totalDps">—</strong></div>
-      <div title="Party damage in confirmed Sentry Rooms divided by captured time in those rooms"><span id="dpsLabel">Party Sentry DPS</span><strong id="dps">—</strong></div>
+      <div title="Party damage in confirmed Sentry Rooms divided by captured time in those rooms"><span id="dpsLabel">Sentry DPS</span><strong id="dps">—</strong></div>
     </div>
+    <p class="partyDamageTotal">Total damage <strong id="partyDamage">—</strong></p>
   </section>
   <section aria-labelledby="xpRateHeading" data-dashboard-screen="xp">
     <h2 id="xpRateHeading">XP per hour</h2>
@@ -60,7 +64,6 @@
     </div>
   </section>
 </div>
-<p class="partyDamageTotal" data-dashboard-screen="damage">Total party damage <strong id="partyDamage">—</strong></p>
 <div class="huntSupplies">
 <details id="liveLoot" class="huntLoot" data-dashboard-screen="loot"></details>
 <details id="charmForecast" class="charmForecast" data-dashboard-screen="consumables" open hidden>
@@ -79,6 +82,8 @@
   <ul id="crafterJobs" aria-label="Main character’s crafting, digging and XP timers"></ul>
 </section>
 <div id="huntDetails" hidden>
+<p id="dashboardEmpty" role="status" hidden>All dashboard sections are hidden. Open Screens to choose what to show.</p>
+<a class="combatJump" href="#combatBreakdown" data-dashboard-screen="combat">Jump to combat breakdown <span aria-hidden="true">↓</span></a>
 <details id="liveUptime" class="huntUptime" data-dashboard-screen="uptime">
   <summary>Buff and debuff uptime <span id="uptimeSummary" hidden></span></summary>
   <div class="uptimeGroups">
@@ -101,7 +106,7 @@
   <div class="meterGroups" hidden></div>
 </details>
 </div>
-<section id="combatBreakdown" class="combatPanels" data-dashboard-screen="combat" aria-label="Combat breakdown">
+<section id="combatBreakdown" class="combatPanels" tabindex="-1" data-dashboard-screen="combat" aria-label="Combat breakdown">
   <div class="combatBar">
     <div id="combatTabs" role="tablist" aria-label="Combat breakdown">
       <button type="button" role="tab" id="tab-partyPanel" aria-controls="partyPanel" aria-selected="true">Roster</button>

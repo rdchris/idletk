@@ -339,6 +339,12 @@ function renderArchiveHunt(parent,run,recent){
   }
   renderMobDebuffs(card,run);
 }
+function archiveHuntTimestamp(parent,ended){
+  const time=lineupElement(parent,'time');
+  time.dateTime=new Date(ended).toISOString();
+  lineupElement(time,'span','',archiveHuntDayFormat.format(ended));
+  lineupElement(time,'span','',archiveHuntClockFormat.format(ended));
+}
 function renderArchiveXpLeaders(){
   const leaders=huntArchive.xpLeaders, rows=$('archiveXpRows');
   rows.replaceChildren();
@@ -355,9 +361,9 @@ function renderArchiveXpLeaders(){
     const link=lineupElement(heading,'a','archiveXpLink',run.locations.map(c=>c.name).join(' / '));
     link.href='#history/hunt/'+encodeURIComponent(run.id);
     const date=huntArchiveDate(run);
-    if(date)lineupTime(link,date);
-    lineupElement(row,'td','archiveXpRate',format(run.rate));
-    lineupElement(row,'td','',format(run.xp));
+    if(date)archiveHuntTimestamp(link,date);
+    lineupElement(row,'td','archiveXpRate',archiveNumber(run.rate)).title=format(run.rate);
+    lineupElement(row,'td','',archiveNumber(run.xp)).title=format(run.xp);
     lineupElement(row,'td','',comparisonDuration(run.ms));
     lineupElement(row,'td','',formatSentryDuration(run.sentryMs));
   }
@@ -420,8 +426,8 @@ function renderRecentReports(){
 }
 $('recentReports').ontoggle=renderRecentReports;
 
-const recentHuntDayFormat=new Intl.DateTimeFormat(undefined,{month:'short',day:'numeric',year:'numeric'});
-const recentHuntClockFormat=new Intl.DateTimeFormat(undefined,{hour:'numeric',minute:'2-digit'});
+const archiveHuntDayFormat=new Intl.DateTimeFormat(undefined,{month:'short',day:'numeric',year:'numeric'});
+const archiveHuntClockFormat=new Intl.DateTimeFormat(undefined,{hour:'numeric',minute:'2-digit'});
 function recentScores(run,includeCharms,weighted){
   const hunt=huntBoardMeasurements(run);
   return ['dps','totalDps',includeCharms?'xp':'rankXp','rate','rankRate'].map(key=>huntScore(hunt,key,weighted));
@@ -492,10 +498,7 @@ function renderRecentComparison(){
     lineupElement(open,'strong','',run.caveName||run.cave||'Unknown cave');
     const when=huntArchiveDate(run);
     if(when){
-      const time=lineupElement(open,'time');
-      time.dateTime=new Date(when).toISOString();
-      lineupElement(time,'span','',recentHuntDayFormat.format(when));
-      lineupElement(time,'span','',recentHuntClockFormat.format(when));
+      archiveHuntTimestamp(open,when);
     }
     open.onclick=()=>openArchivedHunt(run.id).catch(fail);
     if(current)lineupElement(heading,'span','recentLatestLabel',recentHuntId===run.id?'This hunt':'Latest hunt');

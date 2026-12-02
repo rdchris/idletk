@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>POet companion &middot; Offline database</title><link rel="icon" type="image/png" sizes="16x16" href="icons/charm-window-16.png"><link rel="icon" type="image/png" sizes="32x32" href="icons/charm-window-32.png"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="ledger.css"><link rel="stylesheet" href="power-board.css"><link rel="stylesheet" href="hunt-simulator.css"><link rel="stylesheet" href="hunt-archive.css"><link rel="stylesheet" href="weapon-records.css"><script src="historical-targeting.js"></script><script defer src="app-version.js"></script></head><body class="archive"><a class="skip" href="#main">Skip to archive</a>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>POet companion &middot; Hunt archive</title><link rel="icon" type="image/png" sizes="16x16" href="icons/charm-window-16.png"><link rel="icon" type="image/png" sizes="32x32" href="icons/charm-window-32.png"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="ledger.css"><link rel="stylesheet" href="power-board.css"><link rel="stylesheet" href="hunt-simulator.css"><link rel="stylesheet" href="hunt-archive.css"><link rel="stylesheet" href="weapon-records.css"><script src="historical-targeting.js"></script><script defer src="app-version.js"></script></head><body class="archive"><a class="skip" href="#main">Skip to archive</a>
 <header><img src="icons/charm-header.png" width="40" height="40" alt=""><h1>POet companion <small class="appVersion" id="appVersion" title="Extension version"></small></h1><button id="refresh">Refresh archive</button></header><nav id="archiveNav" aria-label="Archive sections"><label class="overkillToggle"><input type="checkbox" id="includeOverkill"> Include overkill</label></nav><main id="main" tabindex="-1">
 <p id="notice" role="status"></p>
 <p class="damageBasis" id="damageBasis" hidden>Recorded damage and DPS exclude overkill.</p>
@@ -43,7 +43,7 @@
 <p>The player’s eligible main hand and up to two Restless Relic weapons each have a separate 2% Overcharge roll and an eight-second Overcharge cooldown. A successful eruption uses that slot’s event. Wind Master supplies rolls to all three weapon slots. Rank-six Poet Retribution forces an eligible recruit’s eruption and clears the recruit’s ordinary cooldown. The next natural proc still needs its own eligible event and successful roll.</p>
 <p id="weaponCredit"></p><p id="weaponUptime"></p><div id="weaponBagStats" class="tablewrap"></div><div id="weaponTriggers" class="tablewrap"></div>
 <p>Direct-hit medians use linked immediate hits. Each segment retains up to 256 samples per character and trigger, weighted here by the number of linked activations they represent. Delayed hits and support credits appear in the weapon totals when identified.</p><button type="button" id="weaponBack">Back to weapon list</button></section>
-</div></section><nav id="boardNav" data-panel="leaderboard" class="simTools" aria-label="Leaderboard options" hidden><a href="#leaderboard">Hunt leaderboard</a><a href="#leaderboard/power">Power Board · Top 100</a></nav><details id="power-board" hidden><summary>Power Board · Top 100</summary><div class="powerBody">
+</div></section><nav id="boardNav" data-panel="leaderboard" class="simTools" aria-label="Leaderboard options" hidden><a href="#leaderboard">Hunt leaderboard</a><a href="#leaderboard/power">Power Board · Top 100</a></nav><section id="power-board" aria-labelledby="power-board-title" hidden><h2 id="power-board-title">Power Board · Top 100</h2><div class="powerBody">
 <p class="powerIntro">The top 100 characters by lifetime XP across all classes and seasons. The connected meter records the board once each Central day. Refresh to replace today’s reading.</p>
 <button type="button" id="powerRefresh">Refresh from game</button> <span id="powerStatus" role="status"></span>
 <div id="powerFilters" class="archiveFilters" hidden><label>Ladder<select id="powerLadder"></select></label><label>Board date<select id="powerDay"></select></label><label>Compare with<select id="powerBaseline"></select></label><label>Find player<input id="powerFind" type="search" placeholder="Character name"></label></div>
@@ -54,14 +54,14 @@
 <p id="powerStamp"></p><p>A positive XP lead puts Sonia ahead. A positive gain vs. player means she gained ground during the comparison.</p>
 <div class="tablewrap" tabindex="0" role="region" aria-label="Power Board standings"><table id="powerTable"><thead><tr><th>Rank</th><th>Character</th><th>Lifetime XP</th><th>Places gained</th><th>Places/day</th><th>XP gained</th><th>XP/day</th><th>Sonia’s XP lead</th><th>Gain vs. player</th></tr></thead><tbody id="powerRows"></tbody></table></div>
 <p id="powerNoMatches" hidden>No matching characters.</p><details id="powerLeft" hidden><summary>Previously ranked</summary><p></p></details>
-</div></div></details><details id="tiers"><summary>Weapon and skill tiers</summary>
+</div></div></section><section id="tiers" aria-labelledby="tiers-title" hidden><h2 id="tiers-title">Weapon and skill tiers</h2>
 <details class="tierTools"><summary>December 2 Poet weapon recommendations</summary>
 <p>For Sonia’s Scales 6 party, keep Dark Staff+++ or try a comparably upgraded Sevenleaf Sword in the main hand. Start with Destiny Spear in the bag. Test a second Destiny or Zibong Staff for steady clears, White Moon Axe for higher-HP targets, or Spectral Leaf when recruits consistently spend the charges. Bag a Winter Scepter when the party needs more rend coverage.</p>
 <p>Restless Relic rank 2 costs 60 Threads and 20M gold. Lock the intended relics and check both Proc lines on page two of the game’s character panel. Each copy gets its own rolls and cooldowns. Shared armor breaks and recruit Leaf charges can overlap. A defensive proc can take a slot.</p>
 <p>Blessings 6 raises Roasted Chicken to +10% max mana. Spear Trap’s pin can feed Hyun Moo Spite against nearby enemies. Teeming Halls adds monsters in ordinary cave rooms and favors room sweeps and tight Rampage chains. Lingering Watch extends Sentry visits, whose monster counts stay the same.</p>
 <p>The Dec 2 pre-patch Scales 6 baseline recorded 11.35M raw and 10.68M effective DPS from one bagged Destiny Spear at 23.04M mana. Compare effective Sentry DPS and kills per minute when testing the second relic. <a href="https://play.idletk.com/changelog#r-2026-12-02" target="_blank" rel="noreferrer">December 2 patch notes</a></p>
 </details>
-<p><a class="navlink" href="sonia-weapon-study.html">Sonia’s November 30 main-hand study</a> · Historical Dim 6 projections at 11.42M, 20M and 50M max mana.</p>
+<p class="tierStudyLink"><a href="sonia-weapon-study.html">Sonia’s November 30 main-hand study</a> · Historical Dim 6 projections at 11.42M, 20M and 50M max mana.</p>
 <div class="archiveFilters tierControls">
 <label>List<select id="tierKind"><option>Weapon</option><option>Skill</option></select></label>
 <label id="roleControl">Weapon use<select id="tierRole"><option value="held">Main Poet · held</option><option value="bag">Poet bag · proc only</option><option value="four">Recruit · four-person party</option><option value="raid">Recruit · raid</option></select></label>
@@ -83,7 +83,7 @@
 <div class="tierIntro"><p id="tierCycle" role="status"></p><details id="tierLatestChanges" class="tierTools" hidden><summary>Weapon grade decisions</summary><ul id="tierChangeRows"></ul></details><p id="tierNote" role="status">Loading ratings…</p><p id="tierContext"></p></div>
 <div id="tierRows"></div><button id="tierMore" type="button" hidden></button>
 <details class="tierTools"><summary>How ratings work</summary><p>Recommended starts with a prediction for each weapon’s role. Qualifying hunt comparisons replace that prediction automatically. After every ten completed, timed hunts outside Tiger Palace, the list re-evaluates its grades using the accumulated hunt evidence. The review shows promotions, demotions and predictions confirmed by testing.</p><p>Tested main-hand grades compare whole-party Sentry DPS across controlled swaps. This captures extra damage from Sonia’s equipped stats and debuffs. Bag and recruit grades use direct weapon damage plus credited support per second. A matched relic swap holds the other active relics fixed. Two active copies of one family can contribute combined recorded DPS. Single-copy comparisons use one active copy of the tested weapon. A matched grade takes priority when the same wearer tested each option in three hunts under matching conditions.</p><p>Recruits can also earn an observed grade in three distinct group or raid hunts. Each hunt compares two weapons for at least one shared minute in the same rooms and lineup. Each weapon is scored against its strongest eligible peer in that hunt. Wearers and kits can differ. The expanded entry shows how much damage each weapon contributed.</p><p>Grades use median relative performance. S starts at 95%, A at 85%, B at 70% and C at 50%. Lower scores earn D. Older captures with named direct hits can show damage even when support tracking was unavailable. Snapshots with only character DPS or an unknown group cannot establish a grade.</p></details>
-</details>
+</section>
 <section id="xp-progress" hidden aria-labelledby="xpProgressTitle">
 <h2 id="xpProgressTitle">XP progress</h2>
 <p>Level 99 captures only. XP/hour includes charm bonuses and uses total kill XP divided by captured cave time. Average max mana is weighted by observed time.</p>
@@ -118,7 +118,7 @@
 <div id="xpProgressCaves"></div>
 </div>
 </section>
-<details id="cave-rankings" hidden><summary>Cave rankings</summary>
+<section id="cave-rankings" aria-labelledby="cave-rankings-title" hidden><h2 id="cave-rankings-title">Cave rankings</h2>
 <div class="archiveFilters"><label>Sonia's max mana <input id="caveRankMana" type="number" inputmode="numeric" min="1" step="1" placeholder="Latest recorded"></label>
 <label>Mana tolerance <select id="caveRankTolerance"><option value="0">Exact match</option><option value="5">&plusmn;5%</option><option value="10" selected>&plusmn;10%</option><option value="25">&plusmn;25%</option></select></label>
 <label><input type="checkbox" id="caveRankCharms" checked autocomplete="off"> Include charm bonus XP</label></div>
@@ -126,7 +126,7 @@
 <div class="caveRankBoards"><section aria-labelledby="caveRankFourTitle"><h2 id="caveRankFourTitle">Four-player parties</h2><div id="caveRankFour"></div></section>
 <section aria-labelledby="caveRankNineTitle"><h2 id="caveRankNineTitle">Nine-player raids</h2><div id="caveRankNine"></div></section></div>
 <p>Ranks use median full-hunt XP/hour. Each completed hunt of at least 15 minutes counts once. The cave tier and party size must stay the same, and Sonia's equipped max mana must be recorded for at least 95% of the hunt. Party size includes Sonia.</p>
-</details><details id="leaderboard"><summary>All-time hunt leaderboard</summary>
+</section><section id="leaderboard" aria-labelledby="leaderboard-title" hidden><h2 id="leaderboard-title">All-time hunt leaderboard</h2>
 <details id="recentCharacterRanks"><summary>Top 10 characters</summary>
 <p>Average Sentry DPS from each character’s last 10 completed Dragon 6 or Hill Ogres 6 hunts. Each hunt counts once.</p>
 <div id="recentCharacterTable" class="tablewrap" role="region" aria-label="Top 10 characters by average Sentry DPS" tabindex="0"></div></details>
@@ -137,7 +137,7 @@
 <div class="huntRankTools"><span id="rankStatus" role="status"></span><div id="rankSort" hidden><label for="rankOrder">Display order</label>
 <select id="rankOrder"><option value="rank">Leaderboard position</option><option value="date">Hunt date</option><option value="cave">Cave</option><option value="ms">Hunt duration</option><option value="sentryMs">Sentry Room time</option><option value="sentryPct">Sentry time %</option><option value="cap">Avg max mana</option></select>
 <button type="button" id="rankDirection">Highest score first</button></div></div>
-<div id="rankTable"></div><button id="rankMore" hidden>Show more hunts</button></details><details id="records"><summary>DPS records</summary>
+<div id="rankTable"></div><button id="rankMore" hidden>Show more hunts</button></section><section id="records" aria-labelledby="records-title" hidden><h2 id="records-title">DPS records</h2>
 <div class="recordBody">
   <div class="recordToolbar">
     <nav class="recordScope" aria-label="DPS records"><a id="recordRecruits" href="#records" aria-current="page">Recruits</a><a id="recordPoet" href="#records/poet">Main Poet</a></nav>
@@ -154,7 +154,7 @@
   <h3 id="recordTitle" tabindex="-1">All-time recruit bests</h3>
   <p id="recordNote">Loading hunt records…</p>
   <div id="recordTable"></div><button type="button" id="recordMore" hidden>Show more hunts</button>
-</div></details><section id="history" hidden aria-labelledby="archiveTitle">
+</div></section><section id="history" hidden aria-labelledby="archiveTitle">
 <h2 id="archiveTitle">Hunt archive</h2>
 <div class="archiveHistoryBody">
 <p id="archiveEmpty" role="status" hidden>Open the meter from the IdleTK game tab, connect, and finish a hunt to see it here.</p>
@@ -184,7 +184,7 @@
 <p class="archiveRankMethod">Both XP/hour rates use the full captured hunt. Only the charm bonus is subtracted from XP/hour without charms. Cave ranks use DPS in confirmed Sentry Rooms. DPS per 1M Sonia max mana uses her time-weighted maximum mana in those rooms and requires 95% mana coverage.</p>
 </div>
 </section><section id="loadout-trials" aria-labelledby="trialHeading" hidden>
-<h2 id="trialHeading">Party composition comparison</h2>
+<h2 id="trialHeading">Compare parties</h2>
 <div class="archiveHistoryBody">
 <p class="archiveRankMethod compositionIntro">Compare each setup’s five latest matching hunts in the same cave and mode. Each hunt counts once toward the average.</p>
 <div id="compositionControls" class="archiveFilters" hidden>
@@ -240,13 +240,14 @@
   </div>
 </details>
 <p class="archiveRankMethod">Difference shows this hunt minus the highest-ranked other hunt. Sonia is matched with Sonia and recruits are matched by Sentry DPS rank.</p>
+<p class="recapScrollHint">Scroll sideways for more metrics.</p>
 <div class="tablewrap" role="region" aria-labelledby="recapRunsTitle" tabindex="0">
 <table><thead><tr><th scope="col">Hunt</th><th scope="col">Member Sentry DPS</th><th scope="col">Party Sentry DPS</th><th scope="col">Total DPS</th><th scope="col">Kill XP</th><th scope="col">XP/hour with charms</th><th scope="col">XP/hour without charms</th></tr></thead><tbody id="recapRunRows"></tbody></table></div>
 <p class="archiveRankMethod">All-time ranks require at least 10 minutes of confirmed Sentry time. Mana ranks require 95% max mana coverage. Tiger Palace is excluded.</p></section>
 <details id="recentReports"><summary id="recentCaveTitle">Recent hunt reports</summary>
 <div id="archiveRecentHunts" class="archiveHuntRows"></div></details>
 </div>
-</section><details id="simulator"><summary>Compare recruits</summary><nav class="simTools" aria-label="Compare recruits"><a href="#simulator/builds">Compare recorded builds</a><a href="#simulator/explorer">Recruit loadouts</a><a href="#simulator/characters">Characters</a><a href="#simulator/buffs">Buff casts</a></nav>
+</section><section id="simulator" aria-labelledby="simulator-title" hidden><h2 id="simulator-title">Compare recruits</h2><nav class="simTools" aria-label="Compare recruits"><a href="#simulator/builds">Compare recorded builds</a><a href="#simulator/explorer">Recruit loadouts</a><a href="#simulator/characters">Characters</a><a href="#simulator/buffs">Buff casts</a></nav>
 <details id="characters"><summary>Characters</summary><label>Find a character <input id="search" type="search" placeholder="Character name"></label><p id="directoryCount"></p><div id="directory" class="directory"></div><button id="more" hidden>Show more</button>
 <details><summary>Add an offline character</summary><form id="entry"><label>Character<input id="name" required maxlength="80"></label><label>Weapon<input id="item" maxlength="100" list="weapons"></label><datalist id="weapons"></datalist><button>Save locally</button></form></details></details>
 <details id="explorer"><summary>Build explorer</summary>
@@ -267,9 +268,9 @@
 <p>Inspect recorded damage and healing by caster. Cast impact can include hits already credited to a weapon wielder.</p>
 <div class="archiveFilters"><label>Hunt<select id="simCastHunt"></select></label></div>
 <div id="simCastResults" class="tablewrap"></div></details>
-</details><section id="options" class="ledgerOptions" hidden aria-labelledby="optionsTitle">
+</section><section id="options" class="ledgerOptions" hidden aria-labelledby="optionsTitle">
 <h2 id="optionsTitle">Display preferences</h2>
-<label><input type="checkbox" id="showPortraits"> Show party portraits on the Live Dashboard</label>
+<div class="settingsBody"><label><input type="checkbox" id="showPortraits"> Show party portraits on the Live Dashboard</label>
 <form id="supplyOptions">
   <fieldset><legend>Consumable supply levels</legend>
     <p>Set the hours remaining for EXP charms, mana foods, and meals.</p>
@@ -281,11 +282,19 @@
 </form>
 <h3>Archived damage coverage</h3>
 <p id="healthCoverage" role="status">Reading hunt records…</p>
-</section>
-<details id="backups"><summary>Backups and private hunt sync</summary>
-<h2>Private GitHub hunt sync</h2>
+</div></section>
+<section id="backups" aria-labelledby="backups-title" hidden>
+<h2 id="backups-title">Backups and sync</h2>
+<div class="settingsBody backupGrid">
+<div class="backupCard">
+<h3>Private GitHub hunt sync</h3>
 <p>Sync Sonia’s hunts across your PCs through the private repository <strong>rdchris/idletk-sonia-hunts</strong>.</p>
-<form id="shareConnect" class="archiveFilters" hidden><label>Fine-grained GitHub token<input id="shareToken" type="password" autocomplete="off" spellcheck="false" required></label><button id="shareSubmit">Connect and sync</button><small>Limit token access to <strong>idletk-sonia-hunts</strong>. <a href="https://github.com/settings/personal-access-tokens/new?name=IdleTK+Sonia+hunt+sync&amp;target_name=rdchris&amp;contents=write&amp;administration=read" target="_blank" rel="noopener noreferrer">Create a fine-grained token</a></small></form>
+<form id="shareConnect" class="backupFields" hidden><label>Fine-grained GitHub token<input id="shareToken" type="password" autocomplete="off" spellcheck="false" required></label><button id="shareSubmit">Connect and sync</button><small>Limit token access to <strong>idletk-sonia-hunts</strong>. <a href="https://github.com/settings/personal-access-tokens/new?name=IdleTK+Sonia+hunt+sync&amp;target_name=rdchris&amp;contents=write&amp;administration=read" target="_blank" rel="noopener noreferrer">Create a fine-grained token</a></small></form>
 <p id="shareResult" role="status"></p><div id="shareActions" hidden><button id="shareNow" type="button">Sync now</button> <button id="shareOff" type="button">Disconnect this profile</button></div>
-<h2>Local backup</h2><div class="archiveFilters"><button id="backup">Export backup</button><label>Restore backup <input id="restore" type="file" accept=".ndjson"></label></div></details></main>
+</div>
+<div class="backupCard">
+<h3>Local backup</h3>
+<p>Export a copy of your archive. Restoring a backup merges it into this Chrome profile.</p>
+<div class="backupFields"><button id="backup" type="button">Export backup</button><label>Restore backup <input id="restore" type="file" accept=".ndjson"></label></div>
+</div></div></section></main>
 <script src="weapon-data.js"></script><script src="table-sort.js"></script><script src="hunt-insights.js"></script><script src="portrait-view.js"></script><script src="cave-catalog.js"></script><script src="cave-labels.js"></script><script src="cave-art.js"></script><script src="database.js"></script><script src="catalog.js"></script><script src="backup.js"></script><script src="evidence-pickers.js"></script><script src="archive.js"></script><script src="hunt-summary.js"></script><script src="previous-hunt.js"></script><script src="hunt-lineups.js"></script><script src="performance.js"></script><script src="records.js"></script><script src="hunt-archive-ranks.js"></script><script src="hunt-celebration.js"></script><script src="hunt-pair.js"></script><script src="hunt-pair-view.js"></script><script src="hunt-search.js"></script><script src="share-chart.js"></script><script src="wayfare.js"></script><script src="member-rankings.js"></script><script src="hunt-history.js"></script><script src="tier-catalog.js"></script><script src="hunt-rank-roster.js"></script><script src="damage-views.js"></script><script src="held-model.js"></script><script src="role-ratings.js"></script><script src="tier-model.js"></script><script src="tier-cycle.js"></script><script src="poet-dps.js"></script><script src="recruit-dps.js"></script><script src="tiers.js"></script><script src="simulator-check.js"></script><script src="hunt-simulator.js"></script><script src="build-explorer.js"></script><script src="hunt-leaderboard.js"></script><script src="simulator-records.js"></script><script src="simulator-evidence.js"></script><script src="power-board.js"></script><script src="power-board-store.js"></script><script src="power-board-view.js"></script><script src="cave-rankings.js"></script><script src="xp-progress.js"></script><script src="xp-progress-view.js"></script><script src="xp-progress-chart.js"></script><script src="weapon-history.js"></script><script src="weapon-history-view.js"></script><script src="weapon-mana.js"></script><script src="weapon-records.js"></script><script src="weapon-records-view.js"></script><script src="ledger-navigation.js"></script><script src="archive-nav.js"></script><script src="supply-thresholds.js"></script><script src="options.js"></script><script src="shared-store.js"></script><script src="shared-panel.js"></script><script src="loadout-trials.js"></script><script src="party-comparison.js"></script><script src="loadout-trial-view.js"></script></body></html>

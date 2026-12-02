@@ -14,6 +14,11 @@ function controls(pendingLabel='Connecting…'){
   button.classList.toggle('needsConnection',!ready&&!pending);
   button.textContent=pending?pendingLabel:ready?'Disconnect':'Connect to IdleTK';
   button.disabled=pending;
+  const idleButton=$('idleConnect');
+  if(idleButton){
+    idleButton.textContent=button.textContent;
+    idleButton.disabled=button.disabled;
+  }
 }
 function clearSession(){
   if(ready){

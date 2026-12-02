@@ -93,7 +93,7 @@ function castFailure(error){
 }
 function syncSimulatorCasts(){
   const simulator=$('simulator');
-  const active=!simulator.hidden&&(simulator.tagName!=='DETAILS'||simulator.open)&&castPanel.open;
+  const active=!simulator.hidden&&castPanel.open;
   if(active===castPanelActive)return;
   castPanelActive=active;
   if(active){loadCastSources().catch(castFailure);return}
@@ -101,5 +101,4 @@ function syncSimulatorCasts(){
 }
 castPicker.onchange=()=>showCastSource().catch(castFailure);
 castPanel.addEventListener('toggle',syncSimulatorCasts);
-$('simulator').addEventListener('toggle',syncSimulatorCasts);
 $('refresh').addEventListener('click',()=>{if(castPanelActive)loadCastSources().catch(castFailure)});

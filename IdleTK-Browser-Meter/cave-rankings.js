@@ -133,7 +133,7 @@ function setupCaveRankings() {
     }
   }
   async function refresh() {
-    if (!page.open || page.hidden) return;
+    if (page.hidden) return;
     const version = ++request, next = [];
     status.textContent = 'Reading completed hunts\u2026';
     await visitHuntSummaries((hunt, segments) => {
@@ -149,10 +149,10 @@ function setupCaveRankings() {
     render();
   }
   const reload = () => refresh().catch(fail);
-  page.ontoggle = reload;
   $('refresh').addEventListener('click', reload);
   archiveCheckpoints.addEventListener('message', ({data}) => {
     if (data?.finished || (data?.changedHunts?.length && !Object.hasOwn(data, 'liveHunt'))) reload();
   });
   input.oninput = tolerance.onchange = charms.onchange = render;
+  return reload;
 }

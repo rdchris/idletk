@@ -360,7 +360,7 @@ function showLatestTierReview(cycle){
   }
 }
 async function updateTiers(){
-  if(!$('tiers').open)return;
+  if($('tiers').hidden)return;
   const request=++tierRequest;
   syncTierControls();
   if(tierMode().theory){
@@ -392,7 +392,7 @@ async function updateTiers(){
     const choices=new Map();
     const waiting=new Set(cycle?.pending.map(h=>h.id));
     await visitEvidenceIndex('hunt',null,row=>{addRoomChoice(choices,row);if(!waiting.has(row.hunt))study.add(row)});
-    if(request!==tierRequest||!$('tiers').open)return;
+    if(request!==tierRequest||$('tiers').hidden)return;
     tierData=study.finish();
     tierPreview=false;
     showLatestTierReview(hideOverkill&&cycle?{...cycle,last:null}:cycle);
@@ -420,7 +420,6 @@ function selectTierView(){
     tierPreview=false;tierData=tierEvidence.data;showLatestTierReview(tierEvidence.cycle);printTierList();
   }else updateTiers();
 }
-$('tiers').ontoggle=updateTiers;
 for(const id of ['tierBasis','tierRoom','testGroup','tierRole','tierSource','tierKind'])$(id).onchange=selectTierView;
 for(const id of ['tierOrder','tierScope'])$(id).onchange=()=>{tierLimit=tierPageSize;printTierList()};
 $('tierSearch').oninput=()=>{tierLimit=tierPageSize;printTierList()};
@@ -432,7 +431,6 @@ function refreshTierEvidence(){
 }
 tierUpdates.onmessage=refreshTierEvidence;
 window.addEventListener('focus',refreshTierEvidence);
-if(location.hash==='#tiers')$('tiers').open=true;
 for(const id of ['heldGroup','heldOtherDps','heldTargets','heldFangHits','heldManaShare','heldVitaShare','heldBuffRealized']){
   $(id).onchange=()=>{
     if(id==='heldGroup')$('heldOtherDps').value=$('heldGroup').value==='raid'?150:45;

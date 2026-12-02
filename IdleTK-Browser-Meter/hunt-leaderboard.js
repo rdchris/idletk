@@ -219,7 +219,7 @@ function renderHuntRanks(){
 let characterRankVersion=0;
 async function refreshCharacterRanks(){
   const version=++characterRankVersion;
-  if(!$('leaderboard').open||!$('recentCharacterRanks').open)return;
+  if($('leaderboard').hidden||!$('recentCharacterRanks').open)return;
   const rows=await recentCharacterRanks();
   if(version!==characterRankVersion)return;
   const profiles=new Map();
@@ -239,10 +239,9 @@ async function refreshCharacterRanks(){
 }
 $('recentCharacterRanks').ontoggle=()=>refreshCharacterRanks().catch(fail);
 function refreshHuntRanks(){
-  if($('leaderboard').open)loadHuntRanks().catch(fail);
+  if(!$('leaderboard').hidden)loadHuntRanks().catch(fail);
   refreshCharacterRanks().catch(fail);
 }
-$('leaderboard').ontoggle=refreshHuntRanks;
 $('rankIncludeCharms').onchange=()=>{rankLimit=30;renderHuntRanks()};
 $('refresh').addEventListener('click',refreshHuntRanks);
 for(const id of ['huntBasis','huntMetric'])$(id).onchange=()=>{

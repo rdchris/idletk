@@ -202,7 +202,7 @@ test('debuff uptime distinguishes an unsampled hunt from a sampled hunt with no 
   assert.equal(details.children.at(-1).textContent,'No debuffs observed.');
 });
 
-test('the open party leaderboard reranks on each committed hunt and loads missed finishes when reopened', async () => {
+test('the visible party leaderboard reranks on each committed hunt and loads missed finishes when reopened', async () => {
   const {env, $, channels, capture} = view();
   const hunts = [], table = $('rankTable'), board = $('leaderboard');
   let reads = 0;
@@ -211,7 +211,7 @@ test('the open party leaderboard reranks on each committed hunt and loads missed
     for (const hunt of hunts) visit(env.summarizeHunt(hunt), hunt.segments);
   };
   env.rankHuntCard = h => h.id;
-  board.open = true;
+  board.hidden = false;
   $('history').hidden = true;
   $('huntMetric').value = 'dps';
   $('rankOrder').value = 'rank';
@@ -237,12 +237,12 @@ test('the open party leaderboard reranks on each committed hunt and loads missed
   hunts.push(capture('imported', 3, 200, 1e6, 'Dragon 6', 600000));
   await checkpoint({changedHunts:['imported']});
   assert.deepEqual(table.children, ['imported','exact']);
-  board.open = false;
+  board.hidden = true;
   hunts.push(capture('latest', 4, 300, 1e6, 'Dragon 6', 600000));
   await checkpoint({changedHunts:['latest'], liveHunt:null, finished:true});
   assert.equal(reads, 3);
-  board.open = true;
-  board.ontoggle();
+  board.hidden = false;
+  env.refreshHuntRanks();
   await new Promise(resolve => setImmediate(resolve));
   assert.deepEqual(table.children, ['latest','imported','exact']);
   assert.match($('rankLatestStatus').textContent, /#1 of 3/);
@@ -528,8 +528,9 @@ test('Hunt Archive lists the fastest completed hunts across caves by full-hunt k
   assert.deepEqual(rows.map(cells=>cells[0].textContent),['#1','#1','#3','#4','#5']);
   assert.deepEqual(rows.map(cells=>cells[1].children[0].href),
     ['fast new','fast/old','more total','lower','lowest'].map(id=>'#history/hunt/'+encodeURIComponent(id)));
-  assert.deepEqual(rows[1].slice(2).map(cell=>cell.textContent),['5400','90','1m 0s','1m 0s']);
-  assert.deepEqual(rows[2].slice(2).map(cell=>cell.textContent),['3600','120','2m 0s','2m 0s']);
+  assert.deepEqual(rows[1].slice(2).map(cell=>cell.textContent),['5.4K','90','1m 0s','1m 0s']);
+  assert.deepEqual(rows[2].slice(2).map(cell=>cell.textContent),['3.6K','120','2m 0s','2m 0s']);
+  assert.deepEqual(rows[1].slice(2,4).map(cell=>cell.title),['5400','90']);
 });
 
 test('Recent hunts highlights the selected all-time ranks alongside the latest hunt and up to nine prior runs', async () => {

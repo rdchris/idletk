@@ -2,7 +2,16 @@ const portraitOption=$('showPortraits');
 $('damageBasis').hidden=!hideOverkill;
 portraitOption.checked=localStorage.getItem('ledger-party-portraits')!=='false';
 // Archive rankings initialize their damage-basis caches when this document loads.
-bindOverkillToggle(()=>location.reload());
+bindOverkillToggle(()=>{
+  history.replaceState({...history.state,focusOverkill:true},'');
+  location.reload();
+});
+if(history.state?.focusOverkill){
+  const restoredState={...history.state};
+  delete restoredState.focusOverkill;
+  history.replaceState(restoredState,'');
+  $('includeOverkill').focus({preventScroll:true});
+}
 portraitOption.onchange=()=>localStorage.setItem('ledger-party-portraits',String(portraitOption.checked));
 const supplyForm=$('supplyOptions'),goodHoursInput=$('supplyGoodHours'),lowHoursInput=$('supplyLowHours');
 function updateSupplyRange(){

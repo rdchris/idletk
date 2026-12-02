@@ -18,15 +18,34 @@ window.addEventListener('storage',event=>{
 const archiveFrame=$('archiveView');
 const libraryBar=document.querySelector('.libraryBar');
 const archiveRefresh=$('archiveRefresh');
+const skip=document.querySelector('.skip');
 archiveFrame.addEventListener('load',()=>{
   archiveRefresh.disabled=!archiveFrame.contentDocument?.getElementById('refresh');
 });
 archiveRefresh.onclick=()=>archiveFrame.contentDocument?.getElementById('refresh')?.click();
+function focusArchive(){
+  // Focus the inner skip target after a first visit has loaded the archive.
+  if(!archiveFrame.hidden)archiveFrame.contentDocument?.getElementById('main')?.focus();
+}
+skip.addEventListener('click',event=>{
+  event.preventDefault();
+  if(archiveFrame.hidden)$('main').focus();
+  else if(archiveFrame.contentDocument?.getElementById('main'))focusArchive();
+  else archiveFrame.addEventListener('load',focusArchive,{once:true});
+});
+document.querySelector('.combatJump').addEventListener('click',event=>{
+  event.preventDefault();
+  const breakdown=$('combatBreakdown');
+  breakdown.focus({preventScroll:true});
+  breakdown.scrollIntoView({block:'start'});
+});
+$('idleConnect').onclick=()=>$('connect').click();
 $('idleArchive').addEventListener('click',event=>{
   if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
   event.preventDefault();
   selectView('history');
-  archiveFrame.focus();
+  if(archiveFrame.contentDocument?.getElementById('main'))focusArchive();
+  else archiveFrame.addEventListener('load',focusArchive,{once:true});
 });
 const meterNavigation=createLedgerNavigation(libraryBar,{meter:true,openView:selectView});
 const screenPicker=$('screenPicker'),screenPreference='ledger-dashboard-screens';
@@ -40,6 +59,7 @@ function showDashboardScreens(){
     return [input.value,input.checked];
   }));
   for(const screen of dashboardScreens)screen.toggleAttribute('data-screen-hidden',!visible.get(screen.dataset.dashboardScreen));
+  $('dashboardEmpty').hidden=screenControls.some(input=>input.checked);
   renderCrafterTimers();
   draw(true);
 }
@@ -83,7 +103,6 @@ function selectView(view,huntId){
   archiveFrame.hidden=live;
   archiveRefresh.hidden=live;
   document.body.classList.toggle('browsing',!live);
-  const skip=document.querySelector('.skip');
   skip.href=live?'#main':'#archiveView';
   skip.textContent=live?'Skip to combat data':'Skip to current page';
   markView(view);
@@ -115,7 +134,9 @@ function updateHuntClock(){
   if(ready&&activeCave==='')status('Connected · waiting for the next cave');
   else if(ready&&context)status('Live · '+caveLabel(context,currentCaveTitle(),roomNames.get(context.split('|')[0])));
   const clock=$('huntClock');
-  const reading=ready&&activeCave?duration(elapsed()):'—';
+  const running=Boolean(ready&&activeCave);
+  clock.parentElement.hidden=!running;
+  const reading=running?duration(elapsed()):'—';
   if(clock.textContent!==reading)clock.textContent=reading;
 }
 setInterval(updateHuntClock,1000);

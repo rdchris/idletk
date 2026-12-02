@@ -1,5 +1,9 @@
 const embeddedArchive=window.parent!==window;
 document.body.classList.toggle('embeddedArchive',embeddedArchive);
+document.querySelector('.skip').addEventListener('click',event=>{
+  event.preventDefault();
+  $('main').focus();
+});
 function navigateArchiveView(view){
   if(location.hash==='#'+view)return;
   // A native fragment jump moves focus out of the navigation while choosing a page.
@@ -9,9 +13,10 @@ function navigateArchiveView(view){
 }
 const archiveNavigation=createLedgerNavigation($('archiveNav'),{openView:navigateArchiveView});
 const archivePages=[...archiveNavigation.views.keys(),'power-board'];
+const refreshCaveRankings=setupCaveRankings();
+let visibleArchivePage;
 function openArchivePage(){
   const [key,tool,hunt]=location.hash.slice(1).split('/');
-  if(key==='main')return;
   if(key==='power-board'){location.replace('#leaderboard/power');return}
   const legacy={ 'compare-builds':'builds', buffs:'buffs', explorer:'explorer', characters:'characters' };
   if(Object.hasOwn(legacy,key)){location.replace('#simulator/'+legacy[key]);return}
@@ -22,10 +27,14 @@ function openArchivePage(){
     if(link.hash===(power?'#leaderboard/power':'#leaderboard'))link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');
   }
   if(embeddedArchive)parent.postMessage({type:'archive-view',view:active,board:power?'power':''},location.origin);
-  for(const id of archivePages){
-    const page=$(id);page.hidden=id!==section;if(page.tagName==='DETAILS')page.open=id===section;
-  }
+  for(const id of archivePages)$(id).hidden=id!==section;
   for(const panel of document.querySelectorAll('[data-panel]'))panel.hidden=panel.dataset.panel!==active;
+  if(visibleArchivePage!==section){
+    visibleArchivePage=section;
+    if(section==='leaderboard')refreshHuntRanks();
+    if(section==='cave-rankings')refreshCaveRankings();
+    if(section==='tiers')updateTiers();
+  }
   if(active==='records')openRecordPage(tool,hunt);
   if(active==='simulator'){
     const routes={builds:'simBuildComparison',buffs:'simCastDetails',characters:'characters',explorer:'explorer'};
@@ -62,7 +71,6 @@ function openArchivePage(){
   archiveNavigation.mark(active);
 }
 window.addEventListener('hashchange',openArchivePage);
-setupCaveRankings();
 setupXpProgress();
 setupWeaponHistory();
 setupWeaponRecords();

@@ -47,6 +47,9 @@
 #archiveXpLeaders .archiveRankMethod { margin: 0 0 8px; }
 #archiveXpTable :is(th,td) { text-align: right; font-variant-numeric: tabular-nums; }
 #archiveXpTable tr > :nth-child(-n+2) { text-align: left; }
+#archiveXpTable thead th { white-space: normal; }
+#archiveXpTable time span { display: block; white-space: nowrap; }
+.archive .tablewrap[tabindex]:focus-visible { outline: 2px solid #2e625d; outline-offset: -2px; }
 .archiveXpLink { color: var(--accent); text-underline-offset: 3px; }
 .archiveXpLink time { display: block; font-weight: 400; }
 .archiveXpRate { font-weight: 700; }
@@ -62,6 +65,7 @@
 .recentLatestLabel { color: #183f35; background: #b5d4c5; }
 .recentWinnerLabel { color: #553608; background: #eccc7e; }
 .recapRuns .tablewrap tbody tr.recentDifference { background: #faecd3; box-shadow: inset 4px 0 #a46d3f; }
+.recapScrollHint { display: none; }
 .recentDifference th small { display: block; font-weight: normal; color: #664b31; }
 .recentDifference td { font-variant-numeric: tabular-nums; }
 .recentDeltaParty { display: flex; flex-wrap: wrap; gap: 4px 12px; }
@@ -238,6 +242,19 @@
   .archiveHuntCard { grid-template-columns: minmax(0,1fr); grid-template-areas: "head" "trends" "scene" "checks" "scores"; }
 }
 @media (max-width: 580px) {
+  #archiveXpTable :is(th,td) { padding: 6px 4px; }
+  #archiveXpTable th { font-size: 11px; }
+  #recapRuns:has(#recapRunRows > tr) .recapScrollHint {
+    display: block; margin: 8px 0 4px; font-size: 12px; color: #593f2b;
+  }
+  #recapRuns .tablewrap :is(thead th:first-child, tbody th[scope=row]) {
+    position: sticky; inset-inline-start: 0; z-index: 1; background: #f6e9ca;
+    box-shadow: 1px 0 #bb9a6c;
+  }
+  #recapRuns .tablewrap thead th:first-child { background: #dfbd89; }
+  #recapRuns .tablewrap .recentLatest th[scope=row] { background: #d3e6db; }
+  #recapRuns .tablewrap .recentWinner:not(.recentLatest) th[scope=row] { background: #f1d99f; }
+  #recapRuns .tablewrap .recentDifference th[scope=row] { background: #faecd3; }
   .recapRuns table { min-width: 23rem; font-size: 11px; }
   .recapRuns .tablewrap :is(td,th) { padding: 5px 4px; }
   .recapRuns .tablewrap tbody th { width: 100px; min-width: 86px; padding-left: 8px; }
@@ -250,7 +267,7 @@
   .recentPartyStage .recentMemberDps { font-size: 10px; }
 }
 @media (max-width: 450px) {
-  .archiveHistoryBody { padding: 12px 5px; }
+  .archiveHistoryBody { padding: 12px 10px; }
   .archiveHuntMeta { gap: 5px 8px; padding: 8px; }
   .archiveIdentity { width: 100%; }
   .archiveHistoryScores, .archiveBenchmarks, .archiveContributions { padding: 10px; }
