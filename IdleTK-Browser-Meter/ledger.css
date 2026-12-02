@@ -65,7 +65,7 @@ h2,summary {font-family:var(--title)}
     35% {box-shadow:0 0 0 1px #edc681,0 0 14px #d89c5490}
   }
 }
-:is(.libraryBar,#archiveNav) {
+.libraryBar,#archiveNav {
   display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;
   border:1px solid var(--hud-line);border-top:0;border-radius:0 0 7px 7px;background:#211811;
 }
@@ -788,21 +788,26 @@ body.meter {max-width:1600px}
   .idleParty img {width:32px;height:32px}
 }
 
+.meter .libraryBar {grid-template-columns:max-content minmax(0,1fr) auto}
+.libraryBar .huntClock {grid-column:3}
+#crafterToggle {
+  grid-area:1/2; justify-self:start; position:relative; min-width:0; max-width:100%;
+  display:grid; gap:1px; padding:4px 12px 4px 24px; min-height:38px;
+  border:0; border-inline-start:1px solid var(--hud-line); border-radius:0; box-shadow:none;
+  background:transparent; color:var(--amber); text-align:left;
+}
+#crafterToggle:hover,#crafterToggle[aria-expanded=true] {background:#35251b}
+#crafterToggle::before {
+  content:""; position:absolute; left:10px; top:50%; width:5px; height:5px;
+  border:solid currentColor; border-width:0 1.5px 1.5px 0; transform:translateY(-60%) rotate(-45deg);
+}
+#crafterToggle[aria-expanded=true]::before {transform:translateY(-75%) rotate(45deg)}
+#crafterLabel {font-size:14px; font-weight:600; line-height:1.2}
+#crafterSummary {color:#e0ceb0; font:normal 11px/1.3 var(--display); font-variant-numeric:tabular-nums}
 .crafterTimers {
-  flex:none; margin:9px 0 0; border:1px solid var(--hud-line); border-radius:6px;
-  background:var(--hud); color:#fff1d6; box-shadow:none;
+  flex:none; margin:6px 0 0; border:1px solid var(--hud-line); border-radius:6px;
+  background:var(--hud); color:#fff1d6;
 }
-.crafterTimers > summary {
-  padding:8px 12px; border:0; border-radius:5px; background:#35251b;
-  color:var(--amber);
-  font-family:inherit; font-size:14px; line-height:1.45;
-}
-.crafterTimers > summary:hover {background:#433022}
-.crafterTimers > summary > span {
-  margin-inline-start:12px; color:#e0ceb0; font:normal 12px/1.45 var(--display);
-  font-variant-numeric:tabular-nums;
-}
-.crafterTimers[open] > summary {border-radius:5px 5px 0 0; border-bottom:1px solid var(--hud-line)}
 .crafterTimers p {margin:10px 12px; color:#e0ceb0}
 .crafterTimers ul {
   display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr));
@@ -820,6 +825,16 @@ body.meter {max-width:1600px}
 .crafterTimers li strong {font-size:14px; color:#fff0d2}
 .crafterTimers li b {max-width:12ch; text-align:right; color:var(--amber); font:600 13px/1.4 var(--display)}
 .crafterTimers li b.jobReady {color:#b8e7ab}
-@media (max-width:500px) {
-  .crafterTimers > summary > span {display:block; margin-inline-start:17px}
+@media (max-width:900px) {
+  #crafterNext {display:none}
+}
+@media (max-width:679px) {
+  .meter .libraryBar {grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}
+  #crafterToggle {
+    grid-row:2; justify-self:stretch; align-self:stretch; align-content:center;
+    padding:4px 5px 4px 16px; border-top:1px solid var(--hud-line); background:#2b1e16;
+  }
+  #crafterToggle::before {left:5px}
+  #crafterLabel {font-size:12px}
+  #crafterToggle:is(:hover,[aria-expanded=true]) {background:#35251b}
 }

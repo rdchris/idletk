@@ -1,12 +1,15 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>POet companion</title><link rel="icon" type="image/png" sizes="16x16" href="icons/charm-window-16.png"><link rel="icon" type="image/png" sizes="32x32" href="icons/charm-window-32.png"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="ledger.css"><script defer src="app-version.js"></script></head>
 <body class="meter"><a class="skip" href="#main">Skip to combat data</a><header><img src="icons/charm-header.png" width="40" height="40" alt=""><div class="mastTitle"><h1>POet companion <small class="appVersion" id="appVersion" title="Extension version"></small></h1><div id="status" role="status" data-live="false">Not recording</div></div><div class="mastActions"><button type="button" id="archiveRefresh" hidden disabled>Refresh archive</button><button id="connect" class="needsConnection">Connect to IdleTK</button></div></header>
 <nav class="libraryBar" aria-label="POet companion views">
+<button type="button" id="crafterToggle" aria-expanded="false" aria-controls="crafterTimers" aria-labelledby="crafterLabel" aria-describedby="crafterSummary">
+  <span id="crafterLabel">Crafter timers</span>
+  <span id="crafterSummary"><span id="crafterCount">Disconnected</span><span id="crafterNext"></span></span>
+</button>
 <div class="huntClock" title="Elapsed since the meter started observing this hunt"><span>Live hunt</span><strong id="huntClock" role="timer">—</strong></div></nav>
-<details id="crafterTimers" class="crafterTimers">
-  <summary>Crafter timers <span id="crafterSummary">Disconnected</span></summary>
+<section id="crafterTimers" class="crafterTimers" aria-labelledby="crafterLabel" hidden>
   <p id="crafterEmpty">Connect to IdleTK to see your character’s timers.</p>
   <ul id="crafterJobs" aria-label="Main character’s crafting and digging jobs"></ul>
-</details>
+</section>
 <div id="liveView"><main id="main" tabindex="-1">
 <section id="meterIdle" aria-labelledby="meterIdleTitle">
   <div>
