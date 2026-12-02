@@ -12,7 +12,14 @@ function view(preferences = new Map()) {
     append(...children) { this.children.push(...children); },
     get lastElementChild() { return this.children.at(-1); },
     replaceChildren(...children) { this.children = children; },
+    querySelectorAll(selector) {
+      return this.children.flatMap(node=>[
+        ...((selector==='img[data-loot-item-id]'&&node.tag==='img'&&node.dataset.lootItemId)?[node]:[]),
+        ...(node.querySelectorAll?.(selector)||[])
+      ]);
+    },
     addEventListener() {},
+    hasAttribute(name) { return this[name]!==undefined; },
     setAttribute(name, value) { this[name] = value; },
     focus() { this.focused = true; },
     scrollIntoView() { this.scrolled = true; }
@@ -111,6 +118,29 @@ test('Loot shows the counts and game icons of each collapsible group',async()=>{
   env.renderHuntLoot(root,{ambers:0,lootDrops:[]});
   assert.deepEqual(contents(amber),[['No drops']]);
   assert.deepEqual(contents(items),[['No drops']]);
+});
+
+test('an unchanged, open loot list fills in its icons when the game connection becomes available',async()=>{
+  const {env}=view(),root=env.document.createElement('details'),requests=[];
+  const data='data:image/png;base64,YWJj';
+  let now=0,online=false;
+  env.Date=class extends Date {static now(){return now}};
+  env.chrome={storage:{local:{get:async()=>({}),set:async()=>{}}},runtime:{
+    sendMessage:async({id})=>{requests.push(id);return online?data:null}
+  }};
+  const hunt={lootDrops:[{id:'dark_staff',name:'Dark staff',group:'items',amount:1}]};
+  env.renderHuntLoot(root,hunt);
+  await new Promise(resolve=>setImmediate(resolve));
+  const items=root.lastElementChild.children[3],row=items.lastElementChild.lastElementChild;
+  const image=row.children[0].children[0];
+  assert.equal(image.src,'weapon-icons/dark_staff.png');
+  items.open=true;
+  online=true;now=20000;
+  env.renderHuntLoot(root,hunt);
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(items.lastElementChild.lastElementChild,row);
+  assert.equal(image.src,data);
+  assert.deepEqual(requests,['dark_staff','dark_staff']);
 });
 
 test('Recent Hunts preserves each Loot section independently across archive refreshes',async()=>{

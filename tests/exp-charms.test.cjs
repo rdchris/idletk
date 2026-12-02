@@ -1,4 +1,5 @@
 const assert=require('node:assert/strict');
+const {EventEmitter}=require('node:events');
 const fs=require('node:fs');
 const {test}=require('node:test');
 const vm=require('node:vm');
@@ -15,6 +16,34 @@ const player={level:99,activeExpCharm:{identifier:fine,remainingExp:5e11},invent
   {identifier:'grand_exp_charm_ppp',amount:4},{identifier:'large_exp_charm_ppp',amount:6},
   {identifier:'medium_exp_charm_ppp',amount:18},{identifier:'grand_exp_charm'},
   {identifier:'fine_medium_exp_charm_ppp'},{identifier:'exp_charm'}]};
+
+test('loot crops the first game atlas frame for an aliased item after its texture loads',async()=>{
+  const env=context('supply-thresholds','exp-charms'),loader=new EventEmitter(),draws=[];
+  const sheet={};
+  const frame={source:{image:sheet},cutX:32,cutY:18,cutWidth:14,cutHeight:21};
+  const icon={textureKey:'item-icon-art_stone_quartz-anim',firstFrame:'icon_quartz_p0'};
+  const id='art_stone_quartz',result='data:image/png;base64,YWJj';
+  let loaded=false;
+  const event='filecomplete-atlasjson-'+icon.textureKey;
+  const ui={load:loader,
+    textures:{get(key){
+      assert.equal(key,icon.textureKey);
+      return {has:name=>name===icon.firstFrame,get:name=>name===icon.firstFrame?frame:null};
+    }},
+    _resolveItemIconAttachment:item=>item===id&&loaded?icon:null,
+    _ensureItemIconLoaded(item){
+      assert.equal(item,id);
+      setImmediate(()=>{loaded=true;loader.emit(event)});
+    }
+  };
+  Object.assign(env,{document:{createElement:()=>({
+    getContext:()=>({drawImage:(...args)=>draws.push(args)}),toDataURL:()=>result
+  })},setTimeout,clearTimeout});
+  assert.equal(await env.readInventoryLootSprite({scene:{get:name=>name==='UIScene'?ui:null}},id),result);
+  assert.deepEqual(draws,[[sheet,32,18,14,21,0,0,14,21]]);
+  assert.equal(loader.listenerCount(event),0);
+  assert.equal(loader.listenerCount('complete'),0);
+});
 
 test('a partial active token, mixed bag stacks, locked spares and Minor charms are counted once',()=>{
   const balance=ctx.readExpCharms(player);

@@ -99,8 +99,54 @@ async function fetchGameInventoryIcon(id){
   const {result}=await cmd('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});
   return result?.value;
 }
+// Use the inventory's aliases and first palette frame for animated item icons.
+function readInventoryLootSprite(scene,id){
+  const ui=scene?.scene?.get?.('UIScene');
+  if(!ui?._resolveItemIconAttachment)return null;
+  function copyFrame(){
+    try{
+      const icon=ui._resolveItemIconAttachment(id);
+      if(!icon)return null;
+      const texture=ui.textures.get(icon.textureKey);
+      if(icon.firstFrame&&!texture.has(icon.firstFrame))return null;
+      const frame=texture.get(icon.firstFrame??'__BASE');
+      const w=frame?.cutWidth,h=frame?.cutHeight;
+      if(!frame?.source?.image||frame.rotated||!(w>0&&h>0&&w<=128&&h<=128))return null;
+      const canvas=document.createElement('canvas');
+      canvas.width=w;canvas.height=h;
+      const ctx=canvas.getContext('2d');
+      ctx.drawImage(frame.source.image,frame.cutX,frame.cutY,w,h,0,0,w,h);
+      return canvas.toDataURL('image/png');
+    }catch{return null}
+  }
+  const loaded=copyFrame(),loader=ui.load;
+  if(loaded||!loader?.on||!loader.off||!ui._ensureItemIconLoaded)return loaded;
+  return new Promise(resolve=>{
+    const key='item-icon-'+id;
+    const events=['filecomplete-image-'+key,'filecomplete-atlasjson-'+key+'-anim','complete'];
+    function finish(icon){
+      clearTimeout(timeout);
+      for(const event of events)loader.off(event,check);
+      resolve(icon);
+    }
+    function check(){
+      const icon=copyFrame();
+      if(icon)finish(icon);
+    }
+    const timeout=setTimeout(()=>finish(null),2500);
+    try{
+      for(const event of events)loader.on(event,check);
+      ui._ensureItemIconLoaded(id);
+      check();
+    }catch{finish(null)}
+  });
+}
 async function readGameLootIcon(id){
   if(!connected||!validLootItemId(id))return null;
+  const expression='location.origin==='+JSON.stringify(GAME_ORIGIN)+'?('+readInventoryLootSprite.toString()+')('+
+    'globalThis['+JSON.stringify(tag)+']?.scene?.(),'+JSON.stringify(id)+'):null';
+  const {result}=await cmd('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true}).catch(()=>({}));
+  if(result?.value)return result.value;
   const icon=await fetchGameInventoryIcon(id);
   const base=id.replace(/_p{1,3}$/,'');
   return icon??(base!==id?fetchGameInventoryIcon(base):null);

@@ -104,6 +104,7 @@ function restoreLootDisclosure(panel,key,open){
   if(key)panel.ontoggle=()=>{if(panel.isConnected)huntLootOpen.set(key,panel.open)};
 }
 const lootItemIcons=new Map();
+const lootIconRetryMs=15000;
 const validLootItemId=id=>typeof id==='string'&&/^[a-z0-9_]{1,64}$/.test(id);
 async function loadLootItemIcon(id){
   const key='loot-icon:'+id;
@@ -116,27 +117,50 @@ async function loadLootItemIcon(id){
   await chrome.storage.local.set({[key]:icon}).catch(()=>{});
   return icon;
 }
+function updateLootItemIcon(image){
+  const id=image.dataset.lootItemId;
+  let cached=lootItemIcons.get(id);
+  if(!cached||(!cached.src&&Date.now()>=cached.retryAt)){
+    cached={retryAt:Infinity};
+    cached.result=loadLootItemIcon(id).then(src=>{cached.src=src;return src}).catch(()=>null);
+    cached.result.then(()=>{cached.retryAt=Date.now()+lootIconRetryMs});
+    lootItemIcons.set(id,cached);
+  }
+  if(image.lootIconRequest===cached)return;
+  image.lootIconRequest=cached;
+  cached.result.then(src=>{
+    if(image.lootIconRequest!==cached || (!src&&image.hasAttribute('src')))return;
+    const fallback='https://play.idletk.com/assets/inventory/items/icons/icon-'+id+'.png';
+    const bundled=typeof rankWeapon==='function'&&rankWeapon(id).icon;
+    image.onerror=()=>{
+      image.onerror=()=>{image.hidden=true};
+      if(bundled&&!src)image.src=fallback;
+      else image.hidden=true;
+    };
+    image.src=src??(bundled?'weapon-icons/'+bundled+'.png':fallback);
+  });
+}
 function lootIcon(icon,id){
   const image=document.createElement('img');
   image.alt='';
   if(icon){image.src='icons/'+icon+'.png';return image}
   image.hidden=true;
   if(!validLootItemId(id))return image;
-  let cached=lootItemIcons.get(id);
-  if(!cached||(!cached.src&&Date.now()>=cached.retryAt)){
-    cached={retryAt:Date.now()+60000};
-    cached.result=loadLootItemIcon(id).then(src=>{cached.src=src;return src}).catch(()=>null);
-    lootItemIcons.set(id,cached);
-  }
+  image.dataset.lootItemId=id;
   image.onload=()=>{image.hidden=false};
-  cached.result.then(src=>{
-    image.src=src??'https://play.idletk.com/assets/inventory/items/icons/icon-'+id+'.png';
-  });
+  updateLootItemIcon(image);
   return image;
 }
-function renderLootList(list,drops,empty){
+function refreshLootIcons(list){
+  for(const image of list.querySelectorAll('img[data-loot-item-id]'))updateLootItemIcon(image);
+}
+function renderLootList(panel,drops,empty){
+  const list=panel.lastElementChild;
   const content=JSON.stringify([drops,empty]);
-  if(list.dataset.content===content)return;
+  if(list.dataset.content===content){
+    if(panel.open)refreshLootIcons(list);
+    return;
+  }
   list.dataset.content=content;
   list.replaceChildren(...(drops.length?drops:[empty]).map(({icon,id,label,amount,multiplier})=>{
     const row=document.createElement('li'),name=document.createElement('span');
@@ -164,6 +188,7 @@ function renderHuntLoot(root,hunt,archiveKey){
       label.append(title,count);summary.append(label);panel.append(summary,list);grid.append(panel);
       list.className='lootList';
       restoreLootDisclosure(panel,archiveKey&&archiveKey+':'+category,category==='Ambers');
+      panel.addEventListener('toggle',()=>{if(panel.open)refreshLootIcons(list)});
     }
   }
   const drops=Array.isArray(hunt.lootDrops)?hunt.lootDrops:null;
@@ -192,7 +217,7 @@ function renderHuntLoot(root,hunt,archiveKey){
     const empty=observed&&category==='Gold'?
       {icon:'raw-gold',label:'Gold gathered from kills, chests and automatic sales.'}:
       {label:observed?'No drops':'Not recorded'};
-    renderLootList(panel.lastElementChild,breakdowns[i],empty);
+    renderLootList(panel,breakdowns[i],empty);
   });
 }
 function newHuntSummary(id){
