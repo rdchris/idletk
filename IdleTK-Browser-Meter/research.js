@@ -102,6 +102,55 @@ function damageView(rows,side){
 }
 function rate(d,ms){return ms>0?d*1000/ms:0}
 function duration(ms){const s=Math.floor(ms/1000);return [Math.floor(s/3600),Math.floor(s/60)%60,s%60].map(v=>String(v).padStart(2,'0')).slice(s>=3600?0:1).join(':')}
+const effectPercent=new Intl.NumberFormat(undefined,{style:'percent',maximumFractionDigits:1});
+function effectShare(ms,sampled){return sampled>0?effectPercent.format(ms/sampled):'—'}
+function effectDuration(ms){
+  if(ms>0&&ms<1000)return Math.round(ms)+' ms';
+  return ms<60000?Math.round(ms/100)/10+'s':duration(ms);
+}
+function liveEffectName(key){
+  if(key==='spectral_leaf')return 'Leaf charges';
+  if(key==='wisdom_of_the_ages')return 'Enlightened';
+  return Object.hasOwn(weaponData,key)?weaponData[key].label:readableItem(key);
+}
+function drawEffectGroup(kind,clock,ends,now){
+  const list=$(kind+'UptimeList'),sampled=clock.observedMs;
+  const active=Object.keys(ends||{}).filter(key=>ends[key]>now);
+  const keys=[...new Set([...Object.keys(clock.effects),...active])].sort((a,b)=>liveEffectName(a).localeCompare(liveEffectName(b))||a.localeCompare(b));
+  const coverage=sampled?effectDuration(clock.anyMs)+' active / '+effectDuration(sampled)+' sampled':
+    ready?'Waiting for timed samples.':'No timed samples recorded.';
+  setText($(kind+'Coverage'),coverage+(sampled&&!keys.length?' · No '+(kind==='buff'?'buffs':'debuffs')+' observed.':''));
+  const signature=JSON.stringify(keys);
+  if(list.dataset.effects!==signature){
+    list.dataset.effects=signature;list.replaceChildren();
+    for(const key of keys){
+      const row=lineupElement(list,'li'),name=lineupElement(row,'span','',liveEffectName(key));
+      if(Object.hasOwn(weaponData,key))name.title=rankWeapon(key).label;
+      const badge=lineupElement(name,'small','effectActive','Active');
+      badge.title='Active at the latest sample';
+      lineupElement(row,'small');lineupElement(row,'strong');
+    }
+  }
+  keys.forEach((key,index)=>{
+    const [name,time,share]=list.children[index].children,ms=clock.effects[key]||0;
+    name.lastElementChild.hidden=!active.includes(key);
+    setText(time,sampled?effectDuration(ms):'—');setText(share,effectShare(ms,sampled));
+  });
+}
+function renderLiveUptime(time){
+  const summary=$('uptimeSummary');
+  summary.hidden=!(huntBuffUptime.observedMs||huntDebuffUptime.observedMs);
+  if(!summary.hidden)setText(summary,'Buffs '+effectShare(huntBuffUptime.anyMs,huntBuffUptime.observedMs)+
+    ' · Debuffs '+effectShare(huntDebuffUptime.anyMs,huntDebuffUptime.observedMs));
+  if(!$('liveUptime').open)return;
+  const frame=previousDebuffFrame;
+  const age=frame?time-frame.time:Infinity;
+  const fresh=ready&&activeCave&&frame?.room===context&&frame.epoch===roomEpoch&&age>=0&&age<=1500;
+  const now=fresh?frame.now+age:Infinity;
+  drawEffectGroup('buff',huntBuffUptime,frame?.partyBuffEnds,now);
+  drawEffectGroup('debuff',huntDebuffUptime,frame?.ends,now);
+}
+$('liveUptime').ontoggle=()=>{if($('liveUptime').open)renderLiveUptime(elapsed())};
 function cells(tr,values){for(const value of values){tr.insertCell().textContent=value}}
 function tdButton(tr,label,key,action,portrait){
   const td=tr.insertCell(),b=document.createElement('button');b.className='link';b.type='button';
@@ -371,6 +420,7 @@ function draw(force=false){
   const party=absent.length?[...view.party,...absent.map(([name])=>({name,damage:0,supportDamage:0,hits:0,peak:0}))]:view.party;
   if(selected&&!party.some(p=>p.name===selected)){selected='';skillFilter=''}
   renderExpCharms(live.charmMeter,hunt.elapsed,live.manaFoods,live.mealSupply);
+  renderLiveUptime(hunt.elapsed);
   const sentryDps=hunt.sentryParty?.ms>0?rate(hunt.sentryParty.damage,hunt.sentryParty.ms):null;
   const readings=renderMeterMetrics($,{totalDamage:total,sentryDps,xp:hunt.xp,charmXp:hunt.charmXp,xpBar:hunt.xpBar,
     ms:hunt.elapsed,sentryMs:snapshotSentryMs(hunt)});

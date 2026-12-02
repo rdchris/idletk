@@ -90,6 +90,36 @@ test('debuff sampling clips native expiry, keeps unidentified sources generic an
   assert.equal(result.legacy,null);
 });
 
+test('live uptime carries across rooms, counts overlapping party and enemy effects once, and resets per hunt',()=>{
+  const env=loadArchive();
+  const result=vm.runInContext(`
+    const roomEpoch=1,state={},reader=createMobDebuffReader();
+    activeCave='Rat';context='ordinary|';busy=true;
+    const player={alive:true,activeEffects:new Map([['inspire',{expiresAt:200}],['retributionPour',{startedAt:0,expiresAt:600,pour:5,hits:1}]])};
+    const ally={_isRecruit:true,_alive:true,_berserkUntil:400,_pourSpent:1,_pourWindowAt:0,
+      _recruitEffects:new Map([['inspire',{expiresAt:300}]])};
+    const scene={_mapId:'ordinary',time:{now:0},monsters:[{alive:true,currentHp:1,blindedUntil:150,venomUntil:300}],
+      player,_troopAllies:[ally]};
+    function tick(now){scene.time.now=now;recordMobDebuffFrame(reader.read(scene),now)}
+    tick(0);tick(500);
+    rotateSegment(500);context='sentry|ordinary';scene._mapId='sentry';scene._sentryRoomTick=true;scene._sentryReturnMapId='ordinary';
+    ally._alive=false;player.activeEffects.set('seaBreezeSanctuary',{label:'Sacred Verse',expiresAt:850});
+    tick(600);tick(1000);tick(5000);tick(5100);
+    // The enemy sampler still works while party timers are unavailable.
+    delete scene.player;tick(5200);tick(5300);
+    const first=structuredClone({buff:huntBuffUptime,debuff:huntDebuffUptime});
+    newHuntIdentity();
+    ({first,reset:[huntBuffUptime.observedMs,huntDebuffUptime.observedMs,previousDebuffFrame]})
+  `,env);
+  assert.deepEqual({...result.first.buff.effects},{Inspire:300,Berserk:400,swift_sword:250});
+  assert.equal(result.first.buff.observedMs,1000);
+  assert.equal(result.first.buff.anyMs,650);
+  assert.deepEqual({...result.first.debuff.effects},{Blind:150,Venom:300});
+  assert.equal(result.first.debuff.observedMs,1200);
+  assert.equal(result.first.debuff.anyMs,300);
+  assert.deepEqual(Array.from(result.reset),[0,0,null]);
+});
+
 test('local and shared checkpoint retries keep the fullest debuff reading once',()=>{
   const env=loadArchive();
   const data={observedMs:450,anyMs:175,effects:{Scourge:175}};

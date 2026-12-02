@@ -24,14 +24,25 @@ function createMobDebuffReader() {
       if (end > now) mark(to, 'venomUntil', name, Math.min(from.venomUntil, end));
     }
   }
+  const skillBuffs = Object.entries({inspire:'Inspire',groupRises:'The Group Rises',rageBuff:'Rage',enchant:'Enchant',
+    rampage:'Rampage',potence:'Potence',invincible:'Invincibility',employTroop:'Employ Troop',hardenBody:'Harden Body',
+    fury:"Tiger's Fury",cunningBuff:"Baekho's Cunning",shadowFigure:'Shadow Figure',venomBlade:'Venom Blade'});
+  const recruitBuffs = Object.entries({_ascentUntil:'Ascent',_berserkUntil:'Berserk',_stealthUntil:'Stealth',_venomUntil:'Venom',_immuneUntil:'Immunity'});
   function readBuffs(scene, now) {
     const player=scene.player;
     if(!player?.activeEffects?.get||!Array.isArray(scene._troopAllies))return;
     // Each entry is the latest expiry on any eligible party member. An explicit
     // zero establishes that this family was monitored even when nothing fired.
     const ends={do:0,swift_sword:0,bear_helm:0,ice_robes:0,baekhos_fang:0,spectral_leaf:0,wisdom_of_the_ages:0};
+    const partyBuffEnds=Object.create(null);
+    function markParty(name,end){
+      if(Number.isFinite(end)&&end>now)partyBuffEnds[name]=Math.max(partyBuffEnds[name]||0,end);
+    }
     function mark(family,end){
-      if(Number.isFinite(end)&&end>now)ends[family]=Math.max(ends[family],end);
+      if(Number.isFinite(end)&&end>now){
+        ends[family]=Math.max(ends[family],end);
+        markParty(family,end);
+      }
     }
     const recruits=scene._troopAllies.filter(a=>a?._isRecruit&&a._alive);
     const actors=player.alive?[player,...recruits]:recruits;
@@ -39,7 +50,15 @@ function createMobDebuffReader() {
       const effects=actor===player?player.activeEffects:actor._recruitEffects;
       const sanctuary=effects?.get('seaBreezeSanctuary');
       if(sanctuary?.label==='Sacred Verse')mark('swift_sword',sanctuary.expiresAt);
-      if(sanctuary?.label==="Bear's Hide")mark('bear_helm',sanctuary.expiresAt);
+      else if(sanctuary?.label==="Bear's Hide")mark('bear_helm',sanctuary.expiresAt);
+      else if(sanctuary)markParty(sanctuary.label||'Sanctuary',sanctuary.expiresAt);
+      for(const [key,label] of skillBuffs){
+        const effect=effects?.get(key);
+        if(effect)markParty(effect.label||label,effect.expiresAt);
+      }
+      if(actor!==player)for(const [field,label] of recruitBuffs){
+        if(field!=='_stealthUntil'||!actor._stealthIsVanish)markParty(label,actor[field]);
+      }
       mark('ice_robes',effects?.get('robesSpite')?.expiresAt);
       if(actor===player&&actor.invisible&&actor._invisLabel==='Vanish')mark('do',actor._invisibleUntil);
       if(actor!==player&&actor._stealthIsVanish)mark('do',actor._stealthUntil);
@@ -51,11 +70,15 @@ function createMobDebuffReader() {
         if(slot?.key==='spectral_leaf'&&slot.leafCharges>0)mark('spectral_leaf',slot.leafUntil);
       }
     }
+    const pour=player.activeEffects.get('retributionPour');
+    if(pour?.pour>0&&pour.hits>0&&recruits.some(a=>(a._pourWindowAt===pour.startedAt?a._pourSpent||0:0)<pour.hits)){
+      markParty('Retribution',pour.expiresAt);
+    }
     const leaf=player.activeEffects.get('spectralLeafPour');
     if(leaf?.pour>0&&leaf.hits>0&&recruits.some(a=>(a._leafWindowAt===leaf.startedAt?a._leafSpent||0:0)<leaf.hits)){
       mark('spectral_leaf',leaf.expiresAt);
     }
-    return ends;
+    return {buffEnds:ends,partyBuffEnds};
   }
   function read(scene) {
     const now = scene?.time?.now;
@@ -88,7 +111,7 @@ function createMobDebuffReader() {
       for (const [name, until] of channels?.get('scheduled') || []) if (until > now) include(name, until);
     }
     return {room: scene._mapId + '|' + (scene._sentryRoomTick ? scene._sentryReturnMapId || 'Sentry' : ''), now, ends, anyUntil,
-      buffEnds:readBuffs(scene,now)};
+      ...readBuffs(scene,now)};
   }
   return {mark, clear, spreadVenom, read};
 }

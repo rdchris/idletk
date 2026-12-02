@@ -7,6 +7,16 @@ let segmentAmberTypes={},huntAmberTypes={};
 let combatMs=0,lastCombat=null,loadoutSignature='',bagObservation=null;
 let previousDebuffFrame=null,segmentDebuffs=null,segmentWeaponBuffs=null,segmentXpProgress=null;
 let segmentTargetRules;
+function effectClock(){return {observedMs:0,anyMs:0,effects:Object.create(null)}}
+let huntBuffUptime=effectClock(),huntDebuffUptime=effectClock();
+function countEffectInterval(totals,ends,anyUntil,span,covered){
+  totals.observedMs+=span;
+  totals.anyMs+=covered(anyUntil);
+  for(const [name,end] of Object.entries(ends)){
+    const ms=covered(end);
+    if(ms>0)totals.effects[name]=(totals.effects[name]||0)+ms;
+  }
+}
 function recordMobDebuffFrame(frame,time){
   const prior=previousDebuffFrame;
   previousDebuffFrame=null;
@@ -18,9 +28,14 @@ function recordMobDebuffFrame(frame,time){
   // scene cannot establish what was on a living mob during the missing interval.
   if(!(clock>0&&clock<=1500&&delta>0&&delta<=1500))return;
   const span=Math.min(clock,delta);
-  const totals=segmentDebuffs??={observedMs:0,anyMs:0,effects:Object.create(null)};
-  totals.observedMs+=span;
+  const totals=segmentDebuffs??=effectClock();
   const covered=end=>span*Math.min(1,Math.max(0,end-prior.now)/clock);
+  countEffectInterval(totals,prior.ends,prior.anyUntil,span,covered);
+  countEffectInterval(huntDebuffUptime,prior.ends,prior.anyUntil,span,covered);
+  if(prior.partyBuffEnds&&frame.partyBuffEnds){
+    const until=Math.max(prior.now,...Object.values(prior.partyBuffEnds));
+    countEffectInterval(huntBuffUptime,prior.partyBuffEnds,until,span,covered);
+  }
   if(prior.buffEnds&&frame.buffEnds){
     const buffs=segmentWeaponBuffs??={observedMs:0,effects:{}};
     buffs.observedMs+=span;
@@ -28,11 +43,8 @@ function recordMobDebuffFrame(frame,time){
       buffs.effects[family]=(buffs.effects[family]||0)+covered(end);
     }
   }
-  totals.anyMs+=covered(prior.anyUntil);
   const riderEnds=new Map();
   for(const [name,end] of Object.entries(prior.ends)){
-    const ms=covered(end);
-    if(ms>0)totals.effects[name]=(totals.effects[name]||0)+ms;
     const family=weaponRiderFamily(name);
     if(family)riderEnds.set(family,Math.max(riderEnds.get(family)||0,end));
   }
@@ -91,7 +103,10 @@ const bench=new Map(), huntAnalysis=new Map();
 let segmentId=crypto.randomUUID(), huntId=makeHuntId(), context='',lineup='',partySize=0,began=0,revision=0,written=-1,busy=false;
 let started=Date.now(),activeCave=null,mana=null,poetName='';
 function makeHuntId(){return Date.now().toString(36)+'-'+crypto.randomUUID()}
-function newHuntIdentity(){closedSentryMs=0;confirmedSentryMs=0;closedSentryDamage=0;state.retribution=null;huntKills=0;huntXp=0;huntCharmXp=0;huntAmbers=0;huntAmberTypes={};segmentRawGold=huntRawGold=tracksRawGold?0:null;huntId=makeHuntId();started=Date.now();activeCave=null;poetName=''}
+function newHuntIdentity(){
+  huntBuffUptime=effectClock();huntDebuffUptime=effectClock();previousDebuffFrame=null;
+  closedSentryMs=0;confirmedSentryMs=0;closedSentryDamage=0;state.retribution=null;huntKills=0;huntXp=0;huntCharmXp=0;huntAmbers=0;huntAmberTypes={};segmentRawGold=huntRawGold=tracksRawGold?0:null;huntId=makeHuntId();started=Date.now();activeCave=null;poetName='';
+}
 function observeBoundary(room,stamp,time){
   if(!room||room==='|')return time;
   const [map,parent]=room.split('|');

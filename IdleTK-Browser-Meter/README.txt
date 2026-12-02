@@ -10,6 +10,10 @@ Poet Combat Ledger • Chrome
 6. Select a combatant to see their outgoing damage for the current hunt. Click Disconnect or close the meter to stop.
    Disconnect to checkpoint your measurements before closing.
 
+In Live Hunt, expand Buff and debuff uptime above the roster to see effects on the party and on living enemies.
+Percentages use sampled time in the current hunt across room and loadout changes. Overlapping effects count once
+in each group total. Active marks effects still present at the latest reading.
+
 Reloading the extension at chrome://extensions refreshes open meter and archive windows in place.
 Each returns to its selected section. Live capture stops on reload. To keep the latest measurements,
 disconnect before reloading, then use Connect to IdleTK to start the next capture.
