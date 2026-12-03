@@ -486,7 +486,9 @@ function liveDamageReadings(hunt,effective){
 }
 function draw(force=false){
   if(document.hidden||$('liveView').hidden)return;
-  const sec=Math.floor(elapsed()/1000);
+  const waiting=ready&&!activeCave;
+  const time=waiting?performance.now():elapsed();
+  const sec=Math.floor(time/1000);
   if(!force&&!updated&&sec===sampleSecond)return;
   updated=false;sampleSecond=sec;
   const hasHunt=Boolean(live.elapsed||live.rows.size||live.people.size);
@@ -495,7 +497,9 @@ function draw(force=false){
   $('huntDashboard').hidden=idle;
   $('huntDetails').hidden=idle;
   $('lootPanel').hidden=idle;
-  renderExpCharms(live.charmMeter,elapsed(),live.manaFoods,live.mealSupply,live.vitaFoods,live.vitaFoodUsed,tracksVitaFood);
+  const supplies=waiting?(live.idleSupplies?.generation===generation?live.idleSupplies:{}):live;
+  renderExpCharms(supplies.charmMeter,time,supplies.manaFoods,supplies.mealSupply,supplies.vitaFoods,
+    waiting?null:live.vitaFoodUsed,tracksVitaFood);
   if(idle){
     setText($('meterIdleTitle'),ready?'Waiting for your next hunt':'Ready for your next hunt');
     setText($('meterIdleMessage'),ready?'Enter a cave in IdleTK to start tracking this hunt.':'Connect to IdleTK to track party damage, XP and loot.');

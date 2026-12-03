@@ -238,7 +238,18 @@ function manaSummary(time){
 }
 function journalState(s){
   if(!s.room||s.room==='|')return;
-  const time=observeBoundary(s.room,s.stamp,elapsed());if(activeCave==='')return;
+  const time=observeBoundary(s.room,s.stamp,elapsed());
+  if(activeCave===''){
+    const at=performance.now();
+    live.idleSupplies={generation,
+      manaFoods:s.manaFoods&&{items:s.manaFoods,time:at},
+      vitaFoods:s.vitaFoods&&{items:s.vitaFoods,time:at},
+      mealSupply:s.mealSupply&&{...s.mealSupply,time:at},
+      charmMeter:{previous:s.expCharms&&{...s.expCharms,time:at},intervals:[]}};
+    updated=true;
+    return;
+  }
+  delete live.idleSupplies;
   live.xpBar=s.xpBar??null;
   huntXpCapped||=s.xpBar?.remaining===0;
   if(s.manaFoods!==undefined)live.manaFoods=observeManaFoods(live.manaFoods,s.manaFoods,time);

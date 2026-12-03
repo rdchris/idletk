@@ -5,7 +5,7 @@ const vm=require('node:vm');
 
 function meter({persist=false}={}){
   const ctx=vm.createContext({
-    crypto,structuredClone,setInterval(){},$:()=>({}),ready:false,state:{},live:{people:new Map()},now:0,plan:{sites:[]},
+    crypto,structuredClone,performance,generation:1,updated:false,setInterval(){},$:()=>({}),ready:false,state:{},live:{people:new Map()},now:0,plan:{sites:[]},
     elapsed:()=>ctx.now,syncLiveRoster(){},resetLiveHunt(){ctx.now=0},startTimer(){},stopTimer(){},captureCaveArt(){},
     writeRuns:async()=>{},recordProfiles:async()=>{}
   });
@@ -15,6 +15,20 @@ function meter({persist=false}={}){
   if(!persist)ctx.flushJournal=()=>{}; // Keep pending rows available for timing assertions.
   return ctx;
 }
+
+test('idle room polls refresh bag stock without creating hunt consumption history',()=>{
+  const ctx=meter();
+  const read=count=>ctx.receiveRoom({room:'town|',roster:[],
+    manaFoods:[{id:'wine',count}],vitaFoods:[],expCharms:{count:2},mealSupply:{count:3}},
+    {cave:'',name:'Town'});
+  read(5);
+  read(7);
+  assert.equal(ctx.live.idleSupplies.manaFoods.items[0].count,7);
+  assert.equal(ctx.live.idleSupplies.charmMeter.previous.count,2);
+  assert.equal(ctx.live.idleSupplies.mealSupply.count,3);
+  assert.equal(ctx.live.manaFoods,undefined);
+  assert.equal(ctx.updated,true);
+});
 
 test('each cave exit includes the leaderboard refresh in its final checkpoint',async()=>{
   const ctx=meter({persist:true}),checkpoints=[];

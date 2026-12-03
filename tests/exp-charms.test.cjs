@@ -230,8 +230,27 @@ function supplyPage(stored=null,cmd=async()=>({})){
   const page=vm.createContext({$,cmd,GAME_ORIGIN:'https://play.idletk.com',localStorage:{getItem:()=>stored},document:{createElement:element},ready:true,activeCave:'dragon',fmt:new Intl.NumberFormat('en-US'),
     setText(el,value){el.textContent=value}});
   for(const name of ['supply-thresholds','exp-charms'])vm.runInContext(fs.readFileSync('IdleTK-Browser-Meter/'+name+'.js','utf8'),page);
-  return {$,elements,render:(t,c,f,m,v,u,tracked)=>page.renderExpCharms(c,t,f,m,v,u,tracked)};
+  return {$,elements,page,render:(t,c,f,m,v,u,tracked)=>page.renderExpCharms(c,t,f,m,v,u,tracked)};
 }
+
+test('waiting for a hunt shows current bag counts including Vita food with auto-eat off',()=>{
+  const {$,page,render}=supplyPage();
+  page.activeCave='';
+  const time=1000,food={id:'wine',name:'Wine',count:5};
+  const stock={time,items:[food]};
+  const vita={time,items:[{...food,id:'apple',name:'Apple',count:3,enabled:false}]};
+  render(time,{previous:{count:2,total:100,time},intervals:[]},stock,{time,count:4,stockMs:400,activeMs:0},vita);
+  assert.equal($('supplyReadings').hidden,false);
+  assert.deepEqual(['simpleMeal','simpleExp','simpleMana','simpleVita'].map(id=>$(id).textContent),
+    ['Meal 4','EXP 2','Mana 5','Vita 3']);
+  assert.equal($('vitaFoodList').children[0].textContent,'Apple3 in bagAuto-eat off');
+  render(time+90001,null,stock,null,vita);
+  assert.equal($('simpleMana').textContent,'Mana —');
+  assert.equal($('vitaFoodList').children.length,0);
+  page.ready=false;
+  render(time,null,stock,null,vita);
+  assert.equal($('supplyReadings').hidden,true);
+});
 
 test('consumables pair each food with its sprite and follow meal changes and expiry',async()=>{
   const requests=[];
