@@ -7,7 +7,7 @@ const huntBoardModes = [
 
 const ledgerSections = {
   Leaderboards: [
-    ['group-power-rankings', 'Hunt'],
+    ['group-power-rankings', 'hunts'],
     ['weapon-records', 'Weapons'],
     ['cave-rankings', 'Caves'],
     ['power-board', 'Top 100']
