@@ -26,29 +26,15 @@ function text(node){
   return [node.textContent,...node.children.map(text)].join(' ');
 }
 
-test('a short completed hunt closing a batch publishes its tier review',async()=>{
+test('a completed hunt saves its report and omits archived tier reviews',async()=>{
   const {context,calls}=loadReview();
   context.huntPerformance=async id=>({id,completed:true,ended:42,duration:120000,rows:[{size:4}]});
   const report=await context.saveHuntReview('hunt');
-  assert.deepEqual(calls,['tiers hunt','refreshed hunt']);
-  const box=element();
-  // Existing archives can still contain a saved lineup review.
-  context.renderPerformance(box,{...report,partyReview:{sizes:[4],initialSizes:[],changes:[]}});
-  assert.doesNotMatch(text(box),/lineups|party recommendations?/i);
-  assert.match(text(box),/Weapon tiers held/);
-  assert.match(text(box),/Skill tiers held/);
-  assert.doesNotMatch(text(box),/Performance review/);
-});
-
-test('a completed hunt inside a batch saves without a tier or lineup review',async()=>{
-  const {context,calls}=loadReview();
-  context.huntPerformance=async id=>({id,completed:true,ended:42,duration:120000,rows:[{size:4}]});
-  context.trackTierCompletion=async()=>({last:{metric:'tiers',batch:['previous'],changes:[]}});
-  context.reviewForTierHunt=async()=>null;
-  const report=await context.saveHuntReview('hunt');
-  assert.equal(report.tierReview,null);
-  assert.equal(report.partyReview,undefined);
   assert.deepEqual(calls,['refreshed hunt']);
+  assert.equal(report.tierReview,undefined);
+  const box=element();
+  context.renderPerformance(box,{...report,tierReview:{changes:[]}});
+  assert.doesNotMatch(text(box),/tier review|tiers held/i);
 });
 
 test('an unfinished capture does not publish a recommendation review',async()=>{

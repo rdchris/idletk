@@ -26,6 +26,19 @@ archiveReportBack.onclick=event=>{
   event.preventDefault();
   history.back();
 };
+const boardLinks = new Map();
+for (const [id, label] of huntBoardModes) {
+  const link = document.createElement('a');
+  link.href = '#' + id;
+  link.textContent = label;
+  link.onclick = event => {
+    if(event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    navigateArchiveView(id);
+  };
+  $('huntBoardModes').append(link);
+  boardLinks.set(id, link);
+}
 let visibleArchivePage;
 function openArchivePage(){
   const [key,tool,hunt,actor]=location.hash.slice(1).split('/');
@@ -39,9 +52,12 @@ function openArchivePage(){
   if(key==='records'){
     location.replace(tool==='poet'?'#hunt-leaderboard':'#recruit-power-rankings');return;
   }
-  const legacy={ 'compare-builds':'builds', buffs:'buffs', explorer:'explorer', characters:'characters' };
-  if(Object.hasOwn(legacy,key)){location.replace('#simulator/'+legacy[key]);return}
   const section=archivePages.includes(key)?key:'history';
+  $('huntBoardHeader').hidden=!boardLinks.has(section);
+  for(const [id,link] of boardLinks){
+    if(id===section)link.setAttribute('aria-current','page');
+    else link.removeAttribute('aria-current');
+  }
   $('archiveOverkill').hidden=!viewUsesDamage(section);
   const report=section==='history'&&tool==='hunt'&&Boolean(hunt);
   const wasReport=$('history').hasAttribute('data-report');
@@ -73,20 +89,7 @@ function openArchivePage(){
     if(section==='hunt-leaderboard')refreshHuntRanks();
     if(section==='hunt-power-rankings'||section==='group-power-rankings')huntPowerRankings.refresh();
     if(section==='cave-rankings')refreshCaveRankings();
-    if(section==='tiers')updateTiers();
     if(section==='recruit-power-rankings')refreshRecruitPowerRankings();
-  }
-  if(section==='simulator'){
-    const routes={builds:'simBuildComparison',buffs:'simCastDetails',characters:'characters',explorer:'explorer'};
-    const selected=Object.hasOwn(routes,tool)?tool:'builds';
-    for(const link of document.querySelectorAll('#simulator .simTools a')){
-      if(link.hash==='#simulator/'+selected)link.setAttribute('aria-current','location');else link.removeAttribute('aria-current');
-    }
-    for(const [key,id] of Object.entries(routes)){
-      const toolPanel=$(id),current=key===selected;
-      toolPanel.hidden=!current;
-      toolPanel.open=current;
-    }
   }
   if(section==='history'){
     if(report){
@@ -104,15 +107,11 @@ function openArchivePage(){
     window.scrollTo(0,0);
   }
   if(section==='xp-progress')refreshXpProgress();
-  if(section==='weapon-data')refreshWeaponHistory();
   if(section==='weapon-records')refreshWeaponRecords();
   else if($('wrDialog').open)$('wrDialog').close();
-  syncSimulatorCasts();
-  syncArchiveComparison().catch(fail);
   archiveNavigation.mark(section);
 }
 function refreshArchiveDamage(){
-  comparisonDirty=true;comparisonRoster=null;
   refreshHuntDuel().catch(fail);
   if(visibleArchivePage==='history'&&$('history').hasAttribute('data-report'))refreshHuntDamageDetails();
   else if(visibleArchivePage==='history'||visibleArchivePage==='recent-hunts'){
@@ -124,13 +123,7 @@ function refreshArchiveDamage(){
   if(visibleArchivePage==='cave-rankings')refreshCaveRankings();
   if(visibleArchivePage==='recruit-power-rankings')refreshRecruitPowerRankings();
   if(visibleArchivePage==='weapon-records')refreshWeaponRecords();
-  if(visibleArchivePage==='weapon-data')refreshWeaponHistory();
-  if(visibleArchivePage==='tiers')updateTiers();
-  if(visibleArchivePage==='simulator'){
-    syncArchiveComparison().catch(fail);
-    if(castPanelActive)showCastSource().catch(castFailure);
-    if($('explorer').open)refreshBuilds();
-  }
+
 }
 async function showDamageCoverage(){
   if(!$('damageCoverage').open||$('history').hidden)return;
@@ -159,6 +152,5 @@ archiveCheckpoints.addEventListener('message',({data})=>{
 bindOverkillSwitch($('archiveOverkillToggle'),refreshArchiveDamage,document.querySelectorAll('select[data-overkill-basis]'));
 window.addEventListener('hashchange',openArchivePage);
 setupXpProgress();
-setupWeaponHistory();
 setupWeaponRecords();
 openArchivePage();

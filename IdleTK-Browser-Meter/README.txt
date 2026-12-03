@@ -6,7 +6,7 @@ Poet companion • Chrome
 3. In your existing play.idletk.com game tab, open the Extensions menu and click Poet companion.
 4. In the separate meter window, click Connect to IdleTK. Chrome requires debugger permission when loading the extension.
    The game tab can stay open throughout. By default, Chrome displays its debugging banner while attached.
-5. Live Dashboard returns to the meter. The menu groups hunt pages under Hunts, rankings under Leaderboards, and comparisons and tiers under Research. The Live hunt clock measures observed time in the current cave across room changes. Connecting partway through a hunt starts timing from connection.
+5. Live Dashboard returns to the meter. The menu groups hunt pages under Hunts, rankings under Leaderboards, and backups and XP progress under Utilities. The Live hunt clock measures observed time in the current cave across room changes. Connecting partway through a hunt starts timing from connection.
 
 Live Dashboard panels start visible. Use the minus button on a panel to minimize it. Click its name in the row at the top to restore it. Your layout is saved in this Chrome profile. In Timers, Hunting’s XP countdown stays on the left. To its right, the job closest to finishing comes first, followed by jobs ready to collect and the remaining work in order of time left.
 
@@ -41,7 +41,7 @@ midnight are split proportionally across the affected days and marked Estimated.
 
 Combat ledger 1.15.0
 Select a party member to inspect their skills and the portion of credited damage supplied by their
-weapon support. Open Compare recruits and expand Buff contribution by cast for individual spell casts.
+weapon support.
 The live meter uses compact numbers. Hover a total for its exact value. The Roster and Skills tabs show
 pie charts for their damage shares. Above the roster, switch between Total, Personal and Support to compare
 each member’s share. A slice shows the full standing model when it fits at native scale or larger. Smaller
@@ -179,36 +179,16 @@ history and can be compared by turning off the mana filter. Local backups includ
 
 Hunt reviews and all-time records (1.5.0)
 New hunts rebuild the live party list from the current game roster. Old runs stay in the archive.
-All connected hunts save automatically. Completed, timed hunts count toward the next weapon and
-skill tier review. Open View hunt report for the detailed analysis. The full
+All connected hunts save automatically. Open View hunt report for the detailed analysis. The full
 performance report requires 15 minutes. Historical baselines only use preceding, non-overlapping
 captures at the same stable maximum mana with at least 95% mana coverage. Loadout baselines also
 match character, weapon and skill kit. Party baselines match room, party size and LFG rank.
 
-Open All-time recruit rankings to see the best recorded DPS for each recruit and weapon pair,
+Open Hunt leaderboard → All-time recruits to see the best recorded DPS for each recruit and weapon pair,
 including credited support damage. Segments from the same setup in one hunt are pooled, and a
 reading needs at least 60 seconds. Select a hunt to see the report behind the record.
-Recruit power rankings and Group power rankings score the latest hour of recorded hunting per
+The Recruits and Groups views score the latest hour of recorded hunting per
 recruit and weapon pair or party lineup. Choose With overkill or Without overkill under Damage basis.
-
-Weapon and skill tiers (1.6.0)
-Choose Tier lists in the live meter or Weapon and skill tiers in the offline Character archive.
-Open December 2 Poet weapon recommendations for current loadouts, or Sonia’s November 30 main-hand study for historical Dim 6 projections at 11.42M, 20M and 50M max mana.
-Recommended opens automatically with a role-specific prediction for each weapon with a known model. A qualifying measured grade supersedes the prediction. Tested and Theory are also available.
-The board derives its ratings from saved local hunts when opened and refreshes an open board after
-a hunt review saves. The seed catalog includes the client weapon items, four classes' spell IDs and
-recruit kit skills. Newly recorded item variants and credited skill names are added automatically.
-Weapon editions share a family entry. Tested main-hand swaps compare full party Sentry DPS with the same wearer, progression, other equipment, bag and build. This includes changes to Sonia’s ordinary damage from the held stats. Bag and recruit grades use direct weapon damage plus credited support. A bag swap holds the other relics fixed and compares one active copy of each candidate. Duplicate copies retain their loadout identity and contribute combined family damage and proc counts. Matched swaps on the same wearer take priority. Recruit weapons can also earn an
-observed grade after three distinct group or raid captures with a minute of shared time against
-another weapon. The comparison uses only segments in which both recruits fought together. Each
-capture contributes one score relative to its strongest eligible peer, and the median determines
-the grade. Each row shows the basis for its grade. Predicted held swaps show estimated party DPS gained or lost against Sonia’s reference staff and charm. Expand a row for the assumptions, damage, recorded time and comparison counts. Search looks across the full catalog, including ungraded entries. Under Filters and sorting, choose Seen in my hunts to narrow the list to recorded loadouts, or Full catalog to browse every item. Matched swaps keep the recorded cave tier fixed when a physical Sentry map is shared.
-
-The held, bag, and four-person recruit views show Scales 6 reference DPS. Held and bag
-tiers name the damage added by Vanish, Enlightened and recruit Leaf charges. The held swap grade includes this damage alongside direct hits, debuffs and equipped stats. In Poet swap assumptions, reduce Buff value realized when charges expire, casts miss a window or another source already supplies the buff. A matched whole-party reading already includes the hits that benefited.
-Held and bag breakdowns use Sonia’s overcharges. The recruit breakdown uses Poet Retribution. Held details
-also show the DPS from Sonia’s mana-scaled spells, other pool-scaled damage and the net swap against Sa san Dark staff+++. The held contribution compares against an empty main hand with the charm equipped. Weapon hits already use the resulting equipped pools.
-Expand a weapon to compare the three roles and see its assumptions and evidence. Held and bag predictions use Sonia’s 23.04M max mana pre-patch Scales 6 capture from December 2. The recruit reference uses the 14.6M max mana November 30 setup. Restless Relic can activate two bag procs independently, including two copies of the same weapon. The estimates price one copy and keep its support assumptions visible. Cursed and Corrupted Staff give a recruit the rare gear bonus. Their weapon procs are available to the player. Full catalog includes weapons without a bag proc.
 
 The archive automatically includes older checkpoints once a later hunt proves capture moved on.
 Records from before support tracking show their named direct damage as partial evidence.
@@ -251,24 +231,13 @@ charm bonuses. Cave rankings also include them by default. The meter caches cave
 
 The navigation below the meter title switches views inside the meter window. Clicking the extension on a non-game tab opens Hunt history.
 
-Build explorer (1.9.0)
-Open Build explorer from the meter or the offline archive. Select a class, recruit, room and
-weapon to see all eight three-slot recruit kits. Captured damage and duration are pooled for
-each kit. DPS per million uses only samples with reliable, stable Sonia max-mana readings.
-Open Compare recruits to pick two portraits and their weapons. Compare personal, support, and total Sentry DPS. The head-to-head counts each completed hunt once after both recruits share at least one minute of measured Sentry segments.
-
-Post-hunt report and tier reviews
+Post-hunt reports
 Finishing a cave opens the final report in the meter. A disconnect shows a capture summary. Room transitions within the cave stay in the same hunt. Reopen the last report in the meter or select the hunt in Offline database → Hunt history. Character DPS uses the entire hunt duration. The suggested experiments look at low contribution, participation time, recorded support, and historical weapon alternatives. Party DPS and XP/hour help evaluate a swap.
 Hunt Complete shows this party first, followed by up to four earlier completed hunts in the same cave and tier, newest first. Short hunts count. Each row shows the members’ portraits, recorded weapons and DPS alongside the hunt duration, kill XP, XP/hour and Sentry DPS. If a hunt lacks a captured portrait, the meter uses the latest archived portrait or a class icon. A positive XP/hr difference means the current party was faster.
 
 The archive’s detailed comparison uses hunts with at least 15 minutes of captured time. It compares up to ten earlier qualifying parties. The comparison shows signed changes in kill XP/hour, Sentry DPS and kills/minute against the prior time-weighted averages. The XP/hour rank includes this hunt and earlier hunts with known XP. Expand Compare individual hunts to see this hunt minus each earlier result.
 The leaderboard refreshes when a hunt is saved. A completed hunt outside Tiger Palace qualifies once it has 10 minutes of confirmed Sentry Room time across all visits. Rank by kill XP/hour (the default), Sentry DPS, Total DPS, total kill XP or Sentry Room time. The archive can also order hunts within a cave by Sentry duration or percentage. Duration includes idle time on the Sentry map, counting each party visit once. Hunts with unknown room timing show a dash. Sentry DPS uses only damage and time in confirmed Sentry Rooms. Total DPS divides all recorded party damage by the full captured hunt time, including idle time. Hunts missing whole-hunt damage can still rank for other recorded metrics. Equal scores share a place. The hunt report shows the top ten across all caves or in the selected cave and marks new all-cave XP/hour records.
 The detailed comparison uses the most recent qualifying hunt. It names incoming and outgoing recruits, shows their combined DPS change, and tracks the previous hunt's two lowest-contributing recruits. The largest changes use credited damage over each full capture, including support. Differences in mana, combat uptime or room mix can also affect the result. Tiger Palace hunts are excluded.
-Every ten completed, timed hunts outside Tiger Palace, the meter re-evaluates weapon recommendations
-and skill tiers using all eligible evidence through the batch. The tenth hunt’s report shows grade
-changes by role and their supporting comparisons. Testing that confirms a prediction at the same
-grade is marked Confirmed. Existing archives keep their published cutoff on upgrade. Checkpoints
-and room changes do not count toward the next review.
 
 Tiger Palace (the Tiger’s Steps tower floors) is archived for inspection. An entire hunt containing a palace segment is excluded from the evidence used for tiers, records, comparisons, and post-hunt advice.
 

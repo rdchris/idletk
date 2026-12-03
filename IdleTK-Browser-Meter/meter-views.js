@@ -259,18 +259,9 @@ function updateHuntClock(){
 setInterval(updateHuntClock,1000);
 updateHuntClock();
 
-// The embedded simulator reads this only while its live cast details are visible.
-function simulatorLiveCasts(){
-  const ms=elapsed();
-  return {actors:hideOverkill?new Map([...huntAnalysis].map(([name,s])=>[name,effectiveStats(s)])):huntAnalysis,ms,sentryMs:liveSentryMs(ms),hunt:huntId,revision,effective:hideOverkill};
-}
-
 const restoredScreen=new URL(location.href).searchParams;
 const restoredView=restoredScreen.get('view');
-const previousSimulatorTools={buffs:'buffs','compare-builds':'builds',explorer:'explorer',characters:'characters'};
-if(Object.hasOwn(previousSimulatorTools,restoredView)){
-  selectView('simulator');setArchiveRoute('#simulator/'+previousSimulatorTools[restoredView]);
-}else if(restoredView==='leaderboard'){
+if(restoredView==='leaderboard'){
   const board=restoredScreen.get('board');
   selectView(board==='power'?'power-board':board==='hunts'?'hunt-leaderboard':'group-power-rankings');
 }else if(restoredView==='loadout-trials'){

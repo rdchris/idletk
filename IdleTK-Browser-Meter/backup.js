@@ -71,8 +71,7 @@ document.getElementById('restore').onchange=async event=>{
       if(profiles.length){await recordProfiles(profiles);count+=profiles.length}
       if(runs.length){await writeRuns(runs,true);count+=runs.length}
     });
-    await readTierCycle();
-    await refresh();updateTiers();note(count+' backup records restored.');
+    await refresh();note(count+' backup records restored.');
   }catch(err){note('Restore stopped after '+count+' records · '+err.message)}
   finally{input.value='';input.disabled=false}
 };

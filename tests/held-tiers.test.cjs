@@ -41,13 +41,6 @@ test('held tiers count the incremental party damage from armor break once, inclu
   const expected=1e6*(.08/.47)*(1-Math.exp(-4/21))*.72;
   assert.ok(Math.abs(ctx.tierArmorDps('winter_scepter',context,1/21,1)-expected)<1e-8);
 });
-test('the weapon tier selector defaults to Recommended and also offers Tested and Theory',()=>{
-  const html=fs.readFileSync('IdleTK-Browser-Meter/archive.html','utf8');
-  const selector=html.match(/<select id="tierSource">([\s\S]*?)<\/select>/)[1];
-  assert.match(selector, /value="recommended" selected/);
-  assert.deepEqual([...selector.matchAll(/<option value="([^"]+)"[^>]*>([^<]+)<\/option>/g)].map(m=>m.slice(1)),[['recommended','Recommended'],['confirmed','Tested'],['theory','Theory']]);
-  assert.match(html,/<script src="poet-dps\.js"><\/script><script src="recruit-dps\.js"><\/script><script src="tiers\.js"><\/script>/);
-});
 test('held grades price only the additional damage enabled by a weapon buff',()=>{
   const base=evaluate('({...heldDefaults})');
   for(const id of ['wisdom_of_the_ages','spectral_leaf','do']){

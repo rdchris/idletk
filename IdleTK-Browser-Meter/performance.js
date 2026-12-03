@@ -251,56 +251,10 @@ function renderHuntFindings(box,report){
   for(const [label,text] of findings){const li=document.createElement('li'),title=document.createElement('strong');title.textContent=label+' · ';li.append(title,text);list.append(li)}
   if(findings.length)box.append(list);
 }
-function renderTierReview(box,review){
-  if(!review)return;
-  const changes=review.changes.filter(c=>c.kind==='Weapon');
-  const section=document.createElement('section'),title=document.createElement('h3');
-  section.className='tierReview';title.textContent='Weapon and skill tier review';section.append(title);
-  if(typeof hideOverkill!=='undefined'&&hideOverkill){
-    const note=document.createElement('p');note.textContent='Published tier reviews use full-hit damage.';section.append(note);
-  }
-  if(!changes.length){
-    const p=document.createElement('p');p.textContent='Weapon tiers held.';section.append(p);
-  }
-  for(const c of changes){
-    const card=document.createElement('article'),identity=document.createElement('div'),icon=new Image();
-    const grades=['S','A','B','C','D'];
-    const action=!grades.includes(c.next)?'Unrated':!grades.includes(c.previous)?'New grade':c.previous===c.next?'Confirmed':grades.indexOf(c.next)<grades.indexOf(c.previous)?'Promoted':'Demoted';
-    card.className='tierMove';card.dataset.action=action;
-    const name=document.createElement('strong'),role=document.createElement('small');
-    name.textContent=c.label;role.textContent=weaponRoles[c.role]+' · '+c.source;identity.append(name,role);
-    const route=document.createElement('div');route.className='tierRoute';
-    route.setAttribute('aria-label',action+' from '+c.previous+' to '+c.next);
-    const badge=grade=>{const b=document.createElement('b');b.textContent=grade;b.dataset.grade=grade;return b};
-    const arrow=document.createElement('span');arrow.textContent=action==='Promoted'?'↗':action==='Demoted'?'↘':'→';
-    route.append(badge(c.previous),arrow,badge(c.next));
-    const status=document.createElement('strong');status.className='tierAction';status.textContent=action;
-    const reason=document.createElement('p');reason.textContent=c.reason;
-    icon.alt='';icon.src='weapon-icons/'+encodeURIComponent(c.id)+'.png';icon.onerror=()=>{icon.hidden=true};
-    card.append(icon,identity,route,status,reason);section.append(card);
-  }
-  const skills=review.changes.filter(c=>c.kind==='Skill');
-  const skillStatus=document.createElement('p');
-  skillStatus.textContent=skills.length?'Skill tier changes':'Skill tiers held.';
-  section.append(skillStatus);
-  if(skills.length){
-    const list=document.createElement('ul');
-    for(const skill of skills){
-      const row=document.createElement('li');
-      row.textContent=skill.label+' · '+skill.previous+' → '+skill.next+'. '+skill.reason;list.append(row);
-    }
-    section.append(list);
-  }
-  const button=document.createElement('button');button.type='button';button.textContent='View tier lists';
-  button.onclick=()=>{location.hash='tiers'};
-  section.append(button);box.append(section);
-}
 function renderPerformance(box,report,comparisonRoot=box){
   if(report.excluded){
     const note=document.createElement('p');
     note.textContent='This hunt is excluded from rankings, comparisons and recommendations.';box.append(note);
-  }else{
-    renderTierReview(box,report.tierReview);
   }
   if(!meetsHuntMinimum(report.duration)){
     if(report.caveHistory)renderCaveHistory(comparisonRoot,report,report.caveHistory);
@@ -359,10 +313,7 @@ function renderPerformance(box,report,comparisonRoot=box){
 async function saveHuntReview(id){
   if(typeof hideOverkill!=='undefined'&&hideOverkill)return chrome.runtime.sendMessage({type:'review-hunt',id});
   const report=await huntPerformance(id);
-  if(report.completed&&report.duration>0&&!report.excluded){
-    const cycle=await trackTierCompletion(id,report);
-    report.tierReview=cycle?.last?.metric===tierReviewMetric&&cycle.last.batch.at(-1)===id?cycle.last:await reviewForTierHunt(id,report);
-  }
+
   if(report.rows.length)await transact('reviews','readwrite',store=>store.put({id,report}));
   if(report.rows.length){const channel=new BroadcastChannel('idletk-hunt-reviews');channel.postMessage(id);channel.close()}
   return report;
@@ -371,19 +322,16 @@ async function saveHuntReview(id){
 async function readHuntReview(id,total,duration){
   if(hideOverkill){
     const report=await huntPerformance(id);
-    report.tierReview=await reviewForTierHunt(id,report);
     return withPreviousHunt(report);
   }
-  if(await tierRecord('restore-pending'))await readTierCycle();
   let cached;
   await transact('reviews','readonly',store=>{const q=store.get(id);q.onsuccess=()=>{cached=q.result?.report}});
   if((!cached?.completed||cached.excluded||cached.simCheck?.version===simReviewVersion)&&cached?.schema===12&&cached.total===total&&cached.duration===duration){
     const excluded=await excludedHuntKeys();
     if(cached.excludedCount===excluded.length&&cached.excluded===excluded.includes(id)){
-      return withPreviousHunt({...cached,id,tierReview:await reviewForTierHunt(id,cached)});
+      return withPreviousHunt({...cached,id});
     }
   }
   const report=await huntPerformance(id);
-  report.tierReview=await reviewForTierHunt(id,report);
   return withPreviousHunt(report);
 }

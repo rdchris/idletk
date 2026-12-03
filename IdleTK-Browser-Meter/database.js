@@ -350,10 +350,8 @@ async function writeRuns(records,restoring=false,{announce=true,liveHunt,finishe
   const db=await archiveDB();
   return new Promise((resolve,reject)=>{
     const stores=['runs','excludedHunts','shareQueue',...compactArchiveStores];
-    if(restoring)stores.push('reviews');
     const tx=db.transaction(stores,'readwrite'),runs=tx.objectStore('runs'),excluded=tx.objectStore('excludedHunts');
     const compact=trackCompactChanges(tx,tx.objectStore('shareQueue'));
-    let marked=false;
     tx.oncomplete=()=>{
       const changedHunts=[...compact.changes.keys()];
       if(announce)announceArchiveChange(changedHunts,liveHunt,finished);
@@ -375,10 +373,6 @@ async function writeRuns(records,restoring=false,{announce=true,liveHunt,finishe
         if(next!==q.result){
           queuedArchivePut(runs,next,r.id);
           compact.mark(next);
-          if(restoring&&!marked&&next.source==='Capture'){
-            tx.objectStore('reviews').put({id:'restore-pending',version:crypto.randomUUID()});
-            marked=true;
-          }
         }
       };
     }

@@ -54,7 +54,7 @@ test('checkpoint arrival order preserves the longest capture and its completion 
   }
 });
 
-test('the background entry point saves completed party reports and an individual tier review for each hunt', async () => {
+test('the background entry point saves completed party reports without generating research records', async () => {
   const reviews = new Map(), runs = [];
   let checkpoint;
   const context = vm.createContext({
@@ -94,7 +94,7 @@ test('the background entry point saves completed party reports and an individual
     assert.equal(reviews.get(id).report.total, 2000);
     assert.equal(reviews.get(id).report.duration, 60000);
   }
-  assert.equal(reviews.get('tier-result:hunt-10').number, 10);
+  assert.equal(reviews.size, 10);
 });
 
 test('a missing equipment reading cannot establish a second loadout', async () => {
