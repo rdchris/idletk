@@ -1,20 +1,17 @@
-function bindOverkillSwitch(input,onChange,selects=[]){
+function bindOverkillSwitch(input,onChange){
   const state=input.labels[0].querySelector('.overkillState');
   function sync(){
     const effective=localStorage.getItem(overkillPreference)==='true';
     input.checked=!effective;
     state.textContent=effective?'Off':'On';
-    for(const select of selects)select.value=effective?'without':'with';
     if(effective===hideOverkill)return;
     hideOverkill=effective;
     onChange();
   }
-  function change(effective){
-    localStorage.setItem(overkillPreference,String(effective));
+  input.addEventListener('change',()=>{
+    localStorage.setItem(overkillPreference,String(!input.checked));
     sync();
-  }
-  input.addEventListener('change',()=>change(!input.checked));
-  for(const select of selects)select.addEventListener('change',()=>change(select.value==='without'));
+  });
   window.addEventListener('storage',event=>{
     if(event.key===overkillPreference||event.key===null)sync();
   });

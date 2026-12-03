@@ -142,7 +142,9 @@ $('idleArchive').addEventListener('click',event=>{
   if(archiveFrame.contentDocument?.getElementById('main'))focusArchive();
   else archiveFrame.addEventListener('load',focusArchive,{once:true});
 });
-const meterNavigation=createLedgerNavigation(libraryBar,{meter:true,openView:selectView});
+const meterNavigation=createLedgerNavigation(libraryBar,{
+  meter:true,openView:selectView,actions:document.querySelector('.meterActionButtons')
+});
 const minimizedPreference='ledger-minimized-panels',minimizedRow=$('minimizedPanels');
 let minimizedPanels=new Set();
 function simpleViewButton(panel,label){

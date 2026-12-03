@@ -42,11 +42,11 @@ header h1 {
 #status[data-live=true] {color:#c2edcf}
 #status[data-live=true]::before {background:#93e3b3;box-shadow:0 0 0 2px #86dba030}
 button,select {border-radius:4px}
-#connect, #disconnect, #archiveRefresh, #refresh {
+#connect, #disconnect, #archiveRefresh, #meterBackups, #refresh {
   min-height:36px;padding:6px 12px;border:1px solid #815d3e;border-radius:5px;background:#36241a;
   color:#f1eddc;font-family:inherit;font-size:13px;font-weight:600;box-shadow:none;
 }
-:is(#connect,#disconnect,#archiveRefresh,#refresh):hover {background:#4b311f}
+:is(#connect,#disconnect,#archiveRefresh,#meterBackups,#refresh):hover {background:#4b311f}
 #connect.needsConnection {
   display:inline-flex;align-items:center;justify-content:center;gap:7px;
   padding-block:1px;background:#683e21;color:#fff5de;border-color:#deb775;
@@ -95,7 +95,7 @@ h2,summary {font-family:var(--title)}
 :is(#archiveRefresh,#connect,#disconnect):disabled {opacity:.6}
 .damageTitle {display:flex;align-items:center;justify-content:space-between;gap:8px}
 .damageTitle h2 {min-width:0;overflow-wrap:anywhere}
-#archiveOverkill {flex:none;min-height:32px;margin-inline-start:auto}
+#archiveOverkill {flex:none;min-height:32px}
 @media(max-width:480px) {
   #archiveOverkill .overkillState {display:none}
 }
@@ -1134,6 +1134,8 @@ body>header img {width:28px;height:28px}
 .meterToolbar .navigationDirectory { display:flex; flex-wrap:wrap; gap:6px 0; padding:0; }
 .meterToolbar .navigationGroup { display:grid; align-content:start; gap:2px; border-color:#74573e; padding-inline:7px; }
 .meterToolbar .navigationGroup:first-child { align-content:end; padding-inline-start:0; }
+.meterToolbar .navigationGroup > span { display:flex; align-items:center; gap:4px; }
+.meterToolbar .navigationGroup img { flex:none; object-fit:contain; image-rendering:pixelated; }
 .meterToolbar .navigationGroup[data-group=dashboard] > span {
   position:absolute; width:1px; height:1px; padding:0; overflow:hidden; clip-path:inset(50%);
 }
@@ -1143,10 +1145,10 @@ body>header img {width:28px;height:28px}
   color:#ead6b8; border:0; border-radius:4px; white-space:nowrap;
 }
 .meter .libraryBar [data-view]:hover { background:#634c3c; }
-.meter .libraryBar [aria-current=page] {
+#meterBackups[aria-current=page],.meter .libraryBar [aria-current=page] {
   background:#365245; color:#f5e7ce; box-shadow:inset 0 0 0 1px #8ca697;
 }
-.meter .libraryBar [aria-current=page]:hover { background:#426151; }
+#meterBackups[aria-current=page]:hover,.meter .libraryBar [aria-current=page]:hover { background:#426151; }
 .meterToolbar :focus-visible { outline:2px solid #e4bc87; outline-offset:1px; }
 @media(max-width:1100px) {
   .meterToolbar .navigationGroup { padding-inline:4px; }
@@ -1159,6 +1161,7 @@ body>header img {width:28px;height:28px}
 @media(max-width:520px) {
   .meter > header { padding:9px 10px; gap:6px 9px; }
   .meter .mastTitle { flex-basis:calc(100% - 44px); }
+  .meter #meterControls button { padding-inline:8px; }
   .meterToolbar .navigationDirectory { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
   .meterToolbar .navigationGroup:first-child { align-content:start; }
   .meterToolbar .navigationGroup:nth-child(odd) { border-inline-start:0; padding-inline-start:0; }

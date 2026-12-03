@@ -1,9 +1,9 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Poet companion &middot; Hunt archive</title><link rel="icon" type="image/png" sizes="16x16" href="icons/charm-window-16.png"><link rel="icon" type="image/png" sizes="32x32" href="icons/charm-window-32.png"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="ledger.css"><link rel="stylesheet" href="power-board.css"><link rel="stylesheet" href="hunt-simulator.css"><link rel="stylesheet" href="hunt-archive.css"><link rel="stylesheet" href="weapon-records.css"><script src="display-number.js"></script><script src="historical-targeting.js"></script><script defer src="app-version.js"></script></head><body class="archive"><a class="skip" href="#main">Skip to archive</a>
-<header><img src="icons/charm-header.png" width="40" height="40" alt=""><h1>Poet companion <small class="appVersion" id="appVersion" title="Extension version"></small></h1><button id="refresh">Refresh archive</button></header><nav id="archiveNav" aria-label="Archive sections"></nav><main id="main" tabindex="-1">
+<header><img src="icons/charm-header.png" width="40" height="40" alt=""><h1>Poet companion <small class="appVersion" id="appVersion" title="Extension version"></small></h1><button id="refresh">Refresh archive</button>
 <label id="archiveOverkill" class="overkillSwitch" title="Off caps damage at the target’s remaining HP." hidden>
-  <span>Include overkill</span><input id="archiveOverkillToggle" type="checkbox" role="switch" aria-label="Include overkill" checked>
+  <span>Include overkill in all calculations</span><input id="archiveOverkillToggle" type="checkbox" role="switch" checked>
   <span class="overkillTrack" aria-hidden="true"></span><span class="overkillState" aria-hidden="true">On</span>
-</label>
+</label></header><nav id="archiveNav" aria-label="Archive sections"></nav><main id="main" tabindex="-1">
 <p id="notice" role="status"></p>
 <section id="weapon-records" hidden aria-labelledby="wrTitle">
 <div class="wrBanner"><div><div class="damageTitle"><h2 id="wrTitle">Weapon leaderboard</h2></div><p id="wrScope">Reading archived hunts…</p></div>
@@ -90,7 +90,6 @@
 <div id="recentCharacterTable" class="tablewrap" role="region" aria-label="Top 10 characters by average Sentry DPS" tabindex="0"></div></details>
 <div id="huntLeaderboardControls"><div class="archiveFilters" id="huntRankSettings">
   <label>Rank by<select id="huntMetric"><option value="rate">Kill XP/hour</option><option value="dps">Sentry DPS</option><option value="totalDps">Total DPS</option><option value="xp">Total kill XP</option><option value="sentryMs">Sentry Room time</option></select></label>
-  <label>Damage basis<select data-overkill-basis><option value="with">With overkill</option><option value="without">Without overkill</option></select></label>
   <label id="huntBasisLabel">Score basis<select id="huntBasis"><option value="raw">Overall</option><option value="mana">Per 1M Sonia max mana</option></select></label>
   <label><input type="checkbox" id="rankIncludeCharms" checked autocomplete="off"> Include charm bonus XP</label>
 </div></div>
@@ -123,9 +122,6 @@
 </section><section id="recruit-power-rankings" aria-labelledby="recruitPowerTitle" hidden>
 <h2 id="recruitPowerTitle">All-time recruits</h2>
 <label>Hunt type <select id="allTimeRankMode"><option value="clan">Clan hunts</option><option value="four" selected>Four-person hunts</option></select></label>
-<div class="archiveFilters">
-  <label>Damage basis<select data-overkill-basis><option value="with">With overkill</option><option value="without">Without overkill</option></select></label>
-</div>
 <div class="recruitPowerBody">
   <p class="recruitPowerMethod">Each recruit and weapon pair is ranked by its best recorded DPS, including support damage. Hunts must last longer than 15 minutes. A reading needs at least 60 seconds in the same hunt setup. Tiger Palace is excluded.</p>
   <p id="recruitPowerStatus" role="status">Reading hunt records…</p>

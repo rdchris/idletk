@@ -22,7 +22,13 @@ const ledgerSections = {
   ]
 };
 
-function createLedgerNavigation(nav, {meter = false, openView}) {
+const meterGroupIcons = {
+  Leaderboards: 'icons/leaderboard-board.png',
+  Hunts: 'weapon-icons/war_axe.png',
+  Utilities: 'icons/compass.png'
+};
+
+function createLedgerNavigation(nav, {meter = false, openView, actions}) {
   const views = new Map();
   let current;
 
@@ -57,9 +63,24 @@ function createLedgerNavigation(nav, {meter = false, openView}) {
     group.setAttribute('aria-labelledby', 'menu-' + key);
     heading.id = 'menu-' + key;
     heading.textContent = title;
+    if (meter && meterGroupIcons[title]) {
+      const icon = document.createElement('img');
+      icon.src = meterGroupIcons[title];
+      icon.alt = '';
+      icon.width = 16;
+      icon.height = 16;
+      heading.prepend(icon);
+    }
     for (const [id, label] of pages) {
+      const item = pageItem(id, label);
+      if (actions && id === 'backups') {
+        item.id = 'meterBackups';
+        item.setAttribute('aria-controls', 'archiveView');
+        actions.prepend(item);
+        continue;
+      }
       const entry = document.createElement('li');
-      entry.append(pageItem(id, label));
+      entry.append(item);
       list.append(entry);
     }
     group.append(heading, list);
