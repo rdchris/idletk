@@ -89,9 +89,11 @@
 </div>
 <div class="huntSupplies">
 <div id="lootPanel" class="dashboardDisclosure" data-dashboard-panel="Loot" hidden>
+<div class="simpleReading"><b>Loot</b><span id="simpleLoot"></span></div>
 <details id="liveLoot" class="huntLoot"></details>
 </div>
 <div id="consumablesPanel" class="dashboardDisclosure" data-dashboard-panel="Consumables" data-compact-label="Bag">
+<div class="simpleReading"><b>Consumables</b><span id="simpleSupplies"><span id="simpleMeal"></span> <span id="simpleExp"></span> <span id="simpleMana"></span> <span id="simpleVita"></span></span></div>
 <details id="charmForecast" class="charmForecast" open>
   <summary>Consumables <span class="supplyAlert" id="supplySummary"></span></summary>
   <div id="supplyReadings" class="huntCategoryGrid supplyGrid" hidden>
@@ -113,6 +115,17 @@
 </div>
 </div>
 <div id="huntDetails" hidden>
+<div id="uptimePanel" class="dashboardDisclosure" data-dashboard-panel="Buff and debuff uptime" data-restore-label="Uptime" data-compact-label="Up">
+<details id="liveUptime" class="huntUptime">
+  <summary>Buff and debuff uptime <span id="uptimeSummary" hidden></span></summary>
+  <div class="uptimeGroups">
+    <section aria-labelledby="buffUptimeHeading"><h3 id="buffUptimeHeading">Party buffs</h3>
+      <p id="buffCoverage"></p><ul id="buffUptimeList"></ul></section>
+    <section aria-labelledby="debuffUptimeHeading"><h3 id="debuffUptimeHeading">Enemy debuffs</h3>
+      <p id="debuffCoverage"></p><ul id="debuffUptimeList"></ul></section>
+  </div>
+</details>
+</div>
 <div id="combatPanel" data-widget-damage data-dashboard-panel="Combat breakdown" data-restore-label="Combat" data-compact-label="Fight">
 <section id="combatBreakdown" class="combatPanels" aria-labelledby="combatTitle">
   <div class="combatBar">
@@ -169,17 +182,6 @@
     <div id="advanced"><h3>Attribution, casts and weapon activations</h3><div class="tablewrap" id="advancedStats"></div></div>
   </div>
 </section><footer><details class="metricGuide"><summary>How damage is counted</summary><p>DPS uses the same connected capture time for every character, including idle time. Estimated weapon support appears under the caster in the skill breakdown. Shared venom is counted once in its own row. Percentages use the selected damage basis.</p></details></footer></div>
-<div id="uptimePanel" class="dashboardDisclosure" data-dashboard-panel="Buff and debuff uptime" data-restore-label="Uptime" data-compact-label="Up">
-<details id="liveUptime" class="huntUptime">
-  <summary>Buff and debuff uptime <span id="uptimeSummary" hidden></span></summary>
-  <div class="uptimeGroups">
-    <section aria-labelledby="buffUptimeHeading"><h3 id="buffUptimeHeading">Party buffs</h3>
-      <p id="buffCoverage"></p><ul id="buffUptimeList"></ul></section>
-    <section aria-labelledby="debuffUptimeHeading"><h3 id="debuffUptimeHeading">Enemy debuffs</h3>
-      <p id="debuffCoverage"></p><ul id="debuffUptimeList"></ul></section>
-  </div>
-</details>
-</div>
 <div class="comparisonList">
 <div id="sameSetupPanel" data-widget-damage class="dashboardDisclosure" data-dashboard-panel="Same setup in this cave" data-restore-label="Same setup" data-compact-label="Same">
 <details class="meterComparison" id="rollingSetupComparison" open>

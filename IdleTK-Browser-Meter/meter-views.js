@@ -140,6 +140,20 @@ const panelControls=[...document.querySelectorAll('[data-dashboard-panel]')].map
   }
   const actions=document.createElement('div');
   actions.className='dashboardPanelActions';
+  if(panel.id==='lootPanel'||panel.id==='consumablesPanel'){
+    const mode=document.createElement('button'),key='ledger-simple-'+panel.id;
+    mode.type='button';mode.className='panelViewMode';
+    function syncMode(){
+      const simple=localStorage.getItem(key)==='true';
+      panel.toggleAttribute('data-simple',simple);
+      mode.textContent=simple?'Detailed':'Simple';
+      mode.title='Switch '+label+' to '+mode.textContent.toLowerCase()+' view';
+      mode.setAttribute('aria-label',mode.title);
+    }
+    mode.onclick=()=>{localStorage.setItem(key,String(!panel.hasAttribute('data-simple')));syncMode()};
+    window.addEventListener('storage',event=>{if(event.key===key||event.key===null)syncMode()});
+    syncMode();actions.append(mode);
+  }
   const configure=widgetConfigureButton(panel,label);
   if(configure)actions.append(configure);
   actions.append(minimize);

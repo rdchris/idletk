@@ -205,11 +205,14 @@ function renderManaFoods(meter,time,estimatedTimeLeft,markSupplyTime){
   const empty=$('manaFoodStatus');
   empty.hidden=!!foods.length;
   if(!empty.hidden)setText(empty,fresh?'None in bag':'Awaiting reading');
+  let shortest=null;
   renderFoodRows(list,foods,food=>fmt.format(food.count),(food,row)=>{
     const eta=food.used>0&&meter.time>food.started?food.count*(meter.time-food.started)/food.used:null;
+    if(eta!==null)shortest=shortest===null?eta:Math.min(shortest,eta);
     markSupplyTime(row,eta);
     return eta===null?'Measuring use rate':estimatedTimeLeft(eta);
   });
+  return shortest;
 }
 function renderVitaFoods(meter,used,time,tracked){
   const stock=freshFoodReading(meter,time)?new Map(meter.items.map(food=>[food.id,food])):null;
@@ -227,6 +230,7 @@ function renderVitaFoods(meter,used,time,tracked){
     const use=tracked?fmt.format(food.used)+' eaten this hunt':'Use tracking unavailable';
     return food.enabled?'Auto-eat · '+use:use;
   });
+  return stock?rows.reduce((sum,food)=>sum+food.count,0):null;
 }
 
 // Use the same player-specific serving duration and clock that the client uses to set meal expiry.
@@ -269,6 +273,7 @@ function renderExpCharms(meter,time,manaFoods,meal,vitaFoods,vitaFoodUsed,tracks
   const readings=$('supplyReadings');
   readings.hidden=!ready||!activeCave;
   if(readings.hidden){
+    $('simpleSupplies').hidden=true;
     delete panel.dataset.supplyLevel;
     setText($('supplySummary'),'');
     return;
@@ -296,8 +301,8 @@ function renderExpCharms(meter,time,manaFoods,meal,vitaFoods,vitaFoodUsed,tracks
   show('allCharmsEta',typeof all==='number'?estimatedTimeLeft(all):all,sample?.total===0?0:all);
   renderConsumableIcon($('expSupplyIcon'),sample?.id?.replace(/_p{1,3}$/,''),'icons/charm-header.png');
   setText($('charmCount'),sample?fmt.format(sample.count)+(sample.count===1?' charm':' charms'):'');
-  renderManaFoods(manaFoods,time,estimatedTimeLeft,markSupplyTime);
-  renderVitaFoods(vitaFoods,vitaFoodUsed,time,tracksVitaFood);
+  const manaMs=renderManaFoods(manaFoods,time,estimatedTimeLeft,markSupplyTime);
+  const vitaCount=renderVitaFoods(vitaFoods,vitaFoodUsed,time,tracksVitaFood);
   const fresh=meal&&time>=meal.time&&time-meal.time<=90000;
   const activeMealMs=fresh?Math.max(0,meal.activeMs-(time-meal.time)):0;
   const mealMs=fresh?activeMealMs+meal.stockMs:null;
@@ -306,6 +311,22 @@ function renderExpCharms(meter,time,manaFoods,meal,vitaFoods,vitaFoodUsed,tracks
   mealIcon.title=mealIcon.alt=mealId?itemName(mealId):'';
   renderConsumableIcon(mealIcon,mealId);
   show('mealEta',!fresh?'Awaiting reading':mealMs===0?'Out of meals':label(mealMs),mealMs);
+  const compactTime=ms=>ms===0?'0':label(ms).replace('<1 min','<1m').replace(' 0m','').toUpperCase();
+  function simple(id,name,ms,fallback){
+    const field=$(id);
+    setText(field,name+' '+(Number.isFinite(ms)?compactTime(ms):fallback));
+    field.dataset.supplyLevel=supplyLevel(ms,supplyThresholds);
+    field.dataset.short=field.textContent.split(' ').slice(0,2).join(' ');
+    field.title=field.textContent;
+  }
+  $('simpleSupplies').hidden=false;
+  simple('simpleMeal','Meal',mealMs,'—');
+  const charmMs=sample?.total===0?0:typeof all==='number'?all:null;
+  simple('simpleExp','EXP',charmMs,({Paused:'Ⅱ','XP bar full':'full','Measuring pace':'…','No drain observed':'idle'})[all]??'—');
+  const manaFresh=freshFoodReading(manaFoods,time);
+  simple('simpleMana','Mana',manaMs,manaFresh?(manaFoods.items.length?'…':'0'):'—');
+  $('simpleMana').title+=' · shortest measured time for a mana food';
+  setText($('simpleVita'),'Vita '+(vitaCount===null?'—':fmt.format(vitaCount)));
   const worst=['Low','Medium','Good'].find(level=>levels.has(level))||'';
   if(panel.dataset.supplyLevel!==worst)panel.dataset.supplyLevel=worst;
   setText($('supplySummary'),worst==='Low'?'Low · under '+supplyThresholds.lowHours+'h':worst);

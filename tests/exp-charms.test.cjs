@@ -282,6 +282,10 @@ test('consumables use the two-hour and one-day defaults independently and clear 
   const list=$('manaFoodList');
   const levels=()=>[$('allCharmsEta').parentElement,list.children[0],$('mealEta').parentElement].map(node=>node?.dataset.supplyLevel);
   render(time,charms,foods(ginseng,wine),meal);
+  assert.equal($('simpleMeal').textContent,'Meal 2H');
+  assert.equal($('simpleMeal').dataset.supplyLevel,'Medium');
+  assert.equal($('simpleMana').textContent,'Mana 2H');
+  assert.equal($('simpleVita').textContent,'Vita —');
   assert.deepEqual(levels(),['Medium','Medium','Medium']);
   assert.deepEqual(list.children.map(row=>row.children.map(child=>child.textContent)),[
     ['Ginseng','720','Estimated 2h 0m left'],['Aged wine','3','Measuring use rate']

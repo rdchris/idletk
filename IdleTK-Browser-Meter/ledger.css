@@ -1080,3 +1080,28 @@ body>header img {width:28px;height:28px}
   .navigationGroup[data-group=leaderboards] ul {grid-template-columns:repeat(2,minmax(0,1fr))}
   .navigationGroup li [data-view] {width:100%;min-height:28px;padding:3px 4px}
 }
+
+#lootPanel {--panel-control-space:88px}
+#consumablesPanel {--panel-control-space:116px}
+.dashboardPanelActions .panelViewMode {width:48px;font:600 11px/1 system-ui}
+.simpleReading {display:none}
+[data-simple]>details {display:none}
+[data-simple]>.simpleReading {
+  display:flex;align-items:center;gap:.7em;min-height:34px;box-sizing:border-box;
+  padding:4px var(--panel-control-space) 4px 10px;border:1px solid var(--hud-line);
+  background:var(--hud);color:var(--amber);font:600 13px/1.3 "Segoe UI",sans-serif;white-space:nowrap;
+}
+.simpleReading>span {min-width:0;overflow-x:auto;color:#f1e0c3;scrollbar-width:thin}
+#simpleSupplies span {color:var(--supply-color,#f1e0c3)}
+#simpleSupplies span+span {margin-left:.35em}
+@media(max-width:520px){
+  :is(#lootPanel,#consumablesPanel)[data-simple] {
+    padding-top:30px;background:var(--hud);container-type:inline-size;
+  }
+  [data-simple]>.simpleReading {
+    gap:5px;padding-inline:5px;font-size:clamp(10px,3.3cqi,13px);
+  }
+  #simpleSupplies span+span {margin-left:0}
+  #simpleExp,#simpleMana {font-size:0}
+  :is(#simpleExp,#simpleMana)::after {content:attr(data-short);font-size:clamp(10px,3.3cqi,13px)}
+}

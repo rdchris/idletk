@@ -222,6 +222,11 @@ function renderHuntLoot(root,hunt,archiveKey,defaultOpen=true){
   if(hasGatheredGold&&hasKillGold)goldBreakdown.push({icon:'raw-gold',label:'Chests and automatic sales',amount:gold-hunt.rawGold});
   const quantity=rows=>rows.reduce((total,row)=>total+row.amount,0);
   const values=[hunt.ambers,gold,drops&&quantity(food),drops&&quantity(items)];
+  if(root.id==='liveLoot'){
+    const labels=['Amber',hasKillGold&&!hasGatheredGold?'Kill gold':'Gold','Food','Items'];
+    const summary=labels.map((label,i)=>label+' '+(Number.isFinite(values[i])?lootNumber.format(values[i]):'—')).join(' · ');
+    setText($('simpleLoot'),summary);
+  }
   const asDrops=rows=>rows.map(({id,name,amount})=>({id,label:name,amount,multiplier:true}));
   const breakdowns=[
     amberDrops(hunt).map(({type,label,amount})=>({icon:type,label:type?label+' amber':label,amount,multiplier:true})),
