@@ -68,7 +68,7 @@ function renderHuntDuel(){
 }
 function huntBoardMeasurements(h){
   const {id,date,cave,ms,sentryMs,sentryPct,confirmedSentryMs,sentryDps:dps,standardDps:totalDps,sentryDpsPerMana,xp,rate,rankXp,rankRate,cap}=h;
-  return {id,date,ended:h.ended||date,excluded:h.excluded,cave,ms,sentryMs,sentryPct,confirmedSentryMs,dps,totalDps,sentryDpsPerMana,xp,rate,rankXp,rankRate,totalXpRate:rate,cap};
+  return {id,date,ended:h.ended||date,excluded:h.excluded,xpCapped:h.xpCapped,cave,ms,sentryMs,sentryPct,confirmedSentryMs,dps,totalDps,sentryDpsPerMana,xp,rate,rankXp,rankRate,totalXpRate:rate,cap};
 }
 function huntBoardEntry(h,metric){
   if(h.excluded||!h.complete||!qualifiesLeaderboardDuration(h.ms)||!meetsPartyRankMinimum(partyRankClock(h,metric)))return null;
@@ -172,6 +172,7 @@ function latestHuntStanding(h,ranks,metric){
   if(!meetsPartyRankMinimum(time)){
     return 'Unranked · '+comparisonDuration(time)+' of the 10m required in Sentry Rooms.';
   }
+  if(h.xpCapped&&['xp','rate'].includes(metric))return 'Unranked · The XP bar reached its cap during this hunt.';
   if(ranks.has(h.id))return '#'+ranks.get(h.id)+' of '+ranks.size;
   if(Number.isFinite(h[metric])){
     return 'Unranked · This ranking requires 95% max mana coverage'+(metric==='dps'?' in Sentry Rooms.':'.');

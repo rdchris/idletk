@@ -68,8 +68,9 @@ function renderRoomYields(root,rooms){
 }
 function huntMeasurements(id){
   const groups=new Map(),actors=new Map(),segments=new Map();
-  let total=0,hits=0,completed=false,ended=0,excluded=false;
+  let total=0,hits=0,completed=false,ended=0,excluded=false,xpCapped=false;
   function add(r){
+    xpCapped||=cappedHuntXp(r);
     excluded||=isPalaceRun(r);
     const seg=r.segment||(r.source==='Capture'?r.id.slice(0,-(r.actor.length+1)):id);
     completed||=r.source==='Capture'&&r.huntComplete===true;ended=Math.max(ended,r.date||0);hits+=r.hits||0;
@@ -99,7 +100,7 @@ function huntMeasurements(id){
     const xp=huntExperience(slices),damageMs=slices.reduce((n,s)=>n+s.damageMs,0);
     const caves=[...new Set(slices.map(s=>caveLabel(s.room,s.cave,s.roomName)))];
     const caps=slices.flatMap(s=>s.mana?[s.mana.capMin,s.mana.capMax].filter(Number.isFinite):[]);
-    const report={id,excluded,completed,ended,rankXp:huntExperience(slices,true),started:Math.min(...slices.map(s=>s.start||ended)),hits,xp,caves,
+    const report={id,excluded,xpCapped,completed,ended,rankXp:huntExperience(slices,true),started:Math.min(...slices.map(s=>s.start||ended)),hits,xp,caves,
       total,duration,damageMs,sentryMs:totalSentryMs(slices),roster,rows:[...groups.values()],roomYields:roomYields(slices),manaRange:caps.length?[Math.min(...caps),Math.max(...caps)]:null};
     return {report,slices};
   }

@@ -249,6 +249,8 @@ test('the completed hunt retains its own closing XP bar through checkpoints, sha
       env.addHuntRow(hunt, env.compactEvidenceRow(merge(a,b)));
       const summary = env.summarizeHunt(hunt);
       assert.equal(summary.ms, 65000);
+      assert.equal(summary.xp, null);
+      assert.equal(summary.rankRate, null);
       assert.deepEqual({...summary.endXpBar}, {size:120000,remaining:0});
     }
   }

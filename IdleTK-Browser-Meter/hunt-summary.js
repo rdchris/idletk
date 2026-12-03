@@ -38,7 +38,7 @@ function partyRankExplanation(metric,weighted=false){
     totalDps:'Party damage across all rooms divided by captured hunt seconds, including idle time.',
     xp:'All kill XP the party earned during the captured hunt.'
   };
-  return '#1 has the highest '+rankMetricNames[metric]+(weighted?' per 1M Sonia max mana':'')+'. '+definitions[metric];
+  return '#1 has the highest '+rankMetricNames[metric]+(weighted?' per 1M Sonia max mana':'')+'. '+definitions[metric]+(['rate','xp'].includes(metric)?' Hunts that reached the XP cap are excluded.':'');
 }
 function rememberMemberModel(models,row,time){
   let model=models.get(row.actor);
@@ -252,6 +252,7 @@ function newHuntSummary(id){
 }
 function addHuntRow(h,r){
   addTargetReading(h.targetReadings,r);
+  h.xpCapped||=cappedHuntXp(r);
   h.excluded||=isPalaceRun(r);
   h.sentryOnly||=r.archiveSentryOnly===true;
   const standard=r.standardDamage??(r.sentryRoom===true&&!r.sentryDamageUnavailable?r.damage:null);
@@ -319,7 +320,7 @@ function addHuntRow(h,r){
   if(!h.members.has(r.actor))h.members.set(r.actor,new Set());
   h.members.get(r.actor).add(readableItem(r.weapon));
 }
-function summarizeHunt({id,targetReadings,members,models,segments,rooms,roomKeys,actors,supportByActor,caves,complete,endXpBar,damage,excluded,ended,sentry,sentryOnly,standardDamage,standardComplete}){
+function summarizeHunt({id,targetReadings,members,models,segments,rooms,roomKeys,actors,supportByActor,caves,complete,endXpBar,xpCapped,damage,excluded,ended,sentry,sentryOnly,standardDamage,standardComplete}){
   let ms=0,low=Infinity,high=-Infinity,area=0,coverage=0,date=0;
   let capArea=0,capCoverage=0,sentryCapArea=0,sentryCapCoverage=0,confirmedSentryMs=0;
   const debuffs={observedMs:0,anyMs:0,effects:Object.create(null)};
@@ -339,7 +340,7 @@ function summarizeHunt({id,targetReadings,members,models,segments,rooms,roomKeys
       sentryCapArea+=cap*sentryMeasured;sentryCapCoverage+=sentryMeasured;
     }
     if(r.mana){low=Math.min(low,r.mana.capMin);high=Math.max(high,r.mana.capMax);area+=r.mana.mean*r.mana.ms;coverage+=r.mana.ms}}
-  const xp=huntExperience(segments.values()),rankXp=huntExperience(segments.values(),true);
+  const xp=xpCapped?null:huntExperience(segments.values()),rankXp=xpCapped?null:huntExperience(segments.values(),true);
   const incompleteMembers=new Set();
   for(const segment of segments.values())for(const name of segment.listed){
     if(segment.measured.has(name))continue;
@@ -355,7 +356,7 @@ function summarizeHunt({id,targetReadings,members,models,segments,rooms,roomKeys
   const sentryDpsPerMana=sentryDps!==null&&sentryCap!==null?sentryDps*1e6/sentryCap:null;
   const damageMs=sentryOnly?confirmedSentryMs:ms;
   const standardDps=standardComplete&&ms>0?standardDamage*1000/ms:null;
-  return {...huntLootTotals(segments.values()),targeting:huntTargetingText(targetReadings),mobDebuffs:debuffs.observedMs?debuffs:null,endXpBar,standardDps,sentry,sentryOnly,damageMs,sentryDamage,sentryDps,sentryDpsPerMana,sentryCap,confirmedSentryMs,sentryMs,sentryPct:sentryPercent(sentryMs,ms),excluded,ended,models,damage,dps:damageMs?damage*1000/damageMs:null,complete,actors,supportByActor,cave:[...caves].join(', '),cap,id,date,roomKeys:[...roomKeys].join(' '),rooms:[...rooms].join(', '),members,incompleteMembers,xp,ms,rankXp,rankRate:rankXp!==null&&ms?rankXp*3600000/ms:null,rate:xp!==null&&ms?xp*3600000/ms:null,low,high,avg:coverage?area/coverage:null};
+  return {...huntLootTotals(segments.values()),targeting:huntTargetingText(targetReadings),mobDebuffs:debuffs.observedMs?debuffs:null,endXpBar,xpCapped,standardDps,sentry,sentryOnly,damageMs,sentryDamage,sentryDps,sentryDpsPerMana,sentryCap,confirmedSentryMs,sentryMs,sentryPct:sentryPercent(sentryMs,ms),excluded,ended,models,damage,dps:damageMs?damage*1000/damageMs:null,complete,actors,supportByActor,cave:[...caves].join(', '),cap,id,date,roomKeys:[...roomKeys].join(' '),rooms:[...rooms].join(', '),members,incompleteMembers,xp,ms,rankXp,rankRate:rankXp!==null&&ms?rankXp*3600000/ms:null,rate:xp!==null&&ms?xp*3600000/ms:null,low,high,avg:coverage?area/coverage:null};
 }
 const cachedHuntSummaries=new Map();
 async function visitHuntSummaries(visit,capturedOnly=false,options={}){

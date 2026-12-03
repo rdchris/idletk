@@ -133,9 +133,11 @@ function observeBagTime(actor,keys,time){
 }
 const bench=new Map(), huntAnalysis=new Map();
 let segmentId=crypto.randomUUID(), huntId=makeHuntId(), context='',lineup='',partySize=0,began=0,revision=0,written=-1,busy=false;
+let huntXpCapped=false;
 let started=Date.now(),activeCave=null,mana=null,poetName='';
 function makeHuntId(){return Date.now().toString(36)+'-'+crypto.randomUUID()}
 function newHuntIdentity(){
+  huntXpCapped=false;
   live.lootDrops?.clear();
   segmentGatheredGold=huntGatheredGold=tracksGatheredGold?0:null;
   huntBuffUptime=effectClock();huntDebuffUptime=effectClock();previousDebuffFrame=null;
@@ -238,6 +240,7 @@ function journalState(s){
   if(!s.room||s.room==='|')return;
   const time=observeBoundary(s.room,s.stamp,elapsed());if(activeCave==='')return;
   live.xpBar=s.xpBar??null;
+  huntXpCapped||=s.xpBar?.remaining===0;
   if(s.manaFoods!==undefined)live.manaFoods=observeManaFoods(live.manaFoods,s.manaFoods,time);
   if(s.vitaFoods!==undefined)live.vitaFoods=s.vitaFoods&&{items:s.vitaFoods,time};
   if(s.mealSupply!==undefined)live.mealSupply=s.mealSupply&&{...s.mealSupply,time};
@@ -391,6 +394,7 @@ function segmentRecords(time){
   if(!context)return [];
   const lootDrops=[...segmentLootDrops.values()].map(drop=>({...drop}));
   return [...bench].map(([actor,b],index)=>sentryArchiveRun({
+    ...(!index&&huntXpCapped&&{xpCapped:true}),
     ...(!index&&segmentDebuffs&&{mobDebuffs:debuffCheckpoint()}),
     ...(!index&&segmentWeaponBuffs&&{weaponBuffs:{observedMs:Math.round(segmentWeaponBuffs.observedMs),
       ...(segmentWeaponBuffs.slotMs&&{slotMs:JSON.parse(JSON.stringify(segmentWeaponBuffs.slotMs))}),

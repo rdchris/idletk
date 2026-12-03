@@ -156,13 +156,14 @@ function mergeRunCheckpoint(old,row,restoring){
   const weaponBuffs=fullestDebuffCheckpoint(kept.weaponBuffs,other.weaponBuffs);
   const weaponStats=sameIntervalWeaponStats(kept,other);
   if(kept===old&&targetingNote===old.targetingNote&&targetRules===old.targetRules&&mobDebuffs===old.mobDebuffs&&weaponBuffs===old.weaponBuffs&&weaponStats===old.weaponStats&&(!row.finished||old.finished)&&(!row.huntComplete||old.huntComplete)&&
-    (!row.trial||old.trial)&&(!row.endXpBar||old.endXpBar)&&(!isPalaceRun(row)||isPalaceRun(old)))return old;
+    (!cappedHuntXp(row)||cappedHuntXp(old))&&(!row.trial||old.trial)&&(!row.endXpBar||old.endXpBar)&&(!isPalaceRun(row)||isPalaceRun(old)))return old;
   return {...kept,finished:old.finished||row.finished,huntComplete:old.huntComplete||row.huntComplete,
     ...(mobDebuffs&&{mobDebuffs}),
     ...(weaponBuffs&&{weaponBuffs}),
     ...(weaponStats&&{weaponStats}),
     ...(targetingNote&&{targetingNote}),...(targetRules&&{targetRules}),
     ...((kept.trial||other.trial)&&{trial:(row.huntComplete&&row.trial)||(old.huntComplete&&old.trial)||kept.trial||other.trial}),
+    ...((cappedHuntXp(old)||cappedHuntXp(row))&&{xpCapped:true}),
     endXpBar:kept.endXpBar??old.endXpBar??row.endXpBar,
     palace:isPalaceRun(old)||isPalaceRun(row)||undefined};
 }
@@ -245,7 +246,7 @@ function compactEvidenceRow(source){
   return {...(Object.hasOwn(row,'effectiveDamage')&&{effectiveDamage:row.effectiveDamage,effectiveRawDamage:row.effectiveRawDamage,
     effectiveStandardDamage:row.effectiveStandardDamage,effectiveSupportDamage:row.effectiveSupportDamage}),id,hunt,source:kind,actor,role,player:row.player,portrait,weapon,bagReading:row.bagReading,kit,room,roomName,lineup,size,segment,offsetMs,cave,
     duration,archiveSentryOnly,sentryRoom,sentryMs,sentryDamageUnavailable,started,date,mana,lfg,lfgObserved,standardDamage,damage,rawDamage,supportDamage,
-    hits,control,heldControl,maxVita,kills,xp,charmXp,ambers,amberTypes,lootDrops,rawGold,gatheredGold,combatMs,other,finished,huntComplete,palace,...(row.trial&&{trial:row.trial}),...(row.endXpBar&&{endXpBar:row.endXpBar}),
+    hits,control,heldControl,maxVita,kills,xp,charmXp,ambers,amberTypes,lootDrops,rawGold,gatheredGold,combatMs,other,finished,huntComplete,palace,...(row.trial&&{trial:row.trial}),...(row.xpCapped&&{xpCapped:true}),...(row.endXpBar&&{endXpBar:row.endXpBar}),
     ...(row.mobDebuffs&&{mobDebuffs:row.mobDebuffs}),
     ...(row.weaponBuffs&&{weaponBuffs:row.weaponBuffs}),...(row.defensiveSlots&&{defensiveSlots:row.defensiveSlots}),
     ...(row.targetRules&&{targetRules:row.targetRules}),...(row.targetingNote&&{targetingNote:row.targetingNote}),
@@ -634,6 +635,9 @@ function charmFreeXp(segment){
   if(segment.xp===0)return 0;
   const {xp,charmXp}=segment;
   return Number.isFinite(xp)&&Number.isFinite(charmXp)&&charmXp>=0&&charmXp<=xp?xp-charmXp:null;
+}
+function cappedHuntXp(row){
+  return row.xpCapped===true||row.endXpBar?.remaining===0;
 }
 function huntExperience(segments,withoutCharms=false){
   let sum=0,count=0;

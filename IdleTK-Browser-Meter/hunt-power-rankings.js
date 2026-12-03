@@ -23,6 +23,7 @@ function collectHuntPowerSegments(rows, hunt) {
     if (!segments.has(key)) segments.set(key, []);
     segments.get(key).push(row);
   }
+  const xpCapped = rows.some(cappedHuntXp);
   const results = [];
   for (const members of segments.values()) {
     const lead = members.find(r => r.actor === r.player) ?? members.find(r => r.role === 'Player');
@@ -57,7 +58,7 @@ function collectHuntPowerSegments(rows, hunt) {
         members:roster.map(name => huntPowerMember(name, actors.get(name), name === player ? 'Player' : undefined)),
         totalDamage:sum(totalDamage), sentryDamage:sum(sentryDamage)};
     }
-    results.push({hunt, ended, offset:clock.offsetMs ?? 0, ms, sentryMs, xp:clock.xp,
+    results.push({hunt, xpCapped, ended, offset:clock.offsetMs ?? 0, ms, sentryMs, xp:clock.xp,
       rankXp:charmFreeXp(clock), mana:clock.mana, recruits, group});
   }
   return results;
@@ -96,9 +97,10 @@ function addHuntPowerReading(board, entry, segment) {
   }
 }
 
-function buildHuntPowerBoards(segments) {
+function buildHuntPowerBoards(segments, xpOnly = false) {
   const recruits = new Map(), groups = new Map();
   for (const segment of segments.sort((a, b) => b.ended - a.ended || a.hunt.localeCompare(b.hunt) || b.offset - a.offset)) {
+    if (xpOnly && segment.xpCapped) continue;
     for (const entry of segment.recruits) addHuntPowerReading(recruits, entry, segment);
     if (segment.group) addHuntPowerReading(groups, segment.group, segment);
   }
@@ -145,7 +147,9 @@ function setupHuntPowerRankings() {
     const {metric, weighted, includeCharms} = readHuntRankSettings();
     const label = boardMetricLabel(metric, weighted, includeCharms);
     const focused = root.contains(document.activeElement) ? document.activeElement.dataset.powerEntry : null;
-    const rows = huntBoardXp(boards[$(scope==='groups'?'groupRankMode':'recruitRankMode').value][scope], includeCharms).map(entry => ({...entry, score:huntScore(entry, metric, weighted)}))
+    const mode = $(scope==='groups'?'groupRankMode':'recruitRankMode').value;
+    const basis = ['xp','rate'].includes(metric) ? boards[mode].xp : boards[mode].all;
+    const rows = huntBoardXp(basis[scope], includeCharms).map(entry => ({...entry, score:huntScore(entry, metric, weighted)}))
       .sort((a, b) => compareValues(a.score, b.score, true) || b.ended - a.ended ||
         a.label.localeCompare(b.label) || (a.detail || '').localeCompare(b.detail || ''));
     let previous, place;
@@ -198,9 +202,12 @@ function setupHuntPowerRankings() {
         next.set(meta.id, {revision:meta.revision, mode, segments:eligible && mode ? collectHuntPowerSegments(rows, meta.id) : []});
       });
       if (version !== request) return;
-      const nextBoards = Object.fromEntries(['clan','four'].map(mode =>
-        [mode, buildHuntPowerBoards([...next.values()].filter(hunt => hunt.mode === mode).flatMap(hunt => hunt.segments))]));
-      const names = new Set(Object.values(nextBoards).flatMap(board => Object.values(board)).flatMap(entries => entries.flatMap(entry => entry.members.map(member => member.name))));
+      const nextBoards = Object.fromEntries(['clan','four'].map(mode => {
+        const segments = [...next.values()].filter(hunt => hunt.mode === mode).flatMap(hunt => hunt.segments);
+        const all = buildHuntPowerBoards(segments);
+        return [mode, {all, xp:segments.some(s => s.xpCapped) ? buildHuntPowerBoards(segments, true) : all}];
+      }));
+      const names = new Set(Object.values(nextBoards).flatMap(board => Object.values(board.all)).flatMap(entries => entries.flatMap(entry => entry.members.map(member => member.name))));
       const nextProfiles = new Map();
       // The stored profile has the celebration pose even when a segment already has standing art.
       await loadLineupProfiles([[...names].map(name => ({name}))], nextProfiles);

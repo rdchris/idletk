@@ -132,6 +132,7 @@ function sharedRun(old, row) {
     ...(weaponBuffs&&{weaponBuffs}),
     ...(weaponStats&&{weaponStats}),
     ...(targetRules&&{targetRules}),...(targetingNote&&{targetingNote}),
+    ...((cappedHuntXp(old)||cappedHuntXp(row))&&{xpCapped:true}),
     endXpBar: kept.endXpBar ?? old.endXpBar ?? row.endXpBar,
     palace: isPalaceRun(old) || isPalaceRun(row) || undefined };
 }

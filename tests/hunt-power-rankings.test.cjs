@@ -95,3 +95,16 @@ test('missing legacy damage, lineup and mana do not invent a score or erase meas
   const unresolved = rows.map(row => ({...row, lineup:''}));
   assert.equal(build([unresolved]).groups.length, 0);
 });
+
+test('capped hunts contribute neither XP nor time to the lineup XP hour', () => {
+  const allies = [['Ari','war_axe',180000]];
+  const earlier = visit('earlier', {ago:hour, minutes:60, allies, xp:12000, charms:2000});
+  const capped = visit('capped', {ago:0, minutes:60, allies, xp:600, charms:0});
+  capped[1].xpCapped = true;
+  const segments = [earlier, capped].flatMap(rows => model.collectHuntPowerSegments(rows, rows[0].hunt));
+  const xp = model.buildHuntPowerBoards(segments, true).groups[0];
+  assert.equal(xp.rate, 12000);
+  assert.equal(xp.rankRate, 10000);
+  assert.equal(xp.hunt, 'earlier');
+  assert.equal(model.buildHuntPowerBoards(segments).groups[0].hunt, 'capped');
+});

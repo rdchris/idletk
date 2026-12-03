@@ -107,10 +107,11 @@ async function loadLineupProfiles(rosters,profiles){
 }
 
 function caveHuntResult(report){
-  const {id,ended,duration,sentryMs,xp,total,roster}=report;
+  const {id,ended,duration,sentryMs,total,roster}=report;
+  const xp=report.xpCapped?null:report.xp;
   const rooms=report.roomYields||[],damageMs=report.damageMs??duration;
   const kills=rooms.length&&rooms.every(r=>Number.isFinite(r.kills))?rooms.reduce((sum,r)=>sum+r.kills,0):null;
-  return {id,ended,duration,damageMs,sentryMs,sentryPct:sentryPercent(sentryMs,duration),xp,total,kills,rankRate:Number.isFinite(report.rankXp)&&duration>0?report.rankXp*3600000/duration:null,xpRate:Number.isFinite(xp)?xp*3600000/duration:null,dps:damageMs>0?total*1000/damageMs:null,
+  return {id,ended,duration,damageMs,sentryMs,xpCapped:report.xpCapped,sentryPct:sentryPercent(sentryMs,duration),xp,total,kills,rankRate:!report.xpCapped&&Number.isFinite(report.rankXp)&&duration>0?report.rankXp*3600000/duration:null,xpRate:Number.isFinite(xp)?xp*3600000/duration:null,dps:damageMs>0?total*1000/damageMs:null,
     members:roster.map(m=>({name:m.actor,role:m.role,portrait:m.portrait,bagItems:m.bagItems,items:m.weapons,
       weapons:m.weapons.map(readableItem).join(' / ')||'Unknown weapon',dps:damageMs>0?m.damage*1000/damageMs:null}))};
 }
@@ -246,7 +247,7 @@ function compareConsecutiveHunts(previous,current,cave){
     if(!r.roomYields.every(room=>Number.isFinite(room[key])))return null;
     return r.roomYields.reduce((sum,room)=>sum+room[key],0)*unit/r.duration;
   };
-  const xpRate=r=>Number.isFinite(r.xp)?r.xp*3600000/r.duration:null;
+  const xpRate=r=>!r.xpCapped&&Number.isFinite(r.xp)?r.xp*3600000/r.duration:null;
   const metrics=[['Sentry DPS',partyDps(previous),partyDps(current)],['Kill XP/hour',xpRate(previous),xpRate(current)],
     ['Kills/min',rate(previous,'kills',60000),rate(current,'kills',60000)],
     ['Sentry time',sentryPercent(previous.sentryMs,previous.duration),sentryPercent(current.sentryMs,current.duration),'pp']];
