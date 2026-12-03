@@ -47,7 +47,8 @@ function createLedgerNavigation(nav, {meter = false, openView}) {
 
   const directory = document.createElement('div');
   directory.className = 'navigationDirectory';
-  const sections = meter ? {Dashboard: [['live', 'Live Dashboard']], ...ledgerSections} : ledgerSections;
+  const sections = meter ? {Dashboard: [['live', 'Dashboard']], ...ledgerSections} : ledgerSections;
+  const meterLabels = {'group-power-rankings':'Hunt ranks', 'recent-hunts':'Recent hunts'};
   for (const [title, pages] of Object.entries(sections)) {
     const group = document.createElement('div'), heading = document.createElement('span'), list = document.createElement('ul');
     const key = title.toLowerCase();
@@ -59,11 +60,10 @@ function createLedgerNavigation(nav, {meter = false, openView}) {
     heading.textContent = title;
     for (const [id, label] of pages) {
       const entry = document.createElement('li');
-      entry.append(pageItem(id, label));
+      entry.append(pageItem(id, meter ? meterLabels[id] || label : label));
       list.append(entry);
     }
     group.append(heading, list);
-    if (meter && key === 'dashboard') group.append(document.getElementById('status'));
     directory.append(group);
   }
   nav.prepend(directory);

@@ -13,8 +13,11 @@ function controls(pendingLabel='Connecting…'){
   const button=$('connect');
   button.classList.toggle('needsConnection',!ready&&!pending);
   button.textContent=pending && pendingLabel==='Connecting…'?pendingLabel:'Connect to IdleTK';
+  const stopping=pending&&pendingLabel==='Disconnecting…';
+  button.hidden=ready||stopping;
   button.disabled=pending||ready;
   const stop=$('disconnect');
+  stop.hidden=!ready&&!stopping;
   stop.disabled=pending||!ready;
   stop.textContent=pendingLabel==='Disconnecting…'?pendingLabel:'Disconnect';
 }
