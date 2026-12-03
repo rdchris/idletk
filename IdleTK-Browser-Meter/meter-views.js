@@ -218,7 +218,7 @@ function selectView(view,huntId){
   $('liveView').hidden=!live;
   updateDashboardPanels();
   archiveFrame.hidden=live;
-  archiveRefresh.hidden=live;
+  $('archiveActions').hidden=live;
   skip.href=live?'#main':'#archiveView';
   skip.textContent=live?'Skip to dashboard':'Skip to current page';
   markView(view);
