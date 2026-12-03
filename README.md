@@ -10,6 +10,17 @@ The Chrome extension records combat from an open IdleTK game tab and displays a 
 
 See the [meter guide](IdleTK-Browser-Meter/README.txt) for debugger permissions, hunt controls, and damage attribution.
 
+## Hide the live recording banner on Windows
+
+If you already have an **IdleTK Chrome** desktop shortcut, skip to step 3.
+
+1. Copy your usual Google Chrome shortcut to the desktop and name the copy **IdleTK Chrome**.
+2. Right-click the copy and choose **Properties → Shortcut**. At the end of **Target**, after the closing quote and any existing arguments, add a space followed by `--silent-debugger-extension-api`. Keep the existing path and arguments. For example, a target with just the executable path becomes `"C:\Program Files\Google\Chrome\Application\chrome.exe" --silent-debugger-extension-api`. Click **OK**.
+3. When your hunt finishes, disconnect the meter and choose **Exit** from Chrome’s menu. Chrome reads this switch at startup, so fully exit before opening **IdleTK Chrome**.
+4. Open your game tab and click **Connect to IdleTK** in the meter. The **Live** indicator confirms recording.
+
+The switch hides debugger banners for all extensions in that Chrome session. To restore the banners, fully exit Chrome and reopen it using a shortcut without the switch.
+
 ## Hide the live recording banner on macOS
 
 When you finish recording, disconnect the meter and quit Chrome with **Command-Q**. Open `Open-IdleTK-Chrome.command` from the project folder, then connect the meter as usual. The launcher uses your existing Chrome profile and hides debugger banners for all extensions in that Chrome session. Use the launcher each time you want to record without the banner.
