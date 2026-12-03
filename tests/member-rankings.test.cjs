@@ -23,12 +23,12 @@ test('rank each Sentry lineup on one shared clock and distinguish missing suppor
 
 test('top characters average each of their latest ten Sentry hunt rates across both caves',async()=>{
   const ctx=vm.createContext({});
-  for(const file of ['database','hunt-simulator','member-rankings']){
+  for(const file of ['database','hunt-simulator','hunt-summary','member-rankings']){
     vm.runInContext(fs.readFileSync('IdleTK-Browser-Meter/'+file+'.js','utf8'),ctx);
   }
   const sonia={actor:'Sonia',role:'Player'},staff={actor:'Staff',role:'mage'},leaf={actor:'Leaf',role:'mage'};
-  function capture(n,members,{dps=100,cave='Dragon 6',duration=60000,sentryRoom=true,complete=true,part=0}={}){
-    return [sonia,...members].map((member,index)=>({...member,hunt:'hunt'+n,source:'Capture',date:n*1e6+duration+part,
+  function capture(n,members,{dps=100,cave='Dragon 6',duration=1200000,sentryRoom=true,complete=true,part=0}={}){
+    return [sonia,...members].map((member,index)=>({...member,hunt:'hunt'+n,source:'Capture',segment:n+'|'+part,date:n*1e6+duration+part,
       lineup:members.map(m=>m.actor).join(' / '),cave,duration,sentryRoom,archiveSentryOnly:true,
       damage:dps*duration/1000/(members.length+1),huntComplete:complete&&index===0}));
   }
@@ -37,8 +37,8 @@ test('top characters average each of their latest ten Sentry hunt rates across b
     const cave=n%2?'Hill Ogres 6':'Dragon 6';
     groups.push(capture(n,[staff],{cave,dps:20*n}));
   }
-  groups.push(capture(11,[staff],{cave:'Hill Ogres 6',dps:1000,duration:120000,part:1,sentryRoom:false}));
-  groups.push(capture(11,[staff],{cave:'hamecho_6',dps:40,duration:120000,part:2}));
+  groups.push(capture(11,[staff],{cave:'Hill Ogres 6',dps:1000,duration:2400000,part:1,sentryRoom:false}));
+  groups.push(capture(11,[staff],{cave:'hamecho_6',dps:40,duration:2400000,part:2}));
   groups.push(capture(12,[staff],{cave:'Hill Ogres 5',dps:50000}));
   groups.push(capture(13,[staff],{cave:'Hill Ogres 6',dps:50000,complete:false}));
   groups.push(capture(14,[staff],{cave:'Tiger Palace',dps:50000}));

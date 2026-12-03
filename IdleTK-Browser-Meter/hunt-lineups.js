@@ -84,8 +84,8 @@ function renderHuntLeaders(parent,current,history,notice){
     const basis=xp?(toggle.checked?history.withCharms:history):history[key];
     explanation.textContent=partyRankExplanation(metric.value);
     const time=partyRankClock(current,metric.value);
-    qualification.hidden=meetsPartyRankMinimum(time);
-    if(!qualification.hidden)qualification.textContent=Number.isFinite(time)?
+    qualification.hidden=qualifiesLeaderboardDuration(current.duration)&&meetsPartyRankMinimum(time);
+    if(!qualification.hidden)qualification.textContent=!qualifiesLeaderboardDuration(current.duration)?'Hunts must last longer than 15 minutes to rank.':Number.isFinite(time)?
       'This hunt recorded '+comparisonDuration(time)+' of the 10 minutes of confirmed Sentry time required to rank.':
       'Sentry Room time was unrecorded for this hunt.';
     label.hidden=!xp;

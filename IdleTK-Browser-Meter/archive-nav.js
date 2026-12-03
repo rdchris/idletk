@@ -152,5 +152,6 @@ archiveCheckpoints.addEventListener('message',({data})=>{
 bindOverkillSwitch($('archiveOverkillToggle'),refreshArchiveDamage,document.querySelectorAll('select[data-overkill-basis]'));
 window.addEventListener('hashchange',openArchivePage);
 setupXpProgress();
+$('allTimeRankMode').onchange=()=>renderRecruitPowerRankings(recruitPowerHunts);
 setupWeaponRecords();
 openArchivePage();

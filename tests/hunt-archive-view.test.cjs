@@ -276,7 +276,7 @@ test('the visible party leaderboard reranks on each committed hunt and loads mis
     channels.get('idletk-party-checkpoints').onmessage({data});
     await new Promise(resolve => setImmediate(resolve));
   };
-  hunts.push(capture('exact', 1, 100, 1e6, 'Dragon 6', 600000));
+  hunts.push(capture('exact', 1, 100, 1e6, 'Dragon 6', 1200000));
   await checkpoint({changedHunts:['exact'], liveHunt:'exact', finished:false});
   assert.equal(reads, 0);
   await checkpoint({changedHunts:['exact'], liveHunt:null, finished:true});
@@ -286,16 +286,16 @@ test('the visible party leaderboard reranks on each committed hunt and loads mis
   assert.equal(reads, 2);
   assert.deepEqual(table.children, ['exact']);
   assert.equal($('rankLatest').hidden, false);
-  assert.match($('rankLatestStatus').textContent, /9m 59s of the 10m required/);
+  assert.match($('rankLatestStatus').textContent, /longer than 15 minutes/);
   let opened;
   env.openArchivedHunt = async id => { opened = id; };
   $('rankLatestOpen').onclick();
   assert.equal(opened, 'under');
-  hunts.push(capture('imported', 3, 200, 1e6, 'Dragon 6', 600000));
+  hunts.push(capture('imported', 3, 200, 1e6, 'Dragon 6', 1200000));
   await checkpoint({changedHunts:['imported']});
   assert.deepEqual(table.children, ['imported','exact']);
   board.hidden = true;
-  hunts.push(capture('latest', 4, 300, 1e6, 'Dragon 6', 600000));
+  hunts.push(capture('latest', 4, 300, 1e6, 'Dragon 6', 1200000));
   await checkpoint({changedHunts:['latest'], liveHunt:null, finished:true});
   assert.equal(reads, 3);
   board.hidden = false;
@@ -307,9 +307,9 @@ test('the visible party leaderboard reranks on each committed hunt and loads mis
 
 test('party leaderboard cards retain the absolute XP/hour with charms for every score basis', async () => {
   const {env,$,capture}=view();
-  const hunt=capture('party',1,1000,2e6,'Dragon 6',600000);
+  const hunt=capture('party',1,1000,2e6,'Dragon 6',1200000);
   const segment=hunt.segments.get('party');
-  Object.assign(segment,{xp:100,charmXp:20});
+  Object.assign(segment,{xp:200,charmXp:40});
   env.visitHuntSummaries=async visit=>visit(env.summarizeHunt(hunt),hunt.segments);
   env.renderHuntParty=()=>{};
   $('huntMetric').value='rate';$('huntBasis').value='raw';$('rankIncludeCharms').checked=true;
@@ -332,7 +332,7 @@ test('party leaderboard cards retain the absolute XP/hour with charms for every 
   assert.deepEqual(totals(),[['Total XP/hour','600']]);
   assert.deepEqual(readings()[0],['XP/hour without charms / 1M mana','240']);
   $('huntMetric').value='sentryMs';$('huntMetric').onchange();
-  for(const [xp,expected] of [[100,'600'],[0,'0'],[undefined,'—']]){
+  for(const [xp,expected] of [[200,'600'],[0,'0'],[undefined,'—']]){
     Object.assign(segment,{xp,charmXp:undefined});
     await env.loadHuntRanks();
     assert.deepEqual(totals(),[['Total XP/hour',expected]]);
@@ -372,12 +372,12 @@ test('party standings rank whole-hunt DPS, Sentry DPS and XP/hour independently'
 
 test('latest completed hunt stays accessible past page one and explains missing ranking measurements', async () => {
   const {env, $, capture} = view();
-  const hunts = Array.from({length:32}, (_,i) => capture('hunt-'+i, i+1, 3300-i*100, 1e6, 'Dragon 6', 600000));
+  const hunts = Array.from({length:32}, (_,i) => capture('hunt-'+i, i+1, 3300-i*100, 1e6, 'Dragon 6', 1200000));
   const latest = hunts.at(-1);
   const segment = [...latest.segments.values()][0];
   segment.xp = 320;
   delete segment.mana;
-  const active = capture('active', 33, 4000, 1e6, 'Dragon 6', 600000);
+  const active = capture('active', 33, 4000, 1e6, 'Dragon 6', 1200000);
   active.complete = false;
   env.visitHuntSummaries = async visit => [active, ...hunts.toReversed()].forEach(h => visit(env.summarizeHunt(h),h.segments));
   env.rankHuntCard = h => h.id;
@@ -408,12 +408,12 @@ test('latest completed hunt stays accessible past page one and explains missing 
 test('cave route renders standing lineups, sorts by both DPS metrics and reranks after a saved hunt', async () => {
   const {env, $, channels, capture} = view();
   const hunts = [
-    capture('a', 1000, 120, 4e6, 'Dragon 6'),
-    capture('b', 2000, 60, 1e6, 'Dragon 6'),
-    capture('c', 3000, 150, 2e6, 'Dragon 5')
+    capture('a', 1000000, 120000, 4e6, 'Dragon 6',1000000),
+    capture('b', 2000000, 60000, 1e6, 'Dragon 6',1000000),
+    capture('c', 3000000, 150000, 2e6, 'Dragon 5',1000000)
   ];
-  Object.assign(hunts[0].segments.get('a'), {xp:2, charmXp:1});
-  Object.assign(hunts[1].segments.get('b'), {xp:3, charmXp:2});
+  Object.assign(hunts[0].segments.get('a'), {xp:2000, charmXp:1000});
+  Object.assign(hunts[1].segments.get('b'), {xp:3000, charmXp:2000});
   env.visitHuntSummaries = async visit => hunts.forEach(h => visit(env.summarizeHunt(h),h.segments));
   await env.openHuntArchive();
   assert.equal($('archiveCaves').children.length, 2);
@@ -426,7 +426,7 @@ test('cave route renders standing lineups, sorts by both DPS metrics and reranks
   const meta = card => card.children[0].children[0].children;
   assert.equal(recent().length, 1);
   assert.equal(meta(recent()[0])[0].textContent, 'Dragon 5');
-  hunts.push(capture('d', 4000, 180, 3e6, 'Dragon 6'));
+  hunts.push(capture('d', 4000000, 180000, 3e6, 'Dragon 6',1000000));
   channels.get('idletk-party-checkpoints').onmessage({data:{finished:true}});
   await new Promise(resolve => setImmediate(resolve));
   assert.equal($('recentCaveTitle').textContent, 'Last 3 hunts in Dragon 6');
@@ -472,7 +472,7 @@ test('cave route renders standing lineups, sorts by both DPS metrics and reranks
   $('archiveHuntSort').onchange({target:{value:'sentryDpsPerMana'}});
   assert.deepEqual(listDps(), ['180', '60', '120']);
 
-  hunts.push(capture('e', 5000, 240, 2e6, 'Dragon 6'));
+  hunts.push(capture('e', 5000000, 240000, 2e6, 'Dragon 6',1000000));
   channels.get('idletk-party-checkpoints').onmessage({data:{finished:true}});
   await new Promise(resolve => setImmediate(resolve));
   assert.deepEqual(listDps(), ['240','180', '60', '120']);
@@ -562,22 +562,22 @@ test('Hunt Archive lists the fastest completed hunts across caves by full-hunt k
   env.visitHuntSummaries=async visit=>hunts.forEach(h=>visit(env.summarizeHunt(h),h.segments));
   await env.openHuntArchive();
   assert.equal($('archiveXpLeaders').hidden,true);
-  add('legacy',10,60000,undefined);
-  add('active',11,60000,10000).complete=false;
-  add('palace',12,60000,10000,'Tiger Palace').excluded=true;
+  add('legacy',10,1200000,undefined);
+  add('active',11,1200000,10000).complete=false;
+  add('palace',12,1200000,10000,'Tiger Palace').excluded=true;
   add('no time',13,0,10000);
   await env.refreshHuntArchive();
   assert.equal($('archiveXpEmpty').hidden,false);
   assert.equal($('archiveXpTable').hidden,true);
 
-  add('no kills',14,60000,0);
+  add('no kills',14,1200000,0);
   await env.refreshHuntArchive();
   assert.equal($('archiveXpRows').children[0].children[2].textContent,'0');
-  add('more total',15,120000,120);
-  add('fast/old',16,60000,90,'Dragon 5').segments.get('fast/old').charmXp=80;
-  add('fast new',17,60000,90);
-  add('lower',18,60000,30);
-  add('lowest',19,60000,5);
+  add('more total',15,2400000,120);
+  add('fast/old',16,1200000,90,'Dragon 5').segments.get('fast/old').charmXp=80;
+  add('fast new',17,1200000,90);
+  add('lower',18,1200000,30);
+  add('lowest',19,1200000,5);
   await env.refreshHuntArchive();
   assert.equal($('archiveXpTable').hidden,false);
   assert.equal($('archiveXpEmpty').hidden,true);
@@ -585,9 +585,9 @@ test('Hunt Archive lists the fastest completed hunts across caves by full-hunt k
   assert.deepEqual(rows.map(cells=>cells[0].textContent),['#1','#1','#3','#4','#5']);
   assert.deepEqual(rows.map(cells=>cells[1].children[0].href),
     ['fast new','fast/old','more total','lower','lowest'].map(id=>'#history/hunt/'+encodeURIComponent(id)));
-  assert.deepEqual(rows[1].slice(2).map(cell=>cell.textContent),['5.4K','90','1m 0s','1m 0s']);
-  assert.deepEqual(rows[2].slice(2).map(cell=>cell.textContent),['3.6K','120','2m 0s','2m 0s']);
-  assert.deepEqual(rows[1].slice(2,4).map(cell=>cell.title),['5400','90']);
+  assert.deepEqual(rows[1].slice(2).map(cell=>cell.textContent),['270','90','20m 0s','20m 0s']);
+  assert.deepEqual(rows[2].slice(2).map(cell=>cell.textContent),['180','120','40m 0s','40m 0s']);
+  assert.deepEqual(rows[1].slice(2,4).map(cell=>cell.title),['270','90']);
 });
 
 test('Recent hunts highlights the selected all-time ranks alongside the latest hunt and up to nine prior runs', async () => {
@@ -603,7 +603,7 @@ test('Recent hunts highlights the selected all-time ranks alongside the latest h
     for(const [hunt,metrics] of hunts)visit({...env.summarizeHunt(hunt),...metrics},hunt.segments);
   };
   function add(id,date,cave,dps,xp,rate,cap,extra={}){
-    const hunt=capture(id,date*900000,dps*600,cap,cave,600000);
+    const hunt=capture(id,date*1800000,dps*1200,cap,cave,1200000);
     if(id==='old')hunt.members.set('Mina',new Set());
     hunts.push([hunt,{xp,rate,rankXp:xp,rankRate:rate,...extra}]);
   }
@@ -718,7 +718,7 @@ test('Recent Hunts celebrates the focused hunt’s qualifying placement and play
   const preferences=new Map(), {env,$,capture}=view(preferences);
   $('history').hidden=true;$('recent-hunts').hidden=false;$('recentMetric').value='dps';
   const hunts=[], sounds=[];
-  const add=(id,damage,duration=600000)=>hunts.push(capture(id,(hunts.length+1)*900000,damage,1e6,'Dragon 6',duration));
+  const add=(id,damage,duration=1200000)=>hunts.push(capture(id,(hunts.length+1)*900000,damage,1e6,'Dragon 6',duration));
   env.visitHuntSummaries=async visit=>hunts.forEach(h=>visit(env.summarizeHunt(h),h.segments));
   let blocked=false;
   env.Audio=class {
@@ -755,14 +755,14 @@ test('Recent Hunts celebrates the focused hunt’s qualifying placement and play
 test('Recent Hunts compares tied records to a distinct hunt and explains a missing benchmark',async()=>{
   const {env,$,capture}=view();
   $('history').hidden=true;$('recent-hunts').hidden=false;$('recentMetric').value='dps';
-  const hunts=[capture('older',900000,60000,1e6,'Dragon 6',600000)];
+  const hunts=[capture('older',900000,60000,1e6,'Dragon 6',1200000)];
   env.visitHuntSummaries=async visit=>hunts.forEach(hunt=>visit(env.summarizeHunt(hunt),hunt.segments));
   const difference=()=>$('recapRunRows').children.find(row=>row.className==='recentDifference');
   await env.refreshHuntArchive();
   assert.equal(difference(),undefined);
   assert.equal($('recentRankStatus').hidden,false);
   assert.match($('recentRankStatus').textContent,/only qualifying hunt/);
-  hunts.push(capture('latest',1800000,60000,1e6,'Dragon 6',600000));
+  hunts.push(capture('latest',1800000,60000,1e6,'Dragon 6',1200000));
   await env.refreshHuntArchive();
   assert.equal($('recentRankStatus').hidden,true);
   assert.equal(difference().children[0].children[0].textContent,'This hunt − all-time #1');
@@ -807,7 +807,7 @@ test('Recent hunts compares each recruit’s Sentry DPS by position and compares
   $('history').hidden=true;
   $('recent-hunts').hidden=false;
   function captureParty(id,date,party){
-    const hunt=env.newHuntSummary(id),duration=600000;
+    const hunt=env.newHuntSummary(id),duration=1200000;
     for(const [actor,dps] of party){
       if(dps===null){
         hunt.members.set(actor,new Set());
@@ -860,6 +860,7 @@ test('Sentry Room time ranks party visits once, includes timing-only hunts and s
     for (const actor of ['Sonia','Ari']) env.addHuntRow(hunt, {actor, segment, room, duration,
       source:'Capture', cave:'Dragon 6', huntComplete:true, weapon:'staff', damage:0, ...flags});
   };
+  for(const hunt of [short,tie,partial])add(hunt,'outside','TK060253',600000,{});
   add(timing, 'visit-1', 'TK060255', 3000000, {sentryDamageUnavailable:true});
   add(timing, 'hall', 'TK060253', 600000, {});
   add(timing, 'visit-2', 'TK060255', 754000, {sentryDamageUnavailable:true});

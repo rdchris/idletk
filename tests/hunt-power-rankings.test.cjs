@@ -4,7 +4,7 @@ const test = require('node:test');
 const vm = require('node:vm');
 
 const model = vm.createContext({});
-for (const name of ['database', 'evidence-pickers', 'tier-catalog', 'hunt-rank-roster', 'hunt-power-rankings']) {
+for (const name of ['database', 'evidence-pickers', 'tier-catalog', 'hunt-rank-roster', 'hunt-summary', 'hunt-power-rankings']) {
   vm.runInContext(fs.readFileSync('IdleTK-Browser-Meter/' + name + '.js', 'utf8'), model);
 }
 const minute = 60000, hour = 60 * minute, now = Date.UTC(2026, 11, 2, 18);
@@ -61,6 +61,19 @@ test('each lineup and weapon has its own rolling hunting hour, with shared XP co
   assert.equal(model.isStaleHuntPower(groups.find(row => row.label === 'Sonia, Bob').ended, now), true);
   assert.equal(model.isStaleHuntPower(lineup.ended, now), false);
   assert.equal(model.isStaleHuntPower(now - 24*hour, now), false);
+});
+
+test('duration uses one clock per segment and hunt modes remain distinct', () => {
+  const rows = visit('shared', {ago:0,minutes:15,allies:[['A','axe',1],['B','axe',1],['C','axe',1]]});
+  const classify = (rows, mode) => model.leaderboardCapture(rows, {trial:{gear:{mode}}});
+  assert.equal(classify(rows).eligible, false);
+  const longer = [...rows, {...rows[0], segment:'return', duration:1}];
+  assert.equal(classify(longer).eligible, true);
+  assert.equal(classify(longer).mode, 'four');
+  assert.equal(classify(longer, 'Clan hunt').mode, 'clan');
+  assert.equal(classify(rows.map(row => ({...row,size:9}))).mode, 'clan');
+  assert.equal(classify([...rows, {...rows[0], segment:'return', size:9}]).mode, null);
+  assert.equal(classify(rows.map(row => ({...row,size:undefined}))).mode, 'four');
 });
 
 test('missing legacy damage, lineup and mana do not invent a score or erase measured XP', () => {

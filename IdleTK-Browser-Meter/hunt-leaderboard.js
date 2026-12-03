@@ -71,7 +71,7 @@ function huntBoardMeasurements(h){
   return {id,date,ended:h.ended||date,excluded:h.excluded,cave,ms,sentryMs,sentryPct,confirmedSentryMs,dps,totalDps,sentryDpsPerMana,xp,rate,rankXp,rankRate,totalXpRate:rate,cap};
 }
 function huntBoardEntry(h,metric){
-  if(h.excluded||!h.complete||!meetsPartyRankMinimum(partyRankClock(h,metric)))return null;
+  if(h.excluded||!h.complete||!qualifiesLeaderboardDuration(h.ms)||!meetsPartyRankMinimum(partyRankClock(h,metric)))return null;
   return huntBoardMeasurements(h);
 }
 function withoutRankCharms(h){
@@ -166,6 +166,7 @@ function rankHuntCard(h,rank,metric,weighted,includeCharms){
 
 function latestHuntStanding(h,ranks,metric){
   if(h.excluded)return 'Unranked · Tiger Palace hunts are excluded.';
+  if(!qualifiesLeaderboardDuration(h.ms))return 'Unranked · Hunts must last longer than 15 minutes.';
   const time=partyRankClock(h,metric);
   if(!Number.isFinite(time))return 'Unranked · Sentry Room time was unrecorded.';
   if(!meetsPartyRankMinimum(time)){
@@ -227,7 +228,7 @@ function renderHuntRanks(){
     direction=longestFirst?'Longest first':'Shortest first';
   }
   $('rankDirection').textContent=direction;
-  $('rankStatus').textContent=eligible.length?rows.length+' of '+eligible.length+' qualifying hunts':qualifying.length?'No completed hunts have the measurements for this ranking.':'No completed hunts with at least 10 minutes of confirmed Sentry time.';
+  $('rankStatus').textContent=eligible.length?rows.length+' of '+eligible.length+' qualifying hunts':qualifying.length?'No completed hunts have the measurements for this ranking.':'No completed hunts longer than 15 minutes with at least 10 minutes of confirmed Sentry time.';
 }
 let characterRankVersion=0;
 async function refreshCharacterRanks(){

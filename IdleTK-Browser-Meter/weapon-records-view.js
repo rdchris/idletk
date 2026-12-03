@@ -1,4 +1,4 @@
-const weaponRecordCache=effective=>'weapon-slot-records-v6-mana'+(effective?'-effective':'');
+const weaponRecordCache=effective=>'weapon-slot-records-v7-long-hunts'+(effective?'-effective':'');
 const weaponRecordOrders={
   name:{label:'Weapon',value:w=>weaponHistoryName(w.family)},
   bestDps:{label:'Best contributed DPS',value:w=>w.bestDps?contributedDps(w.bestDps):null},
@@ -38,7 +38,8 @@ async function refreshWeaponRecords(){
       }
       if(entry?.revision!==meta.revision){
         if(!weaponRecordIndex.size)$('wrStatus').textContent='Indexing hunt '+(index.size+1)+' of '+revisions.length+'…';
-        const record=summarizeWeaponRecordHunt(await rawWeaponHunt(meta.id,effective));
+        const rows=await rawWeaponHunt(meta.id,effective);
+        const record=leaderboardCapture(rows).eligible?summarizeWeaponRecordHunt(rows):null;
         entry={id:[cache,meta.id],revision:meta.revision,record};
         await transact('reviews','readwrite',store=>store.put(entry));
       }
@@ -46,7 +47,7 @@ async function refreshWeaponRecords(){
     }
     if(effective!==hideOverkill)return;
     weaponRecordIndex=index;
-    const caves=list([...index.values()].flatMap(e=>e.record.caves));
+    const caves=list([...index.values()].flatMap(e=>e.record?.caves||[]));
     options($('wrCave'),caves.map(c=>[c,c]),'All caves');
     updateWeaponRecordScope();
   }catch(error){$('wrStatus').textContent='Could not read the hunt archive. '+error.message}
@@ -58,10 +59,10 @@ async function refreshWeaponRecords(){
 
 function updateWeaponRecordScope(){
   const cave=$('wrCave').value;
-  const records=[...weaponRecordIndex.values()].map(e=>e.record).filter(r=>r.hunt&&(!cave||r.caves.includes(cave)));
+  const records=[...weaponRecordIndex.values()].map(e=>e.record).filter(r=>r?.hunt&&(!cave||r.caves.includes(cave)));
   weaponRecordGroups=collectWeaponRecords(records,cave);
   const families=new Set(weaponRecordGroups.map(w=>w.family)).size;
-  $('wrScope').textContent=countWeaponLabel(families,'weapon family','weapon families')+' across '+countWeaponLabel(records.length,'archived hunt')+(cave?' in '+cave:'');
+  $('wrScope').textContent=countWeaponLabel(families,'weapon family','weapon families')+' across '+countWeaponLabel(records.length,'archived hunt')+' longer than 15 minutes'+(cave?' in '+cave:'');
   showWeaponRecordBoards();
   if($('wrDialog').open){
     const selected=weaponRecordGroups.find(w=>w.id===weaponRecordSelection);

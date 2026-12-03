@@ -126,7 +126,7 @@ function buildHuntArchive(entries, focusId) {
       if (hunt.locations.length !== 1) continue;
       if (hunt.complete && exactRoomCave(cave.room, cave.name)) singleCave.set(hunt.id,hunt);
       // Mixed captures remain accessible under each cave, but their DPS spans locations.
-      if (hunt.excluded || cave.key === 'unknown cave' || !Number.isFinite(hunt.sentryDps)) continue;
+      if (!qualifiesLeaderboardDuration(hunt.ms) || hunt.excluded || cave.key === 'unknown cave' || !Number.isFinite(hunt.sentryDps)) continue;
       cave.rankedCount++;
       if (hunt.sentryDps !== previousDps) rank = cave.rankedCount;
       previousDps = hunt.sentryDps;
@@ -162,6 +162,6 @@ function buildHuntArchive(entries, focusId) {
   const recentScopes = {cave: recentHuntWindow(sameCave, latest), all: recentHuntWindow(runs, latest)};
   const caves = [...groups.values()].sort((a, b) => ledgerCollator.compare(a.name, b.name) || a.key.localeCompare(b.key));
   const xpLeaders = sortHuntArchive(entries.filter(h =>
-    h.complete && !h.excluded && h.ms > 0 && Number.isFinite(h.rate)), 'rate').slice(0, 5);
+    h.complete && !h.excluded && qualifiesLeaderboardDuration(h.ms) && Number.isFinite(h.rate)), 'rate').slice(0, 5);
   return {recentScopes, caves, latest, xpLeaders, finished};
 }

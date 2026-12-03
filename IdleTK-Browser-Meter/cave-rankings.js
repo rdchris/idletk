@@ -1,7 +1,7 @@
 // The XP and mana on a capture segment are shared by every member.
 // Start from the archive's deduplicated whole-hunt summary.
 function caveRankingSample(hunt, segments) {
-  if (hunt.excluded || !hunt.complete || !meetsHuntMinimum(hunt.ms)) return null;
+  if (hunt.excluded || !hunt.complete || !qualifiesLeaderboardDuration(hunt.ms)) return null;
   let size, name, key;
   for (const segment of segments.values()) {
     if (!(segment.duration > 0 || segment.xp > 0 || segment.hasDamage)) continue;

@@ -161,7 +161,7 @@ test('Hunt Complete shows the four latest completed parties in the exact cave, i
   const long=await read('later',{completionScreen:true});
   assert.equal(long.previousHunt.ended,1900000);
   assert.deepEqual(Array.from(long.caveHistory.leaders,r=>r.id),[]);
-  assert.deepEqual(Array.from(long.caveHistory.withCharms.leaders,r=>r.id),['baseline','later']);
+  assert.deepEqual(Array.from(long.caveHistory.withCharms.leaders,r=>r.id),[]);
 });
 
 test('Hunt Complete keeps the current party for first, unknown and excluded caves',async()=>{
@@ -185,7 +185,7 @@ test('unknown XP and genuine zero XP remain distinct; overlapping hunts cannot b
 
 test('the all-time board includes older and other-cave records and preserves the record at finish',async()=>{
   const rows=[],party=[['Sonia',20],['Core',0]];
-  const add=(id,i,xp,other={})=>rows.push(...hunt(id,i*1e6,900,party,{xp,charmXp:0,...other}));
+  const add=(id,i,xp,other={})=>rows.push(...hunt(id,i*1e6,1000,party,{xp,charmXp:0,...other}));
   add('old champion',1,12000,{cave:'Dragon 5'});
   add('old cave best',2,11000);
   for(let i=3;i<=15;i++)add('ordinary'+i,i,6000);
@@ -206,8 +206,8 @@ test('the all-time board includes older and other-cave records and preserves the
   assert.deepEqual(Array.from(champion.roster,m=>[m.name,m.items[0],m.dps]),[['Sonia','sword',20],['Core','sword',0]]);
   assert.deepEqual(Array.from(h.caveLeaders[0].roster,m=>m.name),['Sonia','Core']);
   assert.equal(h.priorBest.id,'old champion');
-  assert.equal(h.leaders.find(r=>r.id==='current').xpRate,60000);
-  assert.equal(h.caveLeaders.find(r=>r.id==='current').totalXpRate,120000);
+  assert.equal(h.leaders.find(r=>r.id==='current').xpRate,54000);
+  assert.equal(h.caveLeaders.find(r=>r.id==='current').totalXpRate,108000);
   assert.ok(!h.leaders.some(r=>r.id==='old unknown bonus'));
   assert.deepEqual(Array.from(h.withCharms.leaders.slice(0,3),r=>r.id),['old unknown bonus','boosted','current']);
   assert.equal(h.withCharms.priorBest.id,'old unknown bonus');
@@ -221,7 +221,7 @@ test('record notice requires a qualifying strictly higher measured rate and a pr
   for(const [now,prev,ms,expected] of [
     [42,null,600001,false],[42,42,600001,false],[41,42,600001,false],[null,0,600001,false],
     [43,42,599999,false],[43,42,600000,true],[1,0,600000,true],[0,0,600000,false]
-  ])assert.equal(ctx.brokeHuntRecord({rankRate:now,confirmedSentryMs:ms},prev===null?null:{xpRate:prev}),expected);
+  ])assert.equal(ctx.brokeHuntRecord({duration:1200000,rankRate:now,confirmedSentryMs:ms},prev===null?null:{xpRate:prev}),expected);
 });
 
 test('hunt report ranks the party by measured damage over the selected room scope',async()=>{
@@ -250,7 +250,7 @@ test('both report boards count ten confirmed Sentry minutes across visits once p
     ...segment('long',1e6,1800,{segment:'ordinary',sentryRoom:false}),
     ...segment('exact',5e6,240,{huntComplete:false}),
     ...segment('exact',5e6,360,{segment:'return'}),
-    ...segment('exact',5e6,60,{segment:'unknown',sentryRoom:undefined,room:'TK999999|'}),
+    ...segment('exact',5e6,360,{segment:'unknown',sentryRoom:undefined,room:'TK999999|'}),
     ...segment('later',7e6,1,{})
   ];
   const read=archive(rows);

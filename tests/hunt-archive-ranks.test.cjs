@@ -5,19 +5,18 @@ const vm = require('node:vm');
 const {test} = require('node:test');
 
 function archiveModel() {
-  const ctx = vm.createContext({
-    rankedHuntRoster(hunt) { return hunt.roster ?? []; }
-  });
-  for (const file of ['table-sort', 'cave-catalog', 'cave-labels', 'previous-hunt','hunt-archive-ranks']) {
+  const ctx = vm.createContext({});
+  for (const file of ['hunt-summary','table-sort', 'cave-catalog', 'cave-labels', 'previous-hunt','hunt-archive-ranks']) {
     const script = path.join(__dirname, '..', 'IdleTK-Browser-Meter', file + '.js');
     vm.runInContext(fs.readFileSync(script, 'utf8'), ctx, {filename: script});
   }
+  ctx.rankedHuntRoster = hunt => hunt.roster ?? [];
   return ctx;
 }
 
 function entry(ctx, id, date, sentryDps, sentryDpsPerMana, ...caves) {
   const segments = new Map(caves.map((cave, i) => [i, {cave, room: 'TK060255', duration: 1000}]));
-  return ctx.huntArchiveEntry({id, date, ended: date + 100, complete: true, sentryDps, sentryDpsPerMana}, segments);
+  return ctx.huntArchiveEntry({id, date, ended: date + 100, ms:1200000, complete: true, sentryDps, sentryDpsPerMana}, segments);
 }
 
 test('same-cave reports show the five newest finishes up to the selected hunt with full-history ranks', () => {

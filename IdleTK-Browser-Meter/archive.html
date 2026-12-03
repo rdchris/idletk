@@ -81,11 +81,11 @@
 <p id="caveRankStatus" role="status"></p>
 <div class="caveRankBoards"><section aria-labelledby="caveRankFourTitle"><h2 id="caveRankFourTitle">Four-player parties</h2><div id="caveRankFour"></div></section>
 <section aria-labelledby="caveRankNineTitle"><h2 id="caveRankNineTitle">Nine-player raids</h2><div id="caveRankNine"></div></section></div>
-<p>Ranks use median full-hunt XP/hour. Each completed hunt of at least 15 minutes counts once. The cave tier and party size must stay the same, and Sonia's equipped max mana must be recorded for at least 95% of the hunt. Party size includes Sonia.</p>
+<p>Ranks use median full-hunt XP/hour. Each completed hunt longer than 15 minutes counts once. The cave tier and party size must stay the same, and Sonia's equipped max mana must be recorded for at least 95% of the hunt. Party size includes Sonia.</p>
 </section><div id="huntBoardHeader" hidden><h2>Hunt leaderboard</h2><nav id="huntBoardModes" aria-label="Hunt leaderboard views"></nav></div>
 <section id="hunt-leaderboard" aria-labelledby="leaderboard-title" hidden><h2 id="leaderboard-title">Hunts</h2>
 <details id="recentCharacterRanks"><summary>Top 10 characters</summary>
-<p>Average Sentry DPS from each character’s last 10 completed Dragon 6 or Hill Ogres 6 hunts. Each hunt counts once.</p>
+<p>Average Sentry DPS from each character’s last 10 completed Dragon 6 or Hill Ogres 6 hunts. Only hunts longer than 15 minutes count. Each hunt counts once.</p>
 <div id="recentCharacterTable" class="tablewrap" role="region" aria-label="Top 10 characters by average Sentry DPS" tabindex="0"></div></details>
 <div id="huntLeaderboardControls"><div class="archiveFilters" id="huntRankSettings">
   <label>Rank by<select id="huntMetric"><option value="rate">Kill XP/hour</option><option value="dps">Sentry DPS</option><option value="totalDps">Total DPS</option><option value="xp">Total kill XP</option><option value="sentryMs">Sentry Room time</option></select></label>
@@ -95,7 +95,7 @@
 </div></div>
 <p id="rankExplanation">#1 has the highest Kill XP/hour. Party kill XP divided by captured hunt hours.</p>
 <div id="rankLatest" hidden><h3>Latest completed hunt</h3><button type="button" id="rankLatestOpen" class="rankHuntLink"></button><p id="rankLatestStatus"></p></div>
-<p>Each entry is one completed hunt outside Tiger Palace with at least 10 minutes of confirmed Sentry time. Equal scores share a place. Mana rankings require 95% coverage of the time used by the selected metric.</p>
+<p>Each entry is one completed hunt longer than 15 minutes outside Tiger Palace with at least 10 minutes of confirmed Sentry time. Equal scores share a place. Mana rankings require 95% coverage of the time used by the selected metric.</p>
 <div class="huntRankTools"><span id="rankStatus" role="status"></span><div id="rankSort" hidden><label for="rankOrder">Display order</label>
 <select id="rankOrder"><option value="rank">Leaderboard position</option><option value="date">Hunt date</option><option value="cave">Cave</option><option value="ms">Hunt duration</option><option value="sentryMs">Sentry Room time</option><option value="sentryPct">Sentry time %</option><option value="cap">Avg max mana</option></select>
 <button type="button" id="rankDirection">Highest score first</button></div></div>
@@ -103,8 +103,9 @@
 <section id="group-power-rankings" aria-labelledby="groupPowerTitle" hidden>
 <h2 id="groupPowerTitle">Groups</h2>
 <div id="groupPowerControls"></div>
+<label>Hunt type <select id="groupRankMode"><option value="clan">Clan hunts</option><option value="four">Four-person hunts</option></select></label>
 <div class="huntPowerBody">
-  <p class="huntPowerMethod">Scores use up to the latest hour of hunting with each party lineup, excluding Tiger Palace. The sprites show the lineup’s most recent weapons. Totals are prorated when the window cuts through a capture segment.</p>
+  <p class="huntPowerMethod">Scores use up to the latest hour of hunting with each party lineup, from hunts longer than 15 minutes, excluding Tiger Palace. The sprites show the lineup’s most recent weapons. Totals are prorated when the window cuts through a capture segment.</p>
   <p id="groupPowerStatus" class="huntPowerStatus" role="status">Reading hunt records…</p>
   <div id="groupPowerCards" class="huntPowerCards"></div>
 </div>
@@ -112,18 +113,20 @@
 <section id="hunt-power-rankings" aria-labelledby="huntPowerTitle" hidden>
 <h2 id="huntPowerTitle">Recruits</h2>
 <div id="huntPowerControls"></div>
+<label>Hunt type <select id="recruitRankMode"><option value="clan">Clan hunts</option><option value="four">Four-person hunts</option></select></label>
 <div class="huntPowerBody">
-  <p class="huntPowerMethod">Scores use up to the latest hour of hunting with each recruit and weapon pair, excluding Tiger Palace. XP is the party’s kill XP during that time. Totals are prorated when the window cuts through a capture segment.</p>
+  <p class="huntPowerMethod">Scores use up to the latest hour of hunting with each recruit and weapon pair, from hunts longer than 15 minutes, excluding Tiger Palace. XP is the party’s kill XP during that time. Totals are prorated when the window cuts through a capture segment.</p>
   <p id="huntPowerStatus" class="huntPowerStatus" role="status">Reading hunt records…</p>
   <div id="huntPowerCards" class="huntPowerCards"></div>
 </div>
 </section><section id="recruit-power-rankings" aria-labelledby="recruitPowerTitle" hidden>
 <h2 id="recruitPowerTitle">All-time recruits</h2>
+<label>Hunt type <select id="allTimeRankMode"><option value="clan">Clan hunts</option><option value="four">Four-person hunts</option></select></label>
 <div class="archiveFilters">
   <label>Damage basis<select data-overkill-basis><option value="with">With overkill</option><option value="without">Without overkill</option></select></label>
 </div>
 <div class="recruitPowerBody">
-  <p class="recruitPowerMethod">Each recruit and weapon pair is ranked by its best recorded DPS, including support damage. A reading needs at least 60 seconds in the same hunt setup. Tiger Palace is excluded.</p>
+  <p class="recruitPowerMethod">Each recruit and weapon pair is ranked by its best recorded DPS, including support damage. Hunts must last longer than 15 minutes. A reading needs at least 60 seconds in the same hunt setup. Tiger Palace is excluded.</p>
   <p id="recruitPowerStatus" role="status">Reading hunt records…</p>
   <div id="recruitPowerTable" class="tablewrap" role="region" aria-label="Recruit and weapon combinations ranked by DPS" tabindex="0" hidden></div>
 </div></section><section id="history" hidden aria-labelledby="archiveTitle">
@@ -197,7 +200,7 @@
 <p class="recapScrollHint">Scroll sideways for more metrics.</p>
 <div class="tablewrap" role="region" aria-labelledby="recapRunsTitle" tabindex="0">
 <table><thead><tr><th scope="col">Hunt</th><th scope="col">Member Sentry DPS</th><th scope="col">Party Sentry DPS</th><th scope="col">Total DPS</th><th scope="col">Kill XP</th><th scope="col">XP/hour with charms</th><th scope="col">XP/hour without charms</th></tr></thead><tbody id="recapRunRows"></tbody></table></div>
-<p class="archiveRankMethod">All-time ranks require at least 10 minutes of confirmed Sentry time. Mana ranks require 95% max mana coverage. Tiger Palace is excluded.</p></section>
+<p class="archiveRankMethod">All-time ranks require hunts longer than 15 minutes and at least 10 minutes of confirmed Sentry time. Mana ranks require 95% max mana coverage. Tiger Palace is excluded.</p></section>
 <details id="recentReports"><summary id="recentCaveTitle">Recent hunt reports</summary>
 <div id="archiveRecentHunts" class="archiveHuntRows"></div></details>
 </div>

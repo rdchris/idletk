@@ -43,7 +43,8 @@ function buildRecruitPowerRankings(hunts){
 }
 
 function renderRecruitPowerRankings(hunts){
-  const ranked=buildRecruitPowerRankings(hunts),root=$('recruitPowerTable');
+  const mode=$('allTimeRankMode').value;
+  const ranked=buildRecruitPowerRankings([...hunts].filter(([,hunt])=>hunt.mode===mode)),root=$('recruitPowerTable');
   $('recruitPowerStatus').textContent=ranked.length?'':'No recruit and weapon combinations have a qualifying DPS reading yet.';
   root.replaceChildren();
   root.hidden=!ranked.length;
@@ -76,8 +77,9 @@ async function refreshRecruitPowerRankings(){
   try{
     await visitCompactEvidenceHunts((rows,meta)=>{
       const saved=recruitPowerHunts.get(meta.id);
-      const hunt=saved?.revision===meta.revision?saved:{...collectRecruitPowerHunt(rows),revision:meta.revision};
-      next.set(meta.id,hunt);
+      if(saved?.revision===meta.revision){next.set(meta.id,saved);return}
+      const {eligible,mode}=leaderboardCapture(rows,meta);
+      if(eligible&&mode)next.set(meta.id,{...collectRecruitPowerHunt(rows),mode,revision:meta.revision});
     });
     if(version!==recruitPowerVersion)return;
     recruitPowerHunts=next;

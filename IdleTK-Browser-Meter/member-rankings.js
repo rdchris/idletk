@@ -69,7 +69,7 @@ async function recentCharacterRanks(){
   const hunts=[];
   await visitCompactEvidenceHunts((records,{id})=>{
     const rows=records.filter(row=>row.source==='Capture'&&row.hunt);
-    if(!rows.some(row=>row.huntComplete)||rows.some(isPalaceRun))return;
+    if(!leaderboardCapture(rows).eligible||!rows.some(row=>row.huntComplete)||rows.some(isPalaceRun))return;
     const rates=recentCharacterRates(rows);
     if(rates.size)hunts.push({id,end:rows.reduce((end,r)=>Math.max(end,r.date||r.started||0),0),rates});
   });

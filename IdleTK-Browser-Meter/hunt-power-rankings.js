@@ -145,7 +145,7 @@ function setupHuntPowerRankings() {
     const {metric, weighted, includeCharms} = readHuntRankSettings();
     const label = boardMetricLabel(metric, weighted, includeCharms);
     const focused = root.contains(document.activeElement) ? document.activeElement.dataset.powerEntry : null;
-    const rows = huntBoardXp(boards[scope], includeCharms).map(entry => ({...entry, score:huntScore(entry, metric, weighted)}))
+    const rows = huntBoardXp(boards[$(scope==='groups'?'groupRankMode':'recruitRankMode').value][scope], includeCharms).map(entry => ({...entry, score:huntScore(entry, metric, weighted)}))
       .sort((a, b) => compareValues(a.score, b.score, true) || b.ended - a.ended ||
         a.label.localeCompare(b.label) || (a.detail || '').localeCompare(b.detail || ''));
     let previous, place;
@@ -193,12 +193,14 @@ function setupHuntPowerRankings() {
     try {
       await visitCompactEvidenceHunts((rows, meta) => {
         const cached = samples.get(meta.id);
-        next.set(meta.id, cached?.revision === meta.revision ? cached :
-          {revision:meta.revision, segments:collectHuntPowerSegments(rows, meta.id)});
+        if (cached?.revision === meta.revision) {next.set(meta.id, cached); return}
+        const {eligible, mode} = leaderboardCapture(rows, meta);
+        next.set(meta.id, {revision:meta.revision, mode, segments:eligible && mode ? collectHuntPowerSegments(rows, meta.id) : []});
       });
       if (version !== request) return;
-      const nextBoards = buildHuntPowerBoards([...next.values()].flatMap(hunt => hunt.segments));
-      const names = new Set(Object.values(nextBoards).flatMap(entries => entries.flatMap(entry => entry.members.map(member => member.name))));
+      const nextBoards = Object.fromEntries(['clan','four'].map(mode =>
+        [mode, buildHuntPowerBoards([...next.values()].filter(hunt => hunt.mode === mode).flatMap(hunt => hunt.segments))]));
+      const names = new Set(Object.values(nextBoards).flatMap(board => Object.values(board)).flatMap(entries => entries.flatMap(entry => entry.members.map(member => member.name))));
       const nextProfiles = new Map();
       // The stored profile has the celebration pose even when a segment already has standing art.
       await loadLineupProfiles([[...names].map(name => ({name}))], nextProfiles);
@@ -215,7 +217,7 @@ function setupHuntPowerRankings() {
   }
 
   $('refresh').addEventListener('click', refresh);
-  for (const id of ['huntMetric', 'huntBasis', 'rankIncludeCharms']) $(id).addEventListener('change', render);
+  for (const id of ['huntMetric', 'huntBasis', 'rankIncludeCharms', 'groupRankMode', 'recruitRankMode']) $(id).addEventListener('change', render);
   archiveCheckpoints.addEventListener('message', ({data}) => {
     if (data?.changedHunts?.length) refresh();
   });
