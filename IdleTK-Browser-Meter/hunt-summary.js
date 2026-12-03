@@ -175,16 +175,34 @@ function lootIcon(icon,id){
 function refreshLootIcons(list){
   for(const image of list.querySelectorAll('img[data-loot-item-id]'))updateLootItemIcon(image);
 }
-function renderLootList(panel,drops,empty){
+function trackedReadings(group){
+  try{return new Map(JSON.parse(localStorage.getItem('ledger-tracked-'+group)))}
+  catch{return new Map()}
+}
+function trackingCheckbox(group,key,label,checked){
+  const input=document.createElement('input');
+  input.type='checkbox';input.checked=checked;
+  input.title='Track '+label+' in simple view';
+  input.setAttribute('aria-label',input.title);
+  input.onchange=()=>{
+    const saved=trackedReadings(group);
+    if(input.checked)saved.set(key,label);else saved.delete(key);
+    localStorage.setItem('ledger-tracked-'+group,JSON.stringify([...saved]));
+    draw(true);
+  };
+  return input;
+}
+function renderLootList(panel,drops,empty,group,tracked){
   const list=panel.lastElementChild;
-  const content=JSON.stringify([drops,empty]);
+  const content=JSON.stringify([drops,empty,tracked&&[...tracked.keys()]]);
   if(list.dataset.content===content){
     if(panel.open)refreshLootIcons(list);
     return;
   }
   list.dataset.content=content;
-  list.replaceChildren(...(drops.length?drops:[empty]).map(({icon,id,label,amount,multiplier})=>{
+  list.replaceChildren(...(drops.length?drops:[empty]).map(({icon,id,label,amount,multiplier,trackKey})=>{
     const row=document.createElement('li'),name=document.createElement('span');
+    if(tracked&&trackKey)name.append(trackingCheckbox(group,trackKey,label,tracked.has(trackKey)));
     if(icon||id)name.append(lootIcon(icon,id));
     name.append(document.createTextNode(label));row.append(name);
     if(Number.isFinite(amount)){
@@ -222,10 +240,11 @@ function renderHuntLoot(root,hunt,archiveKey,defaultOpen=true){
   if(hasGatheredGold&&hasKillGold)goldBreakdown.push({icon:'raw-gold',label:'Chests and automatic sales',amount:gold-hunt.rawGold});
   const quantity=rows=>rows.reduce((total,row)=>total+row.amount,0);
   const values=[hunt.ambers,gold,drops&&quantity(food),drops&&quantity(items)];
-  if(root.id==='liveLoot'){
+  const livePanel=root.id==='liveLoot',trackedSummary=[];
+  let defaultSummary;
+  if(livePanel){
     const labels=['Amber',hasKillGold&&!hasGatheredGold?'Kill gold':'Gold','Food','Items'];
-    const summary=labels.map((label,i)=>label+' '+(Number.isFinite(values[i])?lootNumber.format(values[i]):'—')).join(' · ');
-    setText($('simpleLoot'),summary);
+    defaultSummary=labels.map((label,i)=>label+' '+(Number.isFinite(values[i])?lootNumber.format(values[i]):'—')).join(' · ');
   }
   const asDrops=rows=>rows.map(({id,name,amount})=>({id,label:name,amount,multiplier:true}));
   const breakdowns=[
@@ -243,8 +262,27 @@ function renderHuntLoot(root,hunt,archiveKey,defaultOpen=true){
     const empty=observed&&category==='Gold'?
       {icon:'raw-gold',label:'Gold gathered from kills, chests and automatic sales.'}:
       {label:observed?'No drops':'Not recorded'};
-    renderLootList(panel,breakdowns[i],empty);
+    const rows=breakdowns[i],group='loot-'+category;
+    const tracked=livePanel?trackedReadings(group):null;
+    if(tracked){
+      const byKey=new Map();
+      for(const row of rows){
+        row.trackKey=category==='Gold'?row.label:(row.id||row.icon||row.label);
+        byKey.set(row.trackKey,row);
+      }
+      for(const [key,label] of tracked){
+        let row=byKey.get(key);
+        if(!row){
+          const known=category==='Gold'?hasKillGold&&(key==='From kills'||hasGatheredGold):observed;
+          row={trackKey:key,label,amount:known?0:null};
+          rows.push(row);
+        }
+        trackedSummary.push(label+' '+(Number.isFinite(row.amount)?lootNumber.format(row.amount):'—'));
+      }
+    }
+    renderLootList(panel,rows,empty,group,tracked);
   });
+  if(livePanel)setText($('simpleLoot'),trackedSummary.length?trackedSummary.join(' · '):defaultSummary);
 }
 function newHuntSummary(id){
   return {id,targetReadings:new Map(),members:new Map(),models:new Map(),segments:new Map(),rooms:new Set(),roomKeys:new Set(),actors:new Map(),supportByActor:new Map(),caves:new Set(),complete:false,damage:0,ended:0,

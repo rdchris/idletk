@@ -180,7 +180,7 @@ const panelControls=[...document.querySelectorAll('[data-dashboard-panel]')].map
   }
   const actions=document.createElement('div');
   actions.className='dashboardPanelActions';
-  if(panel.id==='lootPanel'||panel.id==='consumablesPanel'){
+  if(panel.querySelector('.simpleReading')){
     actions.append(simpleViewButton(panel,label));
   }
   const configure=widgetConfigureButton(panel,label);

@@ -125,18 +125,19 @@ function liveEffectName(key){
   if(key==='wisdom_of_the_ages')return 'Enlightened';
   return Object.hasOwn(weaponData,key)?weaponData[key].label:readableItem(key);
 }
-function drawEffectGroup(kind,clock,ends,now,spriteRequests){
+function drawEffectGroup(kind,clock,ends,now,spriteRequests,tracked){
   const list=$(kind+'UptimeList'),sampled=clock.observedMs;
   const active=Object.keys(ends||{}).filter(key=>ends[key]>now);
-  const keys=[...new Set([...Object.keys(clock.effects),...active])].sort((a,b)=>liveEffectName(a).localeCompare(liveEffectName(b))||a.localeCompare(b));
+  const keys=[...new Set([...Object.keys(clock.effects),...active,...tracked.keys()])].sort((a,b)=>liveEffectName(a).localeCompare(liveEffectName(b))||a.localeCompare(b));
   const coverage=sampled?effectDuration(clock.anyMs)+' active / '+effectDuration(sampled)+' sampled':
     ready?'Waiting for timed samples.':'No timed samples recorded.';
   setText($(kind+'Coverage'),coverage+(sampled&&!keys.length?' · No '+(kind==='buff'?'buffs':'debuffs')+' observed.':''));
-  const signature=JSON.stringify(keys);
+  const signature=JSON.stringify([keys,[...tracked.keys()]]);
   if(list.dataset.effects!==signature){
     list.dataset.effects=signature;list.replaceChildren();
     for(const key of keys){
       const row=lineupElement(list,'li'),label=lineupElement(row,'span','effectLabel');
+      label.append(trackingCheckbox(kind,key,liveEffectName(key),tracked.has(key)));
       const sprite=lineupElement(label,'img','effectSprite');
       sprite.alt='';sprite.hidden=true;
       const name=lineupElement(label,'span','',liveEffectName(key));
@@ -148,25 +149,34 @@ function drawEffectGroup(kind,clock,ends,now,spriteRequests){
   }
   keys.forEach((key,index)=>{
     const [label,time,share]=list.children[index].children,ms=clock.effects[key]||0;
-    const [sprite,name]=label.children;
+    const [,sprite,name]=label.children;
     renderEffectSprite(sprite,kind,key,spriteRequests);
     name.lastElementChild.hidden=!active.includes(key);
     setText(time,sampled?effectDuration(ms):'—');setText(share,effectShare(ms,sampled));
   });
 }
 function renderLiveUptime(time){
+  const buffs=trackedReadings('buff'),debuffs=trackedReadings('debuff');
+  const readings=[];
+  for(const [kind,tracked,clock] of [['Buff',buffs,huntBuffUptime],['Debuff',debuffs,huntDebuffUptime]]){
+    for(const key of tracked.keys()){
+      readings.push(kind+' · '+liveEffectName(key)+' '+effectShare(clock.effects[key]||0,clock.observedMs));
+    }
+  }
+  const overall='Buffs '+effectShare(huntBuffUptime.anyMs,huntBuffUptime.observedMs)+
+    ' · Debuffs '+effectShare(huntDebuffUptime.anyMs,huntDebuffUptime.observedMs);
+  setText($('simpleUptime'),readings.length?readings.join('  |  '):overall);
   if(!$('liveUptime').open)return;
   const summary=$('uptimeSummary');
   summary.hidden=!(huntBuffUptime.observedMs||huntDebuffUptime.observedMs);
-  if(!summary.hidden)setText(summary,'Buffs '+effectShare(huntBuffUptime.anyMs,huntBuffUptime.observedMs)+
-    ' · Debuffs '+effectShare(huntDebuffUptime.anyMs,huntDebuffUptime.observedMs));
+  if(!summary.hidden)setText(summary,overall);
   const frame=previousDebuffFrame;
   const age=frame?time-frame.time:Infinity;
   const fresh=ready&&activeCave&&frame?.room===context&&frame.epoch===roomEpoch&&age>=0&&age<=1500;
   const now=fresh?frame.now+age:Infinity;
   const spriteRequests=new Set();
-  drawEffectGroup('buff',huntBuffUptime,frame?.partyBuffEnds,now,spriteRequests);
-  drawEffectGroup('debuff',huntDebuffUptime,frame?.ends,now,spriteRequests);
+  drawEffectGroup('buff',huntBuffUptime,frame?.partyBuffEnds,now,spriteRequests,buffs);
+  drawEffectGroup('debuff',huntDebuffUptime,frame?.ends,now,spriteRequests,debuffs);
   requestEffectSprites(spriteRequests);
 }
 $('liveUptime').ontoggle=()=>{if($('liveUptime').open)renderLiveUptime(elapsed())};

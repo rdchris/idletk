@@ -1069,7 +1069,7 @@ body>header img {width:28px;height:28px}
   .navigationGroup li [data-view] {width:100%;min-height:28px;padding:3px 4px}
 }
 
-#lootPanel {--panel-control-space:88px}
+#lootPanel,#uptimePanel {--panel-control-space:88px}
 #consumablesPanel {--panel-control-space:116px}
 .dashboardPanelActions .panelViewMode {width:48px;font:600 11px/1 system-ui}
 .simpleReading {display:none}
@@ -1083,7 +1083,7 @@ body>header img {width:28px;height:28px}
 #simpleSupplies span {color:var(--supply-color,#f1e0c3)}
 #simpleSupplies span+span {margin-left:.35em}
 @media(max-width:520px){
-  :is(#lootPanel,#consumablesPanel)[data-simple] {
+  :is(#lootPanel,#consumablesPanel,#uptimePanel)[data-simple] {
     padding-top:30px;background:var(--hud);container-type:inline-size;
   }
   [data-simple]>.simpleReading {
