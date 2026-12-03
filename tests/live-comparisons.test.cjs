@@ -9,7 +9,7 @@ function meter(history=[]){
     $:()=>({addEventListener(){}}), BroadcastChannel:class {},
     meterBarEstimates:(_,rate)=>({xpRemaining:rate>0?600000/rate:null,xpFullTime:null})
   });
-  for(const file of ['database','hunt-summary','previous-hunt','live-comparisons']){
+  for(const file of ['display-number', 'database','hunt-summary','previous-hunt','live-comparisons']){
     vm.runInContext(fs.readFileSync(path.join(__dirname,'../IdleTK-Browser-Meter',file+'.js'),'utf8'),ctx);
   }
   ctx.visitHuntSummaries=async (visit,_,{ids})=>history.filter(hunt=>!ids||ids.includes(hunt.id)).forEach(visit);

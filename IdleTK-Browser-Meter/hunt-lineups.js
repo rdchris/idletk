@@ -1,13 +1,13 @@
 const huntDateFormat=new Intl.DateTimeFormat(undefined,{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'});
-const lineupNumber=n=>Number.isFinite(n)?Math.round(n).toLocaleString():'—';
-const leaderboardNumber=new Intl.NumberFormat(undefined,{notation:'compact',maximumFractionDigits:1});
+const lineupNumber=n=>Number.isFinite(n)?meterNumber(Math.round(n)):'—';
+const leaderboardNumber = {format: n => meterNumber(n, 1)};
 const leaderboardScore=n=>Number.isFinite(n)?leaderboardNumber.format(n):'—';
 const totalXpRateLabel='Total XP/hour';
 const totalXpRateText=rate=>totalXpRateLabel+' · '+leaderboardScore(rate);
 function lineupElement(parent,tag,className,text){
   const el=document.createElement(tag);
   if(className)el.className=className;
-  if(text!==undefined)el.textContent=text;
+  if(text!==undefined)el.textContent=typeof text==='number'?meterNumber(text):text;
   parent.append(el);return el;
 }
 function lineupTime(parent,ended){

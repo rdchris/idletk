@@ -80,7 +80,7 @@ function renderArchiveParty(parent,run,recent){
   }
   partyDamageCaption(parent,run.sentryDamage,run.sentryDps);
 }
-const archiveCompactFormat=new Intl.NumberFormat(undefined,{notation:'compact',maximumFractionDigits:2});
+const archiveCompactFormat = {format: n => meterNumber(n, 2)};
 const archiveNumber=value=>Number.isFinite(value)?archiveCompactFormat.format(value):'—';
 function renderRecentMemberDps(figure,member,position,reference){
   const measured=Number.isFinite(member.dps);

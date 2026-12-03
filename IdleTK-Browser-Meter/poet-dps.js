@@ -141,6 +141,6 @@ function poetRecommendedHeld(id){
   if(!estimate||estimate.incomplete||unpriced)
     return {effect,grade:null,reason:estimate?.note||'The Scales 6 model needs an estimate for the remaining weapon effect.'};
   const score=1+estimate.delta/poetDpsReference.partyDps;
-  const dps=Math.round(estimate.delta).toLocaleString(undefined,{signDisplay:'exceptZero'});
+  const dps=(Math.round(estimate.delta)>0?'+':'')+meterNumber(Math.round(estimate.delta));
   return {effect,grade:tierLabel(score),score,reason:'Modeled at the Dec 2 Scales 6 reference. '+dps+' party DPS against Sa san Dark Staff+++.'};
 }

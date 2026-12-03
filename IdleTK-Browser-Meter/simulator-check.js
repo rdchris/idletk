@@ -94,7 +94,7 @@ function renderSimCheck(root,check){
       (check.effective?' HP-capped checks also need target HP for the modeled hits.':'');
     return;
   }
-  const f=n=>Math.round(n).toLocaleString(),sign=n=>(n>0?'+':'')+f(n);
+  const f=n=>meterNumber(Math.round(n)),sign=n=>(n>0?'+':'')+f(n);
   const matched=check.groups.filter(g=>g.verdict==='Within 10%').length;
   note.textContent=matched+' of '+check.groups.length+' loadout comparisons were within 10% of projected direct DPS. '+(check.skipped?check.skipped+' recruit segments lacked comparable data. ':'')+'Short samples are under one minute.'+
     (check.effective?' Recorded DPS is capped at remaining target HP. The model projects full hits, so overkill can account for part of the difference.':'');

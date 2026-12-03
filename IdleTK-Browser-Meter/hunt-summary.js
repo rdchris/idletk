@@ -102,7 +102,7 @@ function huntLootTotals(segments){
   }
   return {ambers:count?ambers:null,amberTypes,lootDrops:count&&dropCapture?[...lootDrops.values()]:null,rawGold:count?rawGold:null,gatheredGold:count?gatheredGold:null};
 }
-const lootNumber=new Intl.NumberFormat();
+const lootNumber = {format: n => meterNumber(n, 0)};
 function amberDrops({ambers,amberTypes}){
   const drops=[];
   let identified=0;

@@ -5,13 +5,8 @@
   const events = new BroadcastChannel('idletk-power-board');
   let dates = [], loadId = 0, viewId = 0;
   const visible = () => location.hash === '#power-board';
-  function xp(value) {
-    if (value == null) return '—';
-    const units = [[1e18,'Qi'],[1e15,'Qa'],[1e12,'T'],[1e9,'B'],[1e6,'M'],[1e3,'K']];
-    const [unit, suffix] = units.find(([size]) => Math.abs(value) >= size) || [1,''];
-    return (value / unit).toLocaleString(undefined,{maximumFractionDigits:2}) + (suffix ? ' ' + suffix : '');
-  }
-  const rate = n => n.toLocaleString(undefined,{maximumFractionDigits:2});
+  const xp = value => meterNumber(value, 2);
+  const rate = xp;
   const signed = (n, format = rate) => n == null ? '—' : (n > 0 ? '+' : n < 0 ? '−' : '') + format(Math.abs(n));
   const rank = n => n ? '#' + n : 'Unlisted';
   function selectOptions(select, items, preferred) {
@@ -60,8 +55,8 @@
     card('powerClimber',climber?.name || '—',climber ? signed(climber.places) + ' places/day' : old ? 'No matched player climbed' : 'Awaiting a comparison');
     card('powerFastest',fastest?.name || '—',fastest ? signed(fastest.pace,xp) + ' XP/day' : old ? 'No matched player gained XP' : 'Awaiting a comparison');
     const stamp = new Date(now.at).toLocaleString('en-US',{timeZone:'America/Chicago',dateStyle:'medium',timeStyle:'short'});
-    el('powerStamp').textContent = 'Recorded ' + stamp + ' Central · ' + now.rows.length.toLocaleString() + ' ranked characters' +
-      (now.total > now.rows.length ? ' of '+now.total.toLocaleString() : '') +
+    el('powerStamp').textContent = 'Recorded ' + stamp + ' Central · ' + meterNumber(now.rows.length) + ' ranked characters' +
+      (now.total > now.rows.length ? ' of '+meterNumber(now.total) : '') +
       (old ? ' · Rates over ' + rate(result.days * 24) + ' hours.' : ' · Daily movement appears after a second recorded day.');
     const body = el('powerRows'), fragment=document.createDocumentFragment(), query=el('powerFind').value.trim().toLowerCase();
     const rows = result.rows.filter(r => !query || r.name.toLowerCase().includes(query));

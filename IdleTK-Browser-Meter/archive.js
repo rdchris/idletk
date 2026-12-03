@@ -1,6 +1,6 @@
 const $=id=>document.getElementById(id);
 const profiles=new Map();
-const format=n=>Number.isFinite(n)?n.toLocaleString(undefined,{maximumFractionDigits:1}):'—';
+const format=n=>Number.isFinite(n)?meterNumber(n, 1):'—';
 let refreshVersion=0;
 function note(text){$('notice').textContent=text}
 function fail(e){note('Archive could not complete the request · '+e.message)}

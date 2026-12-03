@@ -11,6 +11,8 @@ function crafterReaderBinding(source) {
 function readCrafterJobs(scene, orderTime, paceFor, now=Date.now()) {
   const player=scene?.player;
   if (!player) return null;
+  // This reader also runs in the game tab as a standalone function.
+  const quantity = new Intl.NumberFormat('en-US', {notation:'compact', maximumFractionDigits:1});
   const jobs=[];
   const stations={
     gemcutting:['Sel','sel','Gemcutting'], jewelry:['Sel','sel','Jewelry'],
@@ -34,7 +36,7 @@ function readCrafterJobs(scene, orderTime, paceFor, now=Date.now()) {
     const left=total!==null && collected!==null && prepared!==null ? total-collected-prepared : null;
     if (left===0 && !prepared) continue;
     const task=recipeLabel(order,profession,order.legs?.length>1);
-    const detail=[left>0 ? left.toLocaleString('en-US')+' to prepare' : '',prepared>0 ? prepared.toLocaleString('en-US')+' to collect' : ''].filter(Boolean).join(' · ');
+    const detail=[left>0 ? quantity.format(left)+' to prepare' : '',prepared>0 ? quantity.format(prepared)+' to collect' : ''].filter(Boolean).join(' · ');
     const atBench=scene._craftOrderWorking===key;
     const status=left===0 ? 'Ready to collect' : atBench ? 'Working at bench' : 'In progress';
     const remaining=left>0 && !atBench ? orderTime?.(player,order,now) : null;
@@ -55,7 +57,7 @@ function readCrafterJobs(scene, orderTime, paceFor, now=Date.now()) {
       remaining=legs.reduce((sum,leg)=>sum+Math.ceil(leg.remaining/pace.perBeat),0)*pace.beatMs;
     }
     add(batch.apprentice ? 'Apprentice at '+host+'’s' : host,sprite,recipeLabel(batch,profession,legs.length>1),
-      left.toLocaleString('en-US')+' left','In progress',remaining);
+      quantity.format(left)+' left','In progress',remaining);
   }
   if (player.apprenticeReport) {
     const report=player.apprenticeReport;
@@ -65,7 +67,7 @@ function readCrafterJobs(scene, orderTime, paceFor, now=Date.now()) {
   if (anvil) {
     const waiting=anvil.queue?.[anvil.i]?.where==='vault' && scene._smithVaultReach?.()===false;
     add(anvil.prep ? 'Beard Smith' : 'Anvil apprentice','beard-smith',anvil.stopName ? 'Refine to '+anvil.stopName : 'Refine weapons',
-      (anvil.done??0)+' of '+anvil.total+' weapons at grade',waiting ? 'Waiting for vault' : 'No fixed ETA');
+      quantity.format(anvil.done??0)+' of '+quantity.format(anvil.total)+' weapons at grade',waiting ? 'Waiting for vault' : 'No fixed ETA');
   }
   if (player.anvilReport) {
     add('Beard Smith','beard-smith','Refining report','At the anvil','Report ready');

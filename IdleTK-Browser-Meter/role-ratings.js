@@ -180,6 +180,6 @@ const heldSwaps = {
 function heldEstimate(id){
   const rows=heldSwaps[id];
   if(!rows)return null;
-  const note=rows.map(([shield,mana,four,clan])=>shield+' ('+mana.toLocaleString()+' max mana), '+four+'M/min in four-person hunts and '+clan+'M/min in clan hunts').join('. ');
+  const note=rows.map(([shield,mana,four,clan])=>shield+' ('+meterNumber(mana)+' max mana), '+four+'M/min in four-person hunts and '+clan+'M/min in clan hunts').join('. ');
   return 'Sonia’s Scales 6 model versus Sa san Dark Staff+++ and Immortality Charm++. '+note+'. Assumes 20 living enemies and one eligible event per second. Unpriced support, survival and newer trigger estimates can change the result.';
 }

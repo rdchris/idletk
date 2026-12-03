@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
 const ctx=vm.createContext({readableItem:id=>id});
-for(const name of ['database','weapon-data','tier-catalog','held-model','role-ratings','tier-model','poet-dps','recruit-dps'])
+for(const name of ['display-number', 'database','weapon-data','tier-catalog','held-model','role-ratings','tier-model','poet-dps','recruit-dps'])
   vm.runInContext(fs.readFileSync('IdleTK-Browser-Meter/'+name+'.js','utf8'),ctx);
 const evaluate=code=>vm.runInContext(code,ctx);
 test('held suggestions compare both pools and price the off-hand against the reference',()=>{

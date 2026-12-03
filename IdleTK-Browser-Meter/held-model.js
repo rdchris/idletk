@@ -281,13 +281,13 @@ function heldProjection(id,settings=heldDefaults,actual){
 function heldVerdict(id,settings,actual){
   const p=heldProjection(id,settings,actual);
   if(!p)return {effect:id,grade:null,reason:'No catalog pool values for this edition.'};
-  const signed=n=>(n>=0?'+':'')+Math.round(n).toLocaleString();
+  const signed=n=>(n>=0?'+':'')+meterNumber(Math.round(n));
   const edition=actual?'Entered equipped totals':p.reference?'Sa San Dark Staff+++ reference':('Base edition, charm '+(p.twoHands?'removed':'kept'));
   const effect=tierFamily(id);
   const debuff=tierDebuffLabel(effect);
   const buff=tierDamageBuffs[effect]?.label;
-  const support=debuff?' '+debuff+' adds '+Math.round(p.debuffDps).toLocaleString()+' party DPS.':
-    buff?' Added DPS from '+buff+' is '+Math.round(p.buffDps).toLocaleString()+'.':'';
+  const support=debuff?' '+debuff+' adds '+meterNumber(Math.round(p.debuffDps))+' party DPS.':
+    buff?' Added DPS from '+buff+' is '+meterNumber(Math.round(p.buffDps))+'.':'';
   return {effect,grade:p.incomplete?null:tierLabel(p.score),projection:p,
-    reason:edition+'. '+p.mana.toLocaleString()+' mana ('+signed(p.mana-heldReference.mana)+'), '+p.vita.toLocaleString()+' vita ('+signed(p.vita-heldReference.vita)+'). Pool change versus the reference staff: '+signed(p.poolDelta)+' party DPS.'+support+' '+(p.incomplete?'Weapon effect unpriced. It needs '+Math.max(0,Math.round(p.baselineProc-p.poolDelta)).toLocaleString()+' DPS from its effects to break even.':'Estimated net change including modeled weapon damage: '+signed(p.delta)+' DPS ('+(100*p.score).toFixed(1)+'% of reference).')};
+    reason:edition+'. '+meterNumber(p.mana)+' mana ('+signed(p.mana-heldReference.mana)+'), '+meterNumber(p.vita)+' vita ('+signed(p.vita-heldReference.vita)+'). Pool change versus the reference staff: '+signed(p.poolDelta)+' party DPS.'+support+' '+(p.incomplete?'Weapon effect unpriced. It needs '+meterNumber(Math.max(0,Math.round(p.baselineProc-p.poolDelta)))+' DPS from its effects to break even.':'Estimated net change including modeled weapon damage: '+signed(p.delta)+' DPS ('+(100*p.score).toFixed(1)+'% of reference).')};
 }

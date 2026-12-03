@@ -71,7 +71,7 @@ function updateWeaponRecordScope(){
   }
 }
 
-function countWeaponLabel(n,one,many=one+'s'){return n.toLocaleString()+' '+(n===1?one:many)}
+function countWeaponLabel(n,one,many=one+'s'){return meterNumber(n)+' '+(n===1?one:many)}
 function weaponArt(parent,family){
   const frame=lineupElement(parent,'span','wrArt');
   frame.setAttribute('aria-hidden','true');

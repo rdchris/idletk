@@ -142,8 +142,8 @@ async function showDamageCoverage(){
     }
     hunts++;if(!missing)complete++;
   },{includeExcluded:true,effective:false});
-  $('healthCoverage').textContent=complete.toLocaleString()+' of '+hunts.toLocaleString()+' hunts have a reading for every stored damage total. '+
-    known.toLocaleString()+' of '+rows.toLocaleString()+' actor records can exclude overkill. Older positive totals need target HP from the original hit. A dash means that reading is unavailable.';
+  $('healthCoverage').textContent=meterNumber(complete)+' of '+meterNumber(hunts)+' hunts have a reading for every stored damage total. '+
+    meterNumber(known)+' of '+meterNumber(rows)+' actor records can exclude overkill. Older positive totals need target HP from the original hit. A dash means that reading is unavailable.';
 }
 function refreshDamageCoverage(){showDamageCoverage().catch(()=>{$('healthCoverage').textContent='Could not read archived damage coverage.'})}
 $('damageCoverage').addEventListener('toggle',refreshDamageCoverage);

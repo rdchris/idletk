@@ -103,7 +103,7 @@ function showRollingSetup(readings,bar,waiting,effective){
   badge.hidden=group===undefined;
   if(!badge.hidden){
     const count=group?.matches??0,tone=loadoutSampleTone(group);
-    setText(badge,count.toLocaleString()+(count===1?' matching hunt':' matching hunts'));
+    setText(badge,meterNumber(count)+(count===1?' matching hunt':' matching hunts'));
     badge.dataset.tone=tone;
     badge.title=tone==='low'?'Fewer than five completed hunts':tone==='fresh'?'Latest five hunts finished within 24 hours':
       count===loadoutWindow?'Five completed hunts':'At least one of the latest five hunts is over 24 hours old';

@@ -56,7 +56,7 @@ function chooseWeaponCave(){
   showWeaponHistory();
 }
 const weaponRate=(amount,ms,scale)=>ms>0?amount*scale/ms:null;
-const weaponHistoryFormat=n=>Number.isFinite(n)?n.toLocaleString(undefined,{maximumFractionDigits:2}):'—';
+const weaponHistoryFormat=n=>Number.isFinite(n)?meterNumber(n, 2):'—';
 const weaponDps=n=>Number.isFinite(n)?archiveNumber(n):'—';
 const weaponPercent=n=>Number.isFinite(n)?weaponHistoryFormat(n)+'%':'—';
 const weaponHistoryColumns=[

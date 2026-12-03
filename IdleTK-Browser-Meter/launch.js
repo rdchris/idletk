@@ -1,4 +1,4 @@
-importScripts('previous-hunt.js','hunt-simulator.js','simulator-check.js','cave-catalog.js','cave-labels.js','database.js','hunt-summary.js','hunt-insights.js','performance.js',
+importScripts('display-number.js','previous-hunt.js','hunt-simulator.js','simulator-check.js','cave-catalog.js','cave-labels.js','database.js','hunt-summary.js','hunt-insights.js','performance.js',
   'weapon-data.js','tier-catalog.js','held-model.js','role-ratings.js','tier-model.js','tier-cycle.js');
 chrome.runtime.onMessage.addListener((message,sender,reply)=>{
   if(message?.type==='review-hunt'&&typeof message.id==='string'&&sender.url?.startsWith(chrome.runtime.getURL('meter.html')+'?')){

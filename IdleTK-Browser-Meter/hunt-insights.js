@@ -166,14 +166,14 @@ async function loadoutFindings(hunt,segments){
           const second=b.samples.filter(x=>!a.samples.some(y=>y.hunt===x.hunt));
           if(!first.length||!second.length)continue;
           const slope=(median(first.map(x=>x.dps))-median(second.map(x=>x.dps)))*100000/(a.cap-b.cap);
-          rows.push([label,'Sonia · '+Math.min(a.cap,b.cap).toLocaleString()+' → '+Math.max(a.cap,b.cap).toLocaleString()+' max mana',
-            (slope>=0?'+':'')+Math.round(slope).toLocaleString()+' party DPS per +100k mana · '+first.length+' vs '+second.length+' hunts']);
+          rows.push([label,'Sonia · '+meterNumber(Math.min(a.cap,b.cap))+' → '+meterNumber(Math.max(a.cap,b.cap))+' max mana',
+            (slope>=0?'+':'')+meterNumber(Math.round(slope))+' party DPS per +100k mana · '+first.length+' vs '+second.length+' hunts']);
         }else{
           const swap=weaponDifference(a.config,b.config);if(!swap)continue;
           const paired=pairedHunts(a.samples,b.samples);
           if(paired.pairs){
             const item=swap.name+' · '+readableItem(swap.item)+' vs '+readableItem(swap.previous);
-            const change=a.cap===b.cap?item:item+' · '+a.cap.toLocaleString()+' vs '+b.cap.toLocaleString()+' mana (whole loadout)';
+            const change=a.cap===b.cap?item:item+' · '+meterNumber(a.cap)+' vs '+meterNumber(b.cap)+' mana (whole loadout)';
             rows.push([label,change,swapSummary(paired)]);
           }
         }

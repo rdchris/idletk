@@ -18,7 +18,7 @@ function compareTierRatings(before,after,huntId){
     if(previous===next&&!confirmed)continue;
     const match=entry.scores?.[Math.floor(entry.scores.length/2)];
     const metric=entry.role==='held'?'party DPS with this main hand':entry.role?'weapon contribution DPS':'wearer DPS';
-    const f=n=>Math.round(n).toLocaleString();
+    const f=n=>meterNumber(Math.round(n));
     let reason='';
     if(match){
       const {v,peer}=match;

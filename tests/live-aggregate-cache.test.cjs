@@ -30,7 +30,7 @@ function meter() {
     context: '', currentCaveTitle: () => 'Dragon 6', huntKills: 0, huntXp: 0, huntCharmXp: 0, huntAmbers: 0, huntAmberTypes: {}, huntRawGold: 0, huntGatheredGold: 0,
     liveSentryMs: time => time, sentryPartyTotals: time => ({damage:0,ms:time})
   });
-  for (const file of ['database.js', 'share-chart.js', 'roster-share.js', 'research.js']) {
+  for (const file of ['display-number.js', 'database.js', 'share-chart.js', 'roster-share.js', 'research.js']) {
     vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'IdleTK-Browser-Meter', file), 'utf8'), context);
   }
   return {

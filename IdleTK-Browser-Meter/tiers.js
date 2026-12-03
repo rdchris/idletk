@@ -1,5 +1,5 @@
 const tierPageSize=15;
-const tierNumber=new Intl.NumberFormat(undefined,{notation:'compact',maximumFractionDigits:2});
+const tierNumber = {format: n => meterNumber(n, 2)};
 const tierIcons=new Set(tierCatalog.Weapon.map(([id])=>id));
 let tierLimit=tierPageSize,tierData=null,tierEvidence=null,tierRequest=0,tierReading=false;
 let tierCatalogStudy=null,tierPreview=false;
@@ -42,7 +42,7 @@ function showTierHunts(details,samples,id){
       link.type='button';link.textContent=s.started?new Date(s.started).toLocaleString():'Open hunt';
       link.onclick=()=>openArchivedHunt(s.hunt).catch(fail);
       row.insertCell().append(link);
-      const dps=damage=>Math.round(damage*1000/s.ms).toLocaleString();
+      const dps=damage=>meterNumber(Math.round(damage*1000/s.ms));
       for(const value of [readableItem(s.peer),(s.ms/60000).toFixed(1),dps(s.direct),dps(s.support),dps(s.direct+s.support),dps(s.peerDamage)])row.insertCell().textContent=value;
     }
     const wrap=document.createElement('div');wrap.className='tablewrap';wrap.append(table);panel.append(wrap);
@@ -190,7 +190,7 @@ function printTierList(){
     const decision=weaponRecommendation(e);
     return {...e,tier:decision.grade,score:decision.score,decision};
   });
-  const fmt=n=>Math.round(n).toLocaleString();
+  const fmt=n=>meterNumber(Math.round(n));
   const grades=['S','A','B','C','D',undefined];
   const order=$('tierOrder').value;
   const scope=$('tierScope').value;

@@ -10,6 +10,8 @@ function sortableValue(value){
   if(!text||['—','Unknown','Untested','Unmeasured','Unpriced'].includes(text))return null;
   const time=/^(\d+)m\s+(\d+)s$/.exec(text);
   if(time)return Number(time[1])*60+Number(time[2]);
+  const compact=/^([+−-]?\d+(?:\.\d+)?)(K|M|B|T|Qa|Qi)$/.exec(text);
+  if(compact)return Number(compact[1].replace('−','-')) * 1000 ** meterUnits.indexOf(compact[2]);
   const normalized=text.replaceAll(groupMark,'').replace(decimalMark,'.').replaceAll('−','-').replace(/%$/,'');
   return /^[+-]?(?:\d+(?:\.\d+)?|\.\d+)$/.test(normalized)?Number(normalized):text;
 }

@@ -1,14 +1,10 @@
-const fmt=new Intl.NumberFormat(undefined,{maximumFractionDigits:0});
-const shortNumber=new Intl.NumberFormat(undefined,{notation:'compact',maximumFractionDigits:1});
-
-function displayValue(n){
-  return Math.abs(n)>=10000?shortNumber.format(n):fmt.format(n);
-}
+const fmt = {format: n => meterNumber(n, 0)};
+function displayValue(n){return fmt.format(n)}
 function setText(node,text){
   if(node.textContent!==text)node.textContent=text;
 }
 function setNumber(node,value){
-  const exact=Number.isFinite(value)?fmt.format(value):'—';
+  const exact=Number.isFinite(value)?value.toLocaleString():'—';
   setText(node,Number.isFinite(value)?displayValue(value):'—');
   if(node.title!==exact)node.title=exact;
 }

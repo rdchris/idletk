@@ -426,10 +426,10 @@ function weaponObservations(check,stats){
   if(check.passive){
     if(key!=='war_axe')return '';
     const hits=(stats?.skills?.['Weapon · '+key]?.hits||0)+(stats?.skills?.['proc:'+key]?.hits||0);
-    return hits.toLocaleString()+' sweep '+(hits===1?'hit':'hits')+' observed';
+    return meterNumber(hits)+' sweep '+(hits===1?'hit':'hits')+' observed';
   }
   const count=(stats?.procs?.['natural|'+key]?.casts||0)+(stats?.procs?.['forced|'+key]?.casts||0);
-  return count.toLocaleString()+' '+(count===1?'activation':'activations')+' observed';
+  return meterNumber(count)+' '+(count===1?'activation':'activations')+' observed';
 }
 function weaponCheckText(check,stats){
   const text=[readableItem(check.item)];
@@ -444,7 +444,18 @@ function weaponCheckText(check,stats){
 function metricTable(root,headers,rows,sortConfig){
   const table=document.createElement('table'),head=table.createTHead().insertRow();
   for(const x of headers){const th=document.createElement('th');th.textContent=x;head.append(th)}
-  const body=table.createTBody();for(const values of rows){const row=body.insertRow();for(const v of values)row.insertCell().textContent=v}
+  const body=table.createTBody();
+  for(const values of rows){
+    const row=body.insertRow();
+    for(const value of values){
+      const cell=row.insertCell();
+      if(typeof value==='number'){
+        cell.dataset.sortValue=String(value);
+        cell.dataset.sortType='number';
+        cell.textContent=meterNumber(value);
+      }else cell.textContent=value;
+    }
+  }
   root.append(table);
   sortableTable(table,sortConfig);
 }
@@ -454,7 +465,7 @@ function renderActivationSamples(root,actors){
   for(const [actor,stats] of actors){
     for(const [id,v] of Object.entries(stats?.activations||{})){
       const [origin,key]=id.split('|');
-      const typical=index=>v.linked&&v.points.length&&v.points.every(p=>Number.isFinite(p[index]))?median(v.points.map(p=>p[index])).toLocaleString():'—';
+      const typical=index=>v.linked&&v.points.length&&v.points.every(p=>Number.isFinite(p[index]))?meterNumber(median(v.points.map(p=>p[index]))):'—';
       rows.push([actor,readableItem(key),origin,v.linked+' / '+v.count,typical(0),typical(1)]);
     }
   }
@@ -482,7 +493,7 @@ function partyAnalysis(actors){
 }
 function renderAnalysis(root,stats,actor,ms,actors=[[actor,stats]]){
   root.replaceChildren();if(!stats){root.textContent=actor?'No advanced measurements for this character.':'Select a character.';return}
-  const f=n=>Number.isFinite(n)?n.toLocaleString(undefined,{maximumFractionDigits:1}):'—';
+  const f=n=>Number.isFinite(n)?meterNumber(n, 1):'—';
   const evidence=damageEvidence(stats),sum=Object.values(evidence).reduce((a,b)=>a+b,0);
   if(sum)metricTable(root,['Damage attribution','Damage','Share'],Object.entries(evidence).map(([kind,value])=>[
     {measured:'Measured · identified source',estimated:'Estimated · support credit',unresolved:'Unresolved effect'}[kind],f(value),f(100*value/sum)+'%']));
@@ -553,7 +564,7 @@ function renderBuffs(root,actors,ms){
     if(!groups.has(key))groups.set(key,{key,caster:cast.caster,skill:cast.skill,damage:0,casts:0,healing:0});
     const group=groups.get(key);group.healing+=cast.healing||0;group.damage+=cast.damage;group.casts+=cast.casts;
   }
-  const format=n=>Number.isFinite(n)?Math.round(n).toLocaleString():'—';
+  const format=n=>Number.isFinite(n)?meterNumber(Math.round(n)):'—';
   const rows=[...groups.values()].sort((a,b)=>b.damage-a.damage||a.caster.localeCompare(b.caster));
   const measured=skill=>['Retribution','Scourge','Awe','Requiem','Ju Jak Curse','Vex','Wind Master','Hyun Moo Spite','Valor','Inspire',"Hyun Moo's Revival"].includes(skill);
   metricTable(root,['Caster','Buff','Casts','Cast impact damage','Cast impact DPS','Damage per cast','Healing'],rows.map(r=>[

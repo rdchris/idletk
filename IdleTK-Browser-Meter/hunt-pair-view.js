@@ -1,6 +1,6 @@
 const pairPanel = $('recentPair'), pairA = $('recentPairA'), pairB = $('recentPairB');
 let pairArchive, pairScope, pairCache, pairRequest = 0;
-const pairNumberFormat = new Intl.NumberFormat(undefined,{maximumFractionDigits:2});
+const pairNumberFormat = {format: n => meterNumber(n, 2)};
 const pairNumber = value => Number.isFinite(value) ? pairNumberFormat.format(value) : '—';
 const pairDelta = value => Number.isFinite(value) ? (value > 0 ? '+' : '')+pairNumber(value) : '—';
 

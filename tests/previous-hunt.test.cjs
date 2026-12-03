@@ -6,7 +6,7 @@ const {compactArchive}=require('./support/compact-archive.cjs');
 
 function archive(rows,excluded=[]){
   const ctx=vm.createContext({});
-  for(const file of ['cave-catalog','cave-labels','database','hunt-summary','previous-hunt','performance']){
+  for(const file of ['display-number', 'cave-catalog','cave-labels','database','hunt-summary','previous-hunt','performance']){
     vm.runInContext(fs.readFileSync('IdleTK-Browser-Meter/'+file+'.js','utf8'),ctx);
   }
   ctx.IDBKeyRange={only:id=>id,bound:(low,high)=>({low,high})};
@@ -217,7 +217,7 @@ test('the all-time board includes older and other-cave records and preserves the
 });
 test('record notice requires a qualifying strictly higher measured rate and a previous record',()=>{
   const ctx=vm.createContext({});
-  for(const file of ['hunt-summary','previous-hunt'])vm.runInContext(fs.readFileSync('IdleTK-Browser-Meter/'+file+'.js','utf8'),ctx);
+  for(const file of ['display-number', 'hunt-summary','previous-hunt'])vm.runInContext(fs.readFileSync('IdleTK-Browser-Meter/'+file+'.js','utf8'),ctx);
   for(const [now,prev,ms,expected] of [
     [42,null,600001,false],[42,42,600001,false],[41,42,600001,false],[null,0,600001,false],
     [43,42,599999,false],[43,42,600000,true],[1,0,600000,true],[0,0,600000,false]

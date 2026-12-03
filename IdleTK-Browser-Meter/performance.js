@@ -188,7 +188,7 @@ async function suggestHuntTests(roster,groups,duration,total){
       }
       const occupied=new Set(roster.filter(p=>p.actor!==a.actor&&p.role!=='Player').flatMap(p=>p.weapons.map(tierFamily)));
       const best=[...peers].filter(([item,s])=>(a.role==='Player'||!occupied.has(tierFamily(item)))&&s.hunts.size>=2&&s.ms>=120000&&s.damage/s.ms*1000>g.dps).sort((a,b)=>b[1].damage/b[1].ms-a[1].damage/a[1].ms)[0];
-      if(best){const [item,s]=best;advice='Retest '+readableItem(item)+' against '+readableItem(g.weapon)+'. It averaged '+Math.round(s.damage*1000/s.ms).toLocaleString()+' wearer DPS across '+s.hunts.size+' comparable earlier hunts, versus '+Math.round(g.dps).toLocaleString()+' in this setup.'}
+      if(best){const [item,s]=best;advice='Retest '+readableItem(item)+' against '+readableItem(g.weapon)+'. It averaged '+meterNumber(Math.round(s.damage*1000/s.ms))+' wearer DPS across '+s.hunts.size+' comparable earlier hunts, versus '+meterNumber(Math.round(g.dps))+' in this setup.'}
       else if(a.support||/poet|heal|sanctuary/i.test(a.role+' '+g.kit))advice='Keep '+readableItem(g.weapon)+' as the control. Try an offensive alternative on this character alone, then compare party DPS and XP/hour to see whether lost support offsets the gain.';
       else{
         advice='Test one alternate weapon against '+readableItem(g.weapon)+' while keeping the kit and lineup fixed. If the weapon stays, change one attack skill instead. Compare party DPS and XP/hour at similar mana.';
@@ -199,10 +199,10 @@ async function suggestHuntTests(roster,groups,duration,total){
   return suggestions;
 }
 function formatReportNumber(value){
-  return Number.isFinite(value)?Math.round(value).toLocaleString():'—';
+  return Number.isFinite(value)?meterNumber(Math.round(value)):'—';
 }
 function performanceText(report){
-  const f=n=>Math.round(n).toLocaleString(),{leader,total,rows}=report,duration=report.damageMs??report.duration;
+  const f=n=>meterNumber(Math.round(n)),{leader,total,rows}=report,duration=report.damageMs??report.duration;
   if(!Number.isFinite(total))return 'Party DPS is unavailable for captures with incomplete target HP. '+
     (Number.isFinite(report.expected)?'Matched earlier hunts averaged '+f(report.expected)+' DPS.':'Individual readings are shown where available.');
   if(!total||!duration)return 'No outgoing damage measured in this hunt.';
@@ -221,7 +221,7 @@ function performanceText(report){
   return parts.join(' ');
 }
 function huntFindings(report){
-  const findings=[], f=n=>Math.round(n).toLocaleString();
+  const findings=[], f=n=>meterNumber(Math.round(n));
   const eligible=report.rows.filter(g=>g.character&&g.source==='Capture'&&g.ms>=60000&&g.n>=2&&g.expected>0&&Number.isFinite(g.dps));
   const subject=g=>g.actor+' with '+readableItem(g.weapon)+' in '+caveLabel(g.room,g.cave,g.roomName);
   const comparison=g=>f(g.dps)+' wearer DPS versus '+f(g.expected)+' across '+g.n+' earlier hunts';

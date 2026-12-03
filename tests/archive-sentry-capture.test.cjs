@@ -25,7 +25,7 @@ function loadArchive() {
     crypto, structuredClone, roomNames, sentryMaps, live, catalogSentryRoom: () => null,
     currentCaveTitle: () => 'Rat 3', setInterval() {}, $: () => ({})
   });
-  for (const file of ['database.js', 'cave-catalog.js', 'cave-labels.js', 'hunt-insights.js', 'hunt-summary.js', 'performance.js', 'journal.js', 'shared-store.js','mob-debuffs.js','support.js']) {
+  for (const file of ['display-number.js', 'database.js', 'cave-catalog.js', 'cave-labels.js', 'hunt-insights.js', 'hunt-summary.js', 'performance.js', 'journal.js', 'shared-store.js','mob-debuffs.js','support.js']) {
     vm.runInContext(readFileSync(path.join(__dirname, '..', 'IdleTK-Browser-Meter', file), 'utf8'), env);
   }
   return env;

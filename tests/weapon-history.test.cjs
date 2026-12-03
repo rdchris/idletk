@@ -4,7 +4,7 @@ const path=require('node:path');
 const vm=require('node:vm');
 const test=require('node:test');
 const env=vm.createContext({});
-for(const file of ['weapon-data','role-ratings','tier-model','cave-catalog','cave-labels','database','shared-store','evidence-pickers','weapon-history','weapon-history-view','held-model','performance','weapon-mana','weapon-records']){
+for(const file of ['display-number', 'weapon-data','role-ratings','tier-model','cave-catalog','cave-labels','database','shared-store','evidence-pickers','weapon-history','weapon-history-view','held-model','performance','weapon-mana','weapon-records']){
   vm.runInContext(fs.readFileSync(path.join(__dirname,'../IdleTK-Browser-Meter',file+'.js'),'utf8'),env);
 }
 function run(hunt,segment,actor,weapon,stats,extra={}){

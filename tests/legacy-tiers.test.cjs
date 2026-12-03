@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
 const ctx=vm.createContext({});
-for(const file of ['database','performance','weapon-data','tier-catalog','held-model','role-ratings','tier-model','poet-dps','tier-cycle'])
+for(const file of ['display-number', 'database','performance','weapon-data','tier-catalog','held-model','role-ratings','tier-model','poet-dps','tier-cycle'])
   vm.runInContext(fs.readFileSync('IdleTK-Browser-Meter/'+file+'.js','utf8'),ctx);
 
 function hunt(number,{duration=60000,finished=false,room='Sentry',segment='room',size=4}={}){

@@ -176,7 +176,7 @@ function comparisonMembers(report){
   return {members,recruits:lineup?JSON.parse(lineup):null};
 }
 
-const comparisonNumber=new Intl.NumberFormat(undefined,{maximumFractionDigits:1});
+const comparisonNumber = {format: n => meterNumber(n, 1)};
 function signedHuntNumber(n){
   return Number.isFinite(n)?(n>0?'+':'')+comparisonNumber.format(n):'—';
 }

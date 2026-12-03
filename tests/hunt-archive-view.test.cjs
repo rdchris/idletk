@@ -45,7 +45,7 @@ function view(preferences = new Map()) {
     setTimeout: callback => setImmediate(callback), clearTimeout: clearImmediate,
     BroadcastChannel: class { constructor(name) { channels.set(name, this); } }
   });
-  for (const name of ['weapon-data','tier-catalog','hunt-rank-roster','portrait-view','database', 'table-sort', 'cave-catalog', 'cave-labels', 'cave-art','previous-hunt','hunt-insights','hunt-summary',
+  for (const name of ['display-number', 'weapon-data','tier-catalog','hunt-rank-roster','portrait-view','database', 'table-sort', 'cave-catalog', 'cave-labels', 'cave-art','previous-hunt','hunt-insights','hunt-summary',
     'hunt-lineups', 'hunt-archive-ranks', 'hunt-celebration', 'hunt-pair', 'hunt-pair-view', 'hunt-search', 'hunt-history', 'hunt-leaderboard']) {
     vm.runInContext(fs.readFileSync('IdleTK-Browser-Meter/' + name + '.js', 'utf8'), env);
   }
@@ -95,11 +95,11 @@ test('Loot shows the counts and game icons of each collapsible group',async()=>{
   assert.equal(heading.tag,'summary');assert.equal(heading.textContent,'Loot');
   assert.equal(root.open,true);assert.equal(amber.open,true);assert.equal(food.open,false);
   assert.deepEqual(summary(amber),['icons/amber.png','Ambers','7']);
-  assert.deepEqual(summary(gold),['icons/raw-gold.png','Gold','7,024']);
+  assert.deepEqual(summary(gold),['icons/raw-gold.png','Gold','7K']);
   assert.deepEqual(summary(food),['icons/fried-egg.png','Food','2']);
   assert.deepEqual(summary(items),['icons/relic-pouch.png','Items','4']);
   assert.deepEqual(contents(amber),[['icons/dark_amber.png','Dark amber','× 3'],['icons/white_amber.png','White amber','× 4']]);
-  assert.deepEqual(contents(gold),[['icons/raw-gold.png','From kills','1,024'],['icons/raw-gold.png','Chests and automatic sales','6,000']]);
+  assert.deepEqual(contents(gold),[['icons/raw-gold.png','From kills','1K'],['icons/raw-gold.png','Chests and automatic sales','6K']]);
   assert.deepEqual(contents(food),[[foodIcon,'Fried egg','× 2']]);
   assert.deepEqual(contents(items),[[itemIcon,'Iron ore','× 4']]);
   assert.deepEqual(requests,['iron_ore']);
@@ -112,7 +112,7 @@ test('Loot shows the counts and game icons of each collapsible group',async()=>{
   root.open=false;
   env.renderHuntLoot(root,{ambers:5,rawGold:1024});
   assert.equal(root.open,false);assert.equal(root.children[0],heading);
-  assert.deepEqual(summary(gold),['icons/raw-gold.png','Gold from kills','1,024']);
+  assert.deepEqual(summary(gold),['icons/raw-gold.png','Gold from kills','1K']);
   assert.deepEqual(contents(amber),[['Type unrecorded','× 5']]);
   assert.deepEqual(contents(food),[['Not recorded']]);
   env.renderHuntLoot(root,{ambers:0,lootDrops:[]});
@@ -712,6 +712,17 @@ test('Recent hunts highlights the selected all-time ranks alongside the latest h
   assert.deepEqual(rows().map(huntId),['first-in-cave','global-3','global-2','global-1','new-30','new-29','new-28','new-27','new-26','new-25',
     'new-24','new-23','new-22']);
   assert.ok(rows().every(row=>row.children[0].children.every(label=>label.textContent!=='Cave best')));
+});
+
+test('podium XP/hour and table sorting use compact magnitudes',()=>{
+  const {env,$}=view();
+  env.renderRecentPodium({id:'trillions',roster:[],rate:29184189234206.3,caveName:'Dragon 6'},2,'rate',false,true,'cave');
+  assert.equal($('podiumResult').textContent,'29.2T Kill XP/hour · With charms · Dragon 6');
+  for(const [number,label] of [[0,'0'],[32.3,'32.3'],[-12345,'-12.3K'],[999999,'1M'],[32.3e9,'32.3B'],[32.3e12,'32.3T'],[1e15,'1Qa']]){
+    assert.equal(env.meterNumber(number),label);
+  }
+  assert.equal(env.sortableValue('29.2T'),29.2e12);
+  assert.equal(env.sortableValue('−12.3K'),-12300);
 });
 
 test('Recent Hunts celebrates the focused hunt’s qualifying placement and plays the level-up sound once',async()=>{
