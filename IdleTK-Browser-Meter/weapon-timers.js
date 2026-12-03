@@ -38,11 +38,10 @@ function readWeaponTimers(scene,weaponInfo,debuffs) {
       actor._procState,!actor._weaponProc);
   }
   const frame=debuffs?.read(scene);
-  for (const [name,end] of Object.entries({...frame?.ends,...frame?.buffEnds})) {
+  for (const [key,end] of Object.entries(frame?.buffEnds||{})) {
     if (!(end>now)) continue;
-    const key=name.startsWith('Spear Trap ·')?'destiny_spear':name==='Sect Zap · Drench'?'staff_of_elements':name;
     const matches=rows.filter(row=>row.key===key);
-    const owners=frame.buffSlotEnds?.[name]||frame.slotEnds?.[name];
+    const owners=frame.buffSlotEnds?.[key];
     for (const row of matches) {
       const slot=row.slot==='Recruit'?'recruit':row.slot==='Main hand'?'main':'bag';
       const peers=matches.filter(other=>(other.slot.startsWith('Bag')?'Bag':other.slot)===(row.slot.startsWith('Bag')?'Bag':row.slot));
