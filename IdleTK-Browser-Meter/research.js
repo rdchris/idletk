@@ -246,7 +246,9 @@ function chooseActor(name){
 function setCombatExpanded(expanded){
   $('combatBreakdown').classList.toggle('compactCombat',!expanded);
   $('combatDisclosure').setAttribute('aria-expanded',String(expanded));
-  setText($('combatDisclosure'),expanded?'Compact':'Full view');
+  const mode=expanded?'Simple':'Detailed';
+  setText($('combatDisclosure'),mode);
+  $('combatDisclosure').setAttribute('aria-label','Switch Combat breakdown to '+mode.toLowerCase()+' view');
 }
 $('combatDisclosure').onclick=()=>{
   setCombatExpanded($('combatDisclosure').getAttribute('aria-expanded')==='false');

@@ -178,7 +178,7 @@ const panelControls=[...document.querySelectorAll('[data-dashboard-panel]')].map
     button.setAttribute('aria-controls',panel.id);
     button.setAttribute('aria-expanded',expanded);
   }
-  const actions=document.createElement('div');
+  const actions=header.querySelector(':scope > .dashboardPanelActions')||document.createElement('div');
   actions.className='dashboardPanelActions';
   if(panel.querySelector('.simpleReading')){
     actions.append(simpleViewButton(panel,label));
@@ -186,7 +186,7 @@ const panelControls=[...document.querySelectorAll('[data-dashboard-panel]')].map
   const configure=widgetConfigureButton(panel,label);
   if(configure)actions.append(configure);
   actions.append(minimize);
-  header.append(actions);
+  if(!actions.parentElement)header.append(actions);
   minimizedRow.append(restore);
   minimize.onclick=()=>setDashboardPanelMinimized(panel.id,true,restore);
   restore.onclick=()=>setDashboardPanelMinimized(panel.id,false,minimize);

@@ -46,7 +46,10 @@
   </div>
 </section>
 <section class="huntSection" aria-labelledby="huntHeading">
-<h2 id="huntHeading">Hunt Overview</h2>
+<div class="huntHeader">
+  <h2 id="huntHeading">Hunt Overview</h2>
+  <div id="huntViewControl" class="dashboardPanelActions"></div>
+</div>
 <section id="meterIdle" aria-labelledby="meterIdleTitle">
   <div>
     <h3 id="meterIdleTitle">Ready for your next hunt</h3>
@@ -56,7 +59,6 @@
   <div id="idleParty" class="idleParty" hidden></div>
 </section>
 <div id="huntDashboard" hidden>
-<div id="huntViewControl"></div>
 <dl id="simpleHuntReadings" aria-label="Hunt summary">
   <div><dt>Party damage</dt><dd data-hunt-reading="partyDamage">—</dd></div>
   <div><dt>Total DPS</dt><dd data-hunt-reading="totalDps">—</dd></div>
@@ -150,7 +152,9 @@
 <section id="combatBreakdown" class="combatPanels" aria-labelledby="combatTitle">
   <div class="combatBar">
     <h3 id="combatTitle">Combat breakdown</h3>
-    <button type="button" id="combatDisclosure" aria-expanded="true" aria-controls="combatTabs partyPanel skillPanel sourcesPanel graph statsPanel">Compact</button>
+    <div class="dashboardPanelActions">
+      <button type="button" id="combatDisclosure" class="panelViewMode" aria-label="Switch Combat breakdown to simple view" aria-expanded="true" aria-controls="combatTabs partyPanel skillPanel sourcesPanel graph statsPanel combatSummary">Simple</button>
+    </div>
     <div id="combatTabs" role="tablist" aria-label="Combat breakdown">
       <button type="button" role="tab" id="tab-partyPanel" aria-controls="partyPanel" aria-selected="true">Roster</button>
       <button type="button" role="tab" id="tab-skillPanel" aria-controls="skillPanel" aria-selected="false" tabindex="-1">Skills</button>
