@@ -1,18 +1,21 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Poet companion</title><link rel="icon" type="image/png" sizes="16x16" href="icons/charm-window-16.png"><link rel="icon" type="image/png" sizes="32x32" href="icons/charm-window-32.png"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="ledger.css"><link rel="stylesheet" href="compact-combat.css"><script defer src="app-version.js"></script></head>
 <body class="meter"><a class="skip" href="#main">Skip to dashboard</a><header><img src="icons/charm-header.png" width="40" height="40" alt=""><div class="mastTitle"><h1>Poet companion <small class="appVersion" id="appVersion" title="Extension version"></small></h1><div id="status" role="status" data-live="false">Not recording</div></div>
-<div id="meterControls" role="group" aria-label="Actions">
+<div id="meterControls" role="group" aria-labelledby="meterActionsLabel">
+<span id="meterActionsLabel" class="meterGroupLabel">Actions</span>
+<div class="meterActionButtons">
 <button type="button" id="connect" class="needsConnection">Connect to IdleTK</button>
 <button type="button" id="archiveRefresh" aria-label="Refresh archive" disabled>Refresh archive</button>
 <button type="button" id="disconnect" hidden disabled>Disconnect</button>
-</div>
-<div class="calculationControls" role="group" aria-label="Calculation settings">
+</div></div></header>
+<div class="meterToolbar">
+<nav class="libraryBar" aria-label="Poet companion views"></nav>
+<div class="calculationControls" role="group" aria-labelledby="meterCalculationsLabel">
+<span id="meterCalculationsLabel" class="meterGroupLabel">Calculations</span>
 <label class="overkillSwitch" title="Set the damage basis for all widgets and the archive">
   <span>Include overkill in all calculations</span><input id="globalOverkillToggle" type="checkbox">
   <span class="overkillTrack" aria-hidden="true"></span><span class="overkillState" aria-hidden="true"></span>
 </label>
-</div></header>
-<nav class="libraryBar" aria-label="Poet companion views">
-</nav>
+</div></div>
 <div id="liveView">
 <div id="minimizedPanels" class="minimizedPanels" role="group" aria-label="Minimized dashboard panels" hidden></div>
 <main id="main" tabindex="-1">

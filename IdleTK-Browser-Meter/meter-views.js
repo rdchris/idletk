@@ -118,6 +118,7 @@ function widgetConfigureButton(panel,label){
 
 const archiveFrame=$('archiveView');
 const libraryBar=document.querySelector('.libraryBar');
+const meterToolbar=libraryBar.parentElement;
 const archiveRefresh=$('archiveRefresh');
 const skip=document.querySelector('.skip');
 archiveFrame.addEventListener('load',()=>{
@@ -256,7 +257,7 @@ updateDashboardPanels();
 new ResizeObserver(([entry])=>{
   $('liveView').style.setProperty('--ledger-nav-height',entry.borderBoxSize[0].blockSize+'px');
   fitMinimizedRow();
-}).observe(libraryBar);
+}).observe(meterToolbar);
 window.addEventListener('storage',event=>{
   if(event.key!==overkillPreference && event.key!==null)return;
   applyGlobalOverkill(localStorage.getItem(overkillPreference)==='true');
