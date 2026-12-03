@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const test = require('node:test');
 const vm = require('node:vm');
 
-const recentHuntRows=$=>$('recapRunRows').children.filter(row=>row.children[0].children[0]?.className==='recentRankLink');
+const recentHuntRows=$=>$('recapRunRows').children.filter(row=>row.tag==='article');
 
 function view(preferences = new Map()) {
   const elements = new Map(), channels = new Map();
@@ -147,7 +147,7 @@ test('Recent Hunts starts with Loot collapsed and preserves each section indepen
   const {env,$,capture}=view(),hunt=capture('loot',30000,100,1e6,'Dragon 6');
   env.visitHuntSummaries=async visit=>visit(env.summarizeHunt(hunt),hunt.segments);
   $('recent-hunts').hidden=false;
-  const comparison=()=>$('recapRunRows').lastElementChild.children[0].lastElementChild;
+  const comparison=()=>recentHuntRows($)[0].lastElementChild.lastElementChild;
   const report=()=>$('archiveRecentHunts').children[0].children[0].children[0].lastElementChild;
   await env.refreshHuntArchive();
   for(const panel of [comparison(),report()]){
@@ -240,9 +240,8 @@ test('recent comparison rows and archived hunts expose the same compact mob debu
     assert.deepEqual(list.children[1].children.slice(0,3).map(el=>el.textContent),["Winter scepter · Winter's Spite",'50%','500 ms']);
     assert.match(list.children[1].children[3].textContent,/armor/);
   }
-  const [huntRow,detailRow]=$('recapRunRows').children;
-  assert.equal(detailRow.children[0].colSpan,huntRow.children.length);
-  verify(detailRow.children[0].children[0]);
+  const [card]=recentHuntRows($);
+  verify(card.lastElementChild.children[0]);
   verify($('archiveRecentHunts').children[0].children.at(-1));
   $('history').hidden=false;$('recent-hunts').hidden=true;
   await env.openHuntArchive('dragon 6');
@@ -646,10 +645,10 @@ test('Recent hunts highlights the selected all-time ranks alongside the latest h
   assert.equal($('recentMetric').value,'rate');
   assert.deepEqual(winners(),['legacy','charmed','other']);
   assert.equal(huntId(rows()[0]),'short');
-  const firstRows=$('recapRunRows').children.slice(0,4).map(row=>row.className);
-  assert.deepEqual(firstRows,['recentLatest','recentDebuffRow','recentDifference','recentWinner']);
+  const firstRows=$('recapRunRows').children.slice(0,3).map(row=>row.className);
+  assert.deepEqual(firstRows,['recentLatest','recentDifference','recentWinner']);
   assert.equal(difference().children[0].children[0].textContent,'This hunt − all-time #1');
-  assert.deepEqual(difference().children.slice(-3).map(cell=>cell.textContent),['+400','+400','—']);
+  assert.deepEqual(difference().lastElementChild.children.slice(-3).map(metric=>metric.lastElementChild.textContent),['+400','+400','—']);
   $('recentMetric').value='dps';$('recentMetric').onchange();
   assert.equal(rows()[0].children[0].children[1].textContent,'Latest hunt');
   assert.equal(rows()[1].children[0].children[1].textContent,'Cave best');
@@ -659,7 +658,7 @@ test('Recent hunts highlights the selected all-time ranks alongside the latest h
   assert.deepEqual(figures.map(figure=>[figure.children[1].textContent,figure.children[0].children[0].align]),
     [['Sonia','bottom'],['#1 Ari','bottom'],['Mina','bottom']]);
   assert.equal(figures[2].children[0].children[0].portrait,'data:image/png;base64,Mina');
-  const xpCells=id=>rows().find(row=>huntId(row)===id).children.slice(-3).map(cell=>cell.textContent);
+  const xpCells=id=>rows().find(row=>huntId(row)===id).children[2].children.find(el=>el.tag==='dl').children.slice(2,5).map(metric=>metric.lastElementChild.textContent);
   $('recentBasis').value='raw';$('recentMetric').value='rate';$('recentMetric').onchange();
   assert.deepEqual(winners(),['legacy','charmed','other']);
   assert.deepEqual(xpCells('legacy'),['500','500','—']);
@@ -694,7 +693,7 @@ test('Recent hunts highlights the selected all-time ranks alongside the latest h
   assert.deepEqual(rows()[0].children[0].children.slice(1).map(label=>label.textContent),['Latest hunt','Cave best','All-time #1']);
   assert.equal(rows().filter(row=>huntId(row)==='latest-and-first').length,1);
   assert.equal(difference().children[0].children[0].textContent,'This hunt − all-time #2');
-  assert.equal(difference().children[4].textContent,'+860');
+  assert.equal(difference().lastElementChild.children[2].lastElementChild.textContent,'+860');
 
   // Keep the cave record even when the global winners and recent window omit it.
   $('recentScope').value='all';$('recentScope').onchange();
@@ -777,8 +776,8 @@ test('Recent Hunts compares tied records to a distinct hunt and explains a missi
   await env.refreshHuntArchive();
   assert.equal($('recentRankStatus').hidden,true);
   assert.equal(difference().children[0].children[0].textContent,'This hunt − all-time #1');
-  assert.equal(difference().children[2].textContent,'0');
-  assert.equal(difference().children[2].dataset.direction,'even');
+  assert.equal(difference().lastElementChild.children[0].lastElementChild.textContent,'0');
+  assert.equal(difference().lastElementChild.children[0].lastElementChild.dataset.direction,'even');
   assert.equal(recentHuntRows($).length,2);
 });
 
@@ -856,7 +855,7 @@ test('Recent hunts compares each recruit’s Sentry DPS by position and compares
   assert.match(prior[0].children[0].title,/Higher than Sonia in the current hunt \(10 DPS\)/);
   assert.match(prior[2].children[0].title,/Higher than Beck in the current hunt \(65 DPS\)/);
   assert.match(shorter[0].children[0].title,/Lower than Ari in the current hunt \(100 DPS\)/);
-  const memberDifferences=$('recapRunRows').children.find(row=>row.className==='recentDifference').children[1].children[0].children;
+  const memberDifferences=$('recapRunRows').children.find(row=>row.className==='recentDifference').children[1].children;
   assert.deepEqual(memberDifferences.map(pair=>pair.children[1].textContent),['-10','-20','-10','0','-3']);
   assert.equal(memberDifferences[1].title,'Ari vs Beck');
 });
@@ -899,4 +898,14 @@ test('Sentry Room time ranks party visits once, includes timing-only hunts and s
   $('rankOrder').value='sentryMs';
   $('rankOrder').onchange();
   assert.deepEqual($('rankTable').children.map(r=>r[0]), ['short','tie','partial']);
+});
+
+test('member share legend follows the sprite order and skips incomplete or zero-total readings',()=>{
+  const {env,$}=view(),panel=$('testShares');
+  for(const values of [[null,50],[0,0],[30,70,0]]){
+    env.renderRecentShares(panel,values.map((dps,i)=>({name:['Sonia','Beck','Ari'][i],dps})));
+  }
+  assert.equal(panel.children.length,1);
+  assert.deepEqual(panel.children[0].lastElementChild.children.map(item=>item.textContent),
+    ['Sonia 30.0%','Beck 70.0%','Ari 0.0%']);
 });

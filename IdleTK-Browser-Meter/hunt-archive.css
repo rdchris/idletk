@@ -69,13 +69,9 @@
 .recapRuns thead th { white-space: normal; background: #eedcb6; }
 .recapRuns tr > :nth-child(2) { text-align: left; }
 .recapRuns .tablewrap tbody th { width: 145px; padding-left: 12px; background: transparent; white-space: normal; }
-.recapRuns .tablewrap tbody tr.recentWinner { background: #f1d99f; box-shadow: inset 4px 0 #9c671e; }
-.recapRuns .tablewrap tbody tr.recentLatest { background: #d3e6db; box-shadow: inset 4px 0 #366e60; }
 .recentLatestLabel,.recentWinnerLabel { display: table; margin-top: 3px; padding: 2px 5px; border-radius: 3px; font-size: 11px; }
 .recentLatestLabel { color: #183f35; background: #b5d4c5; }
 .recentWinnerLabel { color: #553608; background: #eccc7e; }
-.recapRuns .tablewrap tbody tr.recentDifference { background: #faecd3; box-shadow: inset 4px 0 #a46d3f; }
-.recapScrollHint { display: none; }
 .recentDifference th small { display: block; font-weight: normal; color: #664b31; }
 .recentDifference td { font-variant-numeric: tabular-nums; }
 .recentDeltaParty { display: flex; flex-wrap: wrap; gap: 4px 12px; }
@@ -181,10 +177,6 @@
 .mobDebuffDetails li > span:first-child { overflow-wrap: anywhere; }
 .mobDebuffDetails li strong { font-variant-numeric: tabular-nums; }
 .mobDebuffDescription { grid-column: 1 / -1; font-size: 11px; }
-.recapRuns .tablewrap .recentDebuffRow > td { padding: 4px 12px 7px; }
-.recentDebuffRow .mobDebuffStrip { max-width: calc(100vw - 5rem); padding: 0; }
-.recapRuns .recentWinner + .recentDebuffRow { background: #f1d99f; box-shadow: inset 4px 0 #9c671e; }
-.recapRuns .recentLatest + .recentDebuffRow { background: #d3e6db; box-shadow: inset 4px 0 #366e60; }
 @container (min-width: 490px) {
   .archiveSceneCast { grid-template-columns: minmax(0,1fr) minmax(0,4fr); }
 }
@@ -272,17 +264,6 @@
 @media (max-width: 580px) {
   #archiveXpTable :is(th,td) { padding: 6px 4px; }
   #archiveXpTable th { font-size: 11px; }
-  #recapRuns:has(#recapRunRows > tr) .recapScrollHint {
-    display: block; margin: 8px 0 4px; font-size: 12px; color: #593f2b;
-  }
-  #recapRuns .tablewrap :is(thead th:first-child, tbody th[scope=row]) {
-    position: sticky; inset-inline-start: 0; z-index: 1; background: #f6e9ca;
-    box-shadow: 1px 0 #bb9a6c;
-  }
-  #recapRuns .tablewrap thead th:first-child { background: #dfbd89; }
-  #recapRuns .tablewrap .recentLatest th[scope=row] { background: #d3e6db; }
-  #recapRuns .tablewrap .recentWinner:not(.recentLatest) th[scope=row] { background: #f1d99f; }
-  #recapRuns .tablewrap .recentDifference th[scope=row] { background: #faecd3; }
   .recapRuns table { min-width: 23rem; font-size: 11px; }
   .recapRuns .tablewrap :is(td,th) { padding: 5px 4px; }
   .recapRuns .tablewrap tbody th { width: 100px; min-width: 86px; padding-left: 8px; }
@@ -299,4 +280,52 @@
   .archiveIdentity { width: 100%; }
   .archiveHistoryScores, .archiveBenchmarks, .archiveContributions { padding: 10px; }
   .archiveGauge { grid-template-columns: auto minmax(12px,1fr) auto; }
+}
+
+.huntScorecards { display:grid; gap:12px; container-type:inline-size; }
+.huntScorecards > article,.huntScorecards > section {
+  padding:14px; border:1px solid #b69c70; border-radius:6px; background:#fbf4e3; color:#402c1d;
+}
+.huntScorecards > article { display:grid; gap:12px 18px; grid-template-columns:minmax(0,1.45fr) minmax(0,1fr); }
+.huntScorecards > .recentLatest { border-top:3px solid #376a58; }
+.recentCardHeader,.recentCardDetails { grid-column:1/-1; }
+.recentCardHeader { display:flex; align-items:center; flex-wrap:wrap; gap:6px; padding-bottom:9px; border-bottom:1px solid #cbb99b; }
+.recentCardHeader .recentRankLink,.recentCardHeader time { display:inline-flex; align-items:baseline; flex-wrap:wrap; gap:4px 8px; }
+.recentCardHeader strong { font-size:20px; }
+.recentCardHeader time { font-weight:400; }
+.recentCardParty .recentPartyStage { width:auto; min-height:165px; }
+.recentCardParty .archiveParty { display:flex; flex-wrap:wrap; gap:6px 3px; }
+.recentCardParty .archivePartyMember { flex:1 1 92px; display:grid; grid-template-rows:auto auto; }
+.recentCardParty .archiveBag { margin-top:7px; }
+.recentCardScores { padding-inline-start:16px; border-inline-start:1px solid #cfb991; }
+.recentScoreMetrics,.recentDeltaMetrics { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 12px; margin:0; }
+.recentScoreMetrics > div { grid-column:1/-1; display:flex; align-items:baseline; justify-content:space-between; gap:8px; padding:4px 0; border-bottom:1px solid #dfcfb0; }
+.recentScoreMetrics > div:nth-child(-n+2) { display:block; grid-column:auto; margin-bottom:3px; padding:0 0 7px; }
+.huntScorecards dt,.recentShares,.recentScoreBasis { font-size:12px; color:#634d36; }
+.huntScorecards dd { margin:0; font-weight:700; font-variant-numeric:tabular-nums; }
+.recentScoreMetrics > div:nth-child(-n+2) dd { font:700 clamp(20px,3cqi,32px)/1.25 Georgia,serif; }
+.recentScoreBasis { display:block; margin-bottom:5px; }
+.recentShares { margin-top:10px; }
+.recentShareBar { display:flex; overflow:hidden; height:7px; border-radius:3px; margin:5px 0; }
+.recentShares ul { display:flex; flex-wrap:wrap; gap:2px 10px; list-style:none; margin:0; padding:0; }
+.recentShares li { overflow-wrap:anywhere; }
+.recentShares li::before { content:""; display:inline-block; width:7px; height:7px; margin-right:4px; }
+.recentShareBar span,.recentShares li::before { background:var(--share-color); }
+.recentShares :nth-child(4n+1) { --share-color:#386957; }
+.recentShares :nth-child(4n+2) { --share-color:#ad7235; }
+.recentShares :nth-child(4n+3) { --share-color:#526e97; }
+.recentShares :nth-child(4n) { --share-color:#885675; }
+.recentCardDetails { border-top:1px solid #d6c4a4; padding-top:6px; }
+.huntScorecards .recentDifference { background:#f3e7cf; }
+.recentDifference h4 { margin:0 0 6px; }
+.recentDifference h4 small { margin-left:8px; font-weight:400; }
+.recentDeltaMetrics { grid-template-columns:repeat(auto-fit,minmax(95px,1fr)); gap:8px; margin-top:9px; }
+@container (max-width:660px) {
+  .huntScorecards > article { grid-template-columns:minmax(0,1fr); }
+  .recentCardScores { padding:0; border:0; }
+}
+.recentCardParty .archiveStandingModel { width:100%; min-width:0; }
+.recentCardParty .archiveStandingModel img { max-width:100%; object-fit:contain; object-position:bottom; }
+@container (max-width:450px) {
+  .recentCardParty .archivePartyMember { flex-basis:calc(50% - 4px); }
 }

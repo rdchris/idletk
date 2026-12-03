@@ -458,12 +458,36 @@ function showRecentDelta(cell,current,reference){
   cell.dataset.direction=delta>0?'up':delta<0?'down':'even';
   cell.title=signedHuntNumber(delta);
 }
+function scorecardMetric(list,label,value){
+  const metric=lineupElement(list,'div');
+  lineupElement(metric,'dt','',label);
+  return lineupElement(metric,'dd','',value);
+}
+const recentScoreLabels=['Party Sentry DPS','Total DPS','Kill XP','XP/hour with charms','XP/hour without charms'];
+function renderRecentShares(panel,roster){
+  const members=roster.filter(Boolean);
+  if(!members.length||members.some(m=>!Number.isFinite(m.dps)||m.dps<0))return;
+  const total=members.reduce((sum,m)=>sum+m.dps,0);
+  if(!total)return;
+  const group=lineupElement(panel,'div','recentShares');
+  lineupElement(group,'strong','','Member Sentry DPS share');
+  const bar=lineupElement(group,'div','recentShareBar');
+  bar.setAttribute('aria-hidden','true');
+  const legend=lineupElement(group,'ul');
+  for(const member of members){
+    const share=member.dps/total;
+    const label=member.name+' '+(share*100).toFixed(1)+'%';
+    const segment=lineupElement(bar,'span');
+    segment.style.width=share*100+'%';
+    segment.title=label;
+    lineupElement(legend,'li','',label);
+  }
+}
 function renderRecentDifference(rows,currentParty,scores,benchmark,benchmarkRank,includeCharms,weighted){
-  const row=lineupElement(rows,'tr','recentDifference');
-  const heading=lineupElement(row,'th','','Difference');
-  heading.scope='row';
+  const row=lineupElement(rows,'section','recentDifference');
+  const heading=lineupElement(row,'h4','','Difference');
   lineupElement(heading,'small','','This hunt − all-time #'+benchmarkRank);
-  const party=lineupElement(row,'td'),list=lineupElement(party,'div','recentDeltaParty');
+  const list=lineupElement(row,'div','recentDeltaParty');
   const referenceParty=recentPartyPositions(benchmark.roster);
   for(const [position,member] of currentParty.entries()){
     if(!member)continue;
@@ -474,7 +498,9 @@ function renderRecentDifference(rows,currentParty,scores,benchmark,benchmarkRank
   }
   if(!list.children.length)list.textContent='—';
   const baseline=recentScores(benchmark,includeCharms,weighted);
-  scores.forEach((score,i)=>showRecentDelta(lineupElement(row,'td'),score,baseline[i]));
+  if(weighted)lineupElement(row,'small','recentScoreBasis','DPS and XP differences per 1M Sonia max mana');
+  const metrics=lineupElement(row,'dl','recentDeltaMetrics');
+  scores.forEach((score,i)=>showRecentDelta(scorecardMetric(metrics,recentScoreLabels[i],''),score,baseline[i]));
 }
 function renderRecentComparison(){
   if(!huntArchive?.leaders)return;
@@ -509,9 +535,8 @@ function renderRecentComparison(){
   for(const run of ordered.values()){
     const scores=recentScores(run,includeCharms,weighted);
     const current=run===latest,rank=podiumRanks.get(run.id),best=run.id===caveBest?.id;
-    const row=lineupElement(rows,'tr',((best||rank?'recentWinner ':'')+(current?'recentLatest':'')).trim());
-    const heading=lineupElement(row,'th');
-    heading.setAttribute('scope','row');
+    const row=lineupElement(rows,'article',((best||rank?'recentWinner ':'')+(current?'recentLatest':'')).trim());
+    const heading=lineupElement(row,'div','recentCardHeader');
     const open=lineupElement(heading,'button','recentRankLink');
     open.type='button';
     lineupElement(open,'strong','',run.caveName||run.cave||'Unknown cave');
@@ -523,18 +548,25 @@ function renderRecentComparison(){
     if(current)lineupElement(heading,'span','recentLatestLabel',recentHuntId===run.id?'This hunt':'Latest hunt');
     if(best)lineupElement(heading,'span','recentWinnerLabel','Cave best');
     if(rank)lineupElement(heading,'span','recentWinnerLabel','All-time #'+rank);
-    const party=lineupElement(row,'td');
+    const party=lineupElement(row,'div','recentCardParty');
+    const members=current?currentParty:recentPartyPositions(run.roster);
     renderArchiveParty(lineupElement(party,'div','archivePartyStage recentPartyStage'),run,{
-      members:current?currentParty:recentPartyPositions(run.roster),baseline:current?null:currentParty
+      members,baseline:current?null:currentParty
     });
     renderArchiveBag(party,run.roster);
-    for(const score of scores){
-      const cell=lineupElement(row,'td','',archiveNumber(score));
+    const panel=lineupElement(row,'div','recentCardScores');
+    if(weighted)lineupElement(panel,'small','recentScoreBasis','DPS and XP per 1M Sonia max mana');
+    const metrics=lineupElement(panel,'dl','recentScoreMetrics');
+    scores.forEach((score,i)=>{
+      const cell=scorecardMetric(metrics,recentScoreLabels[i],archiveNumber(score));
       if(Number.isFinite(score))cell.title=format(score);
+    });
+    scorecardMetric(metrics,'Sentry damage',archiveNumber(run.sentryDamage));
+    if(Number.isFinite(run.rate)&&run.rankRate>0){
+      scorecardMetric(metrics,'Charm XP multiplier',(run.rate/run.rankRate).toFixed(2)+'×');
     }
-    const detailRow=lineupElement(rows,'tr','recentDebuffRow');
-    const detailCell=lineupElement(detailRow,'td');
-    detailCell.colSpan=row.children.length;
+    renderRecentShares(panel,members);
+    const detailCell=lineupElement(row,'footer','recentCardDetails');
     renderMobDebuffs(detailCell,run);
     if(current)renderHuntLoot(lineupElement(detailCell,'details','huntLoot'),run,'comparison:'+run.id,false);
     if(current&&benchmark)renderRecentDifference(rows,currentParty,scores,benchmark.run,ranks.get(benchmark.id),includeCharms,weighted);
