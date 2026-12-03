@@ -358,9 +358,9 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible,su
 #huntList td:nth-child(7) {white-space:pre-line;text-align:left;min-width:130px}
 #huntList td:last-child {min-width:85px}
 .sortColumn {display:inline-flex;align-items:center;justify-content:inherit;gap:4px;min-height:28px;margin:0;padding:2px 0;border:0;background:none;color:inherit;font:inherit;font-weight:700;text-align:inherit}
-.sortColumn::after {content:"Ã¢â€ â€¢";color:#715233;font-size:11px}
-th[aria-sort=ascending] .sortColumn::after {content:"Ã¢â€“Â²";color:#713c13}
-th[aria-sort=descending] .sortColumn::after {content:"Ã¢â€“Â¼";color:#713c13}
+.sortColumn::after {content:"\2195";color:#715233;font-size:11px}
+th[aria-sort=ascending] .sortColumn::after {content:"\25B2";color:#713c13}
+th[aria-sort=descending] .sortColumn::after {content:"\25BC";color:#713c13}
 .sortColumn:hover {background:transparent;text-decoration:underline}
 .combatPanels .tablewrap {width:100%}
 .selectedHero {display:flex;gap:16px;align-items:center;margin:12px 14px 5px;border-bottom:1px solid #bf965e;padding-bottom:10px}
@@ -372,8 +372,8 @@ th[aria-sort=descending] .sortColumn::after {content:"Ã¢â€“Â¼";color:#7
 .damageViews details {margin-block:8px}
 .damageViews details p {margin:8px 12px;line-height:1.45}
 .damageViews th button {background:transparent;color:inherit;font:inherit;border:0;box-shadow:none;padding:4px;white-space:nowrap}
-.damageViews th[aria-sort=ascending] button::after {content:' Ã¢â€ â€˜'}
-.damageViews th[aria-sort=descending] button::after {content:' Ã¢â€ â€œ'}
+.damageViews th[aria-sort=ascending] button::after {content:' \2191'}
+.damageViews th[aria-sort=descending] button::after {content:' \2193'}
 .damageViews .tablewrap {margin:8px;overflow-x:auto}
 .shareOverview {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;margin:12px 0;background:#956a3d;border:2px solid #8e5c32;box-shadow:0 2px 4px #100b0744}
 .shareOverview figure {margin:0;padding:9px;display:grid;justify-items:center;align-content:start;gap:6px;background:var(--paper-face);box-shadow:var(--frame)}
@@ -750,9 +750,9 @@ body.hidePortraits #combatBreakdown :is(#partyFaces,#partyShareLegend .shareArt)
 [data-supply-level="Medium"] {--supply-color:#f6d365}
 [data-supply-level="Low"] {--supply-color:#ff9595}
 .supplyGrid [data-supply-level]:not([data-supply-level=""]) > :is(span,strong,small) {color:var(--supply-color)}
-.supplyGrid [data-supply-level="Good"] > .consumableLabel > span::after {content:" Ã‚Â· Good"}
-.supplyGrid [data-supply-level="Medium"] > .consumableLabel > span::after {content:" Ã‚Â· Medium"}
-.supplyGrid [data-supply-level="Low"] > .consumableLabel > span::after {content:" Ã‚Â· Low"}
+.supplyGrid [data-supply-level="Good"] > .consumableLabel > span::after {content:" \00B7  Good"}
+.supplyGrid [data-supply-level="Medium"] > .consumableLabel > span::after {content:" \00B7  Medium"}
+.supplyGrid [data-supply-level="Low"] > .consumableLabel > span::after {content:" \00B7  Low"}
 .soniaPortrait {display:inline-flex;align-items:end;justify-content:center;flex-wrap:wrap;max-width:100%;vertical-align:middle;gap:5px}
 .soniaPortrait > .soniaBag {align-self:center}
 .soniaBag, .selectedHero .soniaBag {
