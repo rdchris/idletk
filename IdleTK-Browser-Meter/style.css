@@ -35,9 +35,6 @@ input[type=checkbox]{min-height:0;accent-color:#825332}
 .reportMetrics>div{padding:.75rem;background:var(--ink);color:var(--paper)}
 .reportMetrics dt{font-size:.8rem}.reportMetrics dd{margin:.2rem 0 0;font-size:1.22rem;font-weight:700;font-variant-numeric:tabular-nums}
 
-.huntClock{display:grid;margin-left:auto;padding:2px 8px;text-align:right}
-.huntClock span{font-size:11px;color:#dfcfaf}
-.huntClock strong{font-size:18px;font-variant-numeric:tabular-nums;line-height:1.2}
 .meter:has(> #archiveView:not([hidden])){height:100dvh;display:flex;flex-direction:column}
 .meter:has(> #archiveView:not([hidden])) > :is(header,nav){flex:none}
 #archiveView{width:100%;min-height:min(12rem,100dvh);flex:1;border:0}

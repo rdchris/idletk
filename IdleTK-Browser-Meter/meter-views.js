@@ -216,7 +216,6 @@ function selectView(view,huntId){
   if(!meterNavigation.views.has(view))return;
   const live=view==='live';
   $('liveView').hidden=!live;
-  $('dashboardTools').hidden=!live;
   updateDashboardPanels();
   archiveFrame.hidden=live;
   archiveRefresh.hidden=live;

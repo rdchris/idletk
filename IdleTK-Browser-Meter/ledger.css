@@ -52,7 +52,7 @@ button,select {border-radius:4px}
 }
 #connect.needsConnection:hover {background:#4b311f}
 h2,summary {font-family:var(--title)}
-.metrics strong,.huntClock strong,.reportMetrics dd {font-family:var(--display)}
+.metrics strong,.reportMetrics dd {font-family:var(--display)}
 /* The client's spell atlases effect-57 (sparkle ring) and effect-10 (starburst), in 20 frames. */
 #connect.needsConnection::before,.charmForecast[data-supply-level="Low"] .supplyAlert::before {
   content:"";flex:none;width:32px;height:32px;image-rendering:pixelated;
@@ -122,7 +122,6 @@ h2,summary {font-family:var(--title)}
   .overkillSwitch input:checked+.overkillTrack {background:Highlight;border-color:Highlight;forced-color-adjust:none}
   .overkillSwitch input:checked+.overkillTrack::before {background:HighlightText}
 }
-#dashboardTools {display:flex;align-items:center;min-width:0}
 .minimizedPanels {
   display:flex;flex-wrap:nowrap;gap:5px;max-width:100%;overflow-x:auto;
   overscroll-behavior-inline:contain;scrollbar-width:thin;scrollbar-color:#8e6649 #2a1f18;
@@ -153,9 +152,6 @@ h2,summary {font-family:var(--title)}
 @media(min-width:1000px) and (min-height:740px){
   .dashboardPanelActions button {scroll-margin-block-start:calc(var(--ledger-nav-height,0px) + 8px)}
 }
-.huntClock {margin-inline-start:8px;padding:0 6px 0 10px;border-inline-start:1px solid var(--hud-line)}
-.huntClock span {color:#ebd7ba}
-.huntClock strong {color:#faf1da}
 .panelhead button {background:#35291f;color:#f1dab1;border:1px solid #977247;border-radius:2px;font:inherit;min-height:34px;padding:7px 10px}
 .meterGroups {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0 8px}
 .meterGroups>section {margin:0;min-width:0;border:1px solid var(--hud-line);border-radius:8px;background:var(--hud);box-shadow:none}
@@ -356,8 +352,6 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible,su
 @media(max-width:679px){
   .navigationTop {padding:6px 6px 0}
   :is(.navigationTop,.navigationGroup) [data-view] {min-height:36px;padding:5px 6px;font-size:12px}
-  .huntClock {padding:0 3px 0 7px}
-  .huntClock strong {font-size:15px}
 }
 @media(max-width:520px){
   #meterControls {justify-content:flex-end}
@@ -1004,6 +998,10 @@ body.hidePortraits #combatBreakdown :is(#partyFaces,#partyShareLegend img) {visi
 .huntingEncounter figcaption {grid-area:xp;display:grid;gap:3px;padding:2px 3px}
 #huntingTimerCave {max-inline-size:12ch;color:#ffdfab;font:600 11px/1.25 system-ui,sans-serif;overflow-wrap:anywhere}
 #huntingTimerCave:empty {display:none}
+.huntReadings {display:flex;gap:4px 12px}
+@container (max-width:300px) {
+  .huntReadings {flex-direction:column}
+}
 .huntingXp {display:grid;gap:2px;color:#e0ceb0;font-size:12px}
 .huntingXp strong {color:var(--amber);font:600 13px/1.4 var(--display);font-variant-numeric:tabular-nums}
 body:not(.hidePortraits) .crafterTimers:not([data-hide-preview]) .huntingEncounter[data-in-cave][data-has-party] {

@@ -8,9 +8,7 @@
   <span>Overkill</span><input id="meterOverkillToggle" type="checkbox" role="switch" aria-label="Include overkill" checked>
   <span class="overkillTrack" aria-hidden="true"></span><span class="overkillState" aria-hidden="true">On</span>
 </label>
-<div id="dashboardTools">
-  <div class="huntClock" hidden title="Elapsed since the meter started observing this hunt"><span>Live hunt</span><strong id="huntClock" role="timer">—</strong></div>
-</div></div>
+</div>
 <div id="minimizedPanels" class="minimizedPanels" role="group" aria-label="Minimized dashboard panels" hidden></div>
 </nav>
 <div id="liveView"><main id="main" tabindex="-1">
@@ -21,7 +19,10 @@
       <figure id="huntingEncounter" class="huntingEncounter">
         <figcaption>
           <h3>Hunting</h3>
-          <span class="huntingXp"><span>Time to full XP</span><strong id="huntingTimerValue">Connect to IdleTK</strong></span>
+          <div class="huntReadings">
+            <span class="huntingXp"><span>Time to full XP</span><strong id="huntingTimerValue">Connect to IdleTK</strong></span>
+            <span class="huntingXp" hidden title="Elapsed since the meter started observing this hunt"><span>Hunt elapsed</span><strong id="huntClock" role="timer" aria-label="Elapsed hunt time">—</strong></span>
+          </div>
         </figcaption>
         <div id="huntingTimerParty" class="timerParty" role="img" aria-label="Party"></div>
         <div class="timerOpponent">
