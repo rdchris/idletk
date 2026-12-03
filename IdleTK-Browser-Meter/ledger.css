@@ -42,11 +42,11 @@ header h1 {
 #status[data-live=true] {color:#c2edcf}
 #status[data-live=true]::before {background:#93e3b3;box-shadow:0 0 0 2px #86dba030}
 button,select {border-radius:4px}
-#connect, #archiveRefresh, #refresh {
+#connect, #disconnect, #archiveRefresh, #refresh {
   min-height:36px;padding:6px 12px;border:1px solid #815d3e;border-radius:5px;background:#36241a;
   color:#f1eddc;font-family:inherit;font-size:13px;font-weight:600;box-shadow:none;
 }
-:is(#connect,#archiveRefresh,#refresh):hover {background:#4b311f}
+:is(#connect,#disconnect,#archiveRefresh,#refresh):hover {background:#4b311f}
 #connect.needsConnection {
   display:inline-flex;align-items:center;justify-content:center;gap:7px;
   padding-block:1px;background:#683e21;color:#fff5de;border-color:#deb775;
@@ -93,8 +93,8 @@ h2,summary {font-family:var(--title)}
 .navigationGroup [aria-current=page]:hover {background:#f7e3bb;color:#302115}
 :is(.libraryBar,#archiveNav) :focus-visible {outline:2px solid #ffe0a7;outline-offset:-2px}
 .libraryBar {display:flex;align-items:center;flex-wrap:wrap}
-#meterControls {display:flex;align-items:center;gap:4px;margin-inline-start:auto;padding:4px 6px;border-inline-start:1px solid var(--hud-line)}
-#archiveRefresh:disabled {opacity:.6}
+#meterControls {display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-inline-start:auto;padding:4px 6px;border-inline-start:1px solid var(--hud-line)}
+:is(#archiveRefresh,#connect,#disconnect):disabled {opacity:.6}
 @media(min-width:820px) and (max-width:1100px) {
   .libraryBar .navigationDirectory {gap:4px;padding-inline:4px}
   .libraryBar .navigationGroup + .navigationGroup {padding-inline-start:4px}
@@ -1040,9 +1040,9 @@ body>header {padding:5px 10px;gap:8px}
 body>header img {width:28px;height:28px}
 .mastTitle {display:flex;flex-wrap:wrap;gap:2px 12px;align-items:center}
 .mastTitle h1 {font-size:20px}
-.mastTitle #status {margin:0}
-#headerTimers {display:flex;flex-wrap:wrap;gap:2px 12px;font-size:12px;color:#f1e0c3;font-variant-numeric:tabular-nums}
-#headerTimers[hidden] {display:none}
+.meter>header {flex-wrap:wrap}
+.mastTitle {flex:1 1 auto}
+.navigationGroup #status {margin:3px 5px;max-width:32ch}
 .crafterTimers {margin-top:6px;padding:8px}
 #crafterLabel {font-size:16px;padding-bottom:5px}
 

@@ -63,6 +63,7 @@ function createLedgerNavigation(nav, {meter = false, openView}) {
       list.append(entry);
     }
     group.append(heading, list);
+    if (meter && key === 'dashboard') group.append(document.getElementById('status'));
     directory.append(group);
   }
   nav.prepend(directory);

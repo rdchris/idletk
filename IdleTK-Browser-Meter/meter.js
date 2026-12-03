@@ -12,8 +12,11 @@ function status(message){
 function controls(pendingLabel='Connecting…'){
   const button=$('connect');
   button.classList.toggle('needsConnection',!ready&&!pending);
-  button.textContent=pending?pendingLabel:ready?'Disconnect':'Connect to IdleTK';
-  button.disabled=pending;
+  button.textContent=pending && pendingLabel==='Connecting…'?pendingLabel:'Connect to IdleTK';
+  button.disabled=pending||ready;
+  const stop=$('disconnect');
+  stop.disabled=pending||!ready;
+  stop.textContent=pendingLabel==='Disconnecting…'?pendingLabel:'Disconnect';
 }
 function clearSession(){
   if(ready){
@@ -115,7 +118,7 @@ chrome.debugger?.onEvent.addListener((t,method,p)=>{
   }
 });
 async function connect(){
-  if(connected){await disconnect('Totals retained.');return}
+  if(connected||pending)return;
   pending=true;controls();let token=++generation;
   try{
     if(!chrome.debugger)throw Error('Reload Poet companion in Chrome Extensions and approve its debugger permission.');
@@ -192,6 +195,7 @@ async function connect(){
   }catch(e){await disconnect('Connection stopped · '+e.message)}
 }
 $('connect').onclick=connect;
+$('disconnect').onclick=()=>disconnect('Totals retained.');
 window.addEventListener('pagehide',()=>{
   const finalSegment=ready?segmentRecords(elapsed()):[];
   if(finalSegment.length){

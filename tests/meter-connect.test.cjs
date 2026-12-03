@@ -10,7 +10,7 @@ const game = 'https://play.idletk.com';
 async function tryConnection(url, targets) {
   const attempts = [];
   const connect = {classList: {toggle(name, value) { assert.equal(name, 'needsConnection'); connect.prompt = value; }}};
-  const elements = {connect, status: {dataset: {}}};
+  const elements = {connect, disconnect: {}, status: {dataset: {}}};
   const event = {addListener() {}};
   const context = vm.createContext({
     URL, URLSearchParams, crypto, GAME_ORIGIN: game, location: {search: '?tab=17'},
@@ -28,6 +28,7 @@ async function tryConnection(url, targets) {
   const attempt = connect.onclick();
   assert.equal(connect.prompt, false);
   assert.equal(connect.disabled, true);
+  assert.equal(elements.disconnect.disabled, true);
   assert.equal(connect.textContent, 'Connecting…');
   await attempt;
   assert.equal(connect.prompt, true);
