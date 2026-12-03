@@ -983,12 +983,12 @@ body.hidePortraits #combatBreakdown :is(#partyFaces,#partyShareLegend img) {visi
   background:linear-gradient(90deg,var(--hud-line),transparent);
 }
 .timerPanels {
-  --timer-sprite-height:40px;
+  --timer-sprite-height:80px;
   display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;
 }
-.huntingTimer {flex:1 1 245px;min-width:0;display:grid}
+.huntingTimer {flex:1 1 430px;min-width:0;display:grid}
 .huntingEncounter,.crafterTimers li {
-  display:grid;grid-template-rows:1fr auto auto;min-width:0;margin:0;
+  display:grid;grid-template-rows:1fr auto auto;grid-template-columns:minmax(0,1fr);min-width:0;margin:0;
   padding:5px 6px;text-align:center;border:1px solid #80583b;border-radius:5px;background:#291e17;
 }
 .huntingTimer h3 {margin:0;color:#ffe5bb;font:600 16px/1.2 var(--title)}
@@ -999,24 +999,24 @@ body.hidePortraits #combatBreakdown :is(#partyFaces,#partyShareLegend img) {visi
 .huntReadings,.crafterTimers li b {grid-row:3;min-height:44px;box-sizing:border-box;padding-top:4px}
 .huntingXp {display:grid;gap:2px;color:#e0ceb0;font-size:12px}
 .huntingXp strong {color:var(--amber);font:600 13px/1.4 var(--display);font-variant-numeric:tabular-nums}
-.huntFormation {grid-row:2;display:flex;align-items:flex-end;justify-content:center;gap:5px;margin-top:4px;border-bottom:1px solid #73563c}
+.huntFormation {grid-row:2;display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:center;gap:5px;margin-top:4px;border-bottom:1px solid #73563c}
 [data-hide-preview] .huntFormation,
 .huntingEncounter:not([data-in-cave])[data-has-party] .timerOpponent,
 .huntingEncounter:not([data-in-cave]):not([data-has-party]) .huntFormation,
 .hidePortraits .huntingEncounter:not([data-in-cave]) .huntFormation,
 .huntingEncounter:not([data-has-party]) :is(.timerParty,.timerVersus),
 .hidePortraits .huntingEncounter :is(.timerParty,.timerVersus) {display:none}
-.timerParty {display:flex;align-items:flex-end;min-width:0;gap:1px}
+.timerParty {display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-end;min-width:0;gap:1px}
 .timerParty img,.crafterTimers li img {
-  display:block;width:auto;height:var(--timer-sprite-height);max-width:112px;
+  display:block;width:auto;height:var(--timer-sprite-height);max-width:224px;
   object-fit:contain;image-rendering:pixelated;flex:none;
 }
 .huntingEncounter:not([data-in-cave]) .timerParty {justify-content:start}
-.huntingEncounter:not([data-in-cave]) .timerParty img {height:56px}
+.huntingEncounter:not([data-in-cave]) .timerParty img {height:112px}
 .timerParty img {min-width:0;flex:0 1 auto;object-position:center bottom;filter:drop-shadow(0 1px #1b130f)}
 .timerOpponent {display:flex;align-items:center;gap:5px;flex:none}
-.timerBoss {display:grid;place-items:center;width:64px;height:var(--timer-sprite-height);flex:none}
-.timerBoss img {width:100%;height:100%;object-fit:contain;object-position:center bottom;image-rendering:pixelated;filter:drop-shadow(0 1px #1b130f)}
+.timerBoss {display:grid;place-items:center;width:var(--timer-sprite-height);height:var(--timer-sprite-height);flex:none}
+.timerBoss img {width:var(--timer-sprite-height);height:var(--timer-sprite-height);object-fit:contain;object-position:center bottom;image-rendering:pixelated;filter:drop-shadow(0 1px #1b130f)}
 .timerBoss span {color:#ab8260;font:700 19px/1 var(--display)}
 .timerVersus {
   display:grid;place-items:center;width:20px;height:17px;flex:none;
@@ -1028,7 +1028,7 @@ body.hidePortraits #combatBreakdown :is(#partyFaces,#partyShareLegend img) {visi
 .craftingJobs,.crafterTimers ul {display:contents}
 .crafterTimers p {flex:0 1 220px;align-self:center;margin:6px;color:#e0ceb0}
 .crafterTimers li {flex:0 0 122px;box-sizing:border-box;max-width:100%}
-.crafterTimers li img {grid-row:2;align-self:end;justify-self:center;object-position:center bottom}
+.crafterTimers li img {grid-row:2;max-width:100%;align-self:end;justify-self:center;object-position:center bottom}
 .crafterTimers li div {display:grid;align-content:start;gap:2px;padding-bottom:4px;overflow-wrap:anywhere}
 .crafterTimers li small {color:#ffe5bb;font:600 15px/1.2 var(--title)}
 .crafterTimers li strong,.crafterTimers li span {color:#dbc7a8;font:12px/1.25 system-ui,sans-serif}
@@ -1055,7 +1055,7 @@ body>header img {width:28px;height:28px}
 .mastTitle #status {margin:0}
 .crafterTimers {margin-top:6px;padding:8px}
 #crafterLabel {font-size:16px;padding-bottom:5px}
-.timerBoss {width:40px;height:40px}
+
 .crafterTimers:not([data-panel-minimized]) + .huntSection {margin-top:8px}
 #huntBoardHeader {margin:8px 0 0;padding:8px 12px;background:#35261c;border:1px solid #79573b;border-radius:6px}
 #huntBoardHeader h2 {padding:0;margin:0 0 5px;color:#ffe5bb;background:none;border:none;font:600 20px/1.2 var(--title)}
