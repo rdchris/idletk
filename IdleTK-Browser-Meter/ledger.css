@@ -936,7 +936,7 @@ body.hidePortraits #combatBreakdown :is(#partyFaces,#partyShareLegend .shareArt)
 }
 .crafterTimers {background:#302219}
 .huntSection {display:none;background:#1c1511}
-.huntSection:has(> #meterIdle:not([hidden]), > #huntDashboard:not([hidden])[data-simple],
+.huntSection:has(> #meterIdle:not([hidden]),
   > :is(#huntDashboard,#huntDetails,.huntSupplies):not([hidden]) [data-dashboard-panel]:not([hidden],[data-panel-minimized])) {
   display:block;
 }
@@ -1118,7 +1118,7 @@ body>header img {width:28px;height:28px}
   #crafterTimers[data-simple]>.timerSummary {grid-template-columns:minmax(0,1fr);gap:6px}
 }
 .simpleReading {display:none}
-[data-simple]>details {display:none}
+.dashboardDisclosure[data-simple]>details {display:none}
 [data-simple]>.simpleReading:not(.timerSummary) {
   display:flex;align-items:center;gap:.7em;min-height:34px;box-sizing:border-box;
   padding:4px var(--panel-control-space) 4px 10px;border:1px solid var(--hud-line);

@@ -4,6 +4,7 @@
   const status = el('powerStatus'), sync = el('powerRefresh'), content = el('powerResults');
   const events = new BroadcastChannel('idletk-power-board');
   let dates = [], loadId = 0, viewId = 0;
+  let trendDays = [], trendDay = '';
   const visible = () => location.hash === '#power-board';
   const xp = value => meterNumber(value, 2);
   const rate = xp;
@@ -18,7 +19,7 @@
     const canvas = el('powerTrend'), cutoff = Date.parse(currentDay) - 29 * 86400000;
     const points = selected.filter(d => Date.parse(d.day) >= cutoff && d.day <= currentDay && d.ownRank).reverse();
     canvas.hidden = points.length < 2;
-    if (canvas.hidden) return;
+    if (canvas.hidden || !canvas.clientWidth) return;
     const scale = window.devicePixelRatio || 1, width = Math.max(230,canvas.clientWidth), height = 96;
     canvas.width = Math.round(width * scale); canvas.height = Math.round(height * scale);
     const ctx = canvas.getContext('2d'); ctx.scale(scale,scale);
@@ -94,8 +95,12 @@
       left.querySelector('p').textContent=result.left.map(r => r.name+' (was '+rank(r.rank)+')').join(', ');
     }
     content.hidden=false;
+    trendDays=days;trendDay=day;
     drawTrend(days,day);
   }
+  new ResizeObserver(() => {
+    if (trendDay && visible()) drawTrend(trendDays,trendDay);
+  }).observe(el('powerTrend'));
   function updateBaseline(preferred) {
     const prior=dates.filter(d => d.ladder === ladder.value && d.day < boardDay.value);
     selectOptions(baseline,prior.length ? prior.map(d => [d.day,d.day]) : [['','First reading']],preferred);

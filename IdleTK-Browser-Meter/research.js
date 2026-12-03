@@ -245,26 +245,6 @@ function chooseActor(name){
   selectCombatPanel('skillPanel');
   $('tab-skillPanel').focus({preventScroll:true});
 }
-function updateViewModeButton(button,label,simple){
-  const action=simple?'Show details':'Show summary';
-  setText(button,action);
-  button.setAttribute('aria-label',action+' for '+label);
-  button.setAttribute('aria-expanded',String(!simple));
-}
-const combatModePreference='ledger-simple-combatPanel',combatModeButton=$('combatDisclosure');
-function setCombatExpanded(expanded){
-  $('combatBreakdown').classList.toggle('compactCombat',!expanded);
-  updateViewModeButton(combatModeButton,'Combat breakdown',!expanded);
-}
-function syncCombatView(){
-  setCombatExpanded(localStorage.getItem(combatModePreference)!=='true');
-}
-combatModeButton.onclick=()=>{
-  localStorage.setItem(combatModePreference,String(combatModeButton.getAttribute('aria-expanded')==='true'));
-  syncCombatView();
-  hideFormula();
-  draw(true);
-};
 const combatTabs=$('combatTabs');
 combatTabs.onclick=event=>{
   const tab=event.target.closest('[role=tab]');
@@ -382,7 +362,7 @@ function renderDamageTotals(list,total,support,ms){
 }
 
 const compactTopSkills=new WeakMap();
-function drawCombatSummary(view,party,ms){
+function drawCombatSummary(view,party,ms,people){
   setNumber($('compactDps'),ms>0?rate(view.total,ms):null);
   const share=value=>view.total>0&&Number.isFinite(value)?effectPercent.format(value/view.total):'—';
   setText($('compactSupport'),share(view.supportDamage));
@@ -400,10 +380,17 @@ function drawCombatSummary(view,party,ms){
       row=document.createElement('li');
       const track=document.createElement('i');
       track.setAttribute('aria-hidden','true');
-      row.append(document.createElement('span'),track,document.createElement('b'));
+      const identity=document.createElement('span'), image=document.createElement('img');
+      identity.className='compactIdentity';
+      image.alt='';
+      identity.append(image,document.createElement('span'));
+      row.append(identity,track,document.createElement('b'));
       list.append(row);
     }
-    setText(row.firstChild,member.name);
+    const [image,name]=row.firstChild.children, person=people[member.name]||{};
+    const source=(person.pose==='front-idle'&&person.portrait)||rosterClassIcon(member.name,person);
+    if(image.getAttribute('src')!==source)image.src=source;
+    setText(name,member.name);
     setText(row.lastChild,share(member.damage));
     row.style.setProperty('--fill',(view.total?100*member.damage/view.total:0)+'%');
     row.style.setProperty('--bar',colors.get(member.name)??color('actor'+member.name));
@@ -485,6 +472,8 @@ function renderMeterMetrics(field,{totalDamage,sentryDps,xp,charmXp,xpBar,ms,sen
   setText(field('elapsed'),Number.isFinite(ms)?duration(ms):'—');
   const share=readings.sentryShare;
   setText(field('sentryShare'),formatSentryPercent(share));
+  const sentryDuration=field('sentryDuration');
+  if(sentryDuration)setText(sentryDuration,share===null?'—':duration(sentryMs));
   field('sentryShare').title=share===null?'Room timing unavailable':duration(sentryMs)+' in Sentry Rooms / '+duration(ms)+' captured';
 }
 function liveDamageReadings(hunt,effective){
@@ -526,18 +515,13 @@ function draw(force=false){
   renderMeterMetrics($,{totalDamage,sentryDps:dps,xp:hunt.xp,charmXp:hunt.charmXp,xpBar:hunt.xpBar,
     ms:hunt.elapsed,sentryMs:snapshotSentryMs(hunt)});
   renderHuntLoot($('liveLoot'),hunt);
-  for(const reading of $('simpleHuntReadings').children){
-    const value=reading.lastElementChild,source=$(value.dataset.huntReading);
-    setText(value,source.textContent);
-    if(value.title!==source.title)value.title=source.title;
-  }
   const combatEffective=widgetExcludesOverkill('combatPanel');
   const view=damageView(hunt.rows,side,combatEffective),{total}=view;
   const absent=Object.entries(hunt.people).filter(([name,meta])=>meta.roster&&!view.byActor.has(name));
   const party=absent.length?[...view.party,...absent.map(([name])=>({name,damage:0,supportDamage:0,hits:0,peak:0}))]:view.party;
   if(selected&&!party.some(p=>p.name===selected)){selected='';skillFilter=''}
-  if($('combatDisclosure').getAttribute('aria-expanded')==='false'){
-    drawCombatSummary(view,party,hunt.elapsed);
+  if($('combatPanel').hasAttribute('data-simple')){
+    drawCombatSummary(view,party,hunt.elapsed,hunt.people);
     return;
   }
   syncCombatPanels(party);

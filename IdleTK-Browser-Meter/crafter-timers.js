@@ -134,6 +134,10 @@ function renderTimerSummary(rows,xp,jobs) {
   $('timerSummaryCraft').hidden=!ready;
   if (!ready) return;
   setText($('timerSummaryXp'),xp);
+  const boss=$('huntingTimerBoss'),preview=$('timerSummaryBoss');
+  const sprite=boss.hidden||$('crafterTimers').hasAttribute('data-hide-preview')?'weapon-icons/war_axe.png':boss.getAttribute('src');
+  if(preview.getAttribute('src')!==sprite)preview.src=sprite;
+  setText($('timerSummaryCave'),activeCave?($('huntingTimerCave').textContent||$('huntingTimerBossName').textContent):'');
   $('timerSummaryElapsed').hidden=!activeCave;
   if (activeCave) setText($('timerSummaryHuntTime'),duration(elapsed()));
 
@@ -144,7 +148,13 @@ function renderTimerSummary(rows,xp,jobs) {
     const row=list.children[index] || list.appendChild($('timerSummaryJob').content.firstElementChild.cloneNode(true));
     const [reading,task]=row.children;
     const [worker,timer]=reading.children;
-    setText(worker,item.worker);
+    const [image,name]=worker.children;
+    image.hidden=!item.sprite;
+    if(item.sprite){
+      const src='crafter-sprites/'+item.sprite+'.png';
+      if(image.getAttribute('src')!==src)image.src=src;
+    }
+    setText(name,item.worker);
     setText(task,item.task);
     setText(timer,(item.paused&&item.remaining!==null?'Paused · ':'')+crafterJobTimer(item));
     row.toggleAttribute('data-ready',item.complete);

@@ -5,19 +5,24 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Sonia’s main-hand weapon comparison · Poet companion</title>
 <link rel="icon" href="icons/charm-window-16.png">
-<link rel="stylesheet" href="sonia-weapon-study.css">
+<link rel="stylesheet" href="sonia-weapon-study.css"><link rel="stylesheet" href="panel-views.css">
 <script defer src="display-number.js"></script><script defer src="sonia-weapon-study-data.js"></script>
-<script defer src="sonia-weapon-study.js"></script>
+<script defer src="sonia-weapon-study.js"></script><script defer src="panel-views.js"></script><script defer src="archive-views.js"></script>
 </head>
 <body>
 <main id="main">
 <a class="back" href="archive.html#tiers">&larr; Tier lists</a>
 <p class="case-header">IdleTK · November 30, 2026 · Four-person Hill Ogres 6</p>
 <h1>Sonia’s November 30 weapon study</h1>
+<div class="displayModes" role="group" aria-label="Display mode">
+  <button type="button" data-global-view="simple" aria-pressed="true">Simple</button>
+  <button type="button" data-global-view="detailed" aria-pressed="false">Detailed</button>
+  <span data-view-status role="status" hidden></span>
+</div>
 <p>This study uses the older one-relic Dim 6 setup. On December 2, Restless Relic gained a second slot and Blessings began boosting meal bonuses. See the <a href="archive.html#tiers">current weapon tiers</a> for two-relic loadouts and the 23.04M-mana Scales 6 reference.</p>
 <p>In the November 30 Dim 6 capture, Sonia’s Dark staff put her at <strong><span title="11,422,635">11.4M</span> max mana</strong>, <span title="9,619,289">9.6M</span> max vita and 255 Will. With Winter scepter active in the bag, Sa san Sevenleaf sword+++ leads the 11.42M and 20M scenarios. Sa san Zibong Staff+++ overtakes it at about 33M and leads at 50M in the measured room geometry.</p>
 <nav><a href="#choices">Weapons in Sonia’s bag</a><a href="#catalog">Full weapon comparison</a><a href="#method">Evidence and calculations</a></nav>
-<section id="choices"><h2>Weapons in Sonia’s bag</h2>
+<section id="choices" data-archive-view="icons/relic-pouch.png" aria-labelledby="study-choices-title"><h2 id="study-choices-title">Weapons in Sonia’s bag</h2>
 <p>Modeled change in party damage per minute relative to <strong>Dark staff held + Winter scepter in the bag</strong> at each starting mana. Only the held item grants stats. Two different rows can put the same procs on Sonia while giving her different max mana and vita.</p>
 <div class="scroll"><table><thead><tr><th>Held</th><th>Active bag relic</th><th class="num">11.423M</th><th class="num">20M</th><th class="num">50M</th></tr></thead><tbody><tr><td>Sa san Dark staff+++</td><td>Ench. Winter scepter</td><td class="num ">0</td><td class="num ">0</td><td class="num ">0</td></tr>
 <tr><td>Sa san Dark staff+++</td><td>Sa san Destiny spear+++</td><td class="num up">+173M</td><td class="num up">+566M</td><td class="num up">+1.9B</td></tr>
@@ -26,7 +31,7 @@
 <tr><td>Sa san Destiny spear+++</td><td>Ench. Winter scepter</td><td class="num down">-309M</td><td class="num down">-257M</td><td class="num down">-76M</td></tr>
 <tr><td>Ench. Winter scepter</td><td>Sa san Destiny spear+++</td><td class="num up">+54M</td><td class="num up">+412M</td><td class="num up">+1.7B</td></tr></tbody></table></div>
 <p>With Destiny spear active in the bag on both sides, the Ee san Spectral leaf+ passes Dark staff at about 17.3M. Its lead is only about 65M/min at 20M. That depends on recruits spending their Leaf charges. The projected lead grows to about 803M/min at 50M, or about 183M/min with half-health caps on the main spell hits.</p></section>
-<section id="catalog"><h2>Full weapon comparison</h2>
+<section id="catalog" data-archive-view="weapon-icons/war_axe.png" aria-labelledby="study-catalog-title"><h2 id="study-catalog-title">Full weapon comparison</h2>
 <p>Each row changes only the main hand and its required shield state. Winter scepter stays active in the bag. A held Winter row in this table assumes a second copy. The table above covers moving Sonia’s own scepter out of her bag. Catalog entries use their highest modeled San and forge or their named edition. The two lower-tier inventory copies have separate rows.</p>
 <div class="filters"><label>Weapon or effect<input id="filter" placeholder="Search all weapons"></label>
 <label>Scenario<select id="model"><option value="hard">Dim 6 central estimate</option><option value="bounded">Half-health limit on primary hits</option><option value="low">40% of other damage scales with mana</option><option value="noMana">0% of other damage scales with mana</option><option value="noLeaf">No recruit Leaf charges spent</option><option value="dense">Tightly clustered enemies</option><option value="noRend">No extra Cutlass armor credit</option><option value="moreRend">Full standalone Cutlass armor credit</option></select></label>
@@ -34,7 +39,7 @@
 <p id="status" aria-live="polite" class="meta"></p>
 <div class="scroll main-table"><table><thead><tr><th>Held weapon</th><th>Shield</th><th class="num">11.42M Δ DMG/min</th><th class="num">20M Δ DMG/min</th><th class="num">50M Δ DMG/min</th><th>Stats and effect</th></tr></thead><tbody id="rows"></tbody></table></div>
 </section>
-<section id="method"><h2>Evidence and calculations</h2>
+<section id="method" data-archive-view="icons/compass.png" aria-labelledby="study-method-title"><h2 id="study-method-title">Evidence and calculations</h2>
 <h3>What the hunt established</h3>
 <p>In the Dim 6 Sentry, the five-minute countdown showed 1:28 remaining, or 212 seconds elapsed. The same frame showed the equipped pools. The equipment page in that room showed Sa san Dark staff+++ and Immortality charm++. Bambule, Solace and Pancake were all Mages using Inferno, Hailstorm and Ju Jak Ascent. The archive identifies their weapons as Sa san White moon axe++, Zibong Staff++ and Sa san Destiny spear++ respectively. The inventory and combat ledger establish the three comparison copies and the active Ench. Winter scepter.</p>
 <p>The calibration uses two segments of the same hunt, 7.98 minutes total, both with identical leader pools, equipment and lineup. Summing disjoint actor raw damage gives 171.93M party DPS. The ledger credited the held Dark staff with 251M direct DMG/M. The bagged Winter scepter earned 243M direct and 311M armor-support DMG/M. The live HUD displayed 1.8B, 1.7B and 1.6B DMG/M for the three recruits. Those displays include all their skills. A same-loadout held-weapon swap at this mana has yet to be observed.</p>

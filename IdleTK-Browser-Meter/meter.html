@@ -1,5 +1,10 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Poet companion</title><link rel="icon" type="image/png" sizes="16x16" href="icons/charm-window-16.png"><link rel="icon" type="image/png" sizes="32x32" href="icons/charm-window-32.png"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="ledger.css"><link rel="stylesheet" href="compact-combat.css"><script defer src="app-version.js"></script></head>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Poet companion</title><link rel="icon" type="image/png" sizes="16x16" href="icons/charm-window-16.png"><link rel="icon" type="image/png" sizes="32x32" href="icons/charm-window-32.png"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="ledger.css"><link rel="stylesheet" href="compact-combat.css"><link rel="stylesheet" href="panel-views.css"><script defer src="app-version.js"></script></head>
 <body class="meter"><a class="skip" href="#main">Skip to dashboard</a><header><img src="icons/charm-header.png" width="40" height="40" alt=""><div class="mastTitle"><h1>Poet companion <small class="appVersion" id="appVersion" title="Extension version"></small></h1><div id="status" role="status" data-live="false">Not recording</div></div>
+<div class="displayModes" role="group" aria-label="Display mode">
+  <button type="button" data-global-view="simple" aria-pressed="true">Simple</button>
+  <button type="button" data-global-view="detailed" aria-pressed="false">Detailed</button>
+  <span data-view-status role="status" hidden></span>
+</div>
 <div id="meterControls" role="group" aria-labelledby="meterActionsLabel">
 <span id="meterActionsLabel" class="meterGroupLabel">Actions</span>
 <div class="meterActionButtons">
@@ -26,18 +31,18 @@
   <div id="simpleTimers" class="simpleReading timerSummary">
     <p id="timerSummaryConnection" class="timerSummaryEmpty">Connect to IdleTK to see hunt and crafting timers.</p>
     <div id="timerSummaryHunt" class="timerSummaryGroup" hidden>
-      <h3>Hunting</h3>
+      <h3><img id="timerSummaryBoss" class="viewGameIcon modeHeadingIcon" src="weapon-icons/war_axe.png" alt="">Hunting <span id="timerSummaryCave"></span></h3>
       <dl class="timerSummaryReadings">
         <div><dt>Full XP in</dt><dd id="timerSummaryXp">—</dd></div>
         <div id="timerSummaryElapsed" hidden><dt>Hunt elapsed</dt><dd id="timerSummaryHuntTime">—</dd></div>
       </dl>
     </div>
     <div id="timerSummaryCraft" class="timerSummaryGroup" hidden>
-      <h3>Crafters</h3>
+      <h3><img class="viewGameIcon modeHeadingIcon" src="crafter-sprites/beard-smith.png" alt="">Crafters</h3>
       <ul id="timerSummaryJobs" class="timerSummaryReadings" role="list" aria-label="Crafting and digging timers"></ul>
       <p id="timerSummaryEmpty" class="timerSummaryEmpty"></p>
     </div>
-    <template id="timerSummaryJob"><li><div><b></b><strong></strong></div><span></span></li></template>
+    <template id="timerSummaryJob"><li><div><b><img alt="" hidden><span></span></b><strong></strong></div><span></span></li></template>
   </div>
   <div id="detailedTimers" class="timerPanels">
     <div class="huntingTimer">
@@ -87,38 +92,31 @@
   <div id="idleParty" class="idleParty" hidden></div>
 </section>
 <div id="huntDashboard" hidden>
-<dl id="simpleHuntReadings" aria-label="Hunt summary">
-  <div><dt>Party damage</dt><dd data-hunt-reading="partyDamage">—</dd></div>
-  <div><dt>Total DPS</dt><dd data-hunt-reading="totalDps">—</dd></div>
-  <div><dt>Sentry DPS</dt><dd data-hunt-reading="dps">—</dd></div>
-  <div><dt>Kill XP/hour (with charms)</dt><dd data-hunt-reading="xpPerHour">—</dd></div>
-  <div><dt>Capture time</dt><dd data-hunt-reading="elapsed">—</dd></div>
-</dl>
 <div class="meterGroups" id="meterMetrics">
   <section id="damagePanel" data-widget-damage class="primaryMetric" aria-labelledby="damageHeading" data-dashboard-panel="Party damage" data-restore-label="Damage" data-compact-label="Dmg">
-    <h3 id="damageHeading">Party damage</h3>
+    <h3 id="damageHeading"><img class="viewGameIcon modeHeadingIcon" src="weapon-icons/war_axe.png" alt="">Party damage</h3>
     <div class="metrics">
       <div title="Party damage across all rooms divided by captured hunt time, including idle time"><span>Total DPS</span><strong id="totalDps">—</strong></div>
       <div title="Party damage in confirmed Sentry Rooms divided by captured time in those rooms"><span id="dpsLabel">Sentry DPS</span><strong id="dps">—</strong></div>
     </div>
-    <p class="partyDamageTotal">Total damage <strong id="partyDamage">—</strong></p>
+    <p class="partyDamageTotal" data-view-detail>Total damage <strong id="partyDamage">—</strong></p>
   </section>
   <section id="xpRatePanel" aria-labelledby="xpRateHeading" data-dashboard-panel="XP per hour" data-restore-label="XP/hr" data-compact-label="XP/h">
-    <h3 id="xpRateHeading">XP per hour</h3>
+    <h3 id="xpRateHeading"><img class="viewGameIcon modeHeadingIcon" src="icons/charm-header.png" alt="">XP per hour</h3>
     <div class="metrics">
       <div title="Total kill XP per hour of captured hunt time"><span>With charms</span><strong id="xpPerHour">—</strong></div>
       <div title="Kill XP per captured hour after subtracting the recorded charm bonus. A dash means the rate is unavailable."><span>Without charms</span><strong id="xpPerHourWithoutCharms">—</strong></div>
     </div>
   </section>
   <section id="xpBarPanel" aria-labelledby="xpBarHeading" data-dashboard-panel="XP bar estimates" data-restore-label="XP bar" data-compact-label="Bar">
-    <h3 id="xpBarHeading">XP bar estimates</h3>
+    <h3 id="xpBarHeading"><img class="viewGameIcon modeHeadingIcon" src="icons/charm-header.png" alt="">XP bar estimates</h3>
     <div class="metrics">
       <div title="Estimated time from current XP to a full bar at this hunt’s pace"><span>Time remaining</span><strong id="xpRemaining">—</strong></div>
       <div title="Estimated time from empty to full at this hunt’s pace"><span>Empty to full</span><strong id="xpFullTime">—</strong></div>
     </div>
   </section>
   <section id="huntTimePanel" aria-labelledby="huntTimeHeading" data-dashboard-panel="Hunt time" data-compact-label="Time">
-    <h3 id="huntTimeHeading">Hunt time</h3>
+    <h3 id="huntTimeHeading"><img class="viewGameIcon modeHeadingIcon" src="icons/compass.png" alt="">Hunt time</h3>
     <div class="metrics">
       <div><span>Capture time</span><strong id="elapsed">00:00</strong></div>
       <div title="Time spent in Sentry Rooms divided by total captured hunt time, including idle time"><span>In Sentry Rooms</span><strong id="sentryShare">—</strong></div>
@@ -128,12 +126,12 @@
 </div>
 <div class="huntSupplies">
 <div id="lootPanel" class="dashboardDisclosure" data-dashboard-panel="Loot" hidden>
-<div class="simpleReading"><b>Loot</b><span id="simpleLoot"></span></div>
-<details id="liveLoot" class="huntLoot"><summary>Loot <span id="lootSummary" class="panelReadings"></span></summary></details>
+<div class="simpleReading"><b><img src="icons/amber.png" alt=""> Loot</b><span id="simpleLoot"></span></div>
+<details id="liveLoot" data-view-open class="huntLoot"><summary>Loot <span id="lootSummary" class="panelReadings"></span></summary></details>
 </div>
 <div id="consumablesPanel" class="dashboardDisclosure" data-dashboard-panel="Consumables" data-compact-label="Bag">
-<div class="simpleReading"><b>Consumables</b><span id="simpleSupplies"><span class="simpleSupply"><img id="simpleMealIcons" alt="" hidden><span id="simpleMeal"></span></span> <span class="simpleSupply"><img id="simpleExpIcons" alt="" hidden><span id="simpleExp"></span></span> <span class="simpleSupply"><span id="simpleManaIcons"></span><span id="simpleMana"></span></span> <span class="simpleSupply"><span id="simpleVitaIcons"></span><span id="simpleVita"></span></span></span></div>
-<details id="charmForecast" class="charmForecast" open>
+<div class="simpleReading"><b><img src="icons/relic-pouch.png" alt=""> Consumables</b><span id="simpleSupplies"><span class="simpleSupply"><img id="simpleMealIcons" alt="" hidden><span id="simpleMeal"></span></span> <span class="simpleSupply"><img id="simpleExpIcons" alt="" hidden><span id="simpleExp"></span></span> <span class="simpleSupply"><span id="simpleManaIcons"></span><span id="simpleMana"></span></span> <span class="simpleSupply"><span id="simpleVitaIcons"></span><span id="simpleVita"></span></span></span></div>
+<details id="charmForecast" data-view-open class="charmForecast" open>
   <summary>Consumables <span class="supplyAlert" id="supplySummary"></span></summary>
   <div id="supplyReadings" class="huntCategoryGrid supplyGrid" hidden>
     <details open><summary>EXP charms</summary>
@@ -154,9 +152,9 @@
 </div>
 </div>
 <div id="huntDetails" hidden>
-<div id="uptimePanel" class="dashboardDisclosure" data-dashboard-panel="Buff and debuff uptime" data-default-simple data-restore-label="Uptime" data-compact-label="Up">
-<div class="simpleReading"><b>Uptime</b><span id="simpleUptime"></span></div>
-<details id="liveUptime" class="huntUptime">
+<div id="uptimePanel" class="dashboardDisclosure" data-dashboard-panel="Buff and debuff uptime" data-restore-label="Uptime" data-compact-label="Up">
+<div class="simpleReading"><b><img src="weapon-icons/spectral_leaf.png" alt=""> Uptime</b><span id="simpleUptime"></span></div>
+<details id="liveUptime" data-view-open class="huntUptime">
   <summary>Buff and debuff uptime <span id="uptimeSummary" class="panelReadings"></span></summary>
   <div class="uptimeGroups">
     <section aria-labelledby="buffUptimeHeading"><h3 id="buffUptimeHeading">Party buffs</h3>
@@ -168,7 +166,7 @@
 </div>
 <div id="legendaryPanel" class="dashboardDisclosure" data-widget-damage data-dashboard-panel="Legendary weapons" data-compact-label="Wpn">
 <div class="simpleReading"><b>Legendary weapons</b><span id="simpleWeapons"></span></div>
-<details id="weaponTimers" class="weaponTimers">
+<details id="weaponTimers" data-view-open class="weaponTimers">
   <summary>Legendary weapons</summary>
   <div class="tablewrap"><table aria-label="Legendary weapon hunt totals"><thead><tr><th>Weapon</th><th>Owner</th><th>Total damage</th><th>Direct</th><th>Est. support</th><th>DPS</th><th>Natural procs</th><th>Forced procs</th><th>PPM</th><th>Time resting</th><th>Rest %</th></tr></thead><tbody id="weaponHuntStats"></tbody></table></div>
   <p>PPM counts natural and forced procs per minute of captured hunt time. DPS uses the same clock. Rest % is the share of observed equipped time with a cooldown running. Overlapping cooldowns for matching copies count once. Total damage includes direct damage and estimated support credit.</p>
@@ -179,9 +177,9 @@
 <div id="combatPanel" data-widget-damage data-dashboard-panel="Combat breakdown" data-restore-label="Combat" data-compact-label="Fight">
 <section id="combatBreakdown" class="combatPanels" aria-labelledby="combatTitle">
   <div class="combatBar">
-    <h3 id="combatTitle">Combat breakdown</h3>
+    <h3 id="combatTitle"><img class="viewGameIcon modeHeadingIcon" src="weapon-icons/war_axe.png" alt="">Combat breakdown</h3>
     <div class="dashboardPanelActions">
-      <button type="button" id="combatDisclosure" class="panelViewMode" aria-label="Show summary for Combat breakdown" aria-expanded="true" aria-controls="combatTabs partyPanel skillPanel sourcesPanel graph statsPanel combatSummary">Show summary</button>
+      <button type="button" id="combatDisclosure" class="panelViewMode" aria-controls="combatTabs partyPanel skillPanel sourcesPanel graph statsPanel combatSummary">Details</button>
     </div>
     <div id="combatTabs" role="tablist" aria-label="Combat breakdown">
       <button type="button" role="tab" id="tab-partyPanel" aria-controls="partyPanel" aria-selected="true">Roster</button>
@@ -290,4 +288,4 @@
   <form method="dialog" class="widgetSettingsActions"><button>Done</button></form>
 </dialog>
 <iframe id="archiveView" title="Hunt archive and leaderboards" hidden></iframe>
-<script src="display-number.js"></script><script src="mob-debuffs.js"></script><script src="support.js"></script><script src="client-builds.js"></script><script src="model.js"></script><script src="hunt-insights.js"></script><script src="power-board.js"></script><script src="power-board-store.js"></script><script src="meter.js"></script><script src="power-board-capture.js"></script><aside id="formulaTip" role="tooltip" hidden></aside><script src="weapon-data.js"></script><script src="formulas.js"></script><script src="table-sort.js"></script><script src="portrait-view.js"></script><script src="cave-catalog.js"></script><script src="cave-labels.js"></script><script src="database.js"></script><script src="hunt-summary.js"></script><script src="previous-hunt.js"></script><script src="hunt-lineups.js"></script><script src="hunt-simulator.js"></script><script src="simulator-check.js"></script><script src="performance.js"></script><script src="tier-catalog.js"></script><script src="hunt-rank-roster.js"></script><script src="damage-views.js"></script><script src="held-model.js"></script><script src="role-ratings.js"></script><script src="tier-model.js"></script><script src="poet-dps.js"></script><script src="tier-cycle.js"></script><script src="xp-progress.js"></script><script src="journal.js"></script><script src="supply-thresholds.js"></script><script src="exp-charms.js"></script><script src="cave-art.js"></script><script src="loadout-trials.js"></script><script src="hunt-capture.js"></script><script src="share-chart.js"></script><script src="roster-share.js"></script><script src="portraits.js"></script><script src="hunting-encounter.js"></script><script src="effect-sprites.js"></script><script src="research.js"></script><script src="ledger-navigation.js"></script><script src="crafter-timers.js"></script><script src="weapon-history.js"></script><script src="weapon-timers.js"></script><script src="meter-views.js"></script></body></html>
+<script src="display-number.js"></script><script src="mob-debuffs.js"></script><script src="support.js"></script><script src="client-builds.js"></script><script src="model.js"></script><script src="hunt-insights.js"></script><script src="power-board.js"></script><script src="power-board-store.js"></script><script src="meter.js"></script><script src="power-board-capture.js"></script><aside id="formulaTip" role="tooltip" hidden></aside><script src="weapon-data.js"></script><script src="formulas.js"></script><script src="table-sort.js"></script><script src="portrait-view.js"></script><script src="cave-catalog.js"></script><script src="cave-labels.js"></script><script src="database.js"></script><script src="hunt-summary.js"></script><script src="previous-hunt.js"></script><script src="hunt-lineups.js"></script><script src="hunt-simulator.js"></script><script src="simulator-check.js"></script><script src="performance.js"></script><script src="tier-catalog.js"></script><script src="hunt-rank-roster.js"></script><script src="damage-views.js"></script><script src="held-model.js"></script><script src="role-ratings.js"></script><script src="tier-model.js"></script><script src="poet-dps.js"></script><script src="tier-cycle.js"></script><script src="xp-progress.js"></script><script src="journal.js"></script><script src="supply-thresholds.js"></script><script src="exp-charms.js"></script><script src="cave-art.js"></script><script src="loadout-trials.js"></script><script src="hunt-capture.js"></script><script src="share-chart.js"></script><script src="roster-share.js"></script><script src="portraits.js"></script><script src="hunting-encounter.js"></script><script src="effect-sprites.js"></script><script src="research.js"></script><script src="ledger-navigation.js"></script><script src="crafter-timers.js"></script><script src="weapon-history.js"></script><script src="weapon-timers.js"></script><script src="panel-views.js"></script><script src="meter-views.js"></script></body></html>

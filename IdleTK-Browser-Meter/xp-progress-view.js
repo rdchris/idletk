@@ -113,7 +113,6 @@ function showXpProgress() {
     renderXpProgressDailyChart(rows, names, row => xpProgressAscensionName(row.ascension));
   } else renderXpProgressDailyChart(rows);
   const chartsHidden = $('xpProgressDailyChart').hidden;
-  $('xpProgressCharts').hidden = chartsHidden;
   $('xpProgressChartNote').hidden = chartsHidden;
   showXpProgressTable($('xpProgressDaily'), rows, false, view.all);
   showXpProgressCaves();

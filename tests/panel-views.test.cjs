@@ -1,0 +1,67 @@
+const assert = require('node:assert/strict');
+const {readFileSync} = require('node:fs');
+const {join} = require('node:path');
+const test = require('node:test');
+const vm = require('node:vm');
+
+const source = readFileSync(join(__dirname, '../IdleTK-Browser-Meter/panel-views.js'), 'utf8');
+const preference = 'ledger-panel-views';
+
+function windowForPanelViews(storage = new Map()) {
+  const window = new EventTarget();
+  const context = vm.createContext({
+    window, Event,
+    localStorage: {
+      getItem: key => storage.get(key) ?? null,
+      setItem: (key, value) => storage.set(key, value)
+    },
+    document: {querySelectorAll: () => []}
+  });
+  vm.runInContext(source, context);
+  return {
+    read: () => JSON.parse(storage.get(preference) ?? 'null'),
+    mode: key => context.effectivePanelView(key),
+    apply: (keys, mode) => context.setPanelView(keys, mode),
+    receivePreference: () => window.dispatchEvent(Object.assign(new Event('storage'), {key: preference}))
+  };
+}
+
+test('Simple is the default and older explicit Detailed choices are preserved by widget', () => {
+  assert.equal(windowForPanelViews().mode('combatPanel'), 'simple');
+  const view = windowForPanelViews(new Map([
+    ['ledger-simple-huntDashboard', 'false'],
+    ['ledger-simple-combatPanel', 'true']
+  ]));
+  assert.equal(view.mode('damagePanel'), 'detailed');
+  assert.equal(view.mode('xpRatePanel'), 'detailed');
+  assert.equal(view.mode('combatPanel'), 'simple');
+  assert.equal(view.mode('history'), 'simple');
+});
+
+test('a group sets its own panels and either global choice clears the overrides', () => {
+  const view = windowForPanelViews();
+  view.apply(['powerSnapshot', 'powerStandings'], 'detailed');
+  view.apply(['powerSnapshot'], 'simple');
+  assert.deepEqual(view.read(), {base: 'simple', overrides: {powerStandings: 'detailed'}});
+  view.apply(null, 'detailed');
+  assert.equal(view.mode('history'), 'detailed');
+  view.apply(['history'], 'simple');
+  assert.deepEqual(view.read(), {base: 'detailed', overrides: {history: 'simple'}});
+  view.apply(null, 'detailed');
+  assert.deepEqual(view.read(), {base: 'detailed', overrides: {}});
+  assert.equal(view.mode('history'), 'detailed');
+});
+
+test('each window merges a widget change with preferences saved by another window', () => {
+  const storage = new Map();
+  const meter = windowForPanelViews(storage);
+  const archive = windowForPanelViews(storage);
+  meter.apply(['crafterTimers'], 'detailed');
+  archive.apply(['reportPartyPanel'], 'detailed');
+  meter.receivePreference();
+  assert.equal(meter.mode('reportPartyPanel'), 'detailed');
+  assert.equal(archive.mode('crafterTimers'), 'detailed');
+  assert.deepEqual(archive.read(), {
+    base: 'simple', overrides: {crafterTimers: 'detailed', reportPartyPanel: 'detailed'}
+  });
+});

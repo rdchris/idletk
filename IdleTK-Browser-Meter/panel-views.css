@@ -1,0 +1,108 @@
+.displayModes {
+  display:inline-flex;align-items:center;flex-wrap:wrap;gap:3px;padding:2px;
+  border:1px solid #8e6649;border-radius:6px;background:#291e17;color:#f3e2c7;
+}
+.displayModes button,.archivePanelActions .panelViewMode,.dashboardPanelActions .panelViewMode {
+  width:auto;min-width:0;min-height:24px;height:auto;padding:4px 7px;
+  border:1px solid transparent;border-radius:4px;background:#39281e;color:#f4dfbe;
+  font:600 11px/1.2 system-ui,sans-serif;white-space:nowrap;
+}
+.displayModes button:hover,.archivePanelActions .panelViewMode:hover {background:#543b2b;color:#fff2d5}
+.displayModes button[aria-pressed=true] {background:#f0cda0;color:#2c2017;border-color:#b8885e}
+.displayModes [data-view-status] {padding-inline:5px;color:#ffdfa9;font:650 11px/1.2 system-ui,sans-serif}
+.dashboardPanelActions .panelViewMode,.archivePanelActions .panelViewMode {border-color:#8e6649}
+.dashboardPanelActions .panelViewMode::after,.archivePanelActions .panelViewMode::after {display:none}
+.panelViewMode:focus-visible,.displayModes button:focus-visible {outline:2px solid #e4bc87;outline-offset:2px}
+.viewGameIcon {width:16px;height:16px;object-fit:contain;image-rendering:pixelated;vertical-align:middle;flex:none}
+.modeHeadingIcon {margin-inline-end:5px}
+@scope ([data-view-panel]) to ([data-view-panel]) {
+  :scope[data-simple] [data-view-detail] {display:none!important}
+}
+
+/* An explicitly selected XP reading remains visible in either mode. */
+#meterMetrics [data-simple][data-metric-display="both"] .metrics {grid-template-columns:minmax(0,1fr)}
+#meterMetrics [data-simple][data-metric-display="both"] .metrics > :has(#xpPerHourWithoutCharms,#xpFullTime) {display:none}
+#meterMetrics > [data-simple] h3 {padding-block-start:7px}
+#meterMetrics > [data-simple] .metrics > div {padding-block:5px 7px}
+#meterMetrics > section {--panel-control-space:86px}
+#meterMetrics > [data-widget-settings] {--panel-control-space:114px}
+#meterMetrics h3 .viewGameIcon {width:15px;height:15px}
+.timerSummaryReadings b img,.compactIdentity img {width:18px;height:18px;object-fit:contain;image-rendering:pixelated;vertical-align:middle;margin-inline-end:4px}
+.compactIdentity {display:flex;align-items:center;min-width:0;gap:4px}
+.meter.hidePortraits .compactIdentity img {display:none}
+@media(max-width:600px) {
+  #meterMetrics > section,#meterMetrics > [data-widget-settings] {--panel-control-space:8px}
+  #meterMetrics > section .dashboardPanelActions {position:static;order:-1;justify-content:flex-end;margin:4px 5px 0}
+}
+#timerSummaryCave {margin-inline-start:4px;font-weight:400;color:#dbc7a8}
+.simpleWeapon {display:inline-flex;align-items:center;gap:3px;margin-inline-end:10px}
+#simpleWeapons {display:flex;flex-wrap:wrap;gap:2px;white-space:normal}
+
+.archivePanelActions {float:inline-end;margin:4px 5px 4px 8px}
+.archivePanelActions .panelViewMode {min-height:26px}
+.archive .damageTitle .archivePanelActions {order:1;margin-inline-start:auto}
+.wrDialogHead .archivePanelActions,.huntReportIdentity .archivePanelActions {margin-inline-start:auto}
+.huntReportIdentity .archivePanelActions {order:1}
+#history .reportViewActions,#history[data-report] .damageTitle .archivePanelActions:not(.reportViewActions) {display:none}
+#history[data-report] .damageTitle .reportViewActions {display:block}
+.reportViewPanel {margin:12px 0;display:flow-root}
+#huntDetails #reportOverviewPanel .reportMetrics {grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr))}
+.reportLootReadings {display:flex;flex-wrap:wrap;gap:5px 12px;margin:4px 10px 9px}
+.reportLootReadings img {width:18px;height:18px;object-fit:contain;image-rendering:pixelated}
+#xpProgressOverallPanel,#xpProgressCavesPanel,#powerSnapshot,#powerStandings {display:flow-root}
+#xpProgressResults > section {margin:8px 14px}
+#xpProgressResults > section > h3 {margin-inline:0}
+#powerSnapshot h3,#powerStandings h3 {margin-bottom:6px}
+#powerSnapshot .powerCards {clear:both}
+
+#archiveBrowse[data-simple] .archiveCaveCard:not(:has(.archiveCaveArt:empty)) {grid-template-rows:52px auto}
+#archiveBrowse[data-simple] .archiveCaveArt img {object-fit:cover}
+:is(#archiveCavePanel,#recentReportsPanel)[data-simple] .archiveHuntCard {
+  grid-template-columns:minmax(0,1fr);grid-template-areas:"head" "scene";
+}
+:is(#archiveCavePanel,#recentReportsPanel)[data-simple] .archiveHuntCard :is(
+  .archiveBenchmarks,.archiveHistoryScores,.archiveContributions,.mobDebuffStrip,.archiveTargeting,.archiveBag,
+  .archiveMonster,.archivePartyMember figcaption div,.archivePartyMember .partyDamageCaption
+) {display:none}
+:is(#archiveCavePanel,#recentReportsPanel)[data-simple] .archiveHuntCard .archiveSceneCast {grid-template-columns:minmax(0,1fr)}
+:is(#archiveCavePanel,#recentReportsPanel,#recapRuns)[data-simple] .archiveStandingModel img {
+  width:30px;height:30px;object-fit:contain;padding:0!important;
+}
+#recapRuns[data-simple] .recentPartyStage .archiveParty {grid-auto-columns:minmax(58px,max-content)}
+#recapRuns[data-simple] .recentPartyStage .archivePartyMember figcaption div:last-child {display:none}
+#recapRuns[data-simple] .archiveBag {display:none}
+#recent-hunts[data-simple] #podiumArt {max-height:72px;overflow:hidden}
+
+:is(#hunt-leaderboard,#group-power-rankings,#hunt-power-rankings)[data-simple] .rankFacts,
+:is(#group-power-rankings,#hunt-power-rankings)[data-simple] .huntPowerSample,
+:is(#hunt-leaderboard,#group-power-rankings,#hunt-power-rankings)[data-simple] .huntMember .huntWeapon span,
+#recruit-power-rankings[data-simple] .recordHuntLink time {display:none}
+:is(#hunt-leaderboard,#group-power-rankings,#hunt-power-rankings)[data-simple] .huntModel .pixelPortrait {
+  width:32px;height:32px;object-fit:contain;padding:0!important;
+}
+:is(#hunt-leaderboard,#group-power-rankings,#hunt-power-rankings)[data-simple] .huntModel {height:auto;min-height:0}
+:is(#caveRankFourPanel,#caveRankNinePanel)[data-simple] :is(.caveRankMissing,table tr > :nth-child(n+5)) {display:none}
+#archiveXpLeaders[data-simple] table tr > :nth-child(n+4),
+#powerStandings[data-simple] #powerTable tr > :nth-child(n+4),
+#xpProgressOverallPanel[data-simple] table tr > :nth-child(n+4),
+#xpProgressCavesPanel[data-simple] table tr > :nth-child(n+5),
+#reportPartyPanel[data-simple] .reportRoster tr > :nth-child(n+4):not(:last-child),
+#reportRoomPanel[data-simple] .roomYield table tr > :nth-child(n+7) {display:none}
+#reportRoomPanel[data-simple] .roomYield > p,
+#reportReviewPanel[data-simple] > :is(details,ul,table,small),
+#reportComparisonPanel[data-simple] :is(.pastHunts,.huntLeaders,.recapBreakdown,.previousHunt .tablewrap) {display:none}
+#reportPartyPanel[data-simple] .archiveShareButton :is(img,.soniaPortrait) {width:24px;height:24px;object-fit:contain;padding:0!important}
+#reportPartyPanel[data-simple] .soniaBag {display:none}
+#reportComparisonPanel[data-simple] .huntModel {height:auto;min-height:0}
+#reportComparisonPanel[data-simple] .huntModel .pixelPortrait {width:34px;height:34px;object-fit:contain;padding:0!important}
+
+.wrSummaryValue {display:none}
+#weapon-records[data-simple] :is(.wrColumns,.wrRow) {grid-template-columns:minmax(0,1fr) minmax(82px,.4fr)}
+#weapon-records[data-simple] .wrRow .wrIdentity {grid-column:auto}
+#weapon-records[data-simple] :is(.wrColumns,.wrRow) > :not(:first-child,.wrSummaryValue) {display:none}
+#weapon-records[data-simple] :is(.wrColumns,.wrRow) > .wrSummaryValue {display:block}
+#weapon-records[data-simple] .wrRow .wrSummaryValue {text-align:end}
+#weapon-records[data-simple] .wrRow .wrSummaryValue small {position:static;width:auto;height:auto;clip-path:none}
+#choices[data-simple] > p:first-of-type,
+#catalog[data-simple] .main-table tr > :last-child,
+#method[data-simple] > :is(p,h3):not(:first-of-type) {display:none}

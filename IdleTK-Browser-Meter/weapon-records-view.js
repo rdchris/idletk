@@ -158,6 +158,8 @@ function showWeaponRecordBoards(){
     lineupElement(heading,'h3','',label);
     lineupElement(heading,'span','',countWeaponLabel(group.length,'weapon'));
     const head=lineupElement(board,'div','wrColumns');
+    const compactOrder=order==='name'?weaponRecordRateColumn:order;
+    const compactMetric=weaponRecordOrders[compactOrder];
     const forced=slot==='recruit'?'retribution':slot==='unknown'?'forced':'overcharge';
     const columns=['name',weaponRecordRateColumn,'damage','support','mana','natural','slotForced','ppm','buff','debuff'];
     for(const key of columns){
@@ -175,6 +177,7 @@ function showWeaponRecordBoards(){
       };
       if(key===focusedHeader?.dataset.order&&slot===focusSlot)button.focus({preventScroll:true});
     }
+    lineupElement(head,'span','wrSummaryValue',compactMetric.label);
     const ol=lineupElement(board,'ol','wrList');
     group.forEach((w,i)=>{
       const b=lineupElement(lineupElement(ol,'li'),'button','wrRow');b.type='button';b.dataset.record=w.id;
@@ -199,6 +202,8 @@ function showWeaponRecordBoards(){
         const cell=weaponValue(b,label,uptimePercent(w,kind),weaponPercent);
         cell.lastElementChild.title=time?.observedMs?uptimeDuration(time.activeMs)+' active / '+uptimeDuration(time.observedMs)+' sampled':'No measured '+kind+' uptime';
       }
+      const metricFormat=compactMetric.uptime?weaponPercent:compactMetric.label.includes('PPM')?weaponHistoryFormat:archiveNumber;
+      weaponValue(b,compactMetric.label,compactMetric.value(w),metricFormat).classList.add('wrSummaryValue');
       b.onclick=()=>openWeaponRecord(w);
     });
   }

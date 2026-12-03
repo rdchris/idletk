@@ -254,7 +254,7 @@ function renderHuntFindings(box,report){
   for(const [label,text] of findings){const li=document.createElement('li'),title=document.createElement('strong');title.textContent=label+' · ';li.append(title,text);list.append(li)}
   if(findings.length)box.append(list);
 }
-function renderPerformance(box,report,comparisonRoot=box){
+function renderPerformance(box,report,comparisonRoot=box,{heading:showHeading=true}={}){
   if(report.excluded){
     const note=document.createElement('p');
     note.textContent='This hunt is excluded from rankings, comparisons and recommendations.';box.append(note);
@@ -264,8 +264,10 @@ function renderPerformance(box,report,comparisonRoot=box){
     return;
   }
   if(report.simCheck)renderSimCheck(box,report.simCheck);
-  const heading=document.createElement('h3');heading.textContent='Performance review';box.append(heading);
-  const p=document.createElement('p');p.textContent=performanceText(report);box.append(p);
+  if(showHeading){
+    const heading=document.createElement('h3');heading.textContent='Performance review';box.append(heading);
+  }
+  const p=document.createElement('p');p.className='performanceSummary';p.textContent=performanceText(report);box.append(p);
   if(!report.excluded)renderHuntFindings(box,report);
   const f=formatReportNumber;
   if(report.roster){

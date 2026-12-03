@@ -98,15 +98,18 @@ async function showHunt(id,{actor}={}){
   const xp=huntExperience(slices);
   const withCharms=killXpPerHour(xp,ms),withoutCharms=killXpPerHour(huntExperience(slices,true),ms);
   const damageMs=slices.reduce((n,s)=>n+s.damageMs,0),sentryMs=totalSentryMs(slices),sentry=formatSentryPercent(sentryPercent(sentryMs,ms));
-  const identity=lineupElement(box,'div','huntReportIdentity');
+  const overview=lineupElement(box,'section','reportViewPanel');
+  overview.id='reportOverviewPanel';
+  const identity=lineupElement(overview,'div','huntReportIdentity');
   const caves=new Set(slices.map(s=>caveLabel(s.room,s.cave,s.roomName)));
-  lineupElement(identity,'h3','',[...caves].join(' / '));
+  const caveTitle=lineupElement(identity,'h3','',[...caves].join(' / '));
+  mountArchivePanelView(overview,{heading:caveTitle,label:'Hunt result',icon:'icons/compass.png'});
   const start=slices.reduce((earliest,s)=>s.start>0?Math.min(earliest,s.start):earliest,Infinity);
   if(Number.isFinite(start)){
     const date=lineupElement(identity,'div','huntReportStarted','Started');
     archiveHuntTimestamp(date,start);
   }
-  const metrics=lineupElement(box,'dl','reportMetrics');
+  const metrics=lineupElement(overview,'dl','reportMetrics');
   for(const [label,value,exact] of [
     ['Capture time',formatSentryDuration(ms)],
     ['Sentry Room time',sentry==='—'?sentry:formatSentryDuration(sentryMs)+' · '+sentry],
@@ -115,35 +118,57 @@ async function showHunt(id,{actor}={}){
     ['XP/hour without charms',archiveNumber(withoutCharms),withoutCharms]
   ]){
     const metric=lineupElement(metrics,'div');
+    if(label==='Kill XP'||label==='XP/hour without charms')metric.setAttribute('data-view-detail','');
     lineupElement(metric,'dt','',label);
     const reading=lineupElement(metric,'dd','',value);
     if(Number.isFinite(exact))reading.title=format(exact);
   }
-  lineupElement(box,'p','huntReportMana',mp);
-  const loot=document.createElement('details');loot.className='huntLoot';box.append(loot);
-  renderHuntLoot(loot,huntLootTotals(slices),'detail:'+id);
+  const mana=lineupElement(overview,'p','huntReportMana',mp);
+  mana.setAttribute('data-view-detail','');
+  const lootBox=lineupElement(box,'section','reportViewPanel');
+  lootBox.id='reportLootPanel';
+  mountArchivePanelView(lootBox,{heading:lineupElement(lootBox,'h3','','Loot'),icon:'icons/amber.png'});
+  const drops=huntLootTotals(slices);
+  const lootSummary=lineupElement(lootBox,'div','reportLootReadings');
+  const dropCount=group=>drops.lootDrops?.filter(item=>item.group===group).reduce((n,item)=>n+item.amount,0);
+  renderLootReadings(lootSummary,[
+    {icon:'amber',label:'Ambers',amount:drops.ambers},
+    {icon:'raw-gold',label:Number.isFinite(drops.gatheredGold)?'Gold':'Kill gold',amount:drops.gatheredGold??drops.rawGold},
+    {icon:'fried-egg',label:'Food',amount:dropCount('food')},
+    {icon:'relic-pouch',label:'Items',amount:dropCount('items')}
+  ]);
+  const loot=lineupElement(lootBox,'details','huntLoot');
+  loot.setAttribute('data-view-detail','');
+  loot.setAttribute('data-view-open','');
+  renderHuntLoot(loot,drops,'detail:'+id,!lootBox.hasAttribute('data-simple'));
   const comparisons=lineupElement(box,'div','huntReportComparisons');
   if(legacyTiming){const note=document.createElement('p');note.textContent='Some older segments have timing and XP only because their Sentry damage could not be verified.';box.append(note)}
-  lineupElement(box,'small','archiveTargeting',huntTargetingText(targetReadings));
+  lineupElement(overview,'small','archiveTargeting',huntTargetingText(targetReadings)).setAttribute('data-view-detail','');
   if(wayfare.size){
     const note=document.createElement('p');
     note.textContent='Sonia’s Wayfare · '+[...wayfare].map(([label,w])=>label+' for '+comparisonDuration(w.ms)+
       (w.tracked?' · '+w.auto+' auto / '+w.manual+' manual enemy casts'+(w.tracked<w.ms?' in '+comparisonDuration(w.tracked)+' of tracked time':''):' · cast counts unavailable')).join(' | ');
-    box.append(note);
+    note.setAttribute('data-view-detail','');
+    overview.append(note);
   }
   if(legacySplit){const note=document.createElement('p');note.textContent='This hunt includes older records. Support reflects the effects those records tracked. A dash means the damage breakdown is unavailable.';box.append(note)}
   const party=[...actors.values()].sort((a,b)=>b.damage-a.damage),total=party.reduce((a,p)=>a+p.damage,0);
   const colors=distinctPartyColors(party);
   for(const member of party)member.sliceColor=colors.get(member.name);
+  const partyBox=lineupElement(box,'section','reportViewPanel');
+  partyBox.id='reportPartyPanel';
+  mountArchivePanelView(partyBox,{heading:lineupElement(partyBox,'h3','','Party and loadouts'),icon:'weapon-icons/war_axe.png'});
   const shares=archivedShareCharts(party,total,inspect,highlightSkill);
-  if(total)box.append(shares.panel);
+  shares.panel.setAttribute('data-view-detail','');
+  if(total)partyBox.append(shares.panel);
   if(hideOverkill&&party.some(p=>!Number.isFinite(p.damage))){
     lineupElement(box,'p','partyCreditNote','A dash means the capture lacks the target HP needed to calculate damage without overkill.');
   }
-  metricTable(box,['Character','Weapons',...damageMetricHeaders,'Share'],party.map(p=>[
+  const roster=lineupElement(partyBox,'div','reportRoster tablewrap');
+  metricTable(roster,['Character','Weapons',...damageMetricHeaders,'Share'],party.map(p=>[
     p.name,[...p.weapons].join(' / '),...formattedDamageMetrics(p.damage,p.supportDamage,damageMs,format),total?format(100*p.damage/total)+'%':'—'
   ]));
-  const detail=document.createElement('div');box.append(detail);
+  const detail=lineupElement(partyBox,'div');detail.setAttribute('data-view-detail','');
   const memberButtons=new Map(),skillButtons=new Map();
   function markSelection(buttons,selected){
     for(const [key,button] of buttons){
@@ -193,20 +218,29 @@ async function showHunt(id,{actor}={}){
     const sub=document.createElement('div');detail.append(sub);renderAnalysis(sub,p.stats,p.name,damageMs);
     if(p.other.size)metricTable(detail,['Incoming damage or self cost','Amount'],[...p.other].map(([k,v])=>[k,format(v)]));
   }
-  [...box.querySelectorAll('tbody tr')].forEach((row,i)=>{
+  [...roster.querySelectorAll('tbody tr')].forEach((row,i)=>{
     const member=party[i];
-    const button=shareButton(row.cells[0],member.name,member.sliceColor,()=>inspect(member));
+    const button=shareButton(row.cells[0],member.name,member.sliceColor,()=>{
+      if(partyBox.hasAttribute('data-simple'))partyBox.querySelector('[data-view-toggle]').click();
+      inspect(member);
+    });
     button.prepend(memberAvatar(member,profiles.get(member.name)));
     memberButtons.set(member,button);
   });
-  if(party.length)inspect(actors.get(actor)||party[0]); box.insertBefore(renderMemberSituations(situations),shares.panel.parentNode===box?shares.panel:detail);
+  if(party.length)inspect(actors.get(actor)||party[0]);
+  const loadouts=renderMemberSituations(situations);
+  loadouts.setAttribute('data-view-detail','');
+  partyBox.insertBefore(loadouts,total?shares.panel:roster);
   const sources=document.createElement('div');
   sources.className='damageViews';
-  box.insertBefore(sources,detail);
+  sources.setAttribute('data-view-detail','');partyBox.insertBefore(sources,detail);
   const sourceRows=party.flatMap(p=>Object.entries(p.stats.skills).map(([skill,value])=>({skill,damage:value.damage,hits:value.hits})));
   const drawSources=mountDamageViews(sources,()=>drawSources(sourceRows,damageMs,total),format);
   const casts=document.createElement('button');casts.type='button';casts.textContent='Inspect buff casts in simulator';
-  casts.onclick=()=>openSimulatorHunt(id);box.append(casts);
+  casts.onclick=()=>openSimulatorHunt(id);casts.setAttribute('data-view-detail','');partyBox.append(casts);
+  const roomPanel=lineupElement(box,'section','reportViewPanel');
+  roomPanel.id='reportRoomPanel';
+  mountArchivePanelView(roomPanel,{heading:lineupElement(roomPanel,'h3','','Room performance'),icon:'icons/compass.png'});
   if(slices.some(s=>Number.isFinite(s.offset))){
     const visits=[];
     for(const s of slices.sort((a,b)=>a.offset-b.offset)){
@@ -214,11 +248,22 @@ async function showHunt(id,{actor}={}){
       else visits.push({...s});
     }
     const panel=document.createElement('details'),title=document.createElement('summary');title.textContent='Room history · '+visits.length+' visits';panel.append(title);
-    metricTable(panel,['Room','Entered (s)','Time (s)','Kill XP'],visits.map(v=>[roomLabel(v.room,v.cave,v.roomName),format(v.offset/1000),format(v.ms/1000),Number.isFinite(v.xp)?format(v.xp):'—']));box.append(panel);
+    metricTable(panel,['Room','Entered (s)','Time (s)','Kill XP'],visits.map(v=>[roomLabel(v.room,v.cave,v.roomName),format(v.offset/1000),format(v.ms/1000),Number.isFinite(v.xp)?format(v.xp):'—']));roomPanel.append(panel);
   }
+  roomPanel.hidden=!roomPanel.querySelector('details');
   if(!(ms>0))return;
   const report=await readHuntReview(id,total,ms);if(token!==detailVersion||(!report.completed&&!meetsHuntMinimum(ms)))return;
-  const review=document.createElement('section');
-  (total?shares.panel:comparisons).after(review);
-  renderPerformance(review,{...report,roomYields:roomYields(slices)},comparisons);
+  if(report.roster&&!report.excluded){
+    renderRoomYields(roomPanel,roomYields(slices));
+    roomPanel.hidden=!roomPanel.querySelector('details');
+  }
+  const review=lineupElement(box,'section','reportViewPanel');
+  review.id='reportReviewPanel';
+  const title=lineupElement(review,'h3','','Performance review');
+  mountArchivePanelView(review,{heading:title});
+  renderPerformance(review,report,comparisons,{heading:false});
+  comparisons.id='reportComparisonPanel';
+  const comparisonHeading=comparisons.querySelector('h2,h3');
+  if(comparisonHeading)mountArchivePanelView(comparisons,{heading:comparisonHeading,label:'Hunt comparison'});
+  review.hidden=!review.querySelector('.performanceSummary')&&review.children.length<=2;
 }

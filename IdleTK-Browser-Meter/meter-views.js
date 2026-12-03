@@ -147,42 +147,9 @@ const meterNavigation=createLedgerNavigation(libraryBar,{
 });
 const minimizedPreference='ledger-minimized-panels',minimizedRow=$('minimizedPanels');
 let minimizedPanels=new Set();
-function simpleViewButton(panel,label){
-  const mode=document.createElement('button'),key='ledger-simple-'+panel.id;
-  const details=panel.querySelector(':scope > details');
-  mode.type='button';mode.className='panelViewMode';
-  if(details){
-    mode.setAttribute('aria-controls',details.id);
-    if(localStorage.getItem(key)==='false')details.open=true;
-  }else if(panel.id==='crafterTimers')mode.setAttribute('aria-controls','detailedTimers');
-  function syncMode(){
-    const saved=localStorage.getItem(key);
-    const simple=saved===null?panel.hasAttribute('data-default-simple'):saved==='true';
-    const wasSimple=panel.hasAttribute('data-simple');
-    panel.toggleAttribute('data-simple',simple);
-    if(details&&wasSimple&&!simple)details.open=true;
-    updateViewModeButton(mode,label,simple);
-  }
-  mode.onclick=()=>{
-    localStorage.setItem(key,String(!panel.hasAttribute('data-simple')));
-    syncMode();
-    redrawMeterPreferences();
-  };
-  window.addEventListener('storage',event=>{
-    if(event.key!==key&&event.key!==null)return;
-    syncMode();
-    redrawMeterPreferences();
-  });
-  syncMode();
-  return mode;
-}
-const huntMode=simpleViewButton($('huntDashboard'),'Hunt Overview');
-huntMode.setAttribute('aria-controls','simpleHuntReadings meterMetrics');
-$('huntViewControl').append(huntMode);
-syncCombatView();
+$('huntViewControl').append(bindPanelView(null,'Hunt Overview',{controls:'meterMetrics',keys:overviewViewKeys}));
 window.addEventListener('storage',event=>{
-  if(event.key===combatModePreference||event.key===null)syncCombatView();
-  if(event.key===combatModePreference||event.key?.startsWith('ledger-tracked-')||event.key===null)redrawMeterPreferences();
+  if(event.key?.startsWith('ledger-tracked-')||event.key===null)redrawMeterPreferences();
 });
 const panelControls=[...document.querySelectorAll('[data-dashboard-panel]')].map(panel=>{
   const label=panel.dataset.dashboardPanel;
@@ -203,9 +170,11 @@ const panelControls=[...document.querySelectorAll('[data-dashboard-panel]')].map
   }
   const actions=header.querySelector(':scope > .dashboardPanelActions')||document.createElement('div');
   actions.className='dashboardPanelActions';
-  if(panel.querySelector('.simpleReading')){
-    actions.append(simpleViewButton(panel,label));
-  }
+  const disclosure=panel.querySelector(':scope > details[data-view-open]');
+  const button=panel.id==='combatPanel'?$('combatDisclosure'):undefined;
+  const controls=disclosure?.id||(panel.id==='crafterTimers'?'detailedTimers':undefined);
+  const viewButton=bindPanelView(panel,label,{button,controls});
+  if(!button)actions.append(viewButton);
   const configure=widgetConfigureButton(panel,label);
   if(configure)actions.append(configure);
   actions.append(minimize);
@@ -243,8 +212,7 @@ function setDashboardPanelMinimized(id,minimized,focus){
   try{localStorage.setItem(minimizedPreference,JSON.stringify([...minimizedPanels]))}catch{}
   updateDashboardPanels();
   renderTimers();
-  if(!minimized&&$('meterMetrics').contains($(id))&&$('huntDashboard').hasAttribute('data-simple'))huntMode.click();
-  else draw(true);
+  draw(true);
   focus.focus();
 }
 window.addEventListener('storage',event=>{
@@ -253,6 +221,12 @@ window.addEventListener('storage',event=>{
   updateDashboardPanels();
   renderTimers();
   draw(true);
+});
+setupGlobalPanelViews();
+window.addEventListener('panelviewchange',()=>{
+  hideFormula();
+  renderTimers();
+  redrawMeterPreferences();
 });
 syncGlobalOverkill();
 readMinimizedPanels();

@@ -156,7 +156,19 @@ function bindWeaponTimers() {
         for (const value of values) tr.insertCell().textContent=value;
         return tr;
       }));
-      simple.textContent=lines.map(cells=>cells[0]+' · '+cells[1]+' · '+cells[2]+' damage · '+cells[8]+' PPM · Rest '+cells[9]+' ('+cells[10]+')').join('\n')||note;
+      simple.replaceChildren(...readings.map((reading,index)=>{
+        const [label,owner,total,,,,,,ppm]=lines[index];
+        const item=rankElement('span','simpleWeapon');
+        const icon=rankWeapon(reading.family).icon;
+        if(icon){
+          const image=rankElement('img');
+          image.src='weapon-icons/'+icon+'.png';image.alt='';
+          item.append(image);
+        }
+        item.append(label+' · '+owner+' · '+total+' damage'+(ppm==='—'?'':' · '+ppm+' PPM'));
+        return item;
+      }));
+      if(!readings.length)simple.textContent=note;
     }
     if (signature===last) return;
     last=signature;message.textContent=note;message.hidden=!note;list.replaceChildren(...(rows||[]).map(weaponTimerCard));
