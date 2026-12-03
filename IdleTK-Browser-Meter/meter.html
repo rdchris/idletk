@@ -20,8 +20,10 @@
 <div id="minimizedPanels" class="minimizedPanels" role="group" aria-label="Minimized dashboard panels" hidden></div>
 <main id="main" tabindex="-1">
 <section id="crafterTimers" class="crafterTimers" data-dashboard-panel="Timers" data-compact-label="Tmr" aria-labelledby="crafterLabel">
-  <h2 id="crafterLabel">Timers</h2>
-  <div class="simpleReading"><b>Timers</b><span id="simpleTimers">Connect to IdleTK</span></div>
+  <div class="dashboardSectionHeader">
+    <h2 id="crafterLabel">Timers</h2>
+  </div>
+  <div class="simpleReading"><span id="simpleTimers">Connect to IdleTK</span></div>
   <div class="timerPanels">
     <div class="huntingTimer">
       <figure id="huntingEncounter" class="huntingEncounter" aria-labelledby="huntingPartyHeading">
@@ -57,7 +59,7 @@
   </div>
 </section>
 <section class="huntSection" aria-labelledby="huntHeading">
-<div class="huntHeader">
+<div class="dashboardSectionHeader">
   <h2 id="huntHeading">Hunt Overview</h2>
   <div id="huntViewControl" class="dashboardPanelActions"></div>
 </div>

@@ -1,5 +1,5 @@
 #combatBreakdown #combatTitle {flex:1 1 auto;padding:0}
-.combatBar > .dashboardPanelActions,.huntHeader > .dashboardPanelActions {position:static;flex:none;margin-inline-start:auto}
+.combatBar > .dashboardPanelActions {position:static;flex:none;margin-inline-start:auto}
 #combatTabs {flex-basis:100%}
 #combatSummary {display:grid;grid-template-columns:1fr 1.2fr;gap:12px 24px;padding:14px;color:#432d1a}
 #combatSummary > div {min-width:0;overflow-wrap:anywhere}
@@ -14,8 +14,6 @@
 #combatBreakdown.compactCombat + footer,
 #combatBreakdown:not(.compactCombat) #combatSummary {display:none}
 @media(max-width:520px){#combatSummary {grid-template-columns:1fr}}
-.huntHeader {display:flex;align-items:center;gap:12px}
-.huntHeader #huntHeading {flex:1;margin:0}
 .huntSection:has(> #huntDashboard[hidden]) #huntViewControl {display:none}
 #simpleHuntReadings {display:none}
 #huntDashboard[data-simple] #meterMetrics {display:none}

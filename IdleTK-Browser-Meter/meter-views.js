@@ -185,7 +185,8 @@ window.addEventListener('storage',event=>{
   if(event.key===combatModePreference||event.key?.startsWith('ledger-tracked-')||event.key===null)redrawMeterPreferences();
 });
 const panelControls=[...document.querySelectorAll('[data-dashboard-panel]')].map(panel=>{
-  const label=panel.dataset.dashboardPanel, header=panel.querySelector('.combatBar')||panel;
+  const label=panel.dataset.dashboardPanel;
+  const header=panel.querySelector(':scope > .dashboardSectionHeader, .combatBar')||panel;
   const minimize=document.createElement('button'),restore=document.createElement('button');
   minimize.type=restore.type='button';
   minimize.className='dashboardMinimize';
