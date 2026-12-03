@@ -18,20 +18,21 @@
     <div class="huntingTimer">
       <figure id="huntingEncounter" class="huntingEncounter">
         <figcaption>
-          <h3>Hunting</h3>
+          <div class="huntLocation"><h3>Hunting</h3><span id="huntingTimerCave"></span></div>
           <div class="huntReadings">
             <span class="huntingXp"><span>Time to full XP</span><strong id="huntingTimerValue">Connect to IdleTK</strong></span>
             <span class="huntingXp" hidden title="Elapsed since the meter started observing this hunt"><span>Hunt elapsed</span><strong id="huntClock" role="timer" aria-label="Elapsed hunt time">—</strong></span>
           </div>
         </figcaption>
-        <div id="huntingTimerParty" class="timerParty" role="img" aria-label="Party"></div>
-        <div class="timerOpponent">
-          <span class="timerVersus" aria-hidden="true">VS</span>
-          <div class="timerBoss">
-            <span id="huntingTimerBossPlaceholder" aria-hidden="true">?</span>
-            <img id="huntingTimerBoss" alt="" hidden>
+        <div class="huntFormation">
+          <div id="huntingTimerParty" class="timerParty" role="img" aria-label="Party"></div>
+          <div class="timerOpponent">
+            <span class="timerVersus" aria-hidden="true">VS</span>
+            <div class="timerBoss">
+              <span id="huntingTimerBossPlaceholder" aria-hidden="true">?</span>
+              <img id="huntingTimerBoss" alt="" hidden>
+            </div>
           </div>
-          <span id="huntingTimerCave"></span>
         </div>
       </figure>
     </div>

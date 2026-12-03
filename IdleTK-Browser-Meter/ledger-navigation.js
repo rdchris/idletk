@@ -7,18 +7,18 @@ const huntBoardModes = [
 
 const ledgerSections = {
   Leaderboards: [
-    ['group-power-rankings', 'Hunt leaderboard'],
-    ['weapon-records', 'Weapon leaderboard'],
-    ['cave-rankings', 'Cave leaderboard'],
-    ['power-board', 'Power Board · Top 100']
+    ['group-power-rankings', 'Hunt'],
+    ['weapon-records', 'Weapons'],
+    ['cave-rankings', 'Caves'],
+    ['power-board', 'Top 100']
   ],
   Hunts: [
-    ['recent-hunts', 'Recent hunts'],
-    ['history', 'Hunt archive']
+    ['recent-hunts', 'Recent'],
+    ['history', 'Archive']
   ],
   Utilities: [
     ['xp-progress', 'XP progress'],
-    ['backups', 'Backups and sync']
+    ['backups', 'Backups & sync']
   ]
 };
 
@@ -59,11 +59,11 @@ function createLedgerNavigation(nav, {meter = false, openView}) {
   const directory = document.createElement('div');
   directory.className = 'navigationDirectory';
   for (const [title, pages] of Object.entries(ledgerSections)) {
-    const group = document.createElement('details'), heading = document.createElement('summary'), list = document.createElement('ul');
+    const group = document.createElement('div'), heading = document.createElement('span'), list = document.createElement('ul');
     const key = title.toLowerCase();
     group.className = 'navigationGroup';
     group.dataset.group = key;
-    group.name = 'ledger-menu';
+    group.setAttribute('role', 'group');
     group.setAttribute('aria-labelledby', 'menu-' + key);
     heading.id = 'menu-' + key;
     heading.textContent = title;
@@ -77,27 +77,10 @@ function createLedgerNavigation(nav, {meter = false, openView}) {
   }
   top.after(directory);
   for (const [id] of huntBoardModes) views.set(id, views.get('group-power-rankings'));
-  function closeMenus(restoreFocus = false) {
-    for (const menu of directory.querySelectorAll('details[open]')) {
-      if (restoreFocus) menu.querySelector('summary').focus();
-      menu.open = false;
-    }
-  }
-  document.addEventListener('pointerdown', event => {
-    if (!directory.contains(event.target)) closeMenus();
-  });
-  directory.addEventListener('keydown', event => {
-    if (event.key === 'Escape') closeMenus(true);
-  });
-  directory.addEventListener('focusout', event => {
-    if (!directory.contains(event.relatedTarget)) closeMenus();
-  });
-
   function mark(id) {
     const view = views.get(id);
     if (!view) return;
     views.get(current)?.item.removeAttribute('aria-current');
-    closeMenus(directory.contains(document.activeElement));
     current = id;
     view.item.setAttribute('aria-current', 'page');
   }
