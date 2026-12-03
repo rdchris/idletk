@@ -1,0 +1,16 @@
+#combatBreakdown #combatTitle {flex:1}
+#combatDisclosure {margin-left:auto}
+#combatTabs {flex-basis:100%}
+#combatSummary {display:grid;grid-template-columns:1fr 1.2fr;gap:12px 24px;padding:14px;color:#432d1a}
+#combatSummary > div {min-width:0;overflow-wrap:anywhere}
+.combatHeadline {display:grid;align-content:start;gap:3px}
+#compactDps {font:700 2rem/1.15 var(--title);margin-bottom:4px}
+#compactShares {display:grid;gap:5px;list-style:none;margin:7px 0 0;padding:0}
+#compactShares li {display:grid;grid-template-columns:minmax(5em,1fr) minmax(2em,2fr) 4em;align-items:center;gap:6px}
+#compactShares i {height:7px;background:linear-gradient(to right,var(--bar) var(--fill),#cec0a4 var(--fill))}
+#compactShares b {text-align:right;font-variant-numeric:tabular-nums}
+#compactShares:empty::after {content:"Waiting for party damage"}
+#combatBreakdown.compactCombat :is(#combatTabs,#scopeControl,[role=tabpanel]),
+#combatBreakdown.compactCombat + footer,
+#combatBreakdown:not(.compactCombat) #combatSummary {display:none}
+@media(max-width:520px){#combatSummary {grid-template-columns:1fr}}

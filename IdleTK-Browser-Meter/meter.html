@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Poet companion</title><link rel="icon" type="image/png" sizes="16x16" href="icons/charm-window-16.png"><link rel="icon" type="image/png" sizes="32x32" href="icons/charm-window-32.png"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="ledger.css"><script defer src="app-version.js"></script></head>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Poet companion</title><link rel="icon" type="image/png" sizes="16x16" href="icons/charm-window-16.png"><link rel="icon" type="image/png" sizes="32x32" href="icons/charm-window-32.png"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="ledger.css"><link rel="stylesheet" href="compact-combat.css"><script defer src="app-version.js"></script></head>
 <body class="meter"><a class="skip" href="#main">Skip to dashboard</a><header><img src="icons/charm-header.png" width="40" height="40" alt=""><div class="mastTitle"><h1>Poet companion <small class="appVersion" id="appVersion" title="Extension version"></small></h1><div id="status" role="status" data-live="false">Not recording</div><div id="headerTimers" hidden></div></div></header>
 <nav class="libraryBar" aria-label="Poet companion views">
 <div id="meterControls" role="group" aria-label="Actions">
@@ -127,9 +127,10 @@
 </details>
 </div>
 <div id="combatPanel" data-widget-damage data-dashboard-panel="Combat breakdown" data-restore-label="Combat" data-compact-label="Fight">
-<section id="combatBreakdown" class="combatPanels" aria-labelledby="combatTitle">
+<section id="combatBreakdown" class="combatPanels compactCombat" aria-labelledby="combatTitle">
   <div class="combatBar">
     <h3 id="combatTitle">Combat breakdown</h3>
+    <button type="button" id="combatDisclosure" aria-expanded="false" aria-controls="combatTabs partyPanel skillPanel sourcesPanel graph statsPanel">Details</button>
     <div id="combatTabs" role="tablist" aria-label="Combat breakdown">
       <button type="button" role="tab" id="tab-partyPanel" aria-controls="partyPanel" aria-selected="true">Roster</button>
       <button type="button" role="tab" id="tab-skillPanel" aria-controls="skillPanel" aria-selected="false" tabindex="-1">Skills</button>
@@ -138,6 +139,12 @@
       <button type="button" role="tab" id="tab-statsPanel" aria-controls="statsPanel" aria-selected="false" tabindex="-1">Stats</button>
     </div>
     <label id="scopeControl" hidden>Details for <select id="combatScope"><option value="">Entire party</option></select></label>
+  </div>
+  <div id="combatSummary">
+    <div class="combatHeadline"><span>Party DPS</span><strong id="compactDps">—</strong>
+      <span>Support share <b id="compactSupport">—</b></span>
+      <span>Top skill <b id="compactSkill">—</b></span></div>
+    <div><b>Share of total contribution</b><ol id="compactShares"></ol></div>
   </div>
   <div id="partyPanel" role="tabpanel" aria-labelledby="tab-partyPanel">
     <div class="rosterBody">

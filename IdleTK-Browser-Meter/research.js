@@ -221,6 +221,7 @@ function showCombatStart(){
   if(rect.top<inset-1||rect.top+$('combatTabs').offsetHeight>innerHeight)panel.scrollIntoView({block:'start'});
 }
 function selectCombatPanel(panel){
+  setCombatExpanded(true);
   combatPanel=panel;
   if(panel==='partyPanel')setCombatScope('');
   hideFormula();
@@ -232,6 +233,16 @@ function chooseActor(name){
   selectCombatPanel('skillPanel');
   $('tab-skillPanel').focus({preventScroll:true});
 }
+function setCombatExpanded(expanded){
+  $('combatBreakdown').classList.toggle('compactCombat',!expanded);
+  $('combatDisclosure').setAttribute('aria-expanded',String(expanded));
+  setText($('combatDisclosure'),expanded?'Summary':'Details');
+}
+$('combatDisclosure').onclick=()=>{
+  setCombatExpanded($('combatDisclosure').getAttribute('aria-expanded')==='false');
+  hideFormula();
+  draw(true);
+};
 const combatTabs=$('combatTabs');
 combatTabs.onclick=event=>{
   const tab=event.target.closest('[role=tab]');
@@ -348,6 +359,35 @@ function renderDamageTotals(list,total,support,ms){
   });
 }
 
+const compactTopSkills=new WeakMap();
+function drawCombatSummary(view,party,ms){
+  setNumber($('compactDps'),ms>0?rate(view.total,ms):null);
+  const share=value=>view.total>0&&Number.isFinite(value)?effectPercent.format(value/view.total):'—';
+  setText($('compactSupport'),share(view.supportDamage));
+  if(!compactTopSkills.has(view)){
+    const skills=summarizeSources(view.rows,'skill');
+    const top=skills.reduce((best,skill)=>!best||skill.damage>best.damage?skill:best,null);
+    compactTopSkills.set(view,top?top.name+' · '+share(top.damage):'—');
+  }
+  setText($('compactSkill'),compactTopSkills.get(view));
+  const {colors}=partyShareReading(view,'total');
+  const list=$('compactShares');
+  for(const [i,member] of party.entries()){
+    let row=list.children[i];
+    if(!row){
+      row=document.createElement('li');
+      const track=document.createElement('i');
+      track.setAttribute('aria-hidden','true');
+      row.append(document.createElement('span'),track,document.createElement('b'));
+      list.append(row);
+    }
+    setText(row.firstChild,member.name);
+    setText(row.lastChild,share(member.damage));
+    row.style.setProperty('--fill',(view.total?100*member.damage/view.total:0)+'%');
+    row.style.setProperty('--bar',colors.get(member.name)??color('actor'+member.name));
+  }
+  while(list.children.length>party.length)list.lastElementChild.remove();
+}
 function drawRoster(hunt,side,view,party){
   const body=$('party'),total=view.total;
   const {colors}=partyShareReading(view,'total');
@@ -465,6 +505,10 @@ function draw(force=false){
   const absent=Object.entries(hunt.people).filter(([name,meta])=>meta.roster&&!view.byActor.has(name));
   const party=absent.length?[...view.party,...absent.map(([name])=>({name,damage:0,supportDamage:0,hits:0,peak:0}))]:view.party;
   if(selected&&!party.some(p=>p.name===selected)){selected='';skillFilter=''}
+  if($('combatDisclosure').getAttribute('aria-expanded')==='false'){
+    drawCombatSummary(view,party,hunt.elapsed);
+    return;
+  }
   syncCombatPanels(party);
   if(combatPanel==='partyPanel'){
     drawRoster(hunt,side,view,party);
