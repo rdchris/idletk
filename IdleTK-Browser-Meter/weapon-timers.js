@@ -49,7 +49,8 @@ function readWeaponTimers(scene,weaponInfo,debuffs) {
       if (expiry>now) row.active=Math.max(row.active,expiry-now);
     }
   }
-  return rows;
+  const room=String(scene._mapId||'')+'|'+String(scene._sentryRoomTick?(scene._sentryReturnMapId||'Sentry'):'');
+  return {now,room,rows};
 }
 
 function weaponTimerCard(row) {
@@ -80,13 +81,14 @@ function weaponTimerCard(row) {
 }
 
 // Group by wielder and effect family. Multiple slots can share the same credited hits.
-function huntWeaponReadings(rows,analysis,equipped,ms) {
+function huntWeaponReadings(rows,analysis,equipped,ms,restTotals) {
   const entries=new Map();
   function entry(owner,key) {
     const family=tierFamily(key),id=JSON.stringify([owner,family]);
     if (!entries.has(id)) entries.set(id,{owner,family,direct:0,support:0,natural:0,forced:0,passive:false});
     return entries.get(id);
   }
+  for(const reading of restTotals?.values()||[])Object.assign(entry(reading.owner,reading.family),reading);
   for (const row of equipped||[]) entry(row.owner,row.key).passive=row.passive;
   for (const row of rows) {
     // Leaf swings identify a recipient. Provider credit is recorded separately.
@@ -106,10 +108,33 @@ function huntWeaponReadings(rows,analysis,equipped,ms) {
   }).sort((a,b)=>b.total-a.total||a.owner.localeCompare(b.owner)||a.family.localeCompare(b.family));
 }
 
+// Count only cooldown time confirmed by the earlier deadline. A new roll
+// between polls starts contributing at its first observed resting frame.
+function observeWeaponRest(totals,previous,frame) {
+  const slots=new Map(),families=new Map();
+  const dt=previous&&frame.now-previous.now;
+  for(const row of frame.rows){
+    if(row.passive||!Number.isFinite(row.rest))continue;
+    const id=JSON.stringify([row.owner,row.slot,row.key,row.item]);
+    slots.set(id,row.rest);
+    if(!(dt>0&&dt<=3000)||!previous.slots.has(id))continue;
+    const family=tierFamily(row.key),key=JSON.stringify([row.owner,family]);
+    const rest=Math.min(dt,previous.slots.get(id));
+    families.set(key,Math.max(families.get(key)||0,rest));
+    if(!totals.has(key))totals.set(key,{owner:row.owner,family,restMs:0,observedMs:0});
+  }
+  for(const [key,rest] of families){
+    const reading=totals.get(key);
+    reading.restMs+=rest;
+    reading.observedMs+=dt;
+  }
+  return {now:frame.now,slots};
+}
+
 function bindWeaponTimers() {
   const panel=$('weaponTimers'),list=$('weaponTimerList'),message=$('weaponTimerMessage');
   const widget=$('legendaryPanel'),body=$('weaponHuntStats'),simple=$('simpleWeapons');
-  let busy=false,last='',lastStats='';
+  let busy=false,last='',lastStats='',previous=null;
   function visible() {
     return !document.hidden&&!widget.closest('[hidden],[data-panel-minimized]')&&(panel.open||widget.hasAttribute('data-simple'));
   }
@@ -118,11 +143,11 @@ function bindWeaponTimers() {
     const signature=note+JSON.stringify(rows,(key,value)=>['rest','active'].includes(key)&&value!==null?Math.ceil(value/1000):value);
     const hunt=snapshot(false);
     const damage=damageView(hunt.rows,'Outgoing',widgetExcludesOverkill(widget.id));
-    const readings=huntWeaponReadings(damage.rows,huntAnalysis,rows,hunt.elapsed);
+    const readings=huntWeaponReadings(damage.rows,huntAnalysis,rows,hunt.elapsed,live.weaponRest);
     const number=n=>Number.isFinite(n)?displayValue(n):'—';
     const lines=readings.map(r=>[rankWeapon(r.family).label,r.owner,number(r.total),number(r.direct),
       number(r.support),number(r.dps),r.passive&&!r.natural?'—':r.natural,r.passive&&!r.forced?'—':r.forced,
-      Number.isFinite(r.ppm)?r.ppm.toFixed(1):'—']);
+      Number.isFinite(r.ppm)?r.ppm.toFixed(1):'—',r.observedMs?effectDuration(r.restMs):'—',effectShare(r.restMs,r.observedMs)]);
     const statsKey=JSON.stringify([lines,note]);
     if (lastStats!==statsKey) {
       lastStats=statsKey;
@@ -131,21 +156,34 @@ function bindWeaponTimers() {
         for (const value of values) tr.insertCell().textContent=value;
         return tr;
       }));
-      simple.textContent=lines.map(cells=>cells[0]+' · '+cells[1]+' · '+cells[2]+' damage · '+cells[8]+' PPM').join('\n')||note;
+      simple.textContent=lines.map(cells=>cells[0]+' · '+cells[1]+' · '+cells[2]+' damage · '+cells[8]+' PPM · Rest '+cells[9]+' ('+cells[10]+')').join('\n')||note;
     }
     if (signature===last) return;
     last=signature;message.textContent=note;message.hidden=!note;list.replaceChildren(...(rows||[]).map(weaponTimerCard));
   }
   async function refresh() {
-    if (!visible() || busy) return;
-    if (!ready) {display(null);return}
-    const token=generation,epoch=roomEpoch;
+    if (busy) return;
+    if (!ready||!activeCave) {
+      previous=null;
+      if(visible())display(null);
+      return;
+    }
+    const token=generation,epoch=roomEpoch,hunt=huntId,room=context,capture=live;
+    const sameCapture=()=>ready&&activeCave&&generation===token&&roomEpoch===epoch&&huntId===hunt&&context===room&&live===capture;
     busy=true;
     try {
-      const expression='(()=>{const t=globalThis['+JSON.stringify(tag)+'];return ('+readWeaponTimers.toString()+')(t?.scene?.(),t?.weaponInfo,t?.debuffs)})()';
+      const expression='(()=>{const t=globalThis['+JSON.stringify(tag)+'];return ('+readWeaponTimers.toString()+')(t?.scene?.(),t?.weaponInfo,'+(visible()?'t?.debuffs':'null')+')})()';
       const reply=await cmd('Runtime.evaluate',{expression,returnByValue:true});
-      if (visible()) display(token===generation&&epoch===roomEpoch?reply.result?.value:null);
-    } catch {if (visible()) display(null)}
+      const frame=reply.result?.value;
+      if(sameCapture()&&frame?.room===room&&Array.isArray(frame.rows)){
+        const prior=previous?.capture===capture&&previous.epoch===epoch&&previous.room===room&&previous.token===token&&previous.hunt===hunt?previous:null;
+        previous={...observeWeaponRest(capture.weaponRest??=new Map(),prior,frame),capture,epoch,room,token,hunt};
+        if(visible())display(frame.rows);
+      }else{
+        previous=null;
+        if(visible())display(null);
+      }
+    } catch {previous=null;if(visible())display(null)}
     finally {busy=false}
   }
   panel.addEventListener('toggle',refresh);
