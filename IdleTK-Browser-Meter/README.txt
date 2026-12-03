@@ -192,7 +192,7 @@ Open Hunt leaderboard → All-time recruits to see the best recorded DPS for eac
 including credited support damage. Segments from the same setup in one hunt are pooled, and a
 reading needs at least 60 seconds. Select a hunt to see the report behind the record.
 The Recruits and Groups views score the latest hour of recorded hunting per
-recruit and weapon pair or party lineup. Use Include overkill in all calculations in the toolbar to change the damage basis.
+recruit and weapon pair or party lineup. Use Include overkill damage in the toolbar to change the damage basis.
 
 The archive automatically includes older checkpoints once a later hunt proves capture moved on.
 Records from before support tracking show their named direct damage as partial evidence.
