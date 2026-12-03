@@ -14,3 +14,12 @@
 #combatBreakdown.compactCombat + footer,
 #combatBreakdown:not(.compactCombat) #combatSummary {display:none}
 @media(max-width:520px){#combatSummary {grid-template-columns:1fr}}
+#huntViewControl {display:flex;justify-content:flex-end;margin-top:6px}
+#simpleHuntReadings {display:none}
+#huntDashboard[data-simple] #meterMetrics {display:none}
+#huntDashboard[data-simple] #simpleHuntReadings {
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr));
+  gap:12px;margin:8px 0;padding:12px;border:1px solid var(--hud-line);border-radius:8px;background:var(--hud)
+}
+#simpleHuntReadings dt {color:var(--amber);font-size:.8rem}
+#simpleHuntReadings dd {margin:3px 0 0;font-weight:700;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}

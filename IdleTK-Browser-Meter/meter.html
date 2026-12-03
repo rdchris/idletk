@@ -61,6 +61,14 @@
   <div id="idleParty" class="idleParty" hidden></div>
 </section>
 <div id="huntDashboard" hidden>
+<div id="huntViewControl"></div>
+<dl id="simpleHuntReadings" aria-label="Hunt summary">
+  <div><dt>Party damage</dt><dd data-hunt-reading="partyDamage">—</dd></div>
+  <div><dt>Total DPS</dt><dd data-hunt-reading="totalDps">—</dd></div>
+  <div><dt>Sentry DPS</dt><dd data-hunt-reading="dps">—</dd></div>
+  <div><dt>Kill XP/hour (with charms)</dt><dd data-hunt-reading="xpPerHour">—</dd></div>
+  <div><dt>Capture time</dt><dd data-hunt-reading="elapsed">—</dd></div>
+</dl>
 <div class="meterGroups" id="meterMetrics">
   <section id="damagePanel" data-widget-damage class="primaryMetric" aria-labelledby="damageHeading" data-dashboard-panel="Party damage" data-restore-label="Damage" data-compact-label="Dmg">
     <h3 id="damageHeading">Party damage</h3>

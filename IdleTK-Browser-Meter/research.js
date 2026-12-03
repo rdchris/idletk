@@ -500,6 +500,11 @@ function draw(force=false){
   renderMeterMetrics($,{totalDamage,sentryDps:dps,xp:hunt.xp,charmXp:hunt.charmXp,xpBar:hunt.xpBar,
     ms:hunt.elapsed,sentryMs:snapshotSentryMs(hunt)});
   renderHuntLoot($('liveLoot'),hunt);
+  for(const reading of $('simpleHuntReadings').children){
+    const value=reading.lastElementChild,source=$(value.dataset.huntReading);
+    setText(value,source.textContent);
+    if(value.title!==source.title)value.title=source.title;
+  }
   const combatEffective=widgetExcludesOverkill('combatPanel');
   const view=damageView(hunt.rows,side,combatEffective),{total}=view;
   const absent=Object.entries(hunt.people).filter(([name,meta])=>meta.roster&&!view.byActor.has(name));
