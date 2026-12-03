@@ -236,7 +236,7 @@ function chooseActor(name){
 function setCombatExpanded(expanded){
   $('combatBreakdown').classList.toggle('compactCombat',!expanded);
   $('combatDisclosure').setAttribute('aria-expanded',String(expanded));
-  setText($('combatDisclosure'),expanded?'Summary':'Details');
+  setText($('combatDisclosure'),expanded?'Compact':'Full view');
 }
 $('combatDisclosure').onclick=()=>{
   setCombatExpanded($('combatDisclosure').getAttribute('aria-expanded')==='false');
