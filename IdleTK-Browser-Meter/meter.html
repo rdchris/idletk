@@ -2,6 +2,10 @@
 <body class="meter"><a class="skip" href="#main">Skip to dashboard</a><header><img src="icons/charm-header.png" width="40" height="40" alt=""><div class="mastTitle"><h1>Poet companion <small class="appVersion" id="appVersion" title="Extension version"></small></h1><div id="status" role="status" data-live="false">Not recording</div><div id="headerTimers" hidden></div></div></header>
 <nav class="libraryBar" aria-label="Poet companion views">
 <div id="meterControls" role="group" aria-label="Actions">
+<label class="overkillSwitch" title="Set the damage basis for all widgets and the archive">
+  <span>Include overkill</span><input id="globalOverkillToggle" type="checkbox" aria-label="Include overkill globally">
+  <span class="overkillTrack" aria-hidden="true"></span><span class="overkillState" aria-hidden="true"></span>
+</label>
 <button type="button" id="archiveRefresh" aria-label="Refresh archive" disabled>Refresh archive</button>
 <button type="button" id="connect" class="needsConnection">Connect to IdleTK</button>
 </div>

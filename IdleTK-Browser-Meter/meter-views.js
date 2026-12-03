@@ -42,7 +42,29 @@ let configuredWidget='';
 function widgetExcludesOverkill(id){
   return widgetDamageModes.get(id)===true;
 }
+const globalOverkillToggle=$('globalOverkillToggle');
+function syncGlobalOverkill(){
+  const mixed=[...widgetDamageModes.values()].some(mode=>mode!==hideOverkill);
+  globalOverkillToggle.checked=!hideOverkill;
+  globalOverkillToggle.indeterminate=mixed;
+  globalOverkillToggle.labels[0].querySelector('.overkillState').textContent=mixed?'Mixed':hideOverkill?'Off':'On';
+}
+function applyGlobalOverkill(effective){
+  hideOverkill=effective;
+  for(const [id,key] of widgetDamageKeys){
+    localStorage.setItem(key,String(effective));
+    widgetDamageModes.set(id,effective);
+  }
+  syncWidgetOverkill();
+  redrawMeterPreferences();
+}
+globalOverkillToggle.addEventListener('change',()=>{
+  const effective=!globalOverkillToggle.checked;
+  localStorage.setItem(overkillPreference,String(effective));
+  applyGlobalOverkill(effective);
+});
 function syncWidgetOverkill(){
+  syncGlobalOverkill();
   widgetOverkillToggle.checked=!widgetExcludesOverkill(configuredWidget);
   widgetOverkillState.textContent=widgetOverkillToggle.checked?'On':'Off';
 }
@@ -201,6 +223,7 @@ window.addEventListener('storage',event=>{
   renderTimers();
   draw(true);
 });
+syncGlobalOverkill();
 readMinimizedPanels();
 updateDashboardPanels();
 new ResizeObserver(([entry])=>{
@@ -209,8 +232,7 @@ new ResizeObserver(([entry])=>{
 }).observe(libraryBar);
 window.addEventListener('storage',event=>{
   if(event.key!==overkillPreference && event.key!==null)return;
-  hideOverkill=localStorage.getItem(overkillPreference)==='true';
-  redrawMeterPreferences();
+  applyGlobalOverkill(localStorage.getItem(overkillPreference)==='true');
 });
 new ResizeObserver(()=>draw(true)).observe($('partyPie'));
 
