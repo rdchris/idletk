@@ -56,14 +56,14 @@ function renderPairEvidence(a,b) {
   factor(label,sa,sb);
   const [xpA,xpB] = boards.map(h => h.xp);
   const killRateA = pairRate(a.kills,ha.ms,60000), killRateB = pairRate(b.kills,hb.ms,60000);
-  const perKill = (xp,kills) => Number.isFinite(xp) && kills > 0 ? xp/kills : null;
-  const xpKillA = perKill(xpA,a.kills), xpKillB = perKill(xpB,b.kills);
+  const perKill = (xp,kills,hunt) => !hunt.xpCapped && Number.isFinite(xp) && kills > 0 ? xp/kills : null;
+  const xpKillA = perKill(xpA,a.kills,ha), xpKillB = perKill(xpB,b.kills,hb);
   if (isXp && [killRateA,killRateB,xpKillA,xpKillB].every(Number.isFinite)) {
     lineupElement(root,'p','','Hunt A averaged '+pairNumber(killRateA)+' kills/min at '+pairNumber(xpKillA)+
       ' XP/kill. Hunt B averaged '+pairNumber(killRateB)+' kills/min at '+pairNumber(xpKillB)+' XP/kill.');
   }
+  const [manaA,manaB]=[ha,hb].map(hunt=>metric==='dps'?hunt.sentryCap:isXp&&hunt.xpSample?hunt.xpSample.cap:hunt.cap);
   if (weighted && delta !== null) {
-    const [manaA,manaB] = metric === 'dps' ? [ha.sentryCap,hb.sentryCap] : [ha.cap,hb.cap];
     lineupElement(root,'p','','Before mana normalization, A recorded '+pairNumber(boards[0][metric])+' '+
       rankMetricNames[metric]+' at '+pairNumber(manaA)+' average max mana. B recorded '+
       pairNumber(boards[1][metric])+' at '+pairNumber(manaB)+'.');
@@ -73,8 +73,7 @@ function renderPairEvidence(a,b) {
   factor('Kills/min',killRateA,killRateB);
   factor('Kill XP '+(charms?'with charms':'without charms'),xpA,xpB);
   factor('XP/kill',xpKillA,xpKillB);
-  if (weighted) factor(metric==='dps'?'Sentry average max mana':'Hunt average max mana',
-    metric==='dps'?ha.sentryCap:ha.cap,metric==='dps'?hb.sentryCap:hb.cap);
+  if (weighted) factor(metric==='dps'?'Sentry average max mana':isXp?'XP sample average max mana':'Hunt average max mana',manaA,manaB);
   factor('Whole-hunt damage',Number.isFinite(ha.standardDps)?ha.standardDps*ha.ms/1000:null,
     Number.isFinite(hb.standardDps)?hb.standardDps*hb.ms/1000:null);
   if (label !== 'Total DPS') factor('Total DPS',ha.standardDps,hb.standardDps);

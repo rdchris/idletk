@@ -17,7 +17,8 @@ function caveRankingSample(hunt, segments) {
     key = label.toLowerCase();
   }
   if (!key) return null;
-  const {ended, cap, low, high, rate, rankRate} = hunt;
+  const {ended, rate, rankRate} = hunt;
+  const {cap,low,high}=hunt.xpSample??hunt;
   const measured = Number.isFinite(cap) && Number.isFinite(low) && low > 0 &&
     Number.isFinite(high) && high >= low;
   return {size, key, name, ended, cap: measured ? cap : null, low, high, rate, rankRate};

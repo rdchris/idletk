@@ -14,11 +14,13 @@ async function visitRunIndex(index,range,visit,effective=hideOverkill){
 // Time and kill XP belong to the segment. Damage belongs to its individual actor rows.
 function addReportSegment(segments,key,row){
   const existing=segments.get(key);
+  const xpCap={xpCapped:existing?.xpCapped,xpCap:existing?.xpCap};
+  if(row.source==='Capture')noteXpCap(xpCap,row);
   const damage=(existing?.damage??0)+(row.damage??0);
   const damageMs=Math.max(existing?.damageMs||0,archiveDamageMs(row)||0);
-  if(existing&&existing.ms>row.duration){Object.assign(existing,{damage,damageMs});return}
+  if(existing&&existing.ms>row.duration){Object.assign(existing,{damage,damageMs,...xpCap});return}
   segments.set(key,{
-    damage,damageMs,kills:row.kills,ambers:row.ambers,amberTypes:row.amberTypes,lootDrops:row.lootDrops,rawGold:row.rawGold,gatheredGold:row.gatheredGold,combatMs:row.combatMs,control:row.control,ms:row.duration||0,sentryMs:recordedSentryMs(row),xp:row.xp,charmXp:row.charmXp,room:row.room,roomName:row.roomName,offset:row.offsetMs,
+    ...xpCap,duration:row.duration,offsetMs:row.offsetMs,date:row.date,damage,damageMs,kills:row.kills,ambers:row.ambers,amberTypes:row.amberTypes,lootDrops:row.lootDrops,rawGold:row.rawGold,gatheredGold:row.gatheredGold,combatMs:row.combatMs,control:row.control,ms:row.duration||0,sentryMs:recordedSentryMs(row),xp:row.xp,charmXp:row.charmXp,room:row.room,roomName:row.roomName,offset:row.offsetMs,
     cave:row.cave,mana:row.mana,size:row.size,cap:stableMana(row),start:row.started,lfg:row.lfg
   });
 }
@@ -100,7 +102,7 @@ function huntMeasurements(id){
     const xp=huntExperience(slices),damageMs=slices.reduce((n,s)=>n+s.damageMs,0);
     const caves=[...new Set(slices.map(s=>caveLabel(s.room,s.cave,s.roomName)))];
     const caps=slices.flatMap(s=>s.mana?[s.mana.capMin,s.mana.capMax].filter(Number.isFinite):[]);
-    const report={id,excluded,xpCapped,completed,ended,rankXp:huntExperience(slices,true),started:Math.min(...slices.map(s=>s.start||ended)),hits,xp,caves,
+    const report={id,excluded,xpCapped,completed,ended,xpSample:huntRankingXp(slices),rankXp:huntExperience(slices,true),started:Math.min(...slices.map(s=>s.start||ended)),hits,xp,caves,
       total,duration,damageMs,sentryMs:totalSentryMs(slices),roster,rows:[...groups.values()],roomYields:roomYields(slices),manaRange:caps.length?[Math.min(...caps),Math.max(...caps)]:null};
     return {report,slices};
   }

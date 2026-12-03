@@ -159,7 +159,8 @@ function layout(source,advanced=false,extra=[],profile) {
     const p=profile?.site&&!base.resolved?profile.site(base):base;
     const text=p.prefix+p.anchor, idx=source.indexOf(text);
     if(idx<0 || source.indexOf(text,idx+1)>=0)throw Error('Unsupported client source at '+p.kind);
-    const args=p.kind==='hunt-xp'?p.args+','+charmBonusArgument(source,idx,p.anchor)+',this.player.level,this.player.ascensionCount,w':p.args;
+    const args=p.kind==='hunt-xp'?p.args+','+charmBonusArgument(source,idx,p.anchor)+
+      ',this.player.level,this.player.ascensionCount,w,this.player.level>=99&&this.player.xp>='+code('pt.xpCap(this.player)'):p.args;
     return {...p,args,index:idx+p.prefix.length,location:location(idx+p.prefix.length)};
   });
   const healthSites=advanced?healthCreditSites(source,profile,location):[];

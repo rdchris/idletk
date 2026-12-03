@@ -337,3 +337,49 @@ test('loot totals survive room changes and checkpoints without multiplying by pa
     assert.equal(loot.ambers,null);assert.equal(loot.rawGold,rows.length?0:null);assert.equal(env.amberBreakdown(loot),'');
   }
 });
+
+test('the cap-reaching kill fixes the XP checkpoint across later kills, room changes and archive merges', () => {
+  const env = loadArchive();
+  const data = vm.runInContext(`
+    const caveMaps=new Map([['ordinary','Rat'],['sentry','Rat']]),state={};
+    let now=0,updated=false;
+    function elapsed(){return now}
+    function kill(at,room,xp,charm,atCap=false){
+      now=at;
+      recordKillXp(xp,'Sonia',10,10,room,'Recruit',0,charm,98,1,false,atCap);
+    }
+    busy=true;
+    kill(1000,'ordinary|',60,10);
+    now=1500;observeBoundary('sentry|ordinary',0,now);
+    kill(2000,'sentry|ordinary',100,20,true);
+    const atCap=segmentRecords(2000).find(row=>row.xpCap);
+    kill(3000,'sentry|ordinary',1000,200,true);
+    rotateSegment(4000);
+    kill(5000,'ordinary|',2000,300,true);
+    rotateSegment(6000,true,true);
+    ({atCap,rows:[...pendingSegments.values()].flat()})
+  `, env);
+  const closing = data.rows.find(row => row.xpCap);
+  assert.equal(closing.xp,1100);
+  assert.equal(closing.xpCap.ms,500);
+  assert.equal(closing.xpCap.xp,100);
+  assert.equal(data.rows.filter(row => row.xpCap).length,1);
+  for(const merge of [env.mergeRunCheckpoint,env.sharedRun]){
+    const retry = {...closing,xpCap:undefined};
+    for(const [older,newer] of [[data.atCap,retry],[retry,data.atCap]]){
+      const rows = data.rows.map(row => row===closing ? merge(older,newer) : row).toReversed();
+      const summary=env.newHuntSummary('cap'), measures=env.huntMeasurements('cap');
+      for(const row of rows){
+        env.addHuntRow(summary,env.compactEvidenceRow(row));
+        measures.add(row);
+      }
+      const hunt=env.summarizeHunt(summary);
+      assert.equal(hunt.ms,6000);
+      assert.equal(hunt.xpSample.ms,2000);
+      assert.equal(hunt.xp,160);
+      assert.equal(hunt.rankXp,130);
+      assert.equal(hunt.rate,288000);
+      assert.equal(measures.finish().report.xpSample.ms,2000);
+    }
+  }
+});

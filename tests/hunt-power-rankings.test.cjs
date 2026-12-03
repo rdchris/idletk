@@ -96,15 +96,39 @@ test('missing legacy damage, lineup and mana do not invent a score or erase meas
   assert.equal(build([unresolved]).groups.length, 0);
 });
 
-test('capped hunts contribute neither XP nor time to the lineup XP hour', () => {
+test('a lineup uses only XP, time and mana through the cap and fills the rolling hour with earlier hunting', () => {
   const allies = [['Ari','war_axe',180000]];
-  const earlier = visit('earlier', {ago:hour, minutes:60, allies, xp:12000, charms:2000});
-  const capped = visit('capped', {ago:0, minutes:60, allies, xp:600, charms:0});
+  const earlier = visit('earlier', {ago:2*hour, minutes:60, allies, xp:12000, charms:2000});
+  const capped = visit('capped', {ago:30*minute, minutes:60, allies, xp:9600, charms:1000, cap:4e6});
   capped[1].xpCapped = true;
-  const segments = [earlier, capped].flatMap(rows => model.collectHuntPowerSegments(rows, rows[0].hunt));
+  capped[1].xpCap = {ms:15*minute,xp:3000,charmXp:600,mana:{ms:15*minute,capMean:3e6}};
+  const after = visit('capped', {ago:0, minutes:30, allies, xp:5000, charms:0});
+  for(const row of after){
+    row.segment='after';
+    row.offsetMs=hour;
+  }
+  for(const row of capped)row.offsetMs=0;
+  const segments = [earlier,[...after,...capped]].flatMap(rows=>model.collectHuntPowerSegments(rows, rows[0].hunt));
   const xp = model.buildHuntPowerBoards(segments, true).groups[0];
-  assert.equal(xp.rate, 12000);
-  assert.equal(xp.rankRate, 10000);
-  assert.equal(xp.hunt, 'earlier');
-  assert.equal(model.buildHuntPowerBoards(segments).groups[0].hunt, 'capped');
+  assert.equal(xp.ms,hour);
+  assert.equal(xp.rate,12000);
+  assert.equal(xp.rankRate,9900);
+  assert.equal(xp.hunt,'capped');
+  assert.equal(xp.ended,now-75*minute);
+  assert.equal(xp.cap,2.25e6);
+  const damage = model.buildHuntPowerBoards(segments).groups[0];
+  assert.equal(damage.ended,now);
+  assert.equal(damage.xp,9800);
+});
+
+test('legacy captures use their first full-bar checkpoint and omit captures already at the cap', () => {
+  const store = field => [
+    {offsetMs:2*hour,duration:hour,xp:80,charmXp:0,xpCapped:true},
+    {offsetMs:hour,duration:hour,xp:field,charmXp:10,xpCapped:true},
+    {offsetMs:0,duration:hour,xp:100,charmXp:20}
+  ];
+  assert.equal(model.huntRankingXp(store(40)).xp,140);
+  assert.equal(model.huntRankingXp(store(0)).ms,hour);
+  assert.equal(model.huntRankingXp([{duration:hour,xp:0,xpCapped:true}]).ms,0);
+  assert.equal(model.huntRankingXp([{duration:hour,xp:80,xpCap:{ms:2000,startedFull:true}}]).ms,0);
 });

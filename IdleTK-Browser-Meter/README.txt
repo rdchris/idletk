@@ -58,7 +58,7 @@ Rank by selects the score used for every place on the board. Display order lets 
 The latest completed hunt appears above the standings with its finish time and a link to its report. Its score and standing follow the selected ranking. Unranked hunts show the reason.
 The all-time board and the Leaderboard section in each hunt report include XP charm bonuses by default.
 Clear Include charm bonus XP to see charm-free scores. Other XP bonuses stay in both views.
-Total XP/hour always shows the party's kill XP, including charm bonuses, divided by the full captured hunt time. It stays visible on DPS, Sentry time and mana-adjusted rankings.
+Total XP/hour always shows the party's kill XP, including charm bonuses, divided by captured time through the XP cap. Older hunts use the first archived segment that recorded a full bar. It stays visible on DPS, Sentry time and mana-adjusted rankings.
 Leaderboard scores use shorthand such as 27.5T.
 Older hunts with unknown charm contributions qualify for the inclusive XP view and for DPS.
 “All EXP charms in the bag” shows the total usable charm count and estimated hunting time. It counts the active charm’s remaining charge once, along with every usable spare.

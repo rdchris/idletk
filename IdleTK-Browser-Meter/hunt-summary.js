@@ -33,12 +33,12 @@ const rankMetricNames={dps:'Sentry DPS',totalDps:'Total DPS',xp:'Total kill XP',
 function partyRankExplanation(metric,weighted=false){
   if(metric==='sentryMs')return '#1 spent the longest in Sentry Rooms. All recorded visits count, including idle time.';
   const definitions={
-    rate:'Party kill XP divided by captured hunt hours.',
+    rate:'Party kill XP divided by captured hours.',
     dps:'Party damage in confirmed Sentry Rooms divided by seconds in those rooms.',
     totalDps:'Party damage across all rooms divided by captured hunt seconds, including idle time.',
-    xp:'All kill XP the party earned during the captured hunt.'
+    xp:'Party kill XP during the capture.'
   };
-  return '#1 has the highest '+rankMetricNames[metric]+(weighted?' per 1M Sonia max mana':'')+'. '+definitions[metric]+(['rate','xp'].includes(metric)?' Hunts that reached the XP cap are excluded.':'');
+  return '#1 has the highest '+rankMetricNames[metric]+(weighted?' per 1M Sonia max mana':'')+'. '+definitions[metric]+(['rate','xp'].includes(metric)?' XP and time count through the XP cap.':'');
 }
 function rememberMemberModel(models,row,time){
   let model=models.get(row.actor);
@@ -345,6 +345,7 @@ function addHuntRow(h,r){
     segment={listed:new Set(),measured:new Set()};
     h.segments.set(key,segment);
   }
+  if(r.source==='Capture')noteXpCap(segment,r);
   if(r.mobDebuffs)segment.mobDebuffs=fullestDebuffCheckpoint(segment.mobDebuffs,r.mobDebuffs);
   if(Number.isSafeInteger(r.size)&&r.size>0){
     if(segment.size===undefined)segment.size=r.size;
@@ -376,7 +377,7 @@ function addHuntRow(h,r){
   }
   // Discard the heavy combat stats as soon as the cursor advances.
   if(segment.duration==null||r.duration>=segment.duration)Object.assign(segment,{
-    room:r.room,cave:r.cave,duration:r.duration,sentryMs,kills:r.kills,ambers:r.ambers,amberTypes:r.amberTypes,lootDrops:r.lootDrops,rawGold:r.rawGold,gatheredGold:r.gatheredGold,xp:r.xp,charmXp:r.charmXp,mana:r.mana,started:r.started,date:r.date
+    room:r.room,cave:r.cave,duration:r.duration,sentryMs,kills:r.kills,ambers:r.ambers,amberTypes:r.amberTypes,lootDrops:r.lootDrops,rawGold:r.rawGold,gatheredGold:r.gatheredGold,xp:r.xp,charmXp:r.charmXp,mana:r.mana,started:r.started,date:r.date,offsetMs:r.offsetMs
   });
   segment.hasDamage||=r.damage>0;
   if(r.control)segment.control=r.control;
@@ -420,7 +421,7 @@ function summarizeHunt({id,targetReadings,members,models,segments,rooms,roomKeys
       sentryCapArea+=cap*sentryMeasured;sentryCapCoverage+=sentryMeasured;
     }
     if(r.mana){low=Math.min(low,r.mana.capMin);high=Math.max(high,r.mana.capMax);area+=r.mana.mean*r.mana.ms;coverage+=r.mana.ms}}
-  const xp=xpCapped?null:huntExperience(segments.values()),rankXp=xpCapped?null:huntExperience(segments.values(),true);
+  const xpSample=huntRankingXp(segments.values()),{xp,rankXp}=xpSample;
   const incompleteMembers=new Set();
   for(const segment of segments.values())for(const name of segment.listed){
     if(segment.measured.has(name))continue;
@@ -436,7 +437,7 @@ function summarizeHunt({id,targetReadings,members,models,segments,rooms,roomKeys
   const sentryDpsPerMana=sentryDps!==null&&sentryCap!==null?sentryDps*1e6/sentryCap:null;
   const damageMs=sentryOnly?confirmedSentryMs:ms;
   const standardDps=standardComplete&&ms>0?standardDamage*1000/ms:null;
-  return {...huntLootTotals(segments.values()),targeting:huntTargetingText(targetReadings),mobDebuffs:debuffs.observedMs?debuffs:null,endXpBar,xpCapped,standardDps,sentry,sentryOnly,damageMs,sentryDamage,sentryDps,sentryDpsPerMana,sentryCap,confirmedSentryMs,sentryMs,sentryPct:sentryPercent(sentryMs,ms),excluded,ended,models,damage,dps:damageMs?damage*1000/damageMs:null,complete,actors,supportByActor,cave:[...caves].join(', '),cap,id,date,roomKeys:[...roomKeys].join(' '),rooms:[...rooms].join(', '),members,incompleteMembers,xp,ms,rankXp,rankRate:rankXp!==null&&ms?rankXp*3600000/ms:null,rate:xp!==null&&ms?xp*3600000/ms:null,low,high,avg:coverage?area/coverage:null};
+  return {...huntLootTotals(segments.values()),targeting:huntTargetingText(targetReadings),mobDebuffs:debuffs.observedMs?debuffs:null,endXpBar,xpCapped,xpSample,standardDps,sentry,sentryOnly,damageMs,sentryDamage,sentryDps,sentryDpsPerMana,sentryCap,confirmedSentryMs,sentryMs,sentryPct:sentryPercent(sentryMs,ms),excluded,ended,models,damage,dps:damageMs?damage*1000/damageMs:null,complete,actors,supportByActor,cave:[...caves].join(', '),cap,id,date,roomKeys:[...roomKeys].join(' '),rooms:[...rooms].join(', '),members,incompleteMembers,xp,ms,rankXp,rankRate:killXpPerHour(rankXp,xpSample.ms),rate:killXpPerHour(xp,xpSample.ms),low,high,avg:coverage?area/coverage:null};
 }
 const cachedHuntSummaries=new Map();
 async function visitHuntSummaries(visit,capturedOnly=false,options={}){

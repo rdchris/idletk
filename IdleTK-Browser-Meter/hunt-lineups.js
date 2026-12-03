@@ -164,7 +164,7 @@ function renderRecentComparison(panel,current,history){
       const direction=delta>0?'Above average':delta<0?'Below average':'Matched average';
       lineupElement(card,'div','recapDetail',direction+(metric.share||percent===null?'':' · '+recapSigned(delta)+' '+metric.unit));
     }else{
-      lineupElement(card,'strong','recapMissing',metric.key==='xp'&&current.xpCapped?'Excluded · XP cap reached':rate===null?'Unrecorded this hunt':'No prior readings');
+      lineupElement(card,'strong','recapMissing',metric.key==='xp'&&current.xpCapped&&current.xpMs===0?'No captured XP before the cap':rate===null?'Unrecorded this hunt':'No prior readings');
     }
     const values=lineupElement(card,'dl','recapValues');
     const value=metric.share?formatSentryPercent:recapNumber;

@@ -108,16 +108,16 @@ async function loadLineupProfiles(rosters,profiles){
 
 function caveHuntResult(report){
   const {id,ended,duration,sentryMs,total,roster}=report;
-  const xp=report.xpCapped?null:report.xp;
+  const {xp,rankXp,ms:xpMs}=report.xpSample??{xp:report.xp,rankXp:report.rankXp,ms:duration};
   const rooms=report.roomYields||[],damageMs=report.damageMs??duration;
   const kills=rooms.length&&rooms.every(r=>Number.isFinite(r.kills))?rooms.reduce((sum,r)=>sum+r.kills,0):null;
-  return {id,ended,duration,damageMs,sentryMs,xpCapped:report.xpCapped,sentryPct:sentryPercent(sentryMs,duration),xp,total,kills,rankRate:!report.xpCapped&&Number.isFinite(report.rankXp)&&duration>0?report.rankXp*3600000/duration:null,xpRate:Number.isFinite(xp)?xp*3600000/duration:null,dps:damageMs>0?total*1000/damageMs:null,
+  return {id,ended,duration,damageMs,sentryMs,xpCapped:report.xpCapped,sentryPct:sentryPercent(sentryMs,duration),xp,xpMs,total,kills,rankRate:killXpPerHour(rankXp,xpMs),xpRate:killXpPerHour(xp,xpMs),dps:damageMs>0?total*1000/damageMs:null,
     members:roster.map(m=>({name:m.actor,role:m.role,portrait:m.portrait,bagItems:m.bagItems,items:m.weapons,
       weapons:m.weapons.map(readableItem).join(' / ')||'Unknown weapon',dps:damageMs>0?m.damage*1000/damageMs:null}))};
 }
 
 const recapMetrics=[
-  {key:'xp',label:'Kill XP per hour',unit:'XP/hr',period:3600000},
+  {key:'xp',label:'Kill XP per hour',unit:'XP/hr',period:3600000,time:'xpMs'},
   {key:'total',label:'Sentry DPS',unit:'DPS',period:1000,time:'damageMs'},
   {key:'kills',label:'Kills per minute',unit:'kills/min',period:60000},
   {key:'sentryMs',label:'Sentry time',unit:'pp',period:100,share:true}
@@ -247,7 +247,7 @@ function compareConsecutiveHunts(previous,current,cave){
     if(!r.roomYields.every(room=>Number.isFinite(room[key])))return null;
     return r.roomYields.reduce((sum,room)=>sum+room[key],0)*unit/r.duration;
   };
-  const xpRate=r=>!r.xpCapped&&Number.isFinite(r.xp)?r.xp*3600000/r.duration:null;
+  const xpRate=r=>caveHuntResult(r).xpRate;
   const metrics=[['Sentry DPS',partyDps(previous),partyDps(current)],['Kill XP/hour',xpRate(previous),xpRate(current)],
     ['Kills/min',rate(previous,'kills',60000),rate(current,'kills',60000)],
     ['Sentry time',sentryPercent(previous.sentryMs,previous.duration),sentryPercent(current.sentryMs,current.duration),'pp']];

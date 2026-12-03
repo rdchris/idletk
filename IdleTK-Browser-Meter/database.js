@@ -156,7 +156,7 @@ function mergeRunCheckpoint(old,row,restoring){
   const weaponBuffs=fullestDebuffCheckpoint(kept.weaponBuffs,other.weaponBuffs);
   const weaponStats=sameIntervalWeaponStats(kept,other);
   if(kept===old&&targetingNote===old.targetingNote&&targetRules===old.targetRules&&mobDebuffs===old.mobDebuffs&&weaponBuffs===old.weaponBuffs&&weaponStats===old.weaponStats&&(!row.finished||old.finished)&&(!row.huntComplete||old.huntComplete)&&
-    (!cappedHuntXp(row)||cappedHuntXp(old))&&(!row.trial||old.trial)&&(!row.endXpBar||old.endXpBar)&&(!isPalaceRun(row)||isPalaceRun(old)))return old;
+    (!cappedHuntXp(row)||cappedHuntXp(old))&&(!row.xpCap||old.xpCap)&&(!row.trial||old.trial)&&(!row.endXpBar||old.endXpBar)&&(!isPalaceRun(row)||isPalaceRun(old)))return old;
   return {...kept,finished:old.finished||row.finished,huntComplete:old.huntComplete||row.huntComplete,
     ...(mobDebuffs&&{mobDebuffs}),
     ...(weaponBuffs&&{weaponBuffs}),
@@ -164,6 +164,7 @@ function mergeRunCheckpoint(old,row,restoring){
     ...(targetingNote&&{targetingNote}),...(targetRules&&{targetRules}),
     ...((kept.trial||other.trial)&&{trial:(row.huntComplete&&row.trial)||(old.huntComplete&&old.trial)||kept.trial||other.trial}),
     ...((cappedHuntXp(old)||cappedHuntXp(row))&&{xpCapped:true}),
+    ...((kept.xpCap||other.xpCap)&&{xpCap:kept.xpCap??other.xpCap}),
     endXpBar:kept.endXpBar??old.endXpBar??row.endXpBar,
     palace:isPalaceRun(old)||isPalaceRun(row)||undefined};
 }
@@ -246,7 +247,7 @@ function compactEvidenceRow(source){
   return {...(Object.hasOwn(row,'effectiveDamage')&&{effectiveDamage:row.effectiveDamage,effectiveRawDamage:row.effectiveRawDamage,
     effectiveStandardDamage:row.effectiveStandardDamage,effectiveSupportDamage:row.effectiveSupportDamage}),id,hunt,source:kind,actor,role,player:row.player,portrait,weapon,bagReading:row.bagReading,kit,room,roomName,lineup,size,segment,offsetMs,cave,
     duration,archiveSentryOnly,sentryRoom,sentryMs,sentryDamageUnavailable,started,date,mana,lfg,lfgObserved,standardDamage,damage,rawDamage,supportDamage,
-    hits,control,heldControl,maxVita,kills,xp,charmXp,ambers,amberTypes,lootDrops,rawGold,gatheredGold,combatMs,other,finished,huntComplete,palace,...(row.trial&&{trial:row.trial}),...(row.xpCapped&&{xpCapped:true}),...(row.endXpBar&&{endXpBar:row.endXpBar}),
+    hits,control,heldControl,maxVita,kills,xp,charmXp,ambers,amberTypes,lootDrops,rawGold,gatheredGold,combatMs,other,finished,huntComplete,palace,...(row.trial&&{trial:row.trial}),...(row.xpCapped&&{xpCapped:true}),...(row.xpCap&&{xpCap:row.xpCap}),...(row.endXpBar&&{endXpBar:row.endXpBar}),
     ...(row.mobDebuffs&&{mobDebuffs:row.mobDebuffs}),
     ...(row.weaponBuffs&&{weaponBuffs:row.weaponBuffs}),...(row.defensiveSlots&&{defensiveSlots:row.defensiveSlots}),
     ...(row.targetRules&&{targetRules:row.targetRules}),...(row.targetingNote&&{targetingNote:row.targetingNote}),
@@ -639,6 +640,46 @@ function charmFreeXp(segment){
 function cappedHuntXp(row){
   return row.xpCapped===true||row.endXpBar?.remaining===0;
 }
+// XP and time belong to a single segment even when the marker is on a different actor row.
+function noteXpCap(segment,row){
+  segment.xpCapped ||= cappedHuntXp(row);
+  segment.xpCap ??= row.xpCap;
+}
+
+function xpRankingSegments(segments){
+  const captured=[...segments];
+  if(!captured.some(s=>s.xpCapped||s.xpCap))return captured;
+  const offsetKnown=captured.every(s=>Number.isFinite(s.offsetMs));
+  const position=s=>offsetKnown?s.offsetMs:s.date??0;
+  const ordered=captured.sort((a,b)=>position(a)-position(b)||(a.offsetMs??0)-(b.offsetMs??0)||(a.date??0)-(b.date??0));
+  const exact=ordered.findIndex(s=>Number.isFinite(s.xpCap?.ms)&&s.xpCap.ms>=0&&s.xpCap.ms<=s.duration);
+  if(exact>=0){
+    const segment=ordered[exact],{ms:duration,xp,charmXp,mana,startedFull}=segment.xpCap;
+    return startedFull?[]:[...ordered.slice(0,exact),{...segment,duration,xp,charmXp,mana}];
+  }
+  // Legacy checkpoints record the first full-bar segment. Keep its aggregate
+  // if it has kill XP. With no XP in that segment, use the last segment with XP.
+  const flagged=ordered.findIndex(s=>s.xpCapped);
+  if(flagged<0)return [];
+  const last=ordered.slice(0,flagged+1).findLastIndex(s=>s.xp>0);
+  return ordered.slice(0,last+1);
+}
+
+function huntRankingXp(segments){
+  const sample=xpRankingSegments(segments);
+  const ms=sample.reduce((sum,s)=>sum+(s.duration||0),0);
+  let area=0,covered=0,low=Infinity,high=-Infinity;
+  for(const {mana,duration} of sample){
+    const cap=mana?.capMean??(mana?.capMin===mana?.capMax?mana?.capMax:null);
+    if(!Number.isFinite(cap)||!(cap>0)||!(mana.ms>0)||!(duration>0))continue;
+    const measured=Math.min(duration,mana.ms);
+    area+=cap*measured;covered+=measured;
+    low=Math.min(low,mana.capMin??cap);high=Math.max(high,mana.capMax??cap);
+  }
+  return {ms,xp:huntExperience(sample),rankXp:huntExperience(sample,true),
+    cap:ms>0&&covered>=ms*.95?area/covered:null,low,high};
+}
+
 function huntExperience(segments,withoutCharms=false){
   let sum=0,count=0;
   for(const s of segments){

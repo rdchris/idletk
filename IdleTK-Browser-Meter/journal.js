@@ -133,11 +133,11 @@ function observeBagTime(actor,keys,time){
 }
 const bench=new Map(), huntAnalysis=new Map();
 let segmentId=crypto.randomUUID(), huntId=makeHuntId(), context='',lineup='',partySize=0,began=0,revision=0,written=-1,busy=false;
-let huntXpCapped=false;
+let huntXpCapped=false,observedOpenXpBar=false,segmentXpCap;
 let started=Date.now(),activeCave=null,mana=null,poetName='';
 function makeHuntId(){return Date.now().toString(36)+'-'+crypto.randomUUID()}
 function newHuntIdentity(){
-  huntXpCapped=false;
+  huntXpCapped=false;observedOpenXpBar=false;segmentXpCap=undefined;
   live.lootDrops?.clear();
   segmentGatheredGold=huntGatheredGold=tracksGatheredGold?0:null;
   huntBuffUptime=effectClock();huntDebuffUptime=effectClock();previousDebuffFrame=null;
@@ -206,7 +206,12 @@ function recordLevelProgress(name,level,ascension,max,time,xp=0){
   segmentXpProgress??={buckets:new Map(),player:null};
   observeXpProgress(segmentXpProgress,name,level,ascension,max,Math.floor(started+time),xp);
 }
-function recordKillXp(amount,name,current,max,room,names,stamp,charmBonus,level,ascension,leveled){
+function recordXpCap(time,startedFull=false){
+  if(huntXpCapped)return;
+  huntXpCapped=true;
+  segmentXpCap={ms:Math.max(0,time-began),xp:segmentXp,charmXp:segmentCharmXp,mana:manaSummary(time),startedFull};
+}
+function recordKillXp(amount,name,current,max,room,names,stamp,charmBonus,level,ascension,leveled,atCap){
   if(!(Number.isFinite(amount)&&amount>0))return;
   const time=observeBoundary(room,stamp,elapsed());if(activeCave==='')return;
   if(partySize&&room&&room!=='|'&&lineup!==names)rotateSegment(time);
@@ -221,7 +226,9 @@ function recordKillXp(amount,name,current,max,room,names,stamp,charmBonus,level,
   }
   // The game reports whether this kill leveled the character after awarding its XP.
   if(room&&room!=='|')recordLevelProgress(name,level,ascension,max,time,leveled===false?amount:0);
-  observeMana(name,current,max,time);segmentXp+=amount;huntXp+=amount;revision++;updated=true;
+  observeMana(name,current,max,time);segmentXp+=amount;huntXp+=amount;
+  if(atCap)recordXpCap(time);
+  revision++;updated=true;
 }
 function observeMana(name,current,max,time){
   if(name)poetName=name;
@@ -251,7 +258,8 @@ function journalState(s){
   }
   delete live.idleSupplies;
   live.xpBar=s.xpBar??null;
-  huntXpCapped||=s.xpBar?.remaining===0;
+  if(s.level>=99&&s.xpBar?.remaining===0)recordXpCap(time,huntXp===0&&!observedOpenXpBar);
+  if(s.xpBar?.remaining>0)observedOpenXpBar=true;
   if(s.manaFoods!==undefined)live.manaFoods=observeManaFoods(live.manaFoods,s.manaFoods,time);
   if(s.vitaFoods!==undefined)live.vitaFoods=s.vitaFoods&&{items:s.vitaFoods,time};
   if(s.mealSupply!==undefined)live.mealSupply=s.mealSupply&&{...s.mealSupply,time};
@@ -406,6 +414,7 @@ function segmentRecords(time){
   const lootDrops=[...segmentLootDrops.values()].map(drop=>({...drop}));
   return [...bench].map(([actor,b],index)=>sentryArchiveRun({
     ...(!index&&huntXpCapped&&{xpCapped:true}),
+    ...(!index&&segmentXpCap&&{xpCap:segmentXpCap}),
     ...(!index&&segmentDebuffs&&{mobDebuffs:debuffCheckpoint()}),
     ...(!index&&segmentWeaponBuffs&&{weaponBuffs:{observedMs:Math.round(segmentWeaponBuffs.observedMs),
       ...(segmentWeaponBuffs.slotMs&&{slotMs:JSON.parse(JSON.stringify(segmentWeaponBuffs.slotMs))}),
@@ -436,6 +445,7 @@ function rotateSegment(time,finished=false,complete=false){
   closedEffectiveSentryDamage=sentryPartyTotals(time,true).damage;
   ({damage:closedSentryDamage,ms:confirmedSentryMs}=sentryPartyTotals(time));
   closedSentryMs=liveSentryMs(time);
+  if(records.length)segmentXpCap=undefined;
   segmentDebuffs=null;segmentWeaponBuffs=null;previousDebuffFrame=null;
   segmentAmberTypes={};segmentLootDrops.clear();
   segmentTargetRules=undefined;

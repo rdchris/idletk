@@ -18,12 +18,11 @@ function collectHuntPowerSegments(rows, hunt) {
     if (row.source !== 'Capture' || !row.actor) continue;
     if (row.player) players.add(row.player);
     if (row.role === 'Player') players.add(row.actor);
-    if (!Number.isFinite(row.duration) || row.duration <= 0) continue;
+    if (!Number.isFinite(row.duration) || row.duration < 0) continue;
     const key = row.segment || row.id.slice(0, -(row.actor.length + 1));
     if (!segments.has(key)) segments.set(key, []);
     segments.get(key).push(row);
   }
-  const xpCapped = rows.some(cappedHuntXp);
   const results = [];
   for (const members of segments.values()) {
     const lead = members.find(r => r.actor === r.player) ?? members.find(r => r.role === 'Player');
@@ -58,8 +57,10 @@ function collectHuntPowerSegments(rows, hunt) {
         members:roster.map(name => huntPowerMember(name, actors.get(name), name === player ? 'Player' : undefined)),
         totalDamage:sum(totalDamage), sentryDamage:sum(sentryDamage)};
     }
-    results.push({hunt, xpCapped, ended, offset:clock.offsetMs ?? 0, ms, sentryMs, xp:clock.xp,
-      rankXp:charmFreeXp(clock), mana:clock.mana, recruits, group});
+    const segment={hunt,ended,offset:clock.offsetMs??0,offsetMs:clock.offsetMs,date:ended,ms,duration:ms,sentryMs,
+      xp:clock.xp,charmXp:clock.charmXp,rankXp:charmFreeXp(clock),mana:clock.mana,recruits,group};
+    for(const row of members)noteXpCap(segment,row);
+    if(ms>0||segment.xpCapped||segment.xpCap)results.push(segment);
   }
   return results;
 }
@@ -73,9 +74,9 @@ function addHuntPowerReading(board, entry, segment) {
     board.set(entry.key, total);
   }
   const ms = Math.min(huntPowerHour - total.ms, segment.ms);
-  if (!ms) return;
+  if (!ms && (total.ms>=huntPowerHour || segment.ms || !(segment.xp > 0))) return;
   // Only segment totals are archived. Prorate the oldest segment when the window cuts through it.
-  const fraction = ms / segment.ms;
+  const fraction = segment.ms ? ms / segment.ms : 1;
   const add = (accumulated, value) => accumulated !== null && Number.isFinite(value) ? accumulated + fraction * value : null;
   total.ms += ms;
   total.xp = add(total.xp, segment.xp);
@@ -99,15 +100,24 @@ function addHuntPowerReading(board, entry, segment) {
 
 function buildHuntPowerBoards(segments, xpOnly = false) {
   const recruits = new Map(), groups = new Map();
+  if(xpOnly){
+    const hunts=new Map();
+    for(const segment of segments){
+      if(!hunts.has(segment.hunt))hunts.set(segment.hunt,[]);
+      hunts.get(segment.hunt).push(segment);
+    }
+    segments=[...hunts.values()].flatMap(hunt=>xpRankingSegments(hunt).map(s=>({...s,
+      ms:s.duration,ended:s.ended-s.ms+s.duration,rankXp:charmFreeXp(s)})));
+  }
   for (const segment of segments.sort((a, b) => b.ended - a.ended || a.hunt.localeCompare(b.hunt) || b.offset - a.offset)) {
-    if (xpOnly && segment.xpCapped) continue;
+    if(!segment.ms&&!xpOnly)continue;
     for (const entry of segment.recruits) addHuntPowerReading(recruits, entry, segment);
     if (segment.group) addHuntPowerReading(groups, segment.group, segment);
   }
   const dps = (damage, ms) => Number.isFinite(damage) && ms > 0 ? damage * 1000 / ms : null;
   const cap = (area, coverage, ms) => ms > 0 && coverage >= ms * .95 ? area / coverage : null;
   function scores(board) {
-    return [...board.values()].map(entry => {
+    return [...board.values()].filter(entry=>!xpOnly||entry.ms>0).map(entry => {
       const sentryDps = dps(entry.sentryDamage, entry.confirmedSentryMs);
       const sentryCap = cap(entry.sentryCapArea, entry.sentryCapMs, entry.confirmedSentryMs);
       return {...entry, dps:sentryDps, totalDps:dps(entry.totalDamage, entry.ms),
@@ -205,7 +215,7 @@ function setupHuntPowerRankings() {
       const nextBoards = Object.fromEntries(['clan','four'].map(mode => {
         const segments = [...next.values()].filter(hunt => hunt.mode === mode).flatMap(hunt => hunt.segments);
         const all = buildHuntPowerBoards(segments);
-        return [mode, {all, xp:segments.some(s => s.xpCapped) ? buildHuntPowerBoards(segments, true) : all}];
+        return [mode, {all, xp:segments.some(s => s.xpCapped||s.xpCap) ? buildHuntPowerBoards(segments, true) : all}];
       }));
       const names = new Set(Object.values(nextBoards).flatMap(board => Object.values(board.all)).flatMap(entries => entries.flatMap(entry => entry.members.map(member => member.name))));
       const nextProfiles = new Map();
