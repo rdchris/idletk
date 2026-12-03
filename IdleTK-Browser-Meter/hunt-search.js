@@ -307,7 +307,7 @@ function renderArchiveHunt(parent,run,recent){
   lineupElement(time,'strong','',formatSentryDuration(run.sentryMs));
   if(Number.isFinite(run.sentryPct))lineupElement(time,'span','',' · '+formatSentryPercent(run.sentryPct));
   lineupElement(identity,'small','archiveTargeting',run.targeting);
-  renderHuntLoot(lineupElement(identity,'details','huntLoot'),run,(recent?'recent:':'cave:')+run.id);
+  renderHuntLoot(lineupElement(identity,'details','huntLoot'),run,(recent?'recent:':'cave:')+run.id,!recent);
   renderArchiveBag(meta,run.roster);
   const actions=lineupElement(meta,'div','archiveHuntActions');
   const open=lineupElement(actions,'button','','View hunt');open.type='button';
@@ -536,7 +536,7 @@ function renderRecentComparison(){
     const detailCell=lineupElement(detailRow,'td');
     detailCell.colSpan=row.children.length;
     renderMobDebuffs(detailCell,run);
-    if(current)renderHuntLoot(lineupElement(detailCell,'details','huntLoot'),run,'comparison:'+run.id);
+    if(current)renderHuntLoot(lineupElement(detailCell,'details','huntLoot'),run,'comparison:'+run.id,false);
     if(current&&benchmark)renderRecentDifference(rows,currentParty,scores,benchmark.run,ranks.get(benchmark.id),includeCharms,weighted);
   }
 }

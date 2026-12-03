@@ -174,12 +174,12 @@ function renderLootList(panel,drops,empty){
     return row;
   }));
 }
-function renderHuntLoot(root,hunt,archiveKey){
+function renderHuntLoot(root,hunt,archiveKey,defaultOpen=true){
   const categories=[['Ambers','amber'],['Gold','raw-gold'],['Food','fried-egg'],['Items','relic-pouch']];
   if(!root.children.length){
     const heading=document.createElement('summary'),grid=document.createElement('div');
     heading.textContent='Loot';grid.className='huntCategoryGrid';root.append(heading,grid);
-    restoreLootDisclosure(root,archiveKey,true);
+    restoreLootDisclosure(root,archiveKey,defaultOpen);
     for(const [category,icon] of categories){
       const panel=document.createElement('details'),summary=document.createElement('summary'),label=document.createElement('span'),
         title=document.createElement('span'),caption=document.createElement('span'),count=document.createElement('strong'),list=document.createElement('ul');

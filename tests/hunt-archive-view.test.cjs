@@ -143,7 +143,7 @@ test('an unchanged, open loot list fills in its icons when the game connection b
   assert.deepEqual(requests,['dark_staff','dark_staff']);
 });
 
-test('Recent Hunts preserves each Loot section independently across archive refreshes',async()=>{
+test('Recent Hunts starts with Loot collapsed and preserves each section independently across archive refreshes',async()=>{
   const {env,$,capture}=view(),hunt=capture('loot',30000,100,1e6,'Dragon 6');
   env.visitHuntSummaries=async visit=>visit(env.summarizeHunt(hunt),hunt.segments);
   $('recent-hunts').hidden=false;
@@ -151,15 +151,15 @@ test('Recent Hunts preserves each Loot section independently across archive refr
   const report=()=>$('archiveRecentHunts').children[0].children[0].children[0].lastElementChild;
   await env.refreshHuntArchive();
   for(const panel of [comparison(),report()]){
-    assert.equal(panel.tag,'details');assert.equal(panel.open,true);
+    assert.equal(panel.tag,'details');assert.equal(panel.open,false);
   }
   const itemGroup=panel=>panel.lastElementChild.children[3];
   itemGroup(comparison()).open=true;itemGroup(comparison()).ontoggle();
-  comparison().open=false;comparison().ontoggle();
-  await env.refreshHuntArchive();
-  assert.equal(comparison().open,false);assert.equal(report().open,true);
-  assert.equal(itemGroup(comparison()).open,true);assert.equal(itemGroup(report()).open,false);
   comparison().open=true;comparison().ontoggle();
+  await env.refreshHuntArchive();
+  assert.equal(comparison().open,true);assert.equal(report().open,false);
+  assert.equal(itemGroup(comparison()).open,true);assert.equal(itemGroup(report()).open,false);
+  report().open=true;report().ontoggle();
   await env.refreshHuntArchive();
   assert.equal(comparison().open,true);assert.equal(report().open,true);
 });
