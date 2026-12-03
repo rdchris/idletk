@@ -45,3 +45,18 @@ input[type=checkbox]{min-height:0;accent-color:#825332}
 #huntPicks{padding:8px 14px;display:flex;gap:12px;flex-wrap:wrap}
 #huntDuelTable,#rankTable{margin:8px 14px}
 #huntDuelTable td:first-child{text-align:left}
+
+.weaponTimers{margin:10px 0;background:#302820;color:#f2e6c9;border:1px solid #806d50;border-radius:5px}
+.weaponTimers summary{padding:9px 14px;cursor:pointer;color:#f3d396;font-weight:700;letter-spacing:.02em}
+.weaponTimers summary:focus-visible{outline:2px solid #ffe2a5;outline-offset:2px}
+.weaponTimers p{margin:0;padding:4px 14px 14px}
+#weaponTimerList{list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(215px,100%),1fr));gap:8px;margin:0;padding:4px 12px 12px}
+#weaponTimerList:empty{display:none}
+.weaponTimer{--tone:#b8e1b8;display:flex;align-items:center;gap:11px;padding:10px;background:linear-gradient(120deg,#39362d,#25231f);border:1px solid #665942;border-left:3px solid var(--tone);border-radius:4px}
+.weaponTimer[data-state=active]{--tone:#a6def3}.weaponTimer[data-state=rest]{--tone:#f0c586}.weaponTimer[data-state=waiting]{--tone:#cac2b4}
+.weaponTimerArt{display:grid;place-items:center;flex:0 0 48px;height:48px;border-radius:5px;border:1px solid #726149;background:radial-gradient(#524536,#221e19)}
+.weaponTimerArt img{width:40px;height:40px;object-fit:contain;image-rendering:pixelated}
+.weaponTimerBody{display:grid;gap:2px;overflow-wrap:anywhere}
+.weaponTimerBody small,.weaponTimerBody span{color:#d7cbb5;font-size:12px}
+.weaponTimerBody strong{color:#fff1d5;font-family:Georgia,serif;font-size:17px}
+.weaponTimerStatus{font-size:12px;color:var(--tone);font-variant-numeric:tabular-nums}
