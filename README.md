@@ -23,7 +23,11 @@ The switch hides debugger banners for all extensions in that Chrome session. To 
 
 ## Hide the live recording banner on macOS
 
-When you finish recording, disconnect the meter and quit Chrome with **Command-Q**. Open `Open-IdleTK-Chrome.command` from the project folder, then connect the meter as usual. The launcher uses your existing Chrome profile and hides debugger banners for all extensions in that Chrome session. Use the launcher each time you want to record without the banner.
+1. When your hunt finishes, disconnect the meter. With Chrome active, press **Command-Q** to quit it completely.
+2. In Finder, open the IdleTK project folder and double-click [Open-IdleTK-Chrome.command](Open-IdleTK-Chrome.command). The launcher opens Chrome with your existing profile. If it says Chrome is still running, quit Chrome with **Command-Q** and double-click the launcher again.
+3. Open your IdleTK game tab, select **Poet companion** from Chrome’s **Extensions** menu, and click **Connect to IdleTK**. The meter shows **Live** when recording starts.
+
+Use the launcher each time you start a Chrome session for banner-free recording. It hides debugger banners for all extensions in that session. To restore the banners, quit Chrome with **Command-Q** and reopen **Google Chrome** from Applications.
 
 ## Sync Sonia’s hunt archive across PCs
 
