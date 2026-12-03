@@ -79,7 +79,7 @@ test('the hunting timer requests a missing boss atlas once the game loader is fr
   assert.deepEqual(requested,['warden_atlas']);
 });
 
-test('the timer keeps Bored between hunts and assigns stable, distinct emotes to the active party',async()=>{
+test('the timer shows three idle members with stable random poses and assigns stable, distinct emotes to the active party',async()=>{
   const {context}=reader();
   const attributes=new Map(),children=[];
   const formation={children,append:image=>children.push(image),
@@ -89,9 +89,11 @@ test('the timer keeps Bored between hunts and assigns stable, distinct emotes to
     huntingTimerCave:{},huntingEncounter:{toggleAttribute:(name,set)=>attributes.set(name,set)}};
   const requests=[],party=[
     {name:'Sonia',portrait:'standing',boredPortrait:'bored'},
-    {name:'Recruit',portrait:'recruit'}
+    {name:'Recruit',portrait:'recruit'},
+    {name:'Third',portrait:'third'}
   ];
   Object.assign(context,{
+    Math:Object.assign(Object.create(Math),{random:()=>0.75}),
     ready:true,activeCave:'',context:'',generation:1,huntId:'hunt',
     $:id=>elements[id],setText:(element,value)=>{element.textContent=value},
     document:{createElement:()=>({
@@ -111,15 +113,24 @@ test('the timer keeps Bored between hunts and assigns stable, distinct emotes to
     assert.equal(formation.getAttribute('aria-label'),label);
     assert.equal(attributes.get('data-in-cave'),hunting);
   }
-  render(['bored'],'Sonia (Bored)',false);
-  context.activeCave='dragon';
-  render(['standing','recruit'],'Sonia, Recruit',true);
+  const standing=['standing','recruit','third'];
+  const names='Sonia, Recruit, Third';
+  const posed=party.map(person=>person.name+' emote');
+  render(standing,names,false);
   await new Promise(resolve=>setImmediate(resolve));
-  const label=Array.from(requests[0],([name,emote])=>name+' ('+emote[0]+emote.slice(1).toLowerCase()+')').join(', ');
-  assert.equal(new Set(requests[0].map(([,emote])=>emote)).size,2);
-  assert.ok(requests[0].every(([,emote])=>emote!=='BORED'));
-  render(['Sonia emote','Recruit emote'],label,true);
+  render(posed,'Sonia (Sleeping), Recruit (Sleeping), Third (Sleeping)',false);
   assert.equal(requests.length,1);
+  context.activeCave='dragon';
+  render(standing,names,true);
+  await new Promise(resolve=>setImmediate(resolve));
+  const label=Array.from(requests[1],([name,emote])=>name+' ('+emote[0]+emote.slice(1).toLowerCase()+')').join(', ');
+  assert.equal(new Set(requests[1].map(([,emote])=>emote)).size,3);
+  render(posed,label,true);
   context.activeCave='';
-  render(['bored'],'Sonia (Bored)',false);
+  context.Math.random=()=>0;
+  render(['bored','recruit','third'],'Sonia (Bored), Recruit, Third',false);
+  await new Promise(resolve=>setImmediate(resolve));
+  render(posed,'Sonia (Bored), Recruit (Bored), Third (Bored)',false);
+  party.pop();
+  render(posed.slice(0,2),'Sonia (Bored), Recruit (Bored)',false);
 });

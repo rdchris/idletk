@@ -61,9 +61,10 @@ function huntingBossArt(cave) {
 
 const huntingEmotes=['HAPPY','EMBARRASSED','WINK','SURPRISED','ANGRY','SARCASTIC','ANNOYED'];
 let huntingEmoteCapture=null;
-function huntingEmoteArt(party) {
-  if (huntingEmoteCapture?.hunt!==huntId || huntingEmoteCapture?.generation!==generation) {
-    huntingEmoteCapture={hunt:huntId,generation,members:new Map(),retryAt:0,attempts:0};
+const idleEmotes=['BORED','SLEEPING'];
+function huntingEmoteArt(party,hunting) {
+  if (huntingEmoteCapture?.hunting!==hunting || huntingEmoteCapture?.hunt!==huntId || huntingEmoteCapture?.generation!==generation) {
+    huntingEmoteCapture={hunting,hunt:huntId,generation,members:new Map(),retryAt:0,attempts:0};
   }
   const capture=huntingEmoteCapture, members=capture.members;
   const roster=new Set(party.map(person=>person.name));
@@ -73,7 +74,7 @@ function huntingEmoteArt(party) {
     const prior=members.get(person.name);
     if (prior && prior.portrait===person.portrait) continue;
     const choices=huntingEmotes.filter(emote=>!used.has(emote));
-    const pool=choices.length ? choices : huntingEmotes;
+    const pool=hunting ? (choices.length ? choices : huntingEmotes) : idleEmotes;
     const emote=prior?.emote || pool[Math.floor(Math.random()*pool.length)];
     members.set(person.name,{portrait:person.portrait,emote});
     used.add(emote);
@@ -86,7 +87,7 @@ function huntingEmoteArt(party) {
   capture.pending=true;
   capture.retryAt=performance.now()+(++capture.attempts<=3 ? 2000 : 15000);
   withGameScene(readRosterArt,missing.map(([name,member])=>[name,member.emote])).then(result=>{
-    if (huntingEmoteCapture!==capture || !ready || !activeCave || huntId!==capture.hunt || generation!==capture.generation) return;
+    if (huntingEmoteCapture!==capture || !ready || Boolean(activeCave)!==hunting || huntId!==capture.hunt || generation!==capture.generation) return;
     for (const {name,image,emote} of result || []) {
       const member=requested.get(name);
       if (member && member===members.get(name) && member.emote===emote && validCaveArt(image)) member.image=image;
@@ -113,15 +114,13 @@ function renderIdleParty() {
 
 function renderHuntingParty(hunting) {
   const formation=$('huntingTimerParty');
-  const party=displayedParty(),leader=party[0];
-  if (!hunting) huntingEmoteCapture=null;
-  const emotes=hunting && party.length ? huntingEmoteArt(party) : null;
-  const bored=!hunting && leader?.boredPortrait;
-  const members=(hunting ? party : party.slice(0,1))
-    .map(person=>{
-      const emote=emotes?.get(person.name);
-      const label=emote?.image ? emote.emote[0]+emote.emote.slice(1).toLowerCase() : bored ? 'Bored' : '';
-      return {name:person.name,label,source:emote?.image || bored || person.portrait};
+  const party=displayedParty();
+  const emotes=huntingEmoteArt(party,hunting);
+  const members=party.map(person=>{
+      const emote=emotes.get(person.name);
+      const image=emote.image || (emote.emote==='BORED' && person.boredPortrait);
+      const label=image ? emote.emote[0]+emote.emote.slice(1).toLowerCase() : '';
+      return {name:person.name,label,source:image || person.portrait};
     })
     .filter(member=>member.source);
   for (const [index,{source}] of members.entries()) {

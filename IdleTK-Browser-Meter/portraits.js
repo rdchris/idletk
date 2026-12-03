@@ -53,7 +53,8 @@ function readRosterArt(weaponInfo,emoteChoices,prepareEmoteAtlas){
     if(prepare&&(!textures?.exists?.(key)||(dye!=null&&!textures.exists(dyed)))&&
         !scene._emoteLoadWaiters?.has(hairId)) prepare(scene,actor);
     const texture=textures?.exists?.(dyed)?textures.get(dyed):textures?.exists?.(key)?textures.get(key):null;
-    const face=usableFrame(texture?.frames?.[key+'_'+emote+'_0']);
+    const frames=texture?.frames;
+    const face=usableFrame(frames?.[key+'_'+emote+'_0'] || (emote==='SLEEPING' && frames?.[key+'_SLEEP_0']));
     const meta=texture?.customData?.meta;
     if(face&&meta?.pivot&&meta.cell)return composite([part(body,doll._body),part(face,{texture})]);
   }
