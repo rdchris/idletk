@@ -1112,11 +1112,12 @@ body>header img {width:28px;height:28px}
 .meter .appVersion { font:400 11px/1 system-ui,sans-serif; color:#c7b59f; }
 .meter #status { margin:0; font:400 12px/1.4 system-ui,sans-serif; }
 .meter #meterControls { gap:6px; margin:0; padding:0; border:0; }
-.meter #meterControls :is(button,.overkillSwitch) { min-height:32px; font:600 12px/1.2 system-ui,sans-serif; }
+.meter .calculationControls { border-inline-start:1px solid #74573e; padding-inline-start:8px; }
+.meter #meterControls button,.meter .calculationControls .overkillSwitch { min-height:32px; font:600 12px/1.2 system-ui,sans-serif; }
 .meter #meterControls button[hidden],.meter #archiveRefresh:disabled { display:none; }
-.meter #meterControls .overkillSwitch { border:0; background:transparent; padding:5px 7px; }
-.meter #meterControls .overkillSwitch:hover { background:#463329; }
-.meter #meterControls .overkillState { display:none; }
+.meter .calculationControls .overkillSwitch { border:0; background:transparent; padding:5px 7px; }
+.meter .calculationControls .overkillSwitch:hover { background:#463329; }
+.meter .calculationControls .overkillState { display:none; }
 .meter #connect.needsConnection { animation:none; padding:6px 12px; }
 .meter #connect.needsConnection::before { display:none; }
 .meter .libraryBar:not([hidden]) { display:block; background:#f4e8d0; border:1px solid #aa906b; border-radius:0 0 9px 9px; }
@@ -1136,6 +1137,7 @@ body>header img {width:28px;height:28px}
   .meter > header { padding:9px 10px; gap:6px 9px; }
   .meter .mastTitle { flex-basis:calc(100% - 44px); }
   .meter #meterControls { justify-content:flex-start; }
+  .meter .calculationControls { flex-basis:100%; border-inline-start:0; border-top:1px solid #74573e; padding:4px 0 0; }
   .meter .libraryBar .navigationDirectory { gap:2px 4px; padding:4px 6px; }
   .meter .libraryBar [data-view] { padding:4px 7px; }
 }
