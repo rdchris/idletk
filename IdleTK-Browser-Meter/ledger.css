@@ -97,7 +97,13 @@ h2,summary {font-family:var(--title)}
 :is(.navigationTop,.navigationGroup) [aria-current=page]:hover {background:#f7e3bb;color:#302115}
 :is(.libraryBar,#archiveNav) :focus-visible {outline:2px solid #ffe0a7;outline-offset:-2px}
 #meterControls {display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-inline-start:auto;min-width:0}
-#archiveOverkill {margin-inline-start:auto}
+.damageTitle {display:flex;align-items:center;justify-content:space-between;gap:8px}
+.damageTitle h2 {min-width:0;overflow-wrap:anywhere}
+#archiveOverkill {flex:none;min-height:32px;margin-inline-start:auto}
+@media(max-width:480px) {
+  #archiveOverkill .overkillState {display:none}
+}
+.wrBanner > :first-child {flex:1;min-width:0}
 .overkillSwitch {
   position:relative;display:inline-flex;align-items:center;gap:7px;min-height:44px;
   padding:5px 8px;border:1px solid var(--hud-line);border-radius:6px;
@@ -205,11 +211,13 @@ h2,summary,.panelhead {
   color:#f8efdb;background:#39281c;border-bottom:1px solid #69472e;
 }
 h2,summary {font-size:16px;line-height:1.25}
-.archive main>section>h2,.archive main>details>summary {
+.archive main>section>h2,.archive main>section>.damageTitle,.archive main>details>summary {
   padding:13px clamp(12px,2vw,24px);border-radius:5px 5px 0 0;
   font:600 clamp(21px,2.4vw,29px)/1.15 var(--title);
   background:linear-gradient(110deg,#482c21,#302218);color:#fff2d3
 }
+.archive main>section>.damageTitle {border-bottom:1px solid #69472e;padding-block:8px}
+.archive main>section>.damageTitle h2 {margin:0;padding:0;border:0;background:none;color:inherit;font:inherit}
 .archive :is(#hunt-leaderboard,#cave-rankings)>p {margin:10px 14px;line-height:1.5}
 #recentCharacterRanks {margin:12px 14px 5px}
 .panelhead {flex-wrap:wrap;gap:5px;padding:4px 9px}
@@ -361,9 +369,9 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible,su
 #huntList td:nth-child(7) {white-space:pre-line;text-align:left;min-width:130px}
 #huntList td:last-child {min-width:85px}
 .sortColumn {display:inline-flex;align-items:center;justify-content:inherit;gap:4px;min-height:28px;margin:0;padding:2px 0;border:0;background:none;color:inherit;font:inherit;font-weight:700;text-align:inherit}
-.sortColumn::after {content:"↕";color:#715233;font-size:11px}
-th[aria-sort=ascending] .sortColumn::after {content:"▲";color:#713c13}
-th[aria-sort=descending] .sortColumn::after {content:"▼";color:#713c13}
+.sortColumn::after {content:"Ã¢â€ â€¢";color:#715233;font-size:11px}
+th[aria-sort=ascending] .sortColumn::after {content:"Ã¢â€“Â²";color:#713c13}
+th[aria-sort=descending] .sortColumn::after {content:"Ã¢â€“Â¼";color:#713c13}
 .sortColumn:hover {background:transparent;text-decoration:underline}
 .combatPanels .tablewrap {width:100%}
 .selectedHero {display:flex;gap:16px;align-items:center;margin:12px 14px 5px;border-bottom:1px solid #bf965e;padding-bottom:10px}
@@ -375,8 +383,8 @@ th[aria-sort=descending] .sortColumn::after {content:"▼";color:#713c13}
 .damageViews details {margin-block:8px}
 .damageViews details p {margin:8px 12px;line-height:1.45}
 .damageViews th button {background:transparent;color:inherit;font:inherit;border:0;box-shadow:none;padding:4px;white-space:nowrap}
-.damageViews th[aria-sort=ascending] button::after {content:' ↑'}
-.damageViews th[aria-sort=descending] button::after {content:' ↓'}
+.damageViews th[aria-sort=ascending] button::after {content:' Ã¢â€ â€˜'}
+.damageViews th[aria-sort=descending] button::after {content:' Ã¢â€ â€œ'}
 .damageViews .tablewrap {margin:8px;overflow-x:auto}
 .shareOverview {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;margin:12px 0;background:#956a3d;border:2px solid #8e5c32;box-shadow:0 2px 4px #100b0744}
 .shareOverview figure {margin:0;padding:9px;display:grid;justify-items:center;align-content:start;gap:6px;background:var(--paper-face);box-shadow:var(--frame)}
@@ -749,9 +757,9 @@ body.hidePortraits #combatBreakdown :is(#partyFaces,#partyShareLegend img) {visi
 [data-supply-level="Medium"] {--supply-color:#f6d365}
 [data-supply-level="Low"] {--supply-color:#ff9595}
 .supplyGrid [data-supply-level]:not([data-supply-level=""]) > :is(span,strong,small) {color:var(--supply-color)}
-.supplyGrid [data-supply-level="Good"] > .consumableLabel > span::after {content:" · Good"}
-.supplyGrid [data-supply-level="Medium"] > .consumableLabel > span::after {content:" · Medium"}
-.supplyGrid [data-supply-level="Low"] > .consumableLabel > span::after {content:" · Low"}
+.supplyGrid [data-supply-level="Good"] > .consumableLabel > span::after {content:" Ã‚Â· Good"}
+.supplyGrid [data-supply-level="Medium"] > .consumableLabel > span::after {content:" Ã‚Â· Medium"}
+.supplyGrid [data-supply-level="Low"] > .consumableLabel > span::after {content:" Ã‚Â· Low"}
 .soniaPortrait {display:inline-flex;align-items:end;justify-content:center;flex-wrap:wrap;max-width:100%;vertical-align:middle;gap:5px}
 .soniaPortrait > .soniaBag {align-self:center}
 .soniaBag, .selectedHero .soniaBag {

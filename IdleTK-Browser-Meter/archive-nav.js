@@ -58,7 +58,10 @@ function openArchivePage(){
     if(id===section)link.setAttribute('aria-current','page');
     else link.removeAttribute('aria-current');
   }
-  $('archiveOverkill').hidden=!viewUsesDamage(section);
+  const title=(boardLinks.has(section)?$('huntBoardHeader'):$(section)).querySelector('.damageTitle');
+  const overkill=$('archiveOverkill');
+  if(title && overkill.parentElement!==title)title.append(overkill);
+  overkill.hidden=!title;
   const report=section==='history'&&tool==='hunt'&&Boolean(hunt);
   const wasReport=$('history').hasAttribute('data-report');
   const returnFocus=wasReport&&!report&&

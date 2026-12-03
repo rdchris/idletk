@@ -1,11 +1,12 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Poet companion &middot; Hunt archive</title><link rel="icon" type="image/png" sizes="16x16" href="icons/charm-window-16.png"><link rel="icon" type="image/png" sizes="32x32" href="icons/charm-window-32.png"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="ledger.css"><link rel="stylesheet" href="power-board.css"><link rel="stylesheet" href="hunt-simulator.css"><link rel="stylesheet" href="hunt-archive.css"><link rel="stylesheet" href="weapon-records.css"><script src="historical-targeting.js"></script><script defer src="app-version.js"></script></head><body class="archive"><a class="skip" href="#main">Skip to archive</a>
-<header><img src="icons/charm-header.png" width="40" height="40" alt=""><h1>Poet companion <small class="appVersion" id="appVersion" title="Extension version"></small></h1><button id="refresh">Refresh archive</button></header><nav id="archiveNav" aria-label="Archive sections"><label id="archiveOverkill" class="overkillSwitch" title="Off caps damage at the target’s remaining HP." data-navigation-controls hidden>
-  <span>Overkill</span><input id="archiveOverkillToggle" type="checkbox" role="switch" aria-label="Include overkill" checked>
+<header><img src="icons/charm-header.png" width="40" height="40" alt=""><h1>Poet companion <small class="appVersion" id="appVersion" title="Extension version"></small></h1><button id="refresh">Refresh archive</button></header><nav id="archiveNav" aria-label="Archive sections"></nav><main id="main" tabindex="-1">
+<label id="archiveOverkill" class="overkillSwitch" title="Off caps damage at the target’s remaining HP." hidden>
+  <span>Include overkill</span><input id="archiveOverkillToggle" type="checkbox" role="switch" aria-label="Include overkill" checked>
   <span class="overkillTrack" aria-hidden="true"></span><span class="overkillState" aria-hidden="true">On</span>
-</label></nav><main id="main" tabindex="-1">
+</label>
 <p id="notice" role="status"></p>
 <section id="weapon-records" hidden aria-labelledby="wrTitle">
-<div class="wrBanner"><div><h2 id="wrTitle">Weapon leaderboard</h2><p id="wrScope">Reading archived hunts…</p></div>
+<div class="wrBanner"><div><div class="damageTitle"><h2 id="wrTitle">Weapon leaderboard</h2></div><p id="wrScope">Reading archived hunts…</p></div>
 <div class="wrRecord" id="wrRecord" hidden></div></div>
 <div class="wrBody">
 <div class="wrControls"><label>Find a weapon<input id="wrSearch" type="search" placeholder="Weapon or edition" autocomplete="off"></label>
@@ -74,7 +75,7 @@
 <div id="xpProgressCaves"></div>
 </div>
 </section>
-<section id="cave-rankings" aria-labelledby="cave-rankings-title" hidden><h2 id="cave-rankings-title">Cave leaderboard</h2>
+<section id="cave-rankings" aria-labelledby="cave-rankings-title" hidden><div class="damageTitle"><h2 id="cave-rankings-title">Cave leaderboard</h2></div>
 <div class="archiveFilters"><label>Sonia's max mana <input id="caveRankMana" type="number" inputmode="numeric" min="1" step="1" placeholder="Latest recorded"></label>
 <label>Mana tolerance <select id="caveRankTolerance"><option value="0">Exact match</option><option value="5">&plusmn;5%</option><option value="10" selected>&plusmn;10%</option><option value="25">&plusmn;25%</option></select></label>
 <label><input type="checkbox" id="caveRankCharms" checked autocomplete="off"> Include charm bonus XP</label></div>
@@ -82,7 +83,7 @@
 <div class="caveRankBoards"><section aria-labelledby="caveRankFourTitle"><h2 id="caveRankFourTitle">Four-player parties</h2><div id="caveRankFour"></div></section>
 <section aria-labelledby="caveRankNineTitle"><h2 id="caveRankNineTitle">Nine-player raids</h2><div id="caveRankNine"></div></section></div>
 <p>Ranks use median full-hunt XP/hour. Each completed hunt longer than 15 minutes counts once. The cave tier and party size must stay the same, and Sonia's equipped max mana must be recorded for at least 95% of the hunt. Party size includes Sonia.</p>
-</section><div id="huntBoardHeader" hidden><h2>Hunt leaderboard</h2><nav id="huntBoardModes" aria-label="Hunt leaderboard views"></nav></div>
+</section><div id="huntBoardHeader" hidden><div class="damageTitle"><h2>Hunt leaderboard</h2></div><nav id="huntBoardModes" aria-label="Hunt leaderboard views"></nav></div>
 <section id="hunt-leaderboard" aria-labelledby="leaderboard-title" hidden><h2 id="leaderboard-title">Hunts</h2>
 <details id="recentCharacterRanks"><summary>Top 10 characters</summary>
 <p>Average Sentry DPS from each character’s last 10 completed Dragon 6 or Hill Ogres 6 hunts. Only hunts longer than 15 minutes count. Each hunt counts once.</p>
@@ -130,7 +131,7 @@
   <p id="recruitPowerStatus" role="status">Reading hunt records…</p>
   <div id="recruitPowerTable" class="tablewrap" role="region" aria-label="Recruit and weapon combinations ranked by DPS" tabindex="0" hidden></div>
 </div></section><section id="history" hidden aria-labelledby="archiveTitle">
-<h2 id="archiveTitle" tabindex="-1">Hunt archive</h2>
+<div class="damageTitle"><h2 id="archiveTitle" tabindex="-1">Hunt archive</h2></div>
 <div class="archiveHistoryBody">
 <div class="archiveDataTools">
   <details id="damageCoverage"><summary>Overkill coverage</summary><p id="healthCoverage" role="status"></p></details>
@@ -166,7 +167,7 @@
 <p class="archiveRankMethod">Both XP/hour rates use the full captured hunt. Only the charm bonus is subtracted from XP/hour without charms. Cave ranks use DPS in confirmed Sentry Rooms. DPS per 1M Sonia max mana uses her time-weighted maximum mana in those rooms and requires 95% mana coverage.</p>
 </div>
 </section><section id="recent-hunts" hidden aria-labelledby="recentTitle">
-<h2 id="recentTitle">Recent hunts</h2>
+<div class="damageTitle"><h2 id="recentTitle">Recent hunts</h2></div>
 <div class="archiveHistoryBody">
 <div id="recentPodium" class="recentPodium" hidden>
   <div id="podiumArt" aria-hidden="true"></div>

@@ -1,7 +1,3 @@
-const damagePages=new Set(['live','history','recent-hunts','hunt-leaderboard','cave-rankings',
-  'weapon-records','weapon-data','simulator','recruit-power-rankings','hunt-power-rankings','group-power-rankings','tiers']);
-const viewUsesDamage=view=>damagePages.has(view);
-
 function bindOverkillSwitch(input,onChange,selects=[]){
   const state=input.labels[0].querySelector('.overkillState');
   function sync(){

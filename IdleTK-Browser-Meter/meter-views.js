@@ -193,7 +193,11 @@ new ResizeObserver(([entry])=>{
   $('liveView').style.setProperty('--ledger-nav-height',entry.borderBoxSize[0].blockSize+'px');
   fitMinimizedRow();
 }).observe(libraryBar);
-bindOverkillSwitch($('meterOverkillToggle'),redrawMeterPreferences);
+window.addEventListener('storage',event=>{
+  if(event.key!==overkillPreference && event.key!==null)return;
+  hideOverkill=localStorage.getItem(overkillPreference)==='true';
+  redrawMeterPreferences();
+});
 new ResizeObserver(()=>draw(true)).observe($('partyPie'));
 
 function markView(view){
@@ -204,7 +208,6 @@ function markView(view){
     else screen.searchParams.set('view',view);
     history.replaceState(history.state,'',screen);
   }
-  $('meterOverkill').hidden=view==='live'||!viewUsesDamage(view);
   meterNavigation.mark(view);
 }
 function setArchiveRoute(hash){
