@@ -259,8 +259,10 @@ td button.link:hover {text-decoration:underline}
 .supplyAlert {display:none;height:1em;align-items:center;vertical-align:middle;color:#ffce91;font-size:12px}
 .charmForecast:not([open]) .supplyAlert:not(:empty) {display:inline-flex;color:var(--supply-color)}
 #uptimePanel {margin-top:8px}
-#uptimeSummary {display:inline-block;margin-inline-start:8px;font-size:12px;font-weight:400;color:#e2c7a2;font-variant-numeric:tabular-nums}
-.huntUptime:not([open]) #uptimeSummary,#uptimeSummary[hidden] {display:none}
+.panelReadings {font-size:12px;color:#f1e0c3;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.panelReadings:not(:empty) {margin-inline-start:.35em}
+.panelReadings .lootReading {max-width:100%}
+.panelReadings .lootReading img {width:18px;height:18px}
 .uptimeGroups {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--hud-line)}
 .uptimeGroups section {margin:0;padding:10px 12px;min-width:0;border:0;border-radius:0;box-shadow:none;background:var(--hud);color:#f1e0c3}
 .uptimeGroups h3 {margin:0;color:#ffdfab;font-size:14px}
@@ -950,7 +952,8 @@ body.hidePortraits #combatBreakdown :is(#partyFaces,#partyShareLegend .shareArt)
 }
 .crafterTimers {background:#302219}
 .huntSection {display:none;background:#1c1511}
-.huntSection:has(> #meterIdle:not([hidden]), > :is(#huntDashboard,#huntDetails):not([hidden]) [data-dashboard-panel]:not([hidden],[data-panel-minimized])) {
+.huntSection:has(> #meterIdle:not([hidden]), > #huntDashboard:not([hidden])[data-simple],
+  > :is(#huntDashboard,#huntDetails,.huntSupplies):not([hidden]) [data-dashboard-panel]:not([hidden],[data-panel-minimized])) {
   display:block;
 }
 .crafterTimers:not([data-panel-minimized]) + .huntSection {margin-top:22px}
@@ -1106,8 +1109,8 @@ body>header img {width:28px;height:28px}
 }
 .simpleReading>span {min-width:0;overflow-x:auto;color:#f1e0c3;scrollbar-width:thin}
 #simpleSupplies span {color:var(--supply-color,#f1e0c3)}
-.simpleSupply,.simpleLootItem {display:inline-flex;align-items:center;gap:3px;vertical-align:middle}
-.simpleLootItem+.simpleLootItem {margin-left:.6em}
+.simpleSupply,.lootReading {display:inline-flex;align-items:center;gap:3px;vertical-align:middle}
+.lootReading+.lootReading {margin-inline-start:.35em}
 .simpleReading img {width:18px;height:18px;object-fit:contain;image-rendering:pixelated;vertical-align:middle}
 .simpleSupply+.simpleSupply {margin-left:.35em}
 @media(max-width:520px){

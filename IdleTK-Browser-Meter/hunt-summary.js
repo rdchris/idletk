@@ -179,10 +179,11 @@ function trackedReadings(group){
   try{return new Map(JSON.parse(localStorage.getItem('ledger-tracked-'+group)))}
   catch{return new Map()}
 }
-function trackingCheckbox(group,key,label,checked){
+function trackingCheckbox(group,key,label,header){
   const input=document.createElement('input');
-  input.type='checkbox';input.checked=checked;
-  input.title='Track '+label+' in simple view';
+  input.type='checkbox';
+  input.dataset.trackKey=key;
+  input.title='Track '+label+' in the '+header+' header';
   input.setAttribute('aria-label',input.title);
   input.onchange=()=>{
     const saved=trackedReadings(group);
@@ -192,35 +193,44 @@ function trackingCheckbox(group,key,label,checked){
   };
   return input;
 }
-function renderLootList(panel,drops,empty,group,tracked){
-  const list=panel.lastElementChild;
-  const content=JSON.stringify([drops,empty,tracked&&[...tracked.keys()]]);
-  if(list.dataset.content===content){
-    if(panel.open)refreshLootIcons(list);
-    return;
-  }
-  list.dataset.content=content;
-  list.replaceChildren(...(drops.length?drops:[empty]).map(({icon,id,label,amount,multiplier,trackKey})=>{
-    const row=document.createElement('li'),name=document.createElement('span');
-    if(tracked&&trackKey)name.append(trackingCheckbox(group,trackKey,label,tracked.has(trackKey)));
-    if(icon||id)name.append(lootIcon(icon,id));
-    name.append(document.createTextNode(label));row.append(name);
-    if(Number.isFinite(amount)){
-      const quantity=document.createElement('strong');
-      quantity.textContent=(multiplier?'× ':'')+lootNumber.format(amount);
-      row.append(quantity);
-    }
-    return row;
-  }));
+function restoreTrackingFocus(list,key,fallback){
+  if(key===undefined)return;
+  const inputs=[...list.querySelectorAll('input[data-track-key]')];
+  (inputs.find(input=>input.dataset.trackKey===key)||fallback).focus({preventScroll:true});
 }
-function renderSimpleLoot(list,rows){
+function renderLootList(panel,drops,empty,group,tracked){
+  const list=panel.lastElementChild,rows=drops.length?drops:[empty];
+  const content=JSON.stringify(rows.map(({icon,id,label,trackKey})=>[icon,id,label,trackKey]));
+  if(list.dataset.content!==content){
+    const focused=list.contains(document.activeElement)?document.activeElement.dataset.trackKey:undefined;
+    list.dataset.content=content;
+    list.replaceChildren(...rows.map(({icon,id,label,trackKey})=>{
+      const row=document.createElement('li'),name=document.createElement('span');
+      if(tracked&&trackKey)name.append(trackingCheckbox(group,trackKey,label,'Loot'));
+      if(icon||id)name.append(lootIcon(icon,id));
+      name.append(document.createTextNode(label));row.append(name,document.createElement('strong'));
+      return row;
+    }));
+    restoreTrackingFocus(list,focused,panel.firstElementChild);
+  }else if(panel.open)refreshLootIcons(list);
+  rows.forEach(({trackKey,amount,multiplier},index)=>{
+    const [name,quantity]=list.children[index].children;
+    if(tracked&&trackKey)name.firstElementChild.checked=tracked.has(trackKey);
+    quantity.hidden=!Number.isFinite(amount);
+    if(!quantity.hidden){
+      const value=(multiplier?'× ':'')+lootNumber.format(amount);
+      if(quantity.textContent!==value)quantity.textContent=value;
+    }
+  });
+}
+function renderLootReadings(list,rows){
   const icons=JSON.stringify(rows.map(({icon,id})=>[icon,id]));
   if(list.dataset.icons!==icons){
     list.dataset.icons=icons;
     list.replaceChildren();
     for(const {icon,id} of rows){
       const item=document.createElement('span');
-      item.className='simpleLootItem';
+      item.className='lootReading';
       if(icon||id)item.append(lootIcon(icon,id));
       item.append(document.createElement('span'));
       list.append(item);
@@ -234,9 +244,14 @@ function renderSimpleLoot(list,rows){
 }
 function renderHuntLoot(root,hunt,archiveKey,defaultOpen=true){
   const categories=[['Ambers','amber'],['Gold','raw-gold'],['Food','fried-egg'],['Items','relic-pouch']];
-  if(!root.children.length){
-    const heading=document.createElement('summary'),grid=document.createElement('div');
-    heading.textContent='Loot';grid.className='huntCategoryGrid';root.append(heading,grid);
+  const livePanel=root.id==='liveLoot';
+  if(root.children.length<2){
+    if(!root.children.length){
+      const heading=document.createElement('summary');
+      heading.textContent='Loot';root.append(heading);
+    }
+    const grid=document.createElement('div');
+    grid.className='huntCategoryGrid';root.append(grid);
     restoreLootDisclosure(root,archiveKey,defaultOpen);
     for(const [category,icon] of categories){
       const panel=document.createElement('details'),summary=document.createElement('summary'),label=document.createElement('span'),
@@ -245,7 +260,7 @@ function renderHuntLoot(root,hunt,archiveKey,defaultOpen=true){
       title.append(lootIcon(icon),caption);
       label.append(title,count);summary.append(label);panel.append(summary,list);grid.append(panel);
       list.className='lootList';
-      restoreLootDisclosure(panel,archiveKey&&archiveKey+':'+category,category==='Ambers');
+      restoreLootDisclosure(panel,archiveKey&&archiveKey+':'+category,false);
       panel.addEventListener('toggle',()=>{if(panel.open)refreshLootIcons(list)});
     }
   }
@@ -255,11 +270,13 @@ function renderHuntLoot(root,hunt,archiveKey,defaultOpen=true){
   const food=itemsFor('food'),items=itemsFor('items');
   const hasKillGold=Number.isFinite(hunt.rawGold),hasGatheredGold=Number.isFinite(hunt.gatheredGold);
   const gold=hasGatheredGold?hunt.gatheredGold:hunt.rawGold;
-  const goldBreakdown=hasKillGold?[{icon:'raw-gold',label:'From kills',amount:hunt.rawGold}]:[];
+  const goldBreakdown=[];
+  if(livePanel&&hasGatheredGold)goldBreakdown.push({icon:'raw-gold',label:'Total gold',amount:gold});
+  if(hasKillGold)goldBreakdown.push({icon:'raw-gold',label:'From kills',amount:hunt.rawGold});
   if(hasGatheredGold&&hasKillGold)goldBreakdown.push({icon:'raw-gold',label:'Chests and automatic sales',amount:gold-hunt.rawGold});
   const quantity=rows=>rows.reduce((total,row)=>total+row.amount,0);
   const values=[hunt.ambers,gold,drops&&quantity(food),drops&&quantity(items)];
-  const livePanel=root.id==='liveLoot',trackedSummary=[];
+  const trackedSummary=[];
   let defaultSummary;
   if(livePanel){
     const labels=['Amber',hasKillGold&&!hasGatheredGold?'Kill gold':'Gold','Food','Items'];
@@ -292,7 +309,7 @@ function renderHuntLoot(root,hunt,archiveKey,defaultOpen=true){
       for(const [key,label] of tracked){
         let row=byKey.get(key);
         if(!row){
-          const known=category==='Gold'?hasKillGold&&(key==='From kills'||hasGatheredGold):observed;
+          const known=category!=='Gold'&&observed;
           row={trackKey:key,label,amount:known?0:null};
           if(category==='Gold')row.icon='raw-gold';
           else if(category==='Ambers'&&Object.hasOwn(rawAmberLabels,key))row.icon=key;
@@ -304,7 +321,10 @@ function renderHuntLoot(root,hunt,archiveKey,defaultOpen=true){
     }
     renderLootList(panel,rows,empty,group,tracked);
   });
-  if(livePanel)renderSimpleLoot($('simpleLoot'),trackedSummary.length?trackedSummary:defaultSummary);
+  if(livePanel){
+    renderLootReadings($('lootSummary'),trackedSummary);
+    renderLootReadings($('simpleLoot'),trackedSummary.length?trackedSummary:defaultSummary);
+  }
 }
 function newHuntSummary(id){
   return {id,targetReadings:new Map(),members:new Map(),models:new Map(),segments:new Map(),rooms:new Set(),roomKeys:new Set(),actors:new Map(),supportByActor:new Map(),caves:new Set(),complete:false,damage:0,ended:0,

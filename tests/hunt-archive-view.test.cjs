@@ -10,7 +10,9 @@ function view(preferences = new Map()) {
   const element = tag => ({
     tag, children: [], textContent: '', dataset:{}, isConnected:true, style:{setProperty(k,v){this[k]=v;}},
     append(...children) { this.children.push(...children); },
-    get lastElementChild() { return this.children.at(-1); },
+    get firstElementChild() { return this.children.find(node=>node.tag); },
+    get lastElementChild() { return this.children.findLast(node=>node.tag); },
+    contains(target) { return this.children.some(child=>child===target || child.contains?.(target)); },
     replaceChildren(...children) { this.children = children; },
     querySelectorAll(selector) {
       return this.children.flatMap(node=>[
@@ -34,7 +36,7 @@ function view(preferences = new Map()) {
   $('recentMetric').value = archiveHtml.match(/<select id="recentMetric">\s*<option value="([^"]+)"/)[1];
   const env = vm.createContext({
     localStorage: {getItem: key => preferences.get(key), setItem: (key,value) => preferences.set(key,value)},
-    $, document: {createElement: element,createTextNode: text => ({textContent:text}),addEventListener() {}},
+    $, document: {activeElement:element('body'),createElement: element,createTextNode: text => ({textContent:text}),addEventListener() {}},
     window:{}, IntersectionObserver:class {
       constructor(callback) { env.podiumVisibility = visible => callback([{isIntersecting:visible}]); }
       observe() {}
@@ -91,9 +93,9 @@ test('Loot shows the counts and game icons of each collapsible group',async()=>{
     return [...title.children.map(node=>node.src||node.textContent),count.textContent];
   };
   const contents=panel=>panel.lastElementChild.children.map(({children:[name,quantity]})=>
-    [...name.children.map(child=>child.src||child.textContent),...(quantity?[quantity.textContent]:[])]);
+    [...name.children.map(child=>child.src||child.textContent),...(quantity&&!quantity.hidden?[quantity.textContent]:[])]);
   assert.equal(heading.tag,'summary');assert.equal(heading.textContent,'Loot');
-  assert.equal(root.open,true);assert.equal(amber.open,true);assert.equal(food.open,false);
+  assert.equal(root.open,true);assert.equal(amber.open,false);assert.equal(food.open,false);
   assert.deepEqual(summary(amber),['icons/amber.png','Ambers','7']);
   assert.deepEqual(summary(gold),['icons/raw-gold.png','Gold','7K']);
   assert.deepEqual(summary(food),['icons/fried-egg.png','Food','2']);
@@ -122,7 +124,7 @@ test('Loot shows the counts and game icons of each collapsible group',async()=>{
 
 test('simple loot shows category icons and keeps tracked item sprites as quantities change',()=>{
   const prefs=new Map(),{env,$}=view(prefs);
-  const root=$('liveLoot'),list=$('simpleLoot');
+  const root=$('liveLoot'),list=$('simpleLoot'),header=$('lootSummary');
   root.id='liveLoot';
   const drop={id:'roasted_chicken',name:'Roasted chicken',group:'food',amount:3};
   env.renderHuntLoot(root,{lootDrops:[drop]});
@@ -133,9 +135,16 @@ test('simple loot shows category icons and keeps tracked item sprites as quantit
   const [image,count]=list.children[0].children;
   assert.equal(image.dataset.lootItemId,drop.id);
   assert.equal(count.textContent,'Roasted chicken 3');
+  assert.equal(header.children[0].lastElementChild.textContent,'Roasted chicken 3');
   env.renderHuntLoot(root,{lootDrops:[]});
   assert.equal(list.children[0].children[0],image);
   assert.equal(count.textContent,'Roasted chicken 0');
+  assert.equal(header.children[0].lastElementChild.textContent,'Roasted chicken 0');
+  env.renderHuntLoot(root,{});
+  assert.equal(header.children[0].lastElementChild.textContent,'Roasted chicken —');
+  prefs.delete('ledger-tracked-loot-Food');
+  env.renderHuntLoot(root,{lootDrops:[]});
+  assert.equal(header.children.length,0);
 });
 
 test('an unchanged, open loot list fills in its icons when the game connection becomes available',async()=>{

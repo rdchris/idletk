@@ -146,22 +146,41 @@ const minimizedPreference='ledger-minimized-panels',minimizedRow=$('minimizedPan
 let minimizedPanels=new Set();
 function simpleViewButton(panel,label){
   const mode=document.createElement('button'),key='ledger-simple-'+panel.id;
+  const details=panel.querySelector(':scope > details');
   mode.type='button';mode.className='panelViewMode';
-  function syncMode(){
-    const simple=localStorage.getItem(key)==='true';
-    panel.toggleAttribute('data-simple',simple);
-    mode.textContent=simple?'Detailed':'Simple';
-    mode.title='Switch '+label+' to '+mode.textContent.toLowerCase()+' view';
-    mode.setAttribute('aria-label',mode.title);
+  if(details){
+    mode.setAttribute('aria-controls',details.id);
+    if(localStorage.getItem(key)==='false')details.open=true;
   }
-  mode.onclick=()=>{localStorage.setItem(key,String(!panel.hasAttribute('data-simple')));syncMode()};
-  window.addEventListener('storage',event=>{if(event.key===key||event.key===null)syncMode()});
+  function syncMode(){
+    const saved=localStorage.getItem(key);
+    const simple=saved===null?panel.hasAttribute('data-default-simple'):saved==='true';
+    const wasSimple=panel.hasAttribute('data-simple');
+    panel.toggleAttribute('data-simple',simple);
+    if(details&&wasSimple&&!simple)details.open=true;
+    updateViewModeButton(mode,label,simple);
+  }
+  mode.onclick=()=>{
+    localStorage.setItem(key,String(!panel.hasAttribute('data-simple')));
+    syncMode();
+    redrawMeterPreferences();
+  };
+  window.addEventListener('storage',event=>{
+    if(event.key!==key&&event.key!==null)return;
+    syncMode();
+    redrawMeterPreferences();
+  });
   syncMode();
   return mode;
 }
 const huntMode=simpleViewButton($('huntDashboard'),'Hunt Overview');
 huntMode.setAttribute('aria-controls','simpleHuntReadings meterMetrics');
 $('huntViewControl').append(huntMode);
+syncCombatView();
+window.addEventListener('storage',event=>{
+  if(event.key===combatModePreference||event.key===null)syncCombatView();
+  if(event.key===combatModePreference||event.key?.startsWith('ledger-tracked-')||event.key===null)redrawMeterPreferences();
+});
 const panelControls=[...document.querySelectorAll('[data-dashboard-panel]')].map(panel=>{
   const label=panel.dataset.dashboardPanel, header=panel.querySelector('.combatBar')||panel;
   const minimize=document.createElement('button'),restore=document.createElement('button');
@@ -220,7 +239,8 @@ function setDashboardPanelMinimized(id,minimized,focus){
   try{localStorage.setItem(minimizedPreference,JSON.stringify([...minimizedPanels]))}catch{}
   updateDashboardPanels();
   renderTimers();
-  draw(true);
+  if(!minimized&&$('meterMetrics').contains($(id))&&$('huntDashboard').hasAttribute('data-simple'))huntMode.click();
+  else draw(true);
   focus.focus();
 }
 window.addEventListener('storage',event=>{

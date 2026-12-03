@@ -103,7 +103,7 @@
 <div class="huntSupplies">
 <div id="lootPanel" class="dashboardDisclosure" data-dashboard-panel="Loot" hidden>
 <div class="simpleReading"><b>Loot</b><span id="simpleLoot"></span></div>
-<details id="liveLoot" class="huntLoot"></details>
+<details id="liveLoot" class="huntLoot"><summary>Loot <span id="lootSummary" class="panelReadings"></span></summary></details>
 </div>
 <div id="consumablesPanel" class="dashboardDisclosure" data-dashboard-panel="Consumables" data-compact-label="Bag">
 <div class="simpleReading"><b>Consumables</b><span id="simpleSupplies"><span class="simpleSupply"><img id="simpleMealIcons" alt="" hidden><span id="simpleMeal"></span></span> <span class="simpleSupply"><img id="simpleExpIcons" alt="" hidden><span id="simpleExp"></span></span> <span class="simpleSupply"><span id="simpleManaIcons"></span><span id="simpleMana"></span></span> <span class="simpleSupply"><span id="simpleVitaIcons"></span><span id="simpleVita"></span></span></span></div>
@@ -128,10 +128,10 @@
 </div>
 </div>
 <div id="huntDetails" hidden>
-<div id="uptimePanel" class="dashboardDisclosure" data-dashboard-panel="Buff and debuff uptime" data-restore-label="Uptime" data-compact-label="Up">
+<div id="uptimePanel" class="dashboardDisclosure" data-dashboard-panel="Buff and debuff uptime" data-default-simple data-restore-label="Uptime" data-compact-label="Up">
 <div class="simpleReading"><b>Uptime</b><span id="simpleUptime"></span></div>
 <details id="liveUptime" class="huntUptime">
-  <summary>Buff and debuff uptime <span id="uptimeSummary" hidden></span></summary>
+  <summary>Buff and debuff uptime <span id="uptimeSummary" class="panelReadings"></span></summary>
   <div class="uptimeGroups">
     <section aria-labelledby="buffUptimeHeading"><h3 id="buffUptimeHeading">Party buffs</h3>
       <p id="buffCoverage"></p><ul id="buffUptimeList"></ul></section>
@@ -155,7 +155,7 @@
   <div class="combatBar">
     <h3 id="combatTitle">Combat breakdown</h3>
     <div class="dashboardPanelActions">
-      <button type="button" id="combatDisclosure" class="panelViewMode" aria-label="Switch Combat breakdown to simple view" aria-expanded="true" aria-controls="combatTabs partyPanel skillPanel sourcesPanel graph statsPanel combatSummary">Simple</button>
+      <button type="button" id="combatDisclosure" class="panelViewMode" aria-label="Combat breakdown: Detailed view. Switch to Simple view" aria-expanded="true" aria-controls="combatTabs partyPanel skillPanel sourcesPanel graph statsPanel combatSummary">Detailed</button>
     </div>
     <div id="combatTabs" role="tablist" aria-label="Combat breakdown">
       <button type="button" role="tab" id="tab-partyPanel" aria-controls="partyPanel" aria-selected="true">Roster</button>

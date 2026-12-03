@@ -132,12 +132,13 @@ function drawEffectGroup(kind,clock,ends,now,spriteRequests,tracked){
   const coverage=sampled?effectDuration(clock.anyMs)+' active / '+effectDuration(sampled)+' sampled':
     ready?'Waiting for timed samples.':'No timed samples recorded.';
   setText($(kind+'Coverage'),coverage+(sampled&&!keys.length?' · No '+(kind==='buff'?'buffs':'debuffs')+' observed.':''));
-  const signature=JSON.stringify([keys,[...tracked.keys()]]);
+  const signature=JSON.stringify(keys);
   if(list.dataset.effects!==signature){
+    const focused=list.contains(document.activeElement)?document.activeElement.dataset.trackKey:undefined;
     list.dataset.effects=signature;list.replaceChildren();
     for(const key of keys){
       const row=lineupElement(list,'li'),label=lineupElement(row,'span','effectLabel');
-      label.append(trackingCheckbox(kind,key,liveEffectName(key),tracked.has(key)));
+      label.append(trackingCheckbox(kind,key,liveEffectName(key),'uptime'));
       const sprite=lineupElement(label,'img','effectSprite');
       sprite.alt='';sprite.hidden=true;
       const name=lineupElement(label,'span','',liveEffectName(key));
@@ -146,10 +147,12 @@ function drawEffectGroup(kind,clock,ends,now,spriteRequests,tracked){
       badge.title='Active at the latest sample';
       lineupElement(row,'small');lineupElement(row,'strong');
     }
+    restoreTrackingFocus(list,focused,$('liveUptime').firstElementChild);
   }
   keys.forEach((key,index)=>{
     const [label,time,share]=list.children[index].children,ms=clock.effects[key]||0;
-    const [,sprite,name]=label.children;
+    const [checkbox,sprite,name]=label.children;
+    checkbox.checked=tracked.has(key);
     renderEffectSprite(sprite,kind,key,spriteRequests);
     name.lastElementChild.hidden=!active.includes(key);
     setText(time,sampled?effectDuration(ms):'—');setText(share,effectShare(ms,sampled));
@@ -165,11 +168,10 @@ function renderLiveUptime(time){
   }
   const overall='Buffs '+effectShare(huntBuffUptime.anyMs,huntBuffUptime.observedMs)+
     ' · Debuffs '+effectShare(huntDebuffUptime.anyMs,huntDebuffUptime.observedMs);
-  setText($('simpleUptime'),readings.length?readings.join('  |  '):overall);
-  if(!$('liveUptime').open)return;
-  const summary=$('uptimeSummary');
-  summary.hidden=!(huntBuffUptime.observedMs||huntDebuffUptime.observedMs);
-  if(!summary.hidden)setText(summary,overall);
+  const tracked=readings.join('  |  ');
+  setText($('simpleUptime'),tracked||overall);
+  setText($('uptimeSummary'),tracked||((huntBuffUptime.observedMs||huntDebuffUptime.observedMs)?overall:''));
+  if(!$('liveUptime').open||$('uptimePanel').hasAttribute('data-simple'))return;
   const frame=previousDebuffFrame;
   const age=frame?time-frame.time:Infinity;
   const fresh=ready&&activeCave&&frame?.room===context&&frame.epoch===roomEpoch&&age>=0&&age<=1500;
@@ -243,15 +245,24 @@ function chooseActor(name){
   selectCombatPanel('skillPanel');
   $('tab-skillPanel').focus({preventScroll:true});
 }
+function updateViewModeButton(button,label,simple){
+  const current=simple?'Simple':'Detailed',next=simple?'Detailed':'Simple';
+  setText(button,current);
+  button.title=label+': '+current+' view. Switch to '+next+' view';
+  button.setAttribute('aria-label',button.title);
+  button.setAttribute('aria-expanded',String(!simple));
+}
+const combatModePreference='ledger-simple-combatPanel',combatModeButton=$('combatDisclosure');
 function setCombatExpanded(expanded){
   $('combatBreakdown').classList.toggle('compactCombat',!expanded);
-  $('combatDisclosure').setAttribute('aria-expanded',String(expanded));
-  const mode=expanded?'Simple':'Detailed';
-  setText($('combatDisclosure'),mode);
-  $('combatDisclosure').setAttribute('aria-label','Switch Combat breakdown to '+mode.toLowerCase()+' view');
+  updateViewModeButton(combatModeButton,'Combat breakdown',!expanded);
 }
-$('combatDisclosure').onclick=()=>{
-  setCombatExpanded($('combatDisclosure').getAttribute('aria-expanded')==='false');
+function syncCombatView(){
+  setCombatExpanded(localStorage.getItem(combatModePreference)!=='true');
+}
+combatModeButton.onclick=()=>{
+  localStorage.setItem(combatModePreference,String(combatModeButton.getAttribute('aria-expanded')==='true'));
+  syncCombatView();
   hideFormula();
   draw(true);
 };
