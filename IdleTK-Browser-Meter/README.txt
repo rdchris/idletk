@@ -6,7 +6,7 @@ Poet companion • Chrome
 3. In your existing play.idletk.com game tab, open the Extensions menu and click Poet companion.
 4. In the separate meter window, click Connect to IdleTK. Chrome requires debugger permission when loading the extension.
    The game tab can stay open throughout. By default, Chrome displays its debugging banner while attached.
-5. Live Dashboard returns to the meter. Direct links group hunt pages under Hunts and hunt, weapon, and cave rankings under Leaderboards. Open Utilities for XP progress and Top 100. Backups & sync is under Actions in the meter and Utilities in the standalone archive. Hunt elapsed, beside Full XP in, measures observed time in the current cave across room changes. Connecting partway through a hunt starts timing from connection.
+5. Live Dashboard returns to the meter. Direct links group hunt pages under Hunts and hunt, weapon, and cave rankings under Leaderboards. Open Power boards for personal XP progress and Power board tracker. Backups & sync is under Actions in the meter and Power boards in the standalone archive. Hunt elapsed, beside Full XP in, measures observed time in the current cave across room changes. Connecting partway through a hunt starts timing from connection.
 
 Live Dashboard panels start visible. Use the minus button on a panel to minimize it. Click its name in the row at the top to restore it. Your layout is saved in this Chrome profile. In Timers, the hunt clocks appear below the labeled party and cave boss. To the right, the job closest to finishing comes first, followed by jobs ready to collect and the remaining work in order of time left.
 

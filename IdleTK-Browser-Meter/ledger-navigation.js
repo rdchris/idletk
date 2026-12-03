@@ -15,9 +15,9 @@ const ledgerSections = {
     ['recent-hunts', 'Recent'],
     ['history', 'Archive']
   ],
-  Utilities: [
-    ['xp-progress', 'XP progress'],
-    ['power-board', 'Top 100'],
+  'Power boards': [
+    ['xp-progress', 'personal XP progress'],
+    ['power-board', 'Power board tracker'],
     ['backups', 'Backups & sync']
   ]
 };
@@ -25,7 +25,7 @@ const ledgerSections = {
 const meterGroupIcons = {
   Leaderboards: 'icons/leaderboard-board.png',
   Hunts: 'weapon-icons/war_axe.png',
-  Utilities: 'icons/compass.png'
+  'Power boards': 'icons/compass.png'
 };
 
 function createLedgerNavigation(nav, {meter = false, openView, actions}) {
@@ -56,7 +56,7 @@ function createLedgerNavigation(nav, {meter = false, openView, actions}) {
   const sections = meter ? {Dashboard: [['live', 'Live Dashboard']], ...ledgerSections} : ledgerSections;
   for (const [title, pages] of Object.entries(sections)) {
     const group = document.createElement('div'), heading = document.createElement('span'), list = document.createElement('ul');
-    const key = title.toLowerCase();
+    const key = title.toLowerCase().replaceAll(' ', '-');
     group.className = 'navigationGroup';
     group.dataset.group = key;
     group.setAttribute('role', 'group');

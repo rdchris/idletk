@@ -34,9 +34,11 @@ test('the meter and archive expose captured hunt evidence and keep simulations o
   const pages=Object.values(groups).flat(),ids=pages.map(([id])=>id);
   assert.equal(new Set(ids).size,ids.length,'Each page belongs to one navigation section');
   for(const id of ['buffs','compare-builds','explorer','characters','records'])assert.ok(!ids.includes(id));
-  assert.deepEqual(Object.keys(groups),['Leaderboards','Hunts','Utilities']);
+  assert.deepEqual(Object.keys(groups),['Leaderboards','Hunts','Power boards']);
   assert.deepEqual(Array.from(groups.Leaderboards,([id])=>id),['group-power-rankings','weapon-records','cave-rankings']);
-  assert.deepEqual(Array.from(groups.Utilities,([id])=>id),['xp-progress','power-board','backups']);
+  assert.deepEqual(Array.from(groups['Power boards'], entry=>Array.from(entry)),[
+    ['xp-progress','personal XP progress'],['power-board','Power board tracker'],['backups','Backups & sync']
+  ]);
   const modes=vm.runInNewContext(source('ledger-navigation.js')+';huntBoardModes');
   for(const [id] of [...pages,...modes])assert.ok(archive.includes('id="'+id+'"'),id);
   assert.doesNotMatch(archive,/id="(?:simulator|tiers|weapon-data|characters|explorer)"|href="#(?:tiers|simulator|weapon-data)"/);
