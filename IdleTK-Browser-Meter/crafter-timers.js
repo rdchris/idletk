@@ -123,18 +123,43 @@ function orderCrafterJobs(jobs,age) {
   return [...finished,...working];
 }
 
+function headerJobTime(job) {
+  if (job.complete) return 'Ready';
+  if (job.paused) return 'Paused';
+  if (job.remaining===null) return job.status;
+  return job.remaining>0 ? crafterCountdown(job.remaining) : 'Finishing…';
+}
+
+function renderHeaderTimers(rows,jobsKnown,xp) {
+  const header=$('headerTimers');
+  header.hidden=!ready;
+  if (!ready) return;
+  const timers=['Sel','Gruff','Earth Miner'].map(worker=>{
+    const matches=rows.filter(job=>worker==='Earth Miner' ? job.worker===worker : job.sprite===worker.toLowerCase());
+    const value=matches.length ? matches.map(headerJobTime).join(' / ') : jobsKnown ? 'Idle' : 'Awaiting data';
+    return worker+' · '+value;
+  });
+  timers.push('Max XP · '+xp);
+  for (const [index,text] of timers.entries()) {
+    const item=header.children[index] || header.appendChild(document.createElement('span'));
+    setText(item,text);
+  }
+}
+
 function renderTimers() {
-  if ($('liveView').hidden || $('crafterTimers').hasAttribute('data-panel-minimized')) return;
-  const list=$('crafterJobs'), empty=$('crafterEmpty');
   const now=Date.now();
   const reading=ready && timerReading?.generation===generation && now-timerReading.at<=8000 ? timerReading : null;
   const jobs=reading?.jobs;
+  const rows=orderCrafterJobs(jobs || [],Math.max(0,now-(reading?.at ?? now)));
+  const xp=huntingTimerValue(reading);
+  renderHeaderTimers(rows,Array.isArray(jobs),xp);
+  if ($('liveView').hidden || $('crafterTimers').hasAttribute('data-panel-minimized')) return;
+  const list=$('crafterJobs'), empty=$('crafterEmpty');
   renderHuntingEncounter();
-  setText($('huntingTimerValue'),huntingTimerValue(reading));
+  setText($('huntingTimerValue'),xp);
   empty.hidden=!!jobs?.length;
   if (!empty.hidden) setText(empty,!ready?'Connect to IdleTK to see your character’s crafting and digging jobs.':
     !jobs?'Waiting for the game to report your character’s jobs.':'No crafting or digging jobs for this character.');
-  const rows=orderCrafterJobs(jobs || [],Math.max(0,now-(reading?.at ?? now)));
   for (const [index,item] of rows.entries()) {
     let row=list.children[index];
     if (!row) {

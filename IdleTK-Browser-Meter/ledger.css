@@ -1053,6 +1053,8 @@ body>header img {width:28px;height:28px}
 .mastTitle {display:flex;flex-wrap:wrap;gap:2px 12px;align-items:center}
 .mastTitle h1 {font-size:20px}
 .mastTitle #status {margin:0}
+#headerTimers {display:flex;flex-wrap:wrap;gap:2px 12px;font-size:12px;color:#f1e0c3;font-variant-numeric:tabular-nums}
+#headerTimers[hidden] {display:none}
 .crafterTimers {margin-top:6px;padding:8px}
 #crafterLabel {font-size:16px;padding-bottom:5px}
 
