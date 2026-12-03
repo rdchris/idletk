@@ -424,7 +424,6 @@ function renderMeterMetrics(field,{totalDamage,sentryDps,xp,charmXp,xpBar,ms,sen
   const share=readings.sentryShare;
   setText(field('sentryShare'),formatSentryPercent(share));
   field('sentryShare').title=share===null?'Room timing unavailable':duration(sentryMs)+' in Sentry Rooms / '+duration(ms)+' captured';
-  return readings;
 }
 function liveDamageReadings(hunt,effective){
   const {total}=damageView(hunt.rows,'Outgoing',effective);
@@ -455,13 +454,11 @@ function draw(force=false){
   }
   const hunt=snapshot(false),side='Outgoing';
   const partyEffective=widgetExcludesOverkill('damagePanel');
-  const partyDamage=liveDamageReadings(hunt,partyEffective),{totalDamage,dps}=partyDamage;
-  const damageReadings=effective=>effective===partyEffective?partyDamage:liveDamageReadings(hunt,effective);
+  const {totalDamage,dps}=liveDamageReadings(hunt,partyEffective);
   renderLiveUptime(hunt.elapsed);
   setNumber($('partyDamage'),totalDamage);
-  const readings=renderMeterMetrics($,{totalDamage,sentryDps:dps,xp:hunt.xp,charmXp:hunt.charmXp,xpBar:hunt.xpBar,
+  renderMeterMetrics($,{totalDamage,sentryDps:dps,xp:hunt.xp,charmXp:hunt.charmXp,xpBar:hunt.xpBar,
     ms:hunt.elapsed,sentryMs:snapshotSentryMs(hunt)});
-  showLiveComparisons(readings,hunt,damageReadings);
   renderHuntLoot($('liveLoot'),hunt);
   const combatEffective=widgetExcludesOverkill('combatPanel');
   const view=damageView(hunt.rows,side,combatEffective),{total}=view;

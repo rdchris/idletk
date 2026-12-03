@@ -10,7 +10,6 @@ Poet companion • Chrome
 
 Live Dashboard panels start visible. Use the minus button on a panel to minimize it. Click its name in the row at the top to restore it. Your layout is saved in this Chrome profile. In Timers, Hunting’s clocks appear above the party and cave boss. To its right, the job closest to finishing comes first, followed by jobs ready to collect and the remaining work in order of time left.
 
-Same setup in this cave averages the five latest completed hunts with the same party members, each member’s weapon, the Poet’s main hand, and active bagged relics in that cave tier. It uses all matching hunts when fewer than five are available. The badge counts all verified matching hunts. It is red below five, yellow at five, green above five when all five sampled hunts finished within 24 hours, and yellow when any of those five is older.
 6. Select a combatant to see their outgoing damage for the current hunt. Click Disconnect or close the meter to stop.
    Disconnect to checkpoint your measurements before closing.
 
@@ -248,8 +247,7 @@ Sonia hunts and sends new captures automatically. See the repository README for 
 
 Dragon 6 target formations are recorded with eligible four-person hunts for offline analysis.
 
-Use the gear next to a live widget’s minimize button to change its settings. Party damage, Combat breakdown,
-and Same setup in this cave each save their own Include overkill setting.
+Use the gear next to a live widget’s minimize button to change its settings. Party damage and Combat breakdown each save their own Include overkill setting.
 The archive uses the Overkill switch in its toolbar. On counts full hits. Off caps damage at the enemy’s remaining HP.
 Direct damage uses the available HP first. When multiple support effects share the rest, their shares keep the recorded proportions. Sentry and whole-hunt readings keep their original clocks.
 The archive retains full damage and the HP-capped amounts together. Earlier positive totals without target HP have no exact capped value. Overkill coverage in Hunt archive includes historical and restored records. Backups and private sync keep the original evidence in either display mode.

@@ -181,22 +181,6 @@ h2,summary {font-family:var(--title)}
 .metrics span {color:#efdab6;font-size:12px;white-space:nowrap}
 .metrics strong {margin-top:3px;line-height:1.1;font-size:clamp(18px,1.8vw,24px);font-weight:650;white-space:nowrap}
 .reportMetrics>div {background:#2b1e16;color:#fff0cb;min-width:0}
-.comparisonList {display:grid;gap:4px;margin:6px 0 8px}
-.meterComparison {min-width:0;margin:0;border:1px solid var(--hud-line);border-radius:4px;background:#211811;color:#f1e0c3;box-shadow:none}
-.meterComparison>summary {padding:8px 11px;font:650 13px/1.35 system-ui,sans-serif;color:inherit;background:none;border:0}
-.meterComparison>summary:hover {background:#4b311f}
-.meterComparison[open]>summary {color:var(--amber)}
-.comparisonSource {margin:2px 11px 8px;color:#efdab6;font-size:12px}
-.meterComparison .meterGroups {margin:7px;gap:5px}
-.meterComparison .meterGroups[hidden] {display:none}
-.meterComparison .metrics strong {font-size:clamp(15px,1.6vw,20px)}
-.meterComparison .metrics small {display:block;color:#efdab6;font-size:11px;white-space:nowrap}
-.meterComparison [data-tone=up] {color:#a7e7aa}
-.meterComparison [data-tone=down] {color:#ffaaa1}
-#matchingHunts {display:inline-block;margin-inline-start:6px;padding:1px 6px;border:1px solid currentColor;border-radius:4px;font-variant-numeric:tabular-nums}
-#matchingHunts[data-tone=low] {color:#ffaaa1}
-#matchingHunts[data-tone=aged] {color:#ffdf88}
-#matchingHunts[data-tone=fresh] {color:#a7e7aa}
 @media(max-width:1000px) {
   .meterGroups {grid-template-columns:repeat(2,minmax(0,1fr))}
 }
@@ -267,11 +251,11 @@ td button.link:hover {text-decoration:underline}
 .archiveIdentity>.huntLoot {flex-basis:100%}
 .huntSupplies {display:grid;gap:8px;margin:8px 0;align-items:start}
 #meterMetrics:has(>[data-panel-minimized]) {grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr))}
-:is(.huntSupplies,#meterMetrics,.comparisonList):not(:has(>:not([hidden],[data-panel-minimized]))) {display:none}
+:is(.huntSupplies,#meterMetrics):not(:has(>:not([hidden],[data-panel-minimized]))) {display:none}
 #liveLoot,.charmForecast,.huntUptime {--panel-line:var(--hud-line);margin:0;background:var(--hud);color:#f1e0c3}
 :is(#liveLoot,.charmForecast,.huntUptime)>summary {padding:8px 11px;font:600 14px/1.3 "Segoe UI",sans-serif;color:var(--amber)}
 :is(#liveLoot,.charmForecast,.huntUptime)>summary:hover {background:#4b311f}
-:is(#liveLoot,.charmForecast,.huntUptime,.meterComparison)>summary:focus-visible {outline:2px solid #ffe0a7;outline-offset:-3px}
+:is(#liveLoot,.charmForecast,.huntUptime)>summary:focus-visible {outline:2px solid #ffe0a7;outline-offset:-3px}
 .supplyAlert {display:none;height:1em;align-items:center;vertical-align:middle;color:#ffce91;font-size:12px}
 .charmForecast:not([open]) .supplyAlert:not(:empty) {display:inline-flex;color:var(--supply-color)}
 #uptimePanel {margin-top:8px}
