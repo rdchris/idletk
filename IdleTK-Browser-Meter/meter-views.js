@@ -99,7 +99,7 @@ const libraryBar=document.querySelector('.libraryBar');
 const archiveRefresh=$('archiveRefresh');
 const skip=document.querySelector('.skip');
 archiveFrame.addEventListener('load',()=>{
-  archiveRefresh.disabled=!archiveFrame.contentDocument?.getElementById('refresh');
+  archiveRefresh.disabled=archiveFrame.hidden||!archiveFrame.contentDocument?.getElementById('refresh');
 });
 archiveRefresh.onclick=()=>archiveFrame.contentDocument?.getElementById('refresh')?.click();
 function focusArchive(){
@@ -221,7 +221,7 @@ function selectView(view,huntId){
   $('liveView').hidden=!live;
   updateDashboardPanels();
   archiveFrame.hidden=live;
-  $('archiveActions').hidden=live;
+  archiveRefresh.disabled=live||!archiveFrame.contentDocument?.getElementById('refresh');
   skip.href=live?'#main':'#archiveView';
   skip.textContent=live?'Skip to dashboard':'Skip to current page';
   markView(view);

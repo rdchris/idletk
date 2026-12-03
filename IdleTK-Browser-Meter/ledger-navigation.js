@@ -45,20 +45,10 @@ function createLedgerNavigation(nav, {meter = false, openView}) {
     return item;
   }
 
-  const top = document.createElement('div');
-  top.className = 'navigationTop';
-  if (meter) {
-    const dashboard = pageItem('live', 'Live Dashboard');
-    dashboard.setAttribute('aria-controls', 'liveView');
-    top.append(dashboard);
-  }
-  const controls = nav.querySelector('[data-navigation-controls]');
-  if (controls) top.append(controls);
-  nav.prepend(top);
-
   const directory = document.createElement('div');
   directory.className = 'navigationDirectory';
-  for (const [title, pages] of Object.entries(ledgerSections)) {
+  const sections = meter ? {Dashboard: [['live', 'Live Dashboard']], ...ledgerSections} : ledgerSections;
+  for (const [title, pages] of Object.entries(sections)) {
     const group = document.createElement('div'), heading = document.createElement('span'), list = document.createElement('ul');
     const key = title.toLowerCase();
     group.className = 'navigationGroup';
@@ -75,7 +65,8 @@ function createLedgerNavigation(nav, {meter = false, openView}) {
     group.append(heading, list);
     directory.append(group);
   }
-  top.after(directory);
+  nav.prepend(directory);
+  if (meter) views.get('live').item.setAttribute('aria-controls', 'liveView');
   for (const [id] of huntBoardModes) views.set(id, views.get('group-power-rankings'));
   function mark(id) {
     const view = views.get(id);
