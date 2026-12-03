@@ -90,6 +90,18 @@ function weaponValue(parent,label,value,format=archiveNumber){
   number.title=weaponHistoryFormat(value);
   return cell;
 }
+function weaponDpsCalculation(reading){
+  const dps=reading?contributedDps(reading):null;
+  if(dps==null)return null;
+  const mana=reading.manaDamage??0,seconds=reading.dpsMs/1000;
+  const format=weaponHistoryFormat;
+  // Total damage may also contain partial readings outside the DPS calculation.
+  const recorded=format(reading.ratedDamage-mana)+' direct and support damage';
+  const credit=mana>0?' + '+format(mana)+' est. mana damage':'';
+  const manaDps=mana>0?' ('+format(mana/seconds)+' DPS from mana)':'';
+  const coverage=reading.manaMissing?(reading.manaDamage==null?' Mana estimate unavailable.':' Mana estimate covers some segments.'):'';
+  return '('+recorded+credit+') ÷ '+format(seconds)+' s = '+format(dps)+' DPS'+manaDps+'.'+coverage;
+}
 function orderWeaponRecords(rows,order){
   const value=weaponRecordOrders[order].value;
   return rows.sort((a,b)=>compareValues(value(a),value(b),weaponRecordDescending)||compareValues(recordDamage(a),recordDamage(b),true)||
@@ -176,6 +188,10 @@ function showWeaponRecordBoards(){
         const metric=weaponRecordOrders[key],ppm=metric.label.includes('PPM');
         const label=key==='slotForced'?(forced==='forced'?'Forced':weaponTriggerNames[forced])+' PPM':metric.label;
         const cell=weaponValue(b,label,metric.value(w),ppm?weaponHistoryFormat:archiveNumber);
+        if(key==='bestDps'||key==='dps'){
+          const calculation=weaponDpsCalculation(key==='bestDps'?w.bestDps:w);
+          if(calculation)cell.lastElementChild.title=calculation;
+        }
         if(key==='mana'&&w.manaMissing)markPartialMana(cell,w);
       }
       for(const kind of ['buff','debuff']){
@@ -332,7 +348,13 @@ function showWeaponRecordDetails(w){
   const mana=weaponValue(split,'Est. mana damage',w.manaDamage);
   if(w.manaMissing)markPartialMana(mana,w);
   if(w.partial)lineupElement(split,'p','','Partial damage coverage. Totals include the damage retained in these hunts.');
-  if(contributedDps(w)!=null)lineupElement(split,'p','','Across these hunts, the weapon contributed '+archiveNumber(contributedDps(w))+' DPS over '+weaponHistoryFormat(w.dpsMs/60000)+' measured minutes.');
+  for(const [label,reading] of [['Best contributed DPS',w.bestDps],['Pooled contributed DPS',w]]){
+    const calculation=weaponDpsCalculation(reading);
+    if(!calculation)continue;
+    const row=lineupElement(split,'p');
+    lineupElement(row,'strong','',label+' ');
+    row.append(calculation);
+  }
   if(w.countMs>0)lineupElement(split,'p','','Total PPM uses '+weaponHistoryFormat(w.timedProcs)+' timed procs in '+weaponHistoryFormat(w.countMs/60000)+' wielder-minutes.');
   const procs=$('wrProcDetails'),samplesOpen=procs.dataset.record===w.id&&!!procs.querySelector('details[open]');
   procs.dataset.record=w.id;procs.replaceChildren();renderWeaponUptime(procs,w);renderProcSection(procs,w,w);
@@ -368,7 +390,8 @@ function renderWeaponRecordHunts(w){
     const content=lineupElement(details,'div','wrEvidence');
     function fill(){
       if(content.childElementCount)return;
-      if(contributedDps(h)!=null)lineupElement(content,'p','wrRolls',weaponHistoryFormat(h.ratedDamage)+' contributed damage over '+weaponHistoryFormat(h.dpsMs/1000)+' measured seconds. Estimated mana damage: '+weaponHistoryFormat(h.manaDamage)+(h.manaMissing?' (incomplete coverage).':'.'));
+      const calculation=weaponDpsCalculation(h);
+      if(calculation)lineupElement(content,'p','wrRolls',calculation);
       renderProcSection(content,h);
       renderWeaponUptime(content,h);
       for(const l of h.lines){
