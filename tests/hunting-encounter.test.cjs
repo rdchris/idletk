@@ -85,8 +85,15 @@ test('the timer shows three idle members with stable random poses and assigns st
   const formation={children,append:image=>children.push(image),
     get lastElementChild(){return children.at(-1)},
     getAttribute:name=>attributes.get(name),setAttribute:(name,value)=>attributes.set(name,value)};
-  const elements={huntingTimerParty:formation,huntingTimerBoss:{},huntingTimerBossPlaceholder:{},
-    huntingTimerCave:{},huntingEncounter:{toggleAttribute:(name,set)=>attributes.set(name,set)}};
+  const elements={
+    huntingTimerParty:formation,
+    huntingTimerBoss:{getAttribute(name){return this[name]}},
+    huntingTimerBossPlaceholder:{},
+    huntingTimerBossName:{},
+    huntingTimerCave:{},
+    huntingEncounter:{toggleAttribute:(name,set)=>attributes.set(name,set)}
+  };
+  let bossArt=null;
   const requests=[],party=[
     {name:'Sonia',portrait:'standing',boredPortrait:'bored'},
     {name:'Recruit',portrait:'recruit'},
@@ -96,6 +103,8 @@ test('the timer shows three idle members with stable random poses and assigns st
     Math:Object.assign(Object.create(Math),{random:()=>0.75}),
     ready:true,activeCave:'',context:'',generation:1,huntId:'hunt',
     $:id=>elements[id],setText:(element,value)=>{element.textContent=value},
+    roomNames:new Map(),currentCaveTitle:()=>'',caveLabel:()=>'Dragon 6',
+    huntingBossArt:()=>bossArt,
     document:{createElement:()=>({
       getAttribute(name){return this[name]},
       remove:()=>children.pop()
@@ -121,14 +130,25 @@ test('the timer shows three idle members with stable random poses and assigns st
   render(posed,'Sonia (Sleeping), Recruit (Sleeping), Third (Sleeping)',false);
   assert.equal(requests.length,1);
   context.activeCave='dragon';
+  context.context='dragon|room';
   render(standing,names,true);
+  assert.equal(elements.huntingTimerBossName.textContent,'Dragon 6');
+  assert.equal(elements.huntingTimerCave.textContent,'');
+  assert.equal(elements.huntingTimerBossPlaceholder.hidden,false);
   await new Promise(resolve=>setImmediate(resolve));
   const label=Array.from(requests[1],([name,emote])=>name+' ('+emote[0]+emote.slice(1).toLowerCase()+')').join(', ');
   assert.equal(new Set(requests[1].map(([,emote])=>emote)).size,3);
+  bossArt={name:'Ancient dragon',image};
   render(posed,label,true);
+  assert.equal(elements.huntingTimerBossName.textContent,'Ancient dragon');
+  assert.equal(elements.huntingTimerCave.textContent,'Dragon 6');
+  assert.equal(elements.huntingTimerBoss.alt,'Ancient dragon');
+  assert.equal(elements.huntingTimerBossPlaceholder.hidden,true);
   context.activeCave='';
   context.Math.random=()=>0;
   render(['bored','recruit','third'],'Sonia (Bored), Recruit, Third',false);
+  assert.equal(elements.huntingTimerBossName.textContent,'');
+  assert.equal(elements.huntingTimerCave.textContent,'');
   await new Promise(resolve=>setImmediate(resolve));
   render(posed,'Sonia (Bored), Recruit (Bored), Third (Bored)',false);
   party.pop();

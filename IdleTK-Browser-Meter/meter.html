@@ -21,23 +21,29 @@
   <div class="simpleReading"><b>Timers</b><span id="simpleTimers">Connect to IdleTK</span></div>
   <div class="timerPanels">
     <div class="huntingTimer">
-      <figure id="huntingEncounter" class="huntingEncounter">
-        <figcaption>
-          <div class="huntLocation"><h3>Hunting party</h3><span id="huntingTimerCave"></span></div>
-        </figcaption>
+      <figure id="huntingEncounter" class="huntingEncounter" aria-labelledby="huntingPartyHeading">
         <div class="huntFormation">
-          <div id="huntingTimerParty" class="timerParty" role="img" aria-label="Party"></div>
+          <div class="timerLineup">
+            <h3 id="huntingPartyHeading">Hunting party</h3>
+            <div id="huntingTimerParty" class="timerParty" role="img" aria-label="Party"></div>
+          </div>
           <div class="timerOpponent">
             <span class="timerVersus" aria-hidden="true">VS</span>
-            <div class="timerBoss">
-              <span id="huntingTimerBossPlaceholder" aria-hidden="true">?</span>
-              <img id="huntingTimerBoss" alt="" hidden>
+            <div class="timerEnemy">
+              <div class="timerBossCaption">
+                <strong id="huntingTimerBossName"></strong>
+                <span id="huntingTimerCave"></span>
+              </div>
+              <div class="timerBoss">
+                <span id="huntingTimerBossPlaceholder" aria-hidden="true">?</span>
+                <img id="huntingTimerBoss" alt="" hidden>
+              </div>
             </div>
           </div>
         </div>
         <div class="huntReadings">
-          <span class="huntingXp"><span>Time to full XP</span><strong id="huntingTimerValue">Connect to IdleTK</strong></span>
-          <span class="huntingXp" hidden title="Elapsed since the meter started observing this hunt"><span>Hunt elapsed</span><strong id="huntClock" role="timer" aria-label="Elapsed hunt time">—</strong></span>
+          <span>Full XP in <strong id="huntingTimerValue">Connect to IdleTK</strong></span>
+          <span class="huntingElapsed" hidden title="Elapsed since the meter started observing this hunt">Hunt elapsed <strong id="huntClock" role="timer" aria-label="Elapsed hunt time">—</strong></span>
         </div>
       </figure>
     </div>

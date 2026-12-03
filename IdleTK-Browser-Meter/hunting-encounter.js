@@ -149,7 +149,8 @@ function renderHuntingEncounter() {
   encounter.toggleAttribute('data-in-cave',hunting);
   encounter.toggleAttribute('data-has-party',hasParty);
   const art=cave ? huntingBossArt(cave) : null;
-  setText($('huntingTimerCave'),art?.name ? 'Hunting '+art.name+' · '+cave : cave);
+  setText($('huntingTimerBossName'),art?.name || cave);
+  setText($('huntingTimerCave'),art?.name ? cave : '');
   const image=$('huntingTimerBoss');
   image.hidden=!art;
   $('huntingTimerBossPlaceholder').hidden=!!art;
