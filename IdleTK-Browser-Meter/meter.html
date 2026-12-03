@@ -46,11 +46,6 @@
     </div>
   </div>
 </section>
-<details id="weaponTimers" class="weaponTimers">
-  <summary>Legendary weapons</summary>
-  <p id="weaponTimerMessage">Connect to IdleTK to see your weapons.</p>
-  <ul id="weaponTimerList" aria-label="Live legendary weapon timers"></ul>
-</details>
 <section class="huntSection" aria-labelledby="huntHeading">
 <h2 id="huntHeading">Hunt Overview</h2>
 <section id="meterIdle" aria-labelledby="meterIdleTitle">
@@ -140,6 +135,16 @@
     <section aria-labelledby="debuffUptimeHeading"><h3 id="debuffUptimeHeading">Enemy debuffs</h3>
       <p id="debuffCoverage"></p><ul id="debuffUptimeList"></ul></section>
   </div>
+</details>
+</div>
+<div id="legendaryPanel" class="dashboardDisclosure" data-widget-damage data-dashboard-panel="Legendary weapons" data-compact-label="Wpn">
+<div class="simpleReading"><b>Legendary weapons</b><span id="simpleWeapons"></span></div>
+<details id="weaponTimers" class="weaponTimers">
+  <summary>Legendary weapons</summary>
+  <div class="tablewrap"><table aria-label="Legendary weapon hunt totals"><thead><tr><th>Weapon</th><th>Owner</th><th>Total damage</th><th>Direct</th><th>Est. support</th><th>DPS</th><th>Natural procs</th><th>Forced procs</th><th>PPM</th></tr></thead><tbody id="weaponHuntStats"></tbody></table></div>
+  <p>PPM counts natural and forced procs per minute of captured hunt time. DPS uses the same clock. Total damage includes direct damage and estimated support credit.</p>
+  <p id="weaponTimerMessage">Connect to IdleTK to see your weapons.</p>
+  <ul id="weaponTimerList" aria-label="Live legendary weapon timers"></ul>
 </details>
 </div>
 <div id="combatPanel" data-widget-damage data-dashboard-panel="Combat breakdown" data-restore-label="Combat" data-compact-label="Fight">
@@ -254,4 +259,4 @@
   <form method="dialog" class="widgetSettingsActions"><button>Done</button></form>
 </dialog>
 <iframe id="archiveView" title="Hunt archive and leaderboards" hidden></iframe>
-<script src="display-number.js"></script><script src="mob-debuffs.js"></script><script src="support.js"></script><script src="client-builds.js"></script><script src="model.js"></script><script src="hunt-insights.js"></script><script src="power-board.js"></script><script src="power-board-store.js"></script><script src="meter.js"></script><script src="power-board-capture.js"></script><aside id="formulaTip" role="tooltip" hidden></aside><script src="weapon-data.js"></script><script src="formulas.js"></script><script src="table-sort.js"></script><script src="portrait-view.js"></script><script src="cave-catalog.js"></script><script src="cave-labels.js"></script><script src="database.js"></script><script src="hunt-summary.js"></script><script src="previous-hunt.js"></script><script src="hunt-lineups.js"></script><script src="hunt-simulator.js"></script><script src="simulator-check.js"></script><script src="performance.js"></script><script src="tier-catalog.js"></script><script src="hunt-rank-roster.js"></script><script src="damage-views.js"></script><script src="held-model.js"></script><script src="role-ratings.js"></script><script src="tier-model.js"></script><script src="poet-dps.js"></script><script src="tier-cycle.js"></script><script src="xp-progress.js"></script><script src="journal.js"></script><script src="supply-thresholds.js"></script><script src="exp-charms.js"></script><script src="cave-art.js"></script><script src="loadout-trials.js"></script><script src="hunt-capture.js"></script><script src="share-chart.js"></script><script src="roster-share.js"></script><script src="portraits.js"></script><script src="hunting-encounter.js"></script><script src="effect-sprites.js"></script><script src="research.js"></script><script src="ledger-navigation.js"></script><script src="crafter-timers.js"></script><script src="weapon-timers.js"></script><script src="meter-views.js"></script></body></html>
+<script src="display-number.js"></script><script src="mob-debuffs.js"></script><script src="support.js"></script><script src="client-builds.js"></script><script src="model.js"></script><script src="hunt-insights.js"></script><script src="power-board.js"></script><script src="power-board-store.js"></script><script src="meter.js"></script><script src="power-board-capture.js"></script><aside id="formulaTip" role="tooltip" hidden></aside><script src="weapon-data.js"></script><script src="formulas.js"></script><script src="table-sort.js"></script><script src="portrait-view.js"></script><script src="cave-catalog.js"></script><script src="cave-labels.js"></script><script src="database.js"></script><script src="hunt-summary.js"></script><script src="previous-hunt.js"></script><script src="hunt-lineups.js"></script><script src="hunt-simulator.js"></script><script src="simulator-check.js"></script><script src="performance.js"></script><script src="tier-catalog.js"></script><script src="hunt-rank-roster.js"></script><script src="damage-views.js"></script><script src="held-model.js"></script><script src="role-ratings.js"></script><script src="tier-model.js"></script><script src="poet-dps.js"></script><script src="tier-cycle.js"></script><script src="xp-progress.js"></script><script src="journal.js"></script><script src="supply-thresholds.js"></script><script src="exp-charms.js"></script><script src="cave-art.js"></script><script src="loadout-trials.js"></script><script src="hunt-capture.js"></script><script src="share-chart.js"></script><script src="roster-share.js"></script><script src="portraits.js"></script><script src="hunting-encounter.js"></script><script src="effect-sprites.js"></script><script src="research.js"></script><script src="ledger-navigation.js"></script><script src="crafter-timers.js"></script><script src="weapon-history.js"></script><script src="weapon-timers.js"></script><script src="meter-views.js"></script></body></html>

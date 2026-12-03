@@ -79,31 +79,77 @@ function weaponTimerCard(row) {
   return card;
 }
 
+// Group by wielder and effect family. Multiple slots can share the same credited hits.
+function huntWeaponReadings(rows,analysis,equipped,ms) {
+  const entries=new Map();
+  function entry(owner,key) {
+    const family=tierFamily(key),id=JSON.stringify([owner,family]);
+    if (!entries.has(id)) entries.set(id,{owner,family,direct:0,support:0,natural:0,forced:0,passive:false});
+    return entries.get(id);
+  }
+  for (const row of equipped||[]) entry(row.owner,row.key).passive=row.passive;
+  for (const row of rows) {
+    // Leaf swings identify a recipient. Provider credit is recorded separately.
+    const source=row.skill!=='Leaf charge'&&tierWeaponBucket(row.skill);
+    if (source) entry(row.actor,source.id)[source.support?'support':'direct']+=row.damage;
+  }
+  for (const [owner,{procs,bags,activations}] of analysis) {
+    for (const [family,e] of weaponActorEvidence({actor:owner,stats:{procs,bags,activations}})) {
+      const reading=entry(owner,family);
+      reading.natural=e.natural;
+      reading.forced=e.forced;
+    }
+  }
+  return [...entries.values()].map(r=>{
+    const total=r.direct+r.support,casts=r.natural+r.forced;
+    return {...r,total,dps:ms>0?total*1000/ms:null,ppm:ms>0&&(!r.passive||casts)?casts*60000/ms:null};
+  }).sort((a,b)=>b.total-a.total||a.owner.localeCompare(b.owner)||a.family.localeCompare(b.family));
+}
+
 function bindWeaponTimers() {
   const panel=$('weaponTimers'),list=$('weaponTimerList'),message=$('weaponTimerMessage');
-  let timer,busy=false,last='';
+  const widget=$('legendaryPanel'),body=$('weaponHuntStats'),simple=$('simpleWeapons');
+  let busy=false,last='',lastStats='';
+  function visible() {
+    return !document.hidden&&!widget.closest('[hidden],[data-panel-minimized]')&&(panel.open||widget.hasAttribute('data-simple'));
+  }
   function display(rows) {
     const note=!ready?'Connect to IdleTK to see your weapons.':!rows?'Waiting for the game scene.':!rows.length?'No active legendary weapons.':'';
     const signature=note+JSON.stringify(rows,(key,value)=>['rest','active'].includes(key)&&value!==null?Math.ceil(value/1000):value);
+    const hunt=snapshot(false);
+    const damage=damageView(hunt.rows,'Outgoing',widgetExcludesOverkill(widget.id));
+    const readings=huntWeaponReadings(damage.rows,huntAnalysis,rows,hunt.elapsed);
+    const number=n=>Number.isFinite(n)?displayValue(n):'—';
+    const lines=readings.map(r=>[rankWeapon(r.family).label,r.owner,number(r.total),number(r.direct),
+      number(r.support),number(r.dps),r.passive&&!r.natural?'—':r.natural,r.passive&&!r.forced?'—':r.forced,
+      Number.isFinite(r.ppm)?r.ppm.toFixed(1):'—']);
+    const statsKey=JSON.stringify([lines,note]);
+    if (lastStats!==statsKey) {
+      lastStats=statsKey;
+      body.replaceChildren(...lines.map(values=>{
+        const tr=document.createElement('tr');
+        for (const value of values) tr.insertCell().textContent=value;
+        return tr;
+      }));
+      simple.textContent=lines.map(cells=>cells[0]+' · '+cells[1]+' · '+cells[2]+' damage · '+cells[8]+' PPM').join('\n')||note;
+    }
     if (signature===last) return;
     last=signature;message.textContent=note;message.hidden=!note;list.replaceChildren(...(rows||[]).map(weaponTimerCard));
   }
   async function refresh() {
-    if (!panel.open || document.hidden || panel.closest('[hidden]') || busy) return;
+    if (!visible() || busy) return;
     if (!ready) {display(null);return}
     const token=generation,epoch=roomEpoch;
     busy=true;
     try {
       const expression='(()=>{const t=globalThis['+JSON.stringify(tag)+'];return ('+readWeaponTimers.toString()+')(t?.scene?.(),t?.weaponInfo,t?.debuffs)})()';
       const reply=await cmd('Runtime.evaluate',{expression,returnByValue:true});
-      if (panel.open) display(token===generation&&epoch===roomEpoch?reply.result?.value:null);
-    } catch {if (panel.open) display(null)}
+      if (visible()) display(token===generation&&epoch===roomEpoch?reply.result?.value:null);
+    } catch {if (visible()) display(null)}
     finally {busy=false}
   }
-  panel.addEventListener('toggle',()=>{
-    clearInterval(timer);
-    display(null);
-    if (panel.open) {refresh();timer=setInterval(refresh,500)}
-  });
+  panel.addEventListener('toggle',refresh);
+  new MutationObserver(refresh).observe(widget,{attributes:true,attributeFilter:['data-simple','data-panel-minimized']});
+  setInterval(refresh,500);
 }
 bindWeaponTimers();
