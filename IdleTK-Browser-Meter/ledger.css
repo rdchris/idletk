@@ -1070,7 +1070,10 @@ body>header img {width:28px;height:28px}
 }
 
 #lootPanel,#uptimePanel {--panel-control-space:88px}
-#consumablesPanel {--panel-control-space:116px}
+#consumablesPanel,#crafterTimers {--panel-control-space:116px}
+#crafterTimers[data-simple] {padding:0}
+#crafterTimers[data-simple]>:is(h2,.timerPanels) {display:none}
+#simpleTimers {white-space:normal;overflow-wrap:anywhere}
 .dashboardPanelActions .panelViewMode {width:48px;font:600 11px/1 system-ui}
 .simpleReading {display:none}
 [data-simple]>details {display:none}
@@ -1083,7 +1086,7 @@ body>header img {width:28px;height:28px}
 #simpleSupplies span {color:var(--supply-color,#f1e0c3)}
 #simpleSupplies span+span {margin-left:.35em}
 @media(max-width:520px){
-  :is(#lootPanel,#consumablesPanel,#uptimePanel)[data-simple] {
+  :is(#lootPanel,#consumablesPanel,#uptimePanel,#crafterTimers)[data-simple] {
     padding-top:30px;background:var(--hud);container-type:inline-size;
   }
   [data-simple]>.simpleReading {

@@ -136,6 +136,12 @@ function renderTimers() {
   empty.hidden=!!jobs?.length;
   if (!empty.hidden) setText(empty,!ready?'Connect to IdleTK to see your character’s crafting and digging jobs.':
     !jobs?'Waiting for the game to report your character’s jobs.':'No crafting or digging jobs for this character.');
+  const summary=[];
+  if(ready){
+    if(activeCave)summary.push('Hunt elapsed '+duration(elapsed()));
+    summary.push('Full XP: '+xp);
+    if(!rows.length)summary.push(jobs?'No crafting or digging jobs':'Waiting for jobs');
+  }
   for (const [index,item] of rows.entries()) {
     let row=list.children[index];
     if (!row) {
@@ -156,8 +162,11 @@ function renderTimers() {
     setText(labels.children[0],item.worker);
     setText(labels.children[1],item.task);
     setText(labels.children[2],item.detail);
-    setText(timer,item.remaining===null ? item.status : item.remaining>0 ? crafterCountdown(item.remaining) : 'Finishing…');
+    const value=item.remaining===null ? item.status : item.remaining>0 ? crafterCountdown(item.remaining) : 'Finishing…';
+    setText(timer,value);
+    summary.push(item.worker+' · '+item.task+': '+(item.paused&&item.remaining!==null?'Paused · ':'')+value);
     timer.classList.toggle('jobReady',item.complete);
   }
+  setText($('simpleTimers'),ready?summary.join('  |  '):'Connect to IdleTK');
   while (list.children.length>rows.length) list.lastElementChild.remove();
 }
