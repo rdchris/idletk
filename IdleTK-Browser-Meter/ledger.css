@@ -971,7 +971,7 @@ body.hidePortraits #combatBreakdown :is(#partyFaces,#partyShareLegend .shareArt)
   background:linear-gradient(90deg,var(--hud-line),transparent);
 }
 .timerPanels {
-  --timer-sprite-height:80px;
+  --timer-sprite-height:96px;
   display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;
 }
 .huntingTimer {flex:1 1 430px;min-width:0;display:grid}
@@ -1016,7 +1016,7 @@ body.hidePortraits #combatBreakdown :is(#partyFaces,#partyShareLegend .shareArt)
 .craftingJobs,.crafterTimers ul {display:contents}
 .crafterTimers p {flex:0 1 220px;align-self:center;margin:6px;color:#e0ceb0}
 .crafterTimers li {flex:0 0 122px;box-sizing:border-box;max-width:100%}
-.crafterTimers li img {grid-row:2;max-width:100%;align-self:end;justify-self:center;object-position:center bottom}
+.crafterTimers li img {grid-row:2;height:88px;max-width:100%;align-self:end;justify-self:center;object-position:center bottom}
 .crafterTimers li div {display:grid;align-content:start;gap:2px;padding-bottom:4px;overflow-wrap:anywhere}
 .crafterTimers li small {color:#ffe5bb;font:600 15px/1.2 var(--title)}
 .crafterTimers li strong,.crafterTimers li span {color:#dbc7a8;font:12px/1.25 system-ui,sans-serif}
