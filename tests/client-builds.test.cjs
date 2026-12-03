@@ -22,13 +22,13 @@ test('build profiles select their own recruit credit function and Wind Master re
 
 test('unversioned and retagged bundles use the matching party profile', () => {
   const probe = vm.runInContext('probes[0]', meter);
-  for (const [id,helper] of [['722672a1fed8','kk'],['00dd2ff6f25e','Ek'],['c316a79ef396','Lk'],['90eec88e5d79','P2'],['9f6aeea5afea','fx']]) {
+  for (const [id,helper] of [['722672a1fed8','kk'],['00dd2ff6f25e','Ek'],['c316a79ef396','Lk'],['90eec88e5d79','P2'],['9f6aeea5afea','fx'],['bd557f63090e','Dx']]) {
     const source = 'function '+helper+'(n,e,t=n?._scene?.time?.now??0){let s=Number(e)||0';
     const profile = meter.clientProfile(id);
     assert.equal(profile.site(probe).prefix+profile.site(probe).anchor, source);
     for (const build of ['future-build', null]) assert.equal(meter.clientProfile(build, source), profile);
   }
-  assert.equal(meter.clientProfile(null).code('kk'), 'fx');
+  assert.equal(meter.clientProfile(null).code('kk'), 'Dx');
   assert.equal(meter.clientProfile('c316a79ef396').code('O,I', 'amber-drops'), 'I,C');
   assert.equal(meter.clientProfile('90eec88e5d79').code('O,I', 'amber-drops'), 'C,I');
 });
@@ -164,7 +164,7 @@ test('drop capture records raw ambers, food, and items across client builds', ()
     .map((identifier,i)=>({item:{identifier},amount:i+1}));
   items.push({item:null,amount:1},{item:{identifier:'vita_snack',name:'Vita snack'},amount:5},
     {item:{identifier:'cooked_meal',name:'Cooked meal',master_type:'food'},amount:2});
-  for(const [build,loot] of [['722672a1fed8','I'],['00dd2ff6f25e','I'],['c316a79ef396','C'],['90eec88e5d79','I'],['9f6aeea5afea','R']]){
+  for(const [build,loot] of [['722672a1fed8','I'],['00dd2ff6f25e','I'],['c316a79ef396','C'],['90eec88e5d79','I'],['9f6aeea5afea','R'],['bd557f63090e','R']]){
     const site=meter.clientProfile(build).site(probe),events=[];
     const scene={_mapId:'room',player:{_autoConsumeKind:item=>item.identifier==='vita_snack'?'hp':null}};
     vm.runInNewContext('(function(){'+site.action+'}).call(scene)',

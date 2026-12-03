@@ -109,9 +109,26 @@ function mappedProfile(names,locals,overrides={}){
   const code=(source,site)=>currentCode(source,site,names,locals);
   return {code,site:probe=>currentSite({...probe,...overrides[probe.kind]},code),extra:[summonSite]};
 }
-const currentClientBuild='9f6aeea5afea';
+const buildBd557Names={
+  kk:'Dx', Dw:'zk', y_:'j_', ou:'e0', YDe:'OBe', wn:'An', cV:'mQ', Pm:'lb', Ude:'bme', Fr:'ci',
+  Bm:'hb', n7:'HA', ts:'Ht', en:'Ks', pt:'pt', Ft:'Bt', ro:'ko', yh:'Kh', E1:'wy', RDe:'xme', zm:'xb',
+  Ede:'Zpe', Lvt:'q4t', Pvt:'Q4t', ZS:'IA', VL:'_P', EDe:'_Be', Bz:'zq', BNe:'AHe', KNe:'THe',
+  Ade:'qpe', Sde:'Xpe', QNe:'BHe', qNe:'HHe', Nvt:'V4t', Ovt:'z4t', pf:'Hf', Ho:'jo', C_:'np',
+  Bo:'Uo', B1:'Cy', h7:'$A', T1:'yy', A1:'gy', X7:'OT', D1:'My', kr:'Hr', J$e:'aXe', p7:'zA', m8:'PP',
+  Dn:'Rn', g2:'C2', r7:'FA', j0:'yu', H1:'Iy', j4:'KI', l7:'N2', k2:'L2', Um:'wb', h4:'tI', T2:'F2',
+  l0e:'Hme', MV:'OQ', EV:'CQ', bV:'HI', y0e:'Vme', H_:'cp', xa:'Ia', Y0:'wu', H7t:'s6t', z1:'Fy',
+  bSt:'NRt', Ms:'Os', FDe:'TBe', KDe:'ABe', IL:'X9', T_:'Z_', R1:'xy', qL:'mP', ld:'Kd', F0:'pu',
+  XR:'PI', s8:'xP', Zz:'oQ', LNe:'xHe', jde:'mme', gl:'Rl', i7t:'AIt', Oe:'Me', dt:'_t', os:'rs',
+  ke:'we'
+};
+const buildBd557SiteNames={
+  'spite-estimate':{e:'t'}, 'spite-credit':{e:'t',r:'l',a:'e'},
+  'physical-estimate':{I:'R',M:'C'}, 'amber-drops':{I:'R',R:'M'}, destiny_spear:{r:'c'}
+};
+const currentClientBuild='bd557f63090e';
 const clientProfiles=new Map([
-  [currentClientBuild,mappedProfile(build9f6Names,build9f6SiteNames,build9f6SiteOverrides)],
+  [currentClientBuild,mappedProfile(buildBd557Names,buildBd557SiteNames,build9f6SiteOverrides)],
+  ['9f6aeea5afea',mappedProfile(build9f6Names,build9f6SiteNames,build9f6SiteOverrides)],
   ['90eec88e5d79',mappedProfile(build90eecNames,{...siteNames,destiny_spear:{r:'c'}})],
   ['c316a79ef396',mappedProfile(c316Names,c316SiteNames)],
   ['00dd2ff6f25e',mappedProfile(clientNames,siteNames)],
