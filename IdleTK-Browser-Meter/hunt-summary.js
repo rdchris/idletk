@@ -213,6 +213,25 @@ function renderLootList(panel,drops,empty,group,tracked){
     return row;
   }));
 }
+function renderSimpleLoot(list,rows){
+  const icons=JSON.stringify(rows.map(({icon,id})=>[icon,id]));
+  if(list.dataset.icons!==icons){
+    list.dataset.icons=icons;
+    list.replaceChildren();
+    for(const {icon,id} of rows){
+      const item=document.createElement('span');
+      item.className='simpleLootItem';
+      if(icon||id)item.append(lootIcon(icon,id));
+      item.append(document.createElement('span'));
+      list.append(item);
+    }
+  }else refreshLootIcons(list);
+  rows.forEach(({label,amount},index)=>{
+    const field=list.children[index].lastElementChild;
+    const text=label+' '+(Number.isFinite(amount)?lootNumber.format(amount):'—');
+    if(field.textContent!==text)field.textContent=text;
+  });
+}
 function renderHuntLoot(root,hunt,archiveKey,defaultOpen=true){
   const categories=[['Ambers','amber'],['Gold','raw-gold'],['Food','fried-egg'],['Items','relic-pouch']];
   if(!root.children.length){
@@ -244,7 +263,7 @@ function renderHuntLoot(root,hunt,archiveKey,defaultOpen=true){
   let defaultSummary;
   if(livePanel){
     const labels=['Amber',hasKillGold&&!hasGatheredGold?'Kill gold':'Gold','Food','Items'];
-    defaultSummary=labels.map((label,i)=>label+' '+(Number.isFinite(values[i])?lootNumber.format(values[i]):'—')).join(' · ');
+    defaultSummary=labels.map((label,i)=>({label,amount:values[i],icon:categories[i][1]}));
   }
   const asDrops=rows=>rows.map(({id,name,amount})=>({id,label:name,amount,multiplier:true}));
   const breakdowns=[
@@ -275,14 +294,17 @@ function renderHuntLoot(root,hunt,archiveKey,defaultOpen=true){
         if(!row){
           const known=category==='Gold'?hasKillGold&&(key==='From kills'||hasGatheredGold):observed;
           row={trackKey:key,label,amount:known?0:null};
+          if(category==='Gold')row.icon='raw-gold';
+          else if(category==='Ambers'&&Object.hasOwn(rawAmberLabels,key))row.icon=key;
+          else if(category==='Food'||category==='Items')row.id=key;
           rows.push(row);
         }
-        trackedSummary.push(label+' '+(Number.isFinite(row.amount)?lootNumber.format(row.amount):'—'));
+        trackedSummary.push({label,amount:row.amount,icon:row.icon,id:row.id});
       }
     }
     renderLootList(panel,rows,empty,group,tracked);
   });
-  if(livePanel)setText($('simpleLoot'),trackedSummary.length?trackedSummary.join(' · '):defaultSummary);
+  if(livePanel)renderSimpleLoot($('simpleLoot'),trackedSummary.length?trackedSummary:defaultSummary);
 }
 function newHuntSummary(id){
   return {id,targetReadings:new Map(),members:new Map(),models:new Map(),segments:new Map(),rooms:new Set(),roomKeys:new Set(),actors:new Map(),supportByActor:new Map(),caves:new Set(),complete:false,damage:0,ended:0,

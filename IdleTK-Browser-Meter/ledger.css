@@ -1083,7 +1083,10 @@ body>header img {width:28px;height:28px}
 }
 .simpleReading>span {min-width:0;overflow-x:auto;color:#f1e0c3;scrollbar-width:thin}
 #simpleSupplies span {color:var(--supply-color,#f1e0c3)}
-#simpleSupplies span+span {margin-left:.35em}
+.simpleSupply,.simpleLootItem {display:inline-flex;align-items:center;gap:3px;vertical-align:middle}
+.simpleLootItem+.simpleLootItem {margin-left:.6em}
+.simpleReading img {width:18px;height:18px;object-fit:contain;image-rendering:pixelated;vertical-align:middle}
+.simpleSupply+.simpleSupply {margin-left:.35em}
 @media(max-width:520px){
   :is(#lootPanel,#consumablesPanel,#uptimePanel,#crafterTimers,#legendaryPanel)[data-simple] {
     padding-top:30px;background:var(--hud);container-type:inline-size;
@@ -1091,7 +1094,7 @@ body>header img {width:28px;height:28px}
   [data-simple]>.simpleReading {
     gap:5px;padding-inline:5px;font-size:clamp(10px,3.3cqi,13px);
   }
-  #simpleSupplies span+span {margin-left:0}
+  .simpleSupply+.simpleSupply {margin-left:0}
   #simpleExp,#simpleMana {font-size:0}
   :is(#simpleExp,#simpleMana)::after {content:attr(data-short);font-size:clamp(10px,3.3cqi,13px)}
 }

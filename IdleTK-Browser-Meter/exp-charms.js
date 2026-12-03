@@ -175,8 +175,17 @@ function renderConsumableIcon(image,id,fallback=null){
   image.hidden=!src;
 }
 
-function renderFoodRows(list,foods,stockText,detailText){
+function renderFoodRows(list,foods,stockText,detailText,simpleIcons){
+  while(simpleIcons.children.length>foods.length)simpleIcons.lastElementChild.remove();
   for(const [index,food] of foods.entries()){
+    let compact=simpleIcons.children[index];
+    if(!compact){
+      compact=document.createElement('img');
+      compact.alt='';
+      simpleIcons.append(compact);
+    }
+    compact.title=food.name;
+    renderConsumableIcon(compact,food.id);
     let row=list.children[index];
     if(!row){
       row=document.createElement('li');
@@ -212,7 +221,7 @@ function renderManaFoods(meter,time,estimatedTimeLeft,markSupplyTime){
     markSupplyTime(row,eta);
     if(!activeCave)return '';
     return eta===null?'Measuring use rate':estimatedTimeLeft(eta);
-  });
+  },$('simpleManaIcons'));
   return shortest;
 }
 function renderVitaFoods(meter,used,time,tracked){
@@ -231,7 +240,7 @@ function renderVitaFoods(meter,used,time,tracked){
     if(!activeCave)return food.enabled?'Auto-eat on':'Auto-eat off';
     const use=tracked?fmt.format(food.used)+' eaten this hunt':'Use tracking unavailable';
     return food.enabled?'Auto-eat · '+use:use;
-  });
+  },$('simpleVitaIcons'));
   return stock?rows.reduce((sum,food)=>sum+food.count,0):null;
 }
 
@@ -312,6 +321,9 @@ function renderExpCharms(meter,time,manaFoods,meal,vitaFoods,vitaFoodUsed,tracks
   const mealIcon=$('mealSupplyIcon');
   mealIcon.title=mealIcon.alt=mealId?itemName(mealId):'';
   renderConsumableIcon(mealIcon,mealId);
+  $('simpleMealIcons').title=mealIcon.title;
+  renderConsumableIcon($('simpleMealIcons'),mealId);
+  renderConsumableIcon($('simpleExpIcons'),sample?.id?.replace(/_p{1,3}$/,''),'icons/charm-header.png');
   show('mealEta',!fresh?'Awaiting reading':mealMs===0?'Out of meals':label(mealMs),mealMs);
   const compactTime=ms=>ms===0?'0':label(ms).replace('<1 min','<1m').replace(' 0m','').toUpperCase();
   function simple(id,name,ms,fallback){

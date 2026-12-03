@@ -120,6 +120,24 @@ test('Loot shows the counts and game icons of each collapsible group',async()=>{
   assert.deepEqual(contents(items),[['No drops']]);
 });
 
+test('simple loot shows category icons and keeps tracked item sprites as quantities change',()=>{
+  const prefs=new Map(),{env,$}=view(prefs);
+  const root=$('liveLoot'),list=$('simpleLoot');
+  root.id='liveLoot';
+  const drop={id:'roasted_chicken',name:'Roasted chicken',group:'food',amount:3};
+  env.renderHuntLoot(root,{lootDrops:[drop]});
+  assert.deepEqual(list.children.map(item=>item.children[0].src),
+    ['icons/amber.png','icons/raw-gold.png','icons/fried-egg.png','icons/relic-pouch.png']);
+  prefs.set('ledger-tracked-loot-Food',JSON.stringify([[drop.id,drop.name]]));
+  env.renderHuntLoot(root,{lootDrops:[drop]});
+  const [image,count]=list.children[0].children;
+  assert.equal(image.dataset.lootItemId,drop.id);
+  assert.equal(count.textContent,'Roasted chicken 3');
+  env.renderHuntLoot(root,{lootDrops:[]});
+  assert.equal(list.children[0].children[0],image);
+  assert.equal(count.textContent,'Roasted chicken 0');
+});
+
 test('an unchanged, open loot list fills in its icons when the game connection becomes available',async()=>{
   const {env}=view(),root=env.document.createElement('details'),requests=[];
   const data='data:image/png;base64,YWJj';

@@ -274,12 +274,15 @@ test('consumables pair each food with its sprite and follow meal changes and exp
   await renderIcons(time,foods,meal);
   assert.equal(icon.src,sprite('roasted_chicken'));
   assert.equal(icon.alt,'Roasted Chicken');
+  assert.equal($('simpleMealIcons').src,sprite('roasted_chicken'));
+  assert.deepEqual($('simpleManaIcons').children.map(icon=>icon.src),[sprite('herb_pipe'),sprite('aged_wine')]);
   assert.equal($('mealStock').textContent,'Fried Egg · 1 in bag');
   assert.equal(list.children[0].children[0].children[0].src,sprite('herb_pipe'));
   assert.equal(list.children[1].children[0].children[0].src,sprite('aged_wine'));
   assert.deepEqual(requests,['herb_pipe','aged_wine','roasted_chicken']);
   await renderIcons(time+activeMs,{...foods,items:[foods.items[1]]},meal);
   assert.equal(icon.src,sprite('fried_egg'));
+  assert.equal($('simpleMealIcons').src,sprite('fried_egg'));
   assert.equal(list.children[0].children[0].children[0].src,sprite('aged_wine'));
   render(time+90001,null,foods,meal);
   assert.equal(icon.hidden,true);
