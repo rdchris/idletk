@@ -29,9 +29,13 @@ function createShareMember(name){
   button.append(label,amount,bar);
   const face=document.createElement('button');face.type='button';face.tabIndex=-1;face.className='partyFace';
   face.onclick=button.onclick;
-  const image=document.createElement('img');image.alt='';image.className='faceThumb';face.append(image);
+  const image=document.createElement('img');image.alt='';image.className='faceThumb';const art=document.createElement('span');art.className='shareArt';
+  const frame=document.createElement('span');frame.className='sharePortrait';frame.append(image);
+  const weapon=document.createElement('img');weapon.className='shareWeapon';weapon.alt='';weapon.hidden=true;
+  weapon.onerror=()=>{weapon.hidden=true;art.classList.remove('armed')};
+  art.append(frame,weapon);face.append(art);
   $('partyFaces').append(face);
-  return {item,button,amount,face,image};
+  return {item,button,amount,face,image,art,frame,weapon};
 }
 function positionShareFace(face,position){
   face.hidden=!position;
@@ -48,7 +52,7 @@ function drawShareModel(member,source,position,plotWidth){
   if(!image){
     image=document.createElement('img');image.alt='';image.hidden=true;
     image.addEventListener('load',()=>{updated=true});
-    member.face.append(image);member.model=image;
+    member.frame.append(image);member.model=image;
   }
   if(image.getAttribute('src')!==source)image.src=source;
   const {naturalWidth:w,naturalHeight:h}=image;
@@ -93,7 +97,17 @@ function drawPartyShare(view,people){
     const percentage=total?(100*fraction).toLocaleString(undefined,{maximumFractionDigits:1})+'%':'—';
     setText(member.amount,percentage);
     member.item.style.setProperty('--share',100*fraction+'%');
-    const detail=name+' · '+percentage+' · '+(Number.isFinite(row.damage)?fmt.format(row.damage):'—')+' '+unit;
+    const equipped=person.equipped||'';
+    if(member.equipped!==equipped){
+      member.equipped=equipped;
+      const weapon=equipped&&rankWeapon(equipped);
+      member.weaponLabel=weapon?.label;
+      member.weapon.hidden=!weapon?.icon;
+      member.art.classList.toggle('armed',!!weapon?.icon);
+      if(weapon?.icon)member.weapon.src='weapon-icons/'+weapon.icon+'.png';
+      else member.weapon.removeAttribute('src');
+    }
+    const detail=name+' · '+percentage+' · '+(Number.isFinite(row.damage)?fmt.format(row.damage):'—')+' '+unit+(member.weaponLabel?' · '+member.weaponLabel:'');
     member.button.title=detail;member.button.setAttribute('aria-label',detail+' · View skills');
     member.face.title=detail;
     const source=person.face||rosterClassIcon(name,person);
@@ -106,12 +120,12 @@ function drawPartyShare(view,people){
       member.image.src=source;
     }
     const position=positions.get(name);
-    const standing=drawShareModel(member,person.pose==='front-idle'&&person.portrait,position?.model,plotWidth);
+    const standing=drawShareModel(member,member.weapon.hidden&&person.pose==='front-idle'&&person.portrait,position?.model,plotWidth);
     member.image.hidden=standing;
     const inLegend=row.damage>0&&!position&&total>0;
     if(inLegend){
-      if(member.image.parentNode!==member.button)member.button.prepend(member.image);
-    }else if(member.image.parentNode!==member.face)member.face.append(member.image);
+      if(member.art.parentNode!==member.button)member.button.prepend(member.art);
+    }else if(member.art.parentNode!==member.face)member.face.append(member.art);
     positionShareFace(member.face,standing?position.model:position);
   }
 }

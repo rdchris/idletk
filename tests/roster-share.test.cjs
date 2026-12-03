@@ -86,7 +86,7 @@ test('an oversized slice keeps its badge and slivers leave room for the legend',
 test('standing model visibility follows the loaded image bounds and chart width', () => {
   const image = {naturalWidth:0, naturalHeight:0, complete:false, getAttribute: () => image.src,
     addEventListener() {}};
-  const member = {face:{append: node => assert.equal(node, image)}};
+  const member = {frame:{append: node => assert.equal(node, image)}};
   const frames = [];
   const context = vm.createContext({$: () => ({}), document:{createElement: () => image},
     showPortrait: (_image, _source, _align, size) => frames.push(size)});

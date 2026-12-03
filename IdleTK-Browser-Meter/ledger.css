@@ -490,20 +490,24 @@ body:not(.hidePortraits) .rosterWrap:has(#party .portrait) > table {min-width:32
 .partyPlot {grid-area:plot;position:relative;width:100%;aspect-ratio:1}
 .partyPlot canvas {position:absolute;inset:0;width:100%;max-width:none;height:100%;cursor:pointer}
 #partyFaces {position:absolute;inset:0;pointer-events:none}
-.partyFace {position:absolute;z-index:1;transform:translate(-50%,-50%);box-sizing:border-box;aspect-ratio:1;min-height:0;padding:0;overflow:hidden;display:grid;place-items:center;pointer-events:auto;border:2px solid var(--slice);border-radius:50%;background:#34251a;box-shadow:0 0 0 1px #f2d8a7,0 1px 3px #170d09aa}
-.partyFace .faceThumb,#partyShareLegend img {width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
-.partyFace img.classFace {position:absolute;left:-23%;top:-15%;width:146%;height:146%;max-width:none}
-#partyFaces [hidden],.rosterShare[hidden] {display:none}
+.partyFace {position:absolute;z-index:1;transform:translate(-50%,-50%);box-sizing:border-box;aspect-ratio:1;min-height:0;padding:0;pointer-events:auto;background:transparent;border:0}
+.shareArt {display:block;position:relative;width:100%;aspect-ratio:1}
+.sharePortrait {position:absolute;inset:0;display:grid;place-items:center;overflow:hidden;box-sizing:border-box;border:2px solid var(--slice);border-radius:50%;background:#34251a;box-shadow:0 0 0 1px #f2d8a7,0 1px 3px #170d09aa}
+.shareArt.armed .sharePortrait {inset:4% 19% 19% 4%}
+.shareArt .faceThumb {width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
+.shareArt img.classFace {position:absolute;left:-23%;top:-15%;width:146%;height:146%;max-width:none}
+.shareWeapon {position:absolute;left:55%;top:55%;width:42%;height:42%;box-sizing:border-box;object-fit:contain;padding:2px;border:1px solid #f2d8a7;border-radius:50%;background:#211710;image-rendering:pixelated}
+.shareArt [hidden],#partyFaces [hidden],.rosterShare[hidden] {display:none}
 #partyShareLegend {grid-area:legend;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-self:center;align-content:start;gap:6px 16px;max-height:248px;overflow:auto;list-style:none;margin:0;padding:4px 0}
 #partyShareLegend button {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:5px 8px;width:100%;padding:5px 2px;color:#f4dfbf;text-align:left;background:transparent;border:0;font-size:13px}
 #partyShareLegend button:hover {color:#fff4da;background:#3a291e}
 #partyShareLegend button>span {overflow-wrap:anywhere}
-#partyShareLegend button>span::before {content:'';display:inline-block;width:8px;height:8px;margin-right:6px;border-radius:50%;background:var(--slice)}
+#partyShareLegend button>span:not(.shareArt)::before {content:'';display:inline-block;width:8px;height:8px;margin-right:6px;border-radius:50%;background:var(--slice)}
 #partyShareLegend strong {font-family:var(--display);font-variant-numeric:tabular-nums;font-size:13px}
 #partyShareLegend i {grid-column:1/-1;height:5px;border-radius:2px;background:linear-gradient(to right,var(--slice) var(--share),#554030 var(--share))}
-#partyShareLegend button:has(img) {grid-template-columns:auto minmax(0,1fr) auto}
-#partyShareLegend img {width:36px;height:36px;border:1px solid var(--slice);border-radius:50%;background:#34251a}
-body.hidePortraits #combatBreakdown :is(#partyFaces,#partyShareLegend img) {visibility:hidden}
+#partyShareLegend button:has(.shareArt) {grid-template-columns:auto minmax(0,1fr) auto}
+#partyShareLegend .shareArt {width:36px}
+body.hidePortraits #combatBreakdown :is(#partyFaces,#partyShareLegend .shareArt) {visibility:hidden}
 .rosterShare #partyPieLabel {display:none}
 .rosterShare.emptyShare .rosterShareBody {display:none}
 .rosterShare.emptyShare {display:block;padding:8px 12px}
