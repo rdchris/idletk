@@ -76,7 +76,7 @@ function readCrafterJobs(scene, orderTime, paceFor, now=Date.now()) {
     const paused=left>0 && !!player.digSession;
     const sinceTick=Number.isFinite(hire.tickAt) ? Math.max(0,now-hire.tickAt) : 0;
     const task=hire.depth ? humanize(hire.depth)+' mine' : 'Mining';
-    add('Thane’s digger','thane',task,paused ? 'Paused while you dig' : left===0 ? 'Collect from Thane' : '',
+    add(hire.depth==='earth' ? 'Earth Miner' : 'Thane’s digger','thane',task,paused ? 'Paused while you dig' : left===0 ? 'Collect from Thane' : '',
       left===0 ? 'Ready to collect' : paused ? 'Paused' : 'In progress',
       left===null || left===0 ? null : paused ? left : Math.max(0,left-sinceTick));
   }
@@ -140,10 +140,11 @@ function renderTimers() {
       const image=document.createElement('img'), labels=document.createElement('div');
       image.alt='';
       labels.append(document.createElement('small'),document.createElement('strong'),document.createElement('span'));
-      row.append(image,labels,document.createElement('b'));
+      row.append(labels,image,document.createElement('b'));
       list.append(row);
     }
-    const [image,labels,timer]=row.children;
+    const [labels,image,timer]=row.children;
+    row.classList.toggle('minerJob',item.sprite==='thane');
     image.hidden=!item.sprite;
     if (item.sprite) {
       const src='crafter-sprites/'+item.sprite+'.png';

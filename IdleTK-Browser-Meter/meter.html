@@ -18,11 +18,7 @@
     <div class="huntingTimer">
       <figure id="huntingEncounter" class="huntingEncounter">
         <figcaption>
-          <div class="huntLocation"><h3>Hunting</h3><span id="huntingTimerCave"></span></div>
-          <div class="huntReadings">
-            <span class="huntingXp"><span>Time to full XP</span><strong id="huntingTimerValue">Connect to IdleTK</strong></span>
-            <span class="huntingXp" hidden title="Elapsed since the meter started observing this hunt"><span>Hunt elapsed</span><strong id="huntClock" role="timer" aria-label="Elapsed hunt time">—</strong></span>
-          </div>
+          <div class="huntLocation"><h3>Hunting party</h3><span id="huntingTimerCave"></span></div>
         </figcaption>
         <div class="huntFormation">
           <div id="huntingTimerParty" class="timerParty" role="img" aria-label="Party"></div>
@@ -34,11 +30,15 @@
             </div>
           </div>
         </div>
+        <div class="huntReadings">
+          <span class="huntingXp"><span>Time to full XP</span><strong id="huntingTimerValue">Connect to IdleTK</strong></span>
+          <span class="huntingXp" hidden title="Elapsed since the meter started observing this hunt"><span>Hunt elapsed</span><strong id="huntClock" role="timer" aria-label="Elapsed hunt time">—</strong></span>
+        </div>
       </figure>
     </div>
     <div class="craftingJobs">
       <p id="crafterEmpty">Connect to IdleTK to see your character’s crafting and digging jobs.</p>
-      <ul id="crafterJobs" aria-label="Main character’s crafting and digging timers"></ul>
+      <ul role="list" id="crafterJobs" aria-label="Main character’s crafting and digging timers"></ul>
     </div>
   </div>
 </section>
