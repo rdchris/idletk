@@ -431,19 +431,19 @@ test('cave route renders standing lineups, sorts by both DPS metrics and reranks
   assert.equal($('recentCaveTitle').textContent, 'Last 3 hunts in Dragon 6');
   assert.equal(meta(recent()[0])[2].textContent, 'Cave DPS rank #1 of 3');
   assert.equal(meta(recent()[1])[2].textContent, 'Cave DPS rank #3 of 3');
-  const dragonMember = recent()[1].children[1].children[0].children[1].children[0].children[1];
+  const dragonMember = recent()[1].children[1].children[0].children[0].children[1].children[0].children[1];
   assert.deepEqual(dragonMember.children.map(label => label.textContent), ['Party #1', 'Own #3/3']);
   const scores = recent()[1].children[4].children[1].children[2].children;
   assert.deepEqual(scores.map(row => row.children.map(cell => cell.textContent)),
     [['Sonia','36','36','#3'], ['Ari','24','24','#3']]);
-  const stage=recent()[0].children[1],stages=stage.children[0].children;
+  const stage=recent()[0].children[1].children[0],stages=stage.children[0].children;
   assert.deepEqual(stages.map(item => item.className), ['archiveMonster', 'archiveParty']);
   assert.equal(stages[0].children[0].src, 'data:image/png;base64,monster');
   assert.match(stage.style['--cave-ground'],/terrain/);
-  const trends=recent()[1].children[2].children[1].children;
-  assert.deepEqual(trends.map(block=>block.children[2].textContent),['50% below','100% above','50% above','On target']);
-  assert.deepEqual(trends.slice(0,2).map(block=>block.children[3].textContent),['Prior 1 avg 120','Prior 1 avg 30']);
-  assert.match(trends[2].children[3].textContent,/^Prior 1 avg /);
+  const trends=recent()[1].children[2].children[1].children[1].children;
+  assert.deepEqual(trends.map(block=>block.children[3].textContent),['−50%','+100%','+50%','0%']);
+  assert.deepEqual(trends.slice(0,2).map(block=>block.children[2].textContent),['120','30']);
+  assert.equal(trends[2].children[2].textContent,'7.2K');
   assert.deepEqual(stages[1].children.map(member => member.children[0].children[0].portrait),
     ['data:image/png;base64,Sonia', 'data:image/png;base64,Ari']);
   for (const member of stages[1].children) {
@@ -456,7 +456,7 @@ test('cave route renders standing lineups, sorts by both DPS metrics and reranks
   await env.openHuntArchive($('archiveCaves').children[1].href.split('/')[1]);
   assert.equal($('archiveCaveTitle').textContent, 'Dragon 6');
   const cards = $('archiveCaveHunts').children;
-  const cardTrends = card => card.children[2].children[1].children;
+  const cardTrends = card => card.children[2].children[1].children[1].children;
   const listDps = () => $('archiveCaveHunts').children.map(card => cardTrends(card)[0].children[1].textContent);
   assert.deepEqual(listDps(), ['180', '120', '60']);
   assert.deepEqual(cardTrends(cards[2]).slice(2).map(block => block.children[0].textContent),

@@ -28,8 +28,14 @@ function renderHuntDuel(){
   const labels=$('huntPicks'),box=$('huntDuelTable');
   labels.replaceChildren();box.replaceChildren();
   for(const side of ['A','B']){
-    const h=picks[side],label=document.createElement('span');
-    label.textContent='Hunt '+side+' · '+(h?huntDate(h):'Choose a hunt');labels.append(label);
+    const h=picks[side],card=lineupElement(labels,'div','duelPick recentCardParty');
+    const heading=lineupElement(card,'div','duelPickHeading');
+    lineupElement(heading,'strong','','Hunt '+side+' · '+(h?h.cave||'Unknown cave':'Choose a hunt'));
+    if(!h)continue;
+    lineupElement(heading,'span','',huntDate(h));
+    const roster=rankedHuntRoster(h,true);
+    renderArchiveParty(lineupElement(card,'div','archivePartyStage recentPartyStage'),
+      {...h,caveName:h.cave,roster},{members:recentPartyPositions(roster)});
   }
   const {A,B}=picks;if(!A||!B)return;
   const rows=[];
@@ -37,16 +43,27 @@ function renderHuntDuel(){
     const diff=Number.isFinite(a)&&Number.isFinite(b)?b-a:null;
     rows.push([label,huntNumber(a),huntNumber(b),diff===null?'—':(diff>0?'+':'')+format(diff)]);
   }
-  compare('Sentry damage',A.sentryDamage,B.sentryDamage);
   compare('Sentry DPS',A.sentryDps,B.sentryDps);
+  compare('Full-hunt XP/hour',A.rate,B.rate);
+  compare('Sentry damage',A.sentryDamage,B.sentryDamage);
+  compare('Full-hunt kill XP',A.xp,B.xp);
   const timeDifference=Number.isFinite(A.sentryMs)&&Number.isFinite(B.sentryMs)?B.sentryMs-A.sentryMs:null;
   rows.push(['Sentry Room time',formatSentryDuration(A.sentryMs),formatSentryDuration(B.sentryMs),
     timeDifference===null?'—':(timeDifference>0?'+':timeDifference<0?'−':'')+formatSentryDuration(Math.abs(timeDifference))]);
   compare('Sentry seconds with damage coverage',A.confirmedSentryMs/1000,B.confirmedSentryMs/1000);
   compare('DPS per 1M Sonia max mana',A.sentryDpsPerMana,B.sentryDpsPerMana);
   rows.push(['Cave / rooms',A.cave||A.rooms||'—',B.cave||B.rooms||'—','—']);
-  for(const [key,label] of [['xp','Full-hunt kill XP'],['rate','Full-hunt XP / hour'],['cap','Full-hunt average max mana']])compare(label,A[key],B[key]);
-  metricTable(box,['Metric','Hunt A','Hunt B','B − A'],rows);
+  compare('Full-hunt average max mana',A.cap,B.cap);
+  const summary=lineupElement(box,'div','duelScores tablewrap');
+  const headers=['Metric','Hunt A','Hunt B','B − A'];
+  metricTable(summary,headers,rows.slice(0,4));
+  for(const row of summary.querySelectorAll('tbody tr')){
+    const cell=row.cells[3];
+    if(/^[+−-]/.test(cell.textContent))cell.dataset.direction=cell.textContent.startsWith('+')?'up':'down';
+  }
+  const context=lineupElement(box,'details','duelContext');
+  lineupElement(context,'summary','','Timing, mana and rooms');
+  metricTable(lineupElement(context,'div','tablewrap'),headers,rows.slice(4));
   const partyRows=[];
   for(const [side,hunt] of [['A',A],['B',B]]){
     const {actors,supportByActor,weapons}=hunt.sentry;
@@ -58,7 +75,9 @@ function renderHuntDuel(){
   }
   if(!partyRows.length)return;
   partyRows.sort((a,b)=>b.damage-a.damage||a.name.localeCompare(b.name)||a.side.localeCompare(b.side));
-  const members=document.createElement('div');box.append(members);
+  const details=lineupElement(box,'details','duelMembers');
+  lineupElement(details,'summary','','Member breakdown');
+  const members=lineupElement(details,'div','tablewrap');
   metricTable(members,['Character','Hunt','Sentry damage','Sentry DPS','Personal DPS','Support DPS','Personal damage','Support damage','Sentry weapons'],
     partyRows.map(r=>r.values),{key:'huntDuelSentry',initial:{col:2,desc:true},descending:[2,3,4,5,6,7]});
   [...members.querySelectorAll('tbody tr')].forEach((row,i)=>{

@@ -96,8 +96,9 @@ test('overall and mana-weighted leaderboard switches rerank XP totals and rates,
     if(!elements.has(id))elements.set(id,{value:'',checked:false,replaceChildren(){},append(){},addEventListener(){}});
     return elements.get(id);
   };
-  const page=vm.createContext({$,tierUpdates:{addEventListener(){}},document:{createElement:()=>({})}});
+  const page=vm.createContext({$,tierUpdates:{addEventListener(){}},document:{createElement:()=>({append(){}})}});
   vm.runInContext(fs.readFileSync('IdleTK-Browser-Meter/hunt-summary.js','utf8'),page);
+  vm.runInContext(fs.readFileSync('IdleTK-Browser-Meter/hunt-lineups.js','utf8'),page);
   vm.runInContext(fs.readFileSync('IdleTK-Browser-Meter/hunt-leaderboard.js','utf8'),page);
   $('rankOrder').value='rank';page.compareValues=(a,b)=>a-b;
   page.rankHuntCard=(h,rank,metric,weighted)=>rows.push([h.id,page.huntScore(h,metric,weighted)]);

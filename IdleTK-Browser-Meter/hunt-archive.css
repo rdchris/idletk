@@ -185,10 +185,8 @@
 .archiveScoreHeading strong, .archiveContributions > strong { font: 700 16px Georgia,serif; }
 .archiveScoreHeading span, .archiveMana, .archiveMetricNote { font-size: 11px; color: #63503a; }
 .archiveMana { display: block; margin-top: 8px; }
-.archiveTrends, .archiveBenchmarks { display: grid; gap: 12px; }
-.archiveTrends { grid-template-columns: repeat(auto-fit,minmax(min(100%,88px),1fr)); }
+.archiveBenchmarks { display: grid; gap: 12px; }
 .archiveMetricLabel { display: block; font-size: 12px; line-height: 1.3; color: #503923; }
-.archiveMetricValue { font: 700 clamp(21px,2vw,29px)/1.2 Georgia,serif; color: #352417; margin: 3px 0; }
 .archiveVerdict { display: inline-block; font-size: 12px; font-weight: 700; color: #655434; }
 .archiveVerdict.above { color: #265c43; }
 .archiveVerdict.below { color: #963d2d; }
@@ -328,4 +326,45 @@
 .recentCardParty .archiveStandingModel img { max-width:100%; object-fit:contain; object-position:bottom; }
 @container (max-width:450px) {
   .recentCardParty .archivePartyMember { flex-basis:calc(50% - 4px); }
+}
+
+/* Archive report, duel and XP standings share the parchment scorecard palette. */
+.archiveHuntCard { background:#fbf4e3; }
+.archiveReportScene { grid-area:scene; min-width:0; align-self:center; padding:10px; }
+.archiveReportScene .archiveBag { margin-top:7px; flex-wrap:wrap; }
+.archiveHistoryScores { padding:12px; }
+.archiveScoreHeading strong,#archiveXpTitle { color:#442e20; font-family:Georgia,serif; }
+.archiveHistoryScores .archiveTrendTable { width:100%; min-width:0; border-collapse:collapse; font-variant-numeric:tabular-nums; }
+.archiveTrendTable :is(th,td) { text-align:right; white-space:normal; padding:7px 4px; border-bottom:1px solid #d6c4a4; }
+.archiveTrendTable th:first-child { text-align:left; }
+.archiveTrendTable tbody th { font-size:12px; font-weight:500; }
+.archiveTrendTable thead th { color:#624d37; background:#f2e4c7; font-size:11px; }
+.archiveTrendTable small { display:block; font-size:10px; }
+.archiveTrendCurrent { font-weight:750; }
+.archiveTrendTable [data-direction=up],.duelScores [data-direction=up] { color:#2d604b; }
+.archiveTrendTable [data-direction=down],.duelScores [data-direction=down] { color:#923f2d; }
+#huntPicks { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.duelPick { min-width:0; }
+.duelPickHeading { display:flex; align-items:baseline; gap:4px 10px; flex-wrap:wrap; padding:0 0 7px; }
+.duelPickHeading strong { font:700 18px Georgia,serif; color:#4a3221; }
+.duelPickHeading span { color:#624d37; font-size:12px; }
+.duelScores table { width:100%; font-variant-numeric:tabular-nums; }
+.duelScores :is(th,td):not(:first-child) { text-align:right; }
+.duelScores tbody tr:nth-child(-n+2) td { background:#f4e8d0; font-weight:700; font-size:1.06em; }
+.duelMembers,.duelContext { margin:9px 0 0; }
+#archiveXpTable { background:#fbf4e3; }
+#archiveXpTable .xpWinner > * { background:#e7ecd9; }
+#archiveXpTable .archiveXpRate { color:#275a43; font:700 19px Georgia,serif; font-variant-numeric:tabular-nums; }
+#archiveXpTable .archiveXpLink { display:inline-flex; gap:8px; align-items:center; }
+#archiveXpTable .archiveCaveArt { width:38px; height:38px; flex:none; border-radius:3px; }
+#archiveXpTable time span { display:inline; }
+#archiveXpTable time span+span::before { content:" · "; }
+@media(max-width:740px){
+  .archiveHuntCard { grid-template-areas:"head" "scene" "trends" "checks" "scores"; }
+  #huntPicks { grid-template-columns:minmax(0,1fr); }
+}
+@media(max-width:500px){
+  #archiveXpTable .archiveCaveArt { display:none; }
+  #archiveXpTable .archiveXpRate { font-size:15px; }
+  .archiveHistoryScores { padding:8px; }
 }

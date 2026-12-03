@@ -115,24 +115,35 @@ const archiveTrendMetrics=[
   {key:'rankRate',label:'XP/hour without charms',column:'XP/hour without charms',unit:'XP/hour'}
 ];
 function renderArchiveTrends(parent,run){
-  const history=run.previous||[], columns=lineupElement(parent,'div','archiveTrends');
+  const history=run.previous||[],table=lineupElement(parent,'table','archiveTrendTable');
+  table.setAttribute('aria-label','This hunt compared with prior runs');
+  const head=lineupElement(lineupElement(table,'thead'),'tr');
+  for(const title of ['Metric','This hunt','Prior avg','Change'])lineupElement(head,'th','',title).scope='col';
+  const body=lineupElement(table,'tbody');
   for(const {key,label,unit} of archiveTrendMetrics){
-    const block=lineupElement(columns,'div','archiveTrend');
-    lineupElement(block,'strong','archiveMetricLabel',label);
-    const value=lineupElement(block,'div','archiveMetricValue',archiveNumber(run[key]));
-    if(Number.isFinite(run[key]))value.title=format(run[key]);
-    const previous=history.map(h=>h[key]).filter(Number.isFinite);
-    const mean=previous.length?previous.reduce((a,b)=>a+b,0)/previous.length:null;
-    archiveVerdict(block,run[key],mean,unit);
-    const note=mean!==null?'Prior '+previous.length+(previous.length!==history.length?' of '+history.length:'')+' avg '+archiveNumber(mean):
-      history.length?'Prior readings unavailable':'No comparable prior runs';
-    lineupElement(block,'small','archiveMetricNote',note);
+    const row=lineupElement(body,'tr');
+    lineupElement(row,'th','',label).scope='row';
+    const actual=run[key],value=lineupElement(row,'td','archiveTrendCurrent',archiveNumber(actual));
+    if(Number.isFinite(actual))value.title=format(actual);
+    const readings=history.map(h=>h[key]).filter(Number.isFinite);
+    const mean=readings.length?readings.reduce((sum,n)=>sum+n,0)/readings.length:null;
+    const avg=lineupElement(row,'td','',archiveNumber(mean));
+    if(readings.length!==history.length)lineupElement(avg,'small','',readings.length+' of '+history.length);
+    const change=lineupElement(row,'td','','—');
+    if(!Number.isFinite(actual)||mean===null)continue;
+    const diff=actual-mean;
+    change.dataset.direction=diff>0?'up':diff<0?'down':'even';
+    const pct=mean>0?Math.abs(diff/mean)*100:null;
+    const amount=pct===null?archiveNumber(Math.abs(diff))+' '+unit:
+      (pct>0&&pct<0.1?'<0.1':pct.toLocaleString(undefined,{maximumFractionDigits:1}))+'%';
+    change.textContent=(diff>0?'+':diff<0?'−':'')+amount;
   }
+  if(!history.length)lineupElement(parent,'small','archiveMetricNote','No comparable prior runs');
 }
 function renderArchivePastRuns(parent,run){
   if(!run.previous?.length)return;
   const details=lineupElement(parent,'details','archivePastRuns');
-  lineupElement(details,'summary','','Previous runs · oldest first');
+  lineupElement(details,'summary','','Previous '+run.previous.length+(run.previous.length===1?' run':' runs')+' · oldest first');
   const table=lineupElement(lineupElement(details,'div','tablewrap'),'table');
   const head=lineupElement(lineupElement(table,'thead'),'tr');
   lineupElement(head,'th','','Run ended');
@@ -308,7 +319,6 @@ function renderArchiveHunt(parent,run,recent){
   if(Number.isFinite(run.sentryPct))lineupElement(time,'span','',' · '+formatSentryPercent(run.sentryPct));
   lineupElement(identity,'small','archiveTargeting',run.targeting);
   renderHuntLoot(lineupElement(identity,'details','huntLoot'),run,(recent?'recent:':'cave:')+run.id,!recent);
-  renderArchiveBag(meta,run.roster);
   const actions=lineupElement(meta,'div','archiveHuntActions');
   const open=lineupElement(actions,'button','','View hunt');open.type='button';
   open.setAttribute('aria-label','View hunt in '+run.caveName+' · '+date.textContent);
@@ -320,8 +330,9 @@ function renderArchiveHunt(parent,run,recent){
       pick.onclick=()=>pickArchivedHunt(side,run.id).catch(fail);
     }
   }
-  const stage=lineupElement(card,'div','archivePartyStage');
-  renderArchiveParty(stage,run);
+  const scene=lineupElement(card,'div','archiveReportScene');
+  renderArchiveParty(lineupElement(scene,'div','archivePartyStage'),run);
+  renderArchiveBag(scene,run.roster);
   const history=lineupElement(card,'div','archiveHistoryScores');
   const heading=lineupElement(history,'div','archiveScoreHeading');
   lineupElement(heading,'strong','','This hunt vs. last five');
@@ -368,11 +379,13 @@ function renderArchiveXpLeaders(){
   let rank=0;
   for(const [index,run] of leaders.entries()){
     if(!index||run.rate!==leaders[index-1].rate)rank=index+1;
-    const row=lineupElement(rows,'tr');
+    const row=lineupElement(rows,'tr',rank===1?'xpWinner':'');
     lineupElement(row,'td','','#'+rank);
     const heading=lineupElement(row,'th');
     heading.scope='row';
-    const link=lineupElement(heading,'a','archiveXpLink',run.locations.map(c=>c.name).join(' / '));
+    const link=lineupElement(heading,'a','archiveXpLink');
+    if(run.locations.length===1)archiveCaveArt(link,run.locations[0].name);
+    const identity=lineupElement(link,'span','',run.locations.map(c=>c.name).join(' / '));
     link.href='#history/hunt/'+encodeURIComponent(run.id);
     link.onclick=event=>{
       if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
@@ -380,7 +393,7 @@ function renderArchiveXpLeaders(){
       openArchivedHunt(run.id).catch(fail);
     };
     const date=huntArchiveDate(run);
-    if(date)archiveHuntTimestamp(link,date);
+    if(date)archiveHuntTimestamp(identity,date);
     lineupElement(row,'td','archiveXpRate',archiveNumber(run.rate)).title=format(run.rate);
     lineupElement(row,'td','',archiveNumber(run.xp)).title=format(run.xp);
     lineupElement(row,'td','',comparisonDuration(run.ms));
