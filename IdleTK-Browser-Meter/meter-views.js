@@ -154,7 +154,7 @@ function simpleViewButton(panel,label){
   if(details){
     mode.setAttribute('aria-controls',details.id);
     if(localStorage.getItem(key)==='false')details.open=true;
-  }
+  }else if(panel.id==='crafterTimers')mode.setAttribute('aria-controls','detailedTimers');
   function syncMode(){
     const saved=localStorage.getItem(key);
     const simple=saved===null?panel.hasAttribute('data-default-simple'):saved==='true';

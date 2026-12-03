@@ -246,10 +246,9 @@ function chooseActor(name){
   $('tab-skillPanel').focus({preventScroll:true});
 }
 function updateViewModeButton(button,label,simple){
-  const current=simple?'Simple':'Detailed',next=simple?'Detailed':'Simple';
-  setText(button,current);
-  button.title=label+': '+current+' view. Switch to '+next+' view';
-  button.setAttribute('aria-label',button.title);
+  const action=simple?'Show details':'Show summary';
+  setText(button,action);
+  button.setAttribute('aria-label',action+' for '+label);
   button.setAttribute('aria-expanded',String(!simple));
 }
 const combatModePreference='ledger-simple-combatPanel',combatModeButton=$('combatDisclosure');

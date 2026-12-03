@@ -23,8 +23,23 @@
   <div class="dashboardSectionHeader">
     <h2 id="crafterLabel">Timers</h2>
   </div>
-  <div class="simpleReading"><span id="simpleTimers">Connect to IdleTK</span></div>
-  <div class="timerPanels">
+  <div id="simpleTimers" class="simpleReading timerSummary">
+    <p id="timerSummaryConnection" class="timerSummaryEmpty">Connect to IdleTK to see hunt and crafting timers.</p>
+    <div id="timerSummaryHunt" class="timerSummaryGroup" hidden>
+      <h3>Hunting</h3>
+      <dl class="timerSummaryReadings">
+        <div><dt>Full XP in</dt><dd id="timerSummaryXp">—</dd></div>
+        <div id="timerSummaryElapsed" hidden><dt>Hunt elapsed</dt><dd id="timerSummaryHuntTime">—</dd></div>
+      </dl>
+    </div>
+    <div id="timerSummaryCraft" class="timerSummaryGroup" hidden>
+      <h3>Crafters</h3>
+      <ul id="timerSummaryJobs" class="timerSummaryReadings" role="list" aria-label="Crafting and digging timers"></ul>
+      <p id="timerSummaryEmpty" class="timerSummaryEmpty"></p>
+    </div>
+    <template id="timerSummaryJob"><li><div><b></b><strong></strong></div><span></span></li></template>
+  </div>
+  <div id="detailedTimers" class="timerPanels">
     <div class="huntingTimer">
       <figure id="huntingEncounter" class="huntingEncounter" aria-labelledby="huntingPartyHeading">
         <div class="huntFormation">
@@ -166,7 +181,7 @@
   <div class="combatBar">
     <h3 id="combatTitle">Combat breakdown</h3>
     <div class="dashboardPanelActions">
-      <button type="button" id="combatDisclosure" class="panelViewMode" aria-label="Combat breakdown: Detailed view. Switch to Simple view" aria-expanded="true" aria-controls="combatTabs partyPanel skillPanel sourcesPanel graph statsPanel combatSummary">Detailed</button>
+      <button type="button" id="combatDisclosure" class="panelViewMode" aria-label="Show summary for Combat breakdown" aria-expanded="true" aria-controls="combatTabs partyPanel skillPanel sourcesPanel graph statsPanel combatSummary">Show summary</button>
     </div>
     <div id="combatTabs" role="tablist" aria-label="Combat breakdown">
       <button type="button" role="tab" id="tab-partyPanel" aria-controls="partyPanel" aria-selected="true">Roster</button>
