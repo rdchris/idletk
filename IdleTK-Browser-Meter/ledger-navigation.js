@@ -9,8 +9,7 @@ const ledgerSections = {
   Leaderboards: [
     ['group-power-rankings', 'hunts'],
     ['weapon-records', 'Weapons'],
-    ['cave-rankings', 'Caves'],
-    ['power-board', 'Top 100']
+    ['cave-rankings', 'Caves']
   ],
   Hunts: [
     ['recent-hunts', 'Recent'],
@@ -18,6 +17,7 @@ const ledgerSections = {
   ],
   Utilities: [
     ['xp-progress', 'XP progress'],
+    ['power-board', 'Top 100'],
     ['backups', 'Backups & sync']
   ]
 };
