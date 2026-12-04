@@ -329,18 +329,23 @@ function renderHuntLoot(root,hunt,archiveKey,defaultOpen=true){
     renderLootReadings($('simpleLoot'),trackedSummary.length?trackedSummary:defaultSummary);
   }
 }
+function addWholeHuntDamage(total,row){
+  const amount=row.standardDamage??(row.sentryRoom===true&&!row.sentryDamageUnavailable?row.damage:null);
+  if(!Number.isFinite(amount))return row.duration>0?NaN:total;
+  return total+amount;
+}
 function newHuntSummary(id){
   return {id,targetReadings:new Map(),members:new Map(),models:new Map(),segments:new Map(),rooms:new Set(),roomKeys:new Set(),actors:new Map(),supportByActor:new Map(),caves:new Set(),complete:false,damage:0,ended:0,
-    standardDamage:0,standardComplete:true,sentryOnly:false,sentry:{damage:0,actors:new Map(),supportByActor:new Map(),weapons:new Map()}};
+    wholeByActor:new Map(),standardDamage:0,standardComplete:true,sentryOnly:false,sentry:{damage:0,actors:new Map(),supportByActor:new Map(),weapons:new Map()}};
 }
 function addHuntRow(h,r){
   addTargetReading(h.targetReadings,r);
   h.xpCapped||=cappedHuntXp(r);
   h.excluded||=isPalaceRun(r);
   h.sentryOnly||=r.archiveSentryOnly===true;
-  const standard=r.standardDamage??(r.sentryRoom===true&&!r.sentryDamageUnavailable?r.damage:null);
-  if(Number.isFinite(standard))h.standardDamage+=standard;
-  else if(r.duration>0)h.standardComplete=false;
+  h.standardDamage=addWholeHuntDamage(h.standardDamage,r);
+  h.standardComplete=Number.isFinite(h.standardDamage);
+  h.wholeByActor.set(r.actor,addWholeHuntDamage(h.wholeByActor.get(r.actor)??0,r));
   h.ended=Math.max(h.ended,r.date||0);
   const key=r.segment||(r.source==='Capture'?r.id.slice(0,-(r.actor.length+1)):r.hunt);
   let segment=h.segments.get(key);
@@ -404,7 +409,7 @@ function addHuntRow(h,r){
   if(!h.members.has(r.actor))h.members.set(r.actor,new Set());
   h.members.get(r.actor).add(readableItem(r.weapon));
 }
-function summarizeHunt({id,targetReadings,members,models,segments,rooms,roomKeys,actors,supportByActor,caves,complete,endXpBar,xpCapped,damage,excluded,ended,sentry,sentryOnly,standardDamage,standardComplete}){
+function summarizeHunt({id,targetReadings,members,models,segments,rooms,roomKeys,actors,supportByActor,caves,complete,endXpBar,xpCapped,damage,excluded,ended,sentry,sentryOnly,wholeByActor,standardDamage,standardComplete}){
   let ms=0,low=Infinity,high=-Infinity,area=0,coverage=0,date=0;
   let capArea=0,capCoverage=0,sentryCapArea=0,sentryCapCoverage=0,confirmedSentryMs=0;
   const debuffs={observedMs:0,anyMs:0,effects:Object.create(null)};
@@ -441,7 +446,7 @@ function summarizeHunt({id,targetReadings,members,models,segments,rooms,roomKeys
   const damageMs=sentryOnly?confirmedSentryMs:ms;
   const standardDps=standardComplete&&ms>0?standardDamage*1000/ms:null;
   const totalDamage=standardComplete?standardDamage:null;
-  return {manaRange:recordedPoetMana(segments.values()),...huntLootTotals(segments.values()),targeting:huntTargetingText(targetReadings),mobDebuffs:debuffs.observedMs?debuffs:null,endXpBar,xpCapped,xpSample,standardDps,totalDamage,sentry,sentryOnly,damageMs,sentryDamage,sentryDps,sentryDpsPerMana,sentryCap,confirmedSentryMs,sentryMs,sentryPct:sentryPercent(sentryMs,ms),excluded,ended,models,damage,dps:damageMs?damage*1000/damageMs:null,complete,actors,supportByActor,cave:[...caves].join(', '),cap,id,date,roomKeys:[...roomKeys].join(' '),rooms:[...rooms].join(', '),members,incompleteMembers,xp,ms,rankXp,rankRate:killXpPerHour(rankXp,xpSample.ms),rate:killXpPerHour(xp,xpSample.ms),low,high,avg:coverage?area/coverage:null};
+  return {manaRange:recordedPoetMana(segments.values()),...huntLootTotals(segments.values()),targeting:huntTargetingText(targetReadings),mobDebuffs:debuffs.observedMs?debuffs:null,endXpBar,xpCapped,xpSample,standardDps,totalDamage,wholeByActor,sentry,sentryOnly,damageMs,sentryDamage,sentryDps,sentryDpsPerMana,sentryCap,confirmedSentryMs,sentryMs,sentryPct:sentryPercent(sentryMs,ms),excluded,ended,models,damage,dps:damageMs?damage*1000/damageMs:null,complete,actors,supportByActor,cave:[...caves].join(', '),cap,id,date,roomKeys:[...roomKeys].join(' '),rooms:[...rooms].join(', '),members,incompleteMembers,xp,ms,rankXp,rankRate:killXpPerHour(rankXp,xpSample.ms),rate:killXpPerHour(xp,xpSample.ms),low,high,avg:coverage?area/coverage:null};
 }
 const cachedHuntSummaries=new Map();
 async function visitHuntSummaries(visit,capturedOnly=false,options={}){

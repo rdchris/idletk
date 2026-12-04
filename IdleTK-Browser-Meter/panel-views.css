@@ -70,7 +70,6 @@
   width:30px;height:30px;object-fit:contain;padding:0!important;
 }
 #recapRuns[data-simple] .recentPartyStage .archiveParty {grid-auto-columns:minmax(58px,max-content)}
-#recapRuns[data-simple] .recentPartyStage .archivePartyMember figcaption div:last-child {display:none}
 #recapRuns[data-simple] .archiveBag {display:none}
 #recent-hunts[data-simple] #podiumArt {max-height:72px;overflow:hidden}
 

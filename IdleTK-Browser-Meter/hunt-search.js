@@ -38,9 +38,16 @@ function recentPartyPositions(roster){
   const sonia=roster.find(member=>member.name.toLowerCase()==='sonia')||roster.find(member=>member.role==='Player');
   return [sonia,...roster.filter(member=>member!==sonia).sort(byArchiveMemberDps)];
 }
-function partyDamageCaption(parent,damage,dps){
+function usesWholeHuntDamage(run){
+  return run.confirmedSentryMs===0&&Number.isFinite(run.totalDamage)&&run.roster.some(m=>Number.isFinite(m.wholeDamage));
+}
+function recentMembers(run){
+  return recentPartyPositions(usesWholeHuntDamage(run)?
+    run.roster.map(member=>({...member,dps:member.wholeDps,damage:member.wholeDamage})):run.roster);
+}
+function partyDamageCaption(parent,damage,dps,scope=''){
   const caption=lineupElement(parent,'div','partyDamageCaption');
-  lineupElement(caption,'small','',archiveNumber(dps)+' DPS · '+archiveNumber(damage)+' damage');
+  lineupElement(caption,'small','',(scope?scope+' · ':'')+archiveNumber(dps)+' DPS · '+archiveNumber(damage)+' damage');
 }
 function renderArchiveParty(parent,run,recent){
   const {room,monster}=archiveRoomScene(huntArchiveArt.get(run.caveName),run.id);
@@ -57,15 +64,16 @@ function renderArchiveParty(parent,run,recent){
   const group=lineupElement(cast,'div','archiveParty');
   group.setAttribute('aria-label','Hunt party');
   if(!run.roster.length){lineupElement(group,'span','','Party lineup unavailable');return}
-  const members=recent?.members??orderedPartyMembers(run.roster);
+  const whole=usesWholeHuntDamage(run);
+  const members=recent?.members??(whole?recentMembers(run):orderedPartyMembers(run.roster));
   for(const [position,member] of members.entries()){
     if(!member)continue;
     const figure=lineupElement(group,'figure','archivePartyMember');
     const portrait=linkHuntReport(lineupElement(figure,'a','archiveStandingModel'),run.id,member.name);
     portrait.setAttribute('aria-label','Show recorded skills for '+member.name);
     portrait.append(memberAvatar(member,huntArchiveProfiles.get(member.name),'bottom',false));
-    if(recent){
-      renderRecentMemberDps(figure,member,position,recent.baseline?.[position]);
+    if(recent||whole){
+      renderRecentMemberDps(figure,member,position,recent?.baseline?.[position],whole);
       continue;
     }
     const caption=lineupElement(figure,'figcaption','',member.name);
@@ -80,11 +88,11 @@ function renderArchiveParty(parent,run,recent){
     }else lineupElement(caption,'div','','Unranked');
     partyDamageCaption(figure,hideOverkill?member.effectiveDamage:member.damage,member.dps);
   }
-  partyDamageCaption(parent,run.sentryDamage,run.sentryDps);
+  partyDamageCaption(parent,whole?run.totalDamage:run.sentryDamage,whole?run.standardDps:run.sentryDps,whole?'Whole hunt':'Sentry');
 }
 const archiveCompactFormat = {format: n => meterNumber(n, 2)};
 const archiveNumber=value=>Number.isFinite(value)?archiveCompactFormat.format(value):'—';
-function renderRecentMemberDps(figure,member,position,reference){
+function renderRecentMemberDps(figure,member,position,reference,whole=false){
   const measured=Number.isFinite(member.dps);
   const label=position&&measured?'#'+position+' '+member.name:member.name;
   const caption=lineupElement(figure,'figcaption','',label);
@@ -93,9 +101,9 @@ function renderRecentMemberDps(figure,member,position,reference){
   const direction=higher?' above':lower?' below':'';
   const arrow=higher?'▲ ':lower?'▼ ':'';
   const value=lineupElement(caption,'div','recentMemberDps'+direction,arrow+archiveNumber(member.dps));
-  lineupElement(caption,'div','',archiveNumber(hideOverkill?member.effectiveDamage:member.damage)+' damage');
+  lineupElement(caption,'div','',archiveNumber(whole?member.wholeDamage:hideOverkill?member.effectiveDamage:member.damage)+' damage');
   if(!measured)return;
-  value.title=format(member.dps)+' Sentry DPS';
+  value.title=format(member.dps)+(whole?' whole-hunt DPS':' Sentry DPS');
   if(comparable){
     const comparison=higher?'Higher than':lower?'Lower than':'Equal to';
     value.title+=' · '+comparison+' '+reference.name+' in the current hunt ('+format(reference.dps)+' DPS)';
@@ -359,24 +367,32 @@ function renderArchiveHunt(parent,run,recent){
   const benchmarks=lineupElement(card,'div','archiveBenchmarks');
   renderArchiveBenchmarks(benchmarks,run);
   const panel=lineupElement(card,'div','archiveContributions');
-  lineupElement(panel,'strong','','Sentry contributions');
+  const whole=usesWholeHuntDamage(run);
+  const dps=whole?run.standardDps:run.sentryDps,cap=whole?run.cap:run.sentryCap;
+  const perMana=rate=>Number.isFinite(rate)&&cap>0?rate*1e6/cap:null;
+  const title=whole?'Whole-hunt contributions':'Sentry contributions';
+  lineupElement(panel,'strong','',title);
   const table=lineupElement(panel,'table');
-  table.setAttribute('aria-label','Sentry DPS and each member’s all-time rank in this cave');
+  table.setAttribute('aria-label',title);
   const header=lineupElement(lineupElement(table,'thead'),'tr');
-  for(const label of ['Member','DPS','Per 1M mana','Cave rank'])lineupElement(header,'th','',label);
+  for(const label of ['Member','DPS','Per 1M mana'])lineupElement(header,'th','',label);
+  if(!whole)lineupElement(header,'th','','Cave rank');
   const footer=lineupElement(lineupElement(table,'tfoot'),'tr');
   lineupElement(footer,'th','','Party total');
-  lineupElement(footer,'td','',Number.isFinite(run.sentryDps)?format(run.sentryDps):'—');
-  lineupElement(footer,'td','',archiveNumber(run.sentryDpsPerMana));
-  lineupElement(footer,'td','',run.caveRank?'#'+run.caveRank:'—');
+  lineupElement(footer,'td','',Number.isFinite(dps)?format(dps):'—');
+  lineupElement(footer,'td','',archiveNumber(perMana(dps)));
+  if(!whole)lineupElement(footer,'td','',run.caveRank?'#'+run.caveRank:'—');
   const body=lineupElement(table,'tbody');
-  for(const member of [...run.roster].sort(byArchiveMemberDps)){
+  const roster=whole?recentMembers(run).filter(Boolean):run.roster;
+  for(const member of [...roster].sort(byArchiveMemberDps)){
     const row=lineupElement(body,'tr');
     lineupElement(row,'td','',member.name);
     lineupElement(row,'td','',Number.isFinite(member.dps)?format(member.dps):'—');
-    lineupElement(row,'td','',archiveNumber(Number.isFinite(member.dps)&&run.sentryCap>0?member.dps*1e6/run.sentryCap:null));
-    const rank=lineupElement(row,'td','',member.personalCaveRank?'#'+member.personalCaveRank:'—');
-    rank.title='All-time rank for '+member.name+' in this cave';
+    lineupElement(row,'td','',archiveNumber(perMana(member.dps)));
+    if(!whole){
+      const rank=lineupElement(row,'td','',member.personalCaveRank?'#'+member.personalCaveRank:'—');
+      rank.title='All-time rank for '+member.name+' in this cave';
+    }
   }
   renderMobDebuffs(card,run);
 }
@@ -493,13 +509,13 @@ function scorecardMetric(list,label,value){
   return lineupElement(metric,'dd','',value);
 }
 const recentScoreLabels=['Party Sentry DPS','Total DPS','Kill XP','XP/hour with charms','XP/hour without charms'];
-function renderRecentShares(panel,roster){
+function renderRecentShares(panel,roster,whole){
   const members=roster.filter(Boolean);
   if(!members.length||members.some(m=>!Number.isFinite(m.dps)||m.dps<0))return;
   const total=members.reduce((sum,m)=>sum+m.dps,0);
   if(!total)return;
   const group=lineupElement(panel,'div','recentShares');
-  lineupElement(group,'strong','','Member Sentry DPS share');
+  lineupElement(group,'strong','',whole?'Member whole-hunt DPS share':'Member Sentry DPS share');
   const bar=lineupElement(group,'div','recentShareBar');
   bar.setAttribute('aria-hidden','true');
   const legend=lineupElement(group,'ul');
@@ -517,10 +533,10 @@ function renderRecentDifference(rows,currentParty,scores,benchmark,benchmarkRank
   const heading=lineupElement(row,'h4','','Difference');
   lineupElement(heading,'small','','This hunt − all-time #'+benchmarkRank);
   const list=lineupElement(row,'div','recentDeltaParty');
-  const referenceParty=recentPartyPositions(benchmark.roster);
+  const referenceParty=recentMembers(benchmark);
   for(const [position,member] of currentParty.entries()){
     if(!member)continue;
-    const reference=referenceParty[position],pair=lineupElement(list,'span');
+    const reference=usesWholeHuntDamage(huntArchive.latest)===usesWholeHuntDamage(benchmark)?referenceParty[position]:null,pair=lineupElement(list,'span');
     pair.title=reference?member.name+' vs '+reference.name:'No matching party position';
     lineupElement(pair,'span','',position?'#'+position+' '+member.name:member.name);
     showRecentDelta(lineupElement(pair,'strong'),member.dps,reference?.dps);
@@ -560,7 +576,7 @@ function renderRecentComparison(){
   for(const run of [...winners.map(h=>h.run),caveBest?.run,...recentScopes[scope].prior]){
     if(run&&!ordered.has(run.id))ordered.set(run.id,run);
   }
-  const currentParty=recentPartyPositions(latest.roster);
+  const currentParty=recentMembers(latest);
   for(const run of ordered.values()){
     const scores=recentScores(run,includeCharms,weighted);
     const current=run===latest,rank=podiumRanks.get(run.id),best=run.id===caveBest?.id;
@@ -578,9 +594,9 @@ function renderRecentComparison(){
     if(best)lineupElement(heading,'span','recentWinnerLabel','Cave best');
     if(rank)lineupElement(heading,'span','recentWinnerLabel','All-time #'+rank);
     const party=lineupElement(row,'div','recentCardParty');
-    const members=current?currentParty:recentPartyPositions(run.roster);
+    const members=current?currentParty:recentMembers(run);
     renderArchiveParty(lineupElement(party,'div','archivePartyStage recentPartyStage'),run,{
-      members,baseline:current?null:currentParty
+      members,baseline:current||usesWholeHuntDamage(run)!==usesWholeHuntDamage(latest)?null:currentParty
     });
     renderArchiveBag(party,run.roster);
     const panel=lineupElement(row,'div','recentCardScores');
@@ -590,12 +606,13 @@ function renderRecentComparison(){
       const cell=scorecardMetric(metrics,recentScoreLabels[i],archiveNumber(score));
       if(Number.isFinite(score))cell.title=format(score);
     });
+    scorecardMetric(metrics,'Whole-hunt damage',archiveNumber(run.totalDamage));
     scorecardMetric(metrics,'Sentry damage',archiveNumber(run.sentryDamage));
     scorecardMetric(metrics,'Poet max mana',formatPoetMana(run.manaRange));
     if(Number.isFinite(run.rate)&&run.rankRate>0){
       scorecardMetric(metrics,'Charm XP multiplier',(run.rate/run.rankRate).toFixed(2)+'×');
     }
-    renderRecentShares(panel,members);
+    renderRecentShares(panel,members,usesWholeHuntDamage(run));
     const detailCell=lineupElement(row,'footer','recentCardDetails');
     renderMobDebuffs(detailCell,run);
     if(current)renderHuntLoot(lineupElement(detailCell,'details','huntLoot'),run,'comparison:'+run.id,false);

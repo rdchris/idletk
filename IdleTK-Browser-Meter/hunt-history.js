@@ -16,9 +16,9 @@ function mergeStats(to,from){
     }
   }
 }
-function archivedShareCharts(party,selectActor,selectSkill,onBack){
+function archivedShareCharts(party,selectActor,selectSkill,onBack,whole){
   const panel=document.createElement('details');
-  lineupElement(panel,'summary','','Damage share');
+  lineupElement(panel,'summary','',whole?'Whole-hunt damage share':'Damage share');
   panel.open=true;
   const chart=lineupElement(panel,'div','archiveDamageChart');
   const header=lineupElement(chart,'div','archiveChartHeader');
@@ -29,6 +29,7 @@ function archivedShareCharts(party,selectActor,selectSkill,onBack){
   modes.setAttribute('role','group');modes.setAttribute('aria-label','Damage share metric');
   let member=null,mode='Total',skill='';
   for(const name of ['Total','Personal','Support']){
+    if(whole&&name!=='Total')continue;
     const button=lineupElement(modes,'button','',name);
     button.type='button';button.onclick=()=>{mode=name;draw()};
   }
@@ -54,7 +55,7 @@ function archivedShareCharts(party,selectActor,selectSkill,onBack){
     const unit=mode==='Total'?'damage':mode.toLowerCase()+' damage';
     const pct=n=>(100*n/total).toLocaleString(undefined,{maximumFractionDigits:1})+'%';
     status.textContent=!measured?'This capture lacks the '+unit+' breakdown.':!total?
-      (member?'No '+unit+' by skill was recorded for '+member.name+'.':'No '+unit+' was recorded.'):
+      (member&&whole?'This hunt saved damage totals per member. Skill damage was only recorded in Sentry rooms.':member?'No '+unit+' by skill was recorded for '+member.name+'.':'No '+unit+' was recorded.'):
       member?'Shares of recorded '+unit+' by skill for '+member.name+'.':'Select a party member to see their skills and effects.';
     legend.replaceChildren();
     function activate(row){
@@ -110,6 +111,7 @@ async function showHunt(id,{actor}={}){
       }
       if(!actors.has(r.actor))actors.set(r.actor,{name:r.actor,role:r.role||'',damage:0,supportDamage:0,weapons:new Set(),activeProcs:new Set(),kits:new Set(),stats:{skills:Object.create(null),buffs:Object.create(null),procs:Object.create(null)},other:new Map()});
       const a=actors.get(r.actor);
+      a.wholeDamage=addWholeHuntDamage(a.wholeDamage??0,r);
       addBagObservation(a,r);
       if(r.portrait&&(r.offsetMs||0)>=(a.portraitOffset??-1)){a.portrait=r.portrait;a.portraitOffset=r.offsetMs||0}
       if(typeof r.activeProc==='string')a.activeProcs.add(r.activeProc);a.damage+=r.damage;a.supportDamage=addSupportDamage(a.supportDamage,archivedSupportDamage(r));a.weapons.add(readableItem(r.weapon));if(r.kit)a.kits.add(r.kit);
@@ -131,6 +133,8 @@ async function showHunt(id,{actor}={}){
   const xp=huntExperience(slices);
   const withCharms=killXpPerHour(xp,ms),withoutCharms=killXpPerHour(huntExperience(slices,true),ms);
   const damageMs=slices.reduce((n,s)=>n+s.damageMs,0),sentryMs=totalSentryMs(slices),sentry=formatSentryPercent(sentryPercent(sentryMs,ms));
+  const wholeDamage=[...actors.values()].reduce((sum,a)=>sum+a.wholeDamage,0);
+  const whole=damageMs===0&&ms>0&&Number.isFinite(wholeDamage);
   const overview=lineupElement(box,'section','reportViewPanel');
   overview.id='reportOverviewPanel';
   const identity=lineupElement(overview,'div','huntReportIdentity');
@@ -145,6 +149,7 @@ async function showHunt(id,{actor}={}){
   const metrics=lineupElement(overview,'dl','reportMetrics');
   for(const [label,value,exact] of [
     ['Capture time',formatSentryDuration(ms)],
+    ['Whole-hunt damage',archiveNumber(wholeDamage),wholeDamage],
     ['Poet max mana',formatPoetMana(recordedPoetMana(slices))],
     ['Sentry Room time',sentry==='—'?sentry:formatSentryDuration(sentryMs)+' · '+sentry],
     ['Kill XP',archiveNumber(xp),xp],
@@ -186,6 +191,10 @@ async function showHunt(id,{actor}={}){
     overview.append(note);
   }
   if(legacySplit){const note=document.createElement('p');note.textContent='This hunt includes older records. Support reflects the effects those records tracked. A dash means the damage breakdown is unavailable.';box.append(note)}
+  const reviewDamage=[...actors.values()].reduce((sum,a)=>sum+a.damage,0);
+  if(whole)for(const a of actors.values()){
+    a.damage=a.wholeDamage;a.supportDamage=null;
+  }
   const party=[...actors.values()].sort((a,b)=>b.damage-a.damage),total=party.reduce((a,p)=>a+p.damage,0);
   const colors=distinctPartyColors(party);
   for(const member of party)member.sliceColor=colors.get(member.name);
@@ -195,14 +204,14 @@ async function showHunt(id,{actor}={}){
   const shares=archivedShareCharts(party,inspect,name=>{
     if(partyBox.hasAttribute('data-simple'))partyBox.querySelector('[data-view-toggle]').click();
     highlightSkill(name);skillButtons.get(name)?.focus();
-  },()=>{selection.actor=null});
+  },()=>{selection.actor=null},whole);
   partyBox.append(shares.panel);
   if(hideOverkill&&party.some(p=>!Number.isFinite(p.damage))){
     lineupElement(box,'p','partyCreditNote','A dash means the capture lacks the target HP needed to calculate damage without overkill.');
   }
   const roster=lineupElement(partyBox,'div','reportRoster tablewrap');
   metricTable(roster,['Character','Weapons',...damageMetricHeaders,'Share'],party.map(p=>[
-    p.name,[...p.weapons].join(' / '),...formattedDamageMetrics(p.damage,p.supportDamage,damageMs,format),total?format(100*p.damage/total)+'%':'—'
+    p.name,[...p.weapons].join(' / '),...formattedDamageMetrics(p.damage,p.supportDamage,whole?ms:damageMs,format),total?format(100*p.damage/total)+'%':'—'
   ]));
   const detail=lineupElement(partyBox,'div');detail.setAttribute('data-view-detail','');
   const memberButtons=new Map(),skillButtons=new Map();
@@ -290,7 +299,7 @@ async function showHunt(id,{actor}={}){
   }
   roomPanel.hidden=!roomPanel.querySelector('details');
   if(!(ms>0))return;
-  const report=await readHuntReview(id,total,ms);if(token!==detailVersion||(!report.completed&&!meetsHuntMinimum(ms)))return;
+  const report=await readHuntReview(id,reviewDamage,ms);if(token!==detailVersion||(!report.completed&&!meetsHuntMinimum(ms)))return;
   if(report.roster&&!report.excluded){
     renderRoomYields(roomPanel,roomYields(slices));
     roomPanel.hidden=!roomPanel.querySelector('details');

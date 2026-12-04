@@ -33,11 +33,15 @@ function huntArchiveEntry(hunt, segments) {
   const {id, date, ended, cave, excluded, complete, ms, sentryMs, sentryPct, sentryDps, sentryDpsPerMana} = hunt;
   return {id, date, ended, cave, excluded, complete, ms, sentryMs, sentryPct, sentryDps, sentryDpsPerMana,
     ...huntArchiveContext(hunt, segments),
-    manaRange:hunt.manaRange, mobDebuffs: hunt.mobDebuffs, targeting: hunt.targeting, standardDps: hunt.standardDps,
+    manaRange:hunt.manaRange, mobDebuffs: hunt.mobDebuffs, targeting: hunt.targeting, standardDps: hunt.standardDps,totalDamage:hunt.totalDamage,
     ambers: hunt.ambers, amberTypes: hunt.amberTypes, lootDrops: hunt.lootDrops, rawGold: hunt.rawGold, gatheredGold: hunt.gatheredGold,
     xp: hunt.xp, rate: hunt.rate, rankXp: hunt.rankXp, rankRate: hunt.rankRate, cap: hunt.cap,
     effectiveSentryDamage:hunt.sentry?.effectiveDamage, sentryCap: hunt.sentryCap, sentryDamage: hunt.sentryDamage, confirmedSentryMs: hunt.confirmedSentryMs,
-    roster: rankedHuntRoster(hunt)};
+    roster: rankedHuntRoster(hunt).map(member=>{
+      const amount=hunt.wholeByActor?.get(member.name);
+      const wholeDamage=Number.isFinite(amount)&&!hunt.incompleteMembers?.has(member.name)?amount:null;
+      return {...member,wholeDamage,wholeDps:wholeDamage!==null&&ms>0?wholeDamage*1000/ms:null};
+    })};
 }
 
 function huntArchiveDate(hunt) {

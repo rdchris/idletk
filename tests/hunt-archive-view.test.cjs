@@ -240,9 +240,31 @@ test('Recent Hunts shows one reading for each metric on the selected overkill ba
     const member=cast.children[0].children[0].lastElementChild;
     return [member.children.map(el=>el.textContent),partyReading.children.map(el=>el.textContent)];
   }
-  assert.deepEqual(await readings(false,80),[['12','120 damage'],['12 DPS · 120 damage']]);
-  assert.deepEqual(await readings(true,80),[['8','80 damage'],['8 DPS · 80 damage']]);
-  assert.deepEqual(await readings(true,undefined),[['—','— damage'],['— DPS · — damage']]);
+  assert.deepEqual(await readings(false,80),[['12','120 damage'],['Sentry · 12 DPS · 120 damage']]);
+  assert.deepEqual(await readings(true,80),[['8','80 damage'],['Sentry · 8 DPS · 80 damage']]);
+  assert.deepEqual(await readings(true,undefined),[['—','— damage'],['Sentry · — DPS · — damage']]);
+});
+
+test('Recent Hunts shows whole-hunt party and member damage when no Sentry room was captured',async()=>{
+  for(const capped of [false,true]){
+    const {env,$}=view(new Map([['ledger-hide-overkill',String(capped)]]));
+    const hunt=env.newHuntSummary('tomb');
+    for(const [actor,amount,hp] of [['Sonia',9000,3000],['Ari',1000,1000]]){
+      env.addHuntRow(hunt,env.displayRun({id:'tomb|'+actor,hunt:'tomb',segment:'tomb',actor,
+        role:actor==='Sonia'?'Player':'warrior',room:'TK004800|',cave:'Tomb',size:2,
+        source:'Capture',archiveSentryOnly:true,sentryRoom:false,sentryMs:0,damage:0,effectiveDamage:0,
+        standardDamage:amount,effectiveStandardDamage:hp,duration:10000,date:30000,huntComplete:true}));
+    }
+    env.visitHuntSummaries=async visit=>visit(env.summarizeHunt(hunt),hunt.segments);
+    $('recent-hunts').hidden=false;
+    env.loadLineupProfiles=async()=>{};
+    await env.refreshHuntArchive();
+    const stage=recentHuntRows($)[0].children[1].children[0];
+    assert.match(stage.children[1].children[0].textContent,capped?/Whole hunt · 400 DPS/:/Whole hunt · 1K DPS/);
+    const member=stage.children[0].children[0].children[0].lastElementChild;
+    assert.deepEqual(member.children.map(el=>el.textContent),capped?['300','3K damage']:['900','9K damage']);
+    assert.equal(env.summarizeHunt(hunt).sentryDps,null);
+  }
 });
 
 test('recent comparison rows and archived hunts expose the same compact mob debuff breakdown', async()=>{
