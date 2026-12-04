@@ -26,6 +26,8 @@ bindWidgetPreference('showPortraits','ledger-party-portraits',true,
   show=>document.body.classList.toggle('hidePortraits',!show));
 bindWidgetPreference('showHuntingPreview','ledger-hunting-preview',true,
   show=>$('crafterTimers').toggleAttribute('data-hide-preview',!show));
+bindWidgetPreference('showCrafterBackdrops','ledger-crafter-backdrops',true,
+  show=>$('crafterTimers').toggleAttribute('data-hide-crafter-backdrops',!show));
 bindWidgetPreference('xpRateDisplay','ledger-xp-rate-display','both',value=>$('xpRatePanel').dataset.metricDisplay=value);
 bindWidgetPreference('xpBarDisplay','ledger-xp-bar-display','both',value=>$('xpBarPanel').dataset.metricDisplay=value);
 bindWidgetPreference('rosterUnit','ledger-roster-unit','dps');

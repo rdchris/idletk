@@ -212,21 +212,26 @@ function renderTimers() {
     let row=list.children[index];
     if (!row) {
       row=document.createElement('li');
-      const image=document.createElement('img'), labels=document.createElement('div');
+      const portrait=document.createElement('figure'), image=document.createElement('img'), labels=document.createElement('div');
+      portrait.className='crafterPortrait';
       image.alt='';
+      portrait.append(image);
       labels.append(document.createElement('small'),document.createElement('strong'),document.createElement('span'));
       const progress=document.createElement('progress');
       progress.className='timerProgress';
-      row.append(labels,image,document.createElement('b'),progress);
+      row.append(labels,portrait,document.createElement('b'),progress);
       list.append(row);
     }
-    const [labels,image,timer,progress]=row.children;
+    const [labels,portrait,timer,progress]=row.children;
+    const sprite=item.sprite || '';
     showTimerProgress(progress,crafterProgress(item),item.worker+' progress');
     row.toggleAttribute('data-ready',item.complete);
-    row.classList.toggle('minerJob',item.sprite==='thane');
-    image.hidden=!item.sprite;
-    if (item.sprite) {
-      const src='crafter-sprites/'+item.sprite+'.png';
+    row.classList.toggle('minerJob',sprite==='thane');
+    portrait.hidden=!sprite;
+    if (row.dataset.crafterSprite!==sprite) row.dataset.crafterSprite=sprite;
+    if (sprite) {
+      const image=portrait.firstElementChild;
+      const src='crafter-sprites/'+sprite+'.png';
       if (image.getAttribute('src')!==src) image.src=src;
     }
     setText(labels.children[0],item.worker);

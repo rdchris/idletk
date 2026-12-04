@@ -1059,6 +1059,35 @@ body.hidePortraits #combatBreakdown :is(#partyFaces,.shareLegend .shareArt) {vis
   grid-template-rows:1fr auto auto;grid-template-columns:minmax(0,1fr);
 }
 .crafterTimers li img {grid-row:2;margin-top:-5px;height:88px;max-width:100%;align-self:end;justify-self:center;object-position:center bottom}
+#crafterJobs > li {container:crafter-card / inline-size}
+.crafterPortrait {
+  position:relative;isolation:isolate;overflow:hidden;grid-row:2;align-self:end;
+  display:grid;grid-template-columns:minmax(0,1fr);margin:-5px 0 0;
+}
+.crafterPortrait[hidden] {display:none}
+#crafterJobs .crafterPortrait > img {grid-area:1 / 1;margin:0;z-index:1}
+
+#crafterJobs [data-crafter-sprite="sel"] {--backdrop-position:0 0}
+#crafterJobs [data-crafter-sprite="gruff"] {--backdrop-position:50% 0}
+#crafterJobs [data-crafter-sprite="min"] {--backdrop-position:100% 0}
+#crafterJobs [data-crafter-sprite="thane"] {--backdrop-position:0 100%}
+#crafterJobs [data-crafter-sprite="beard-smith"] {--backdrop-position:50% 100%}
+#crafterJobs .crafterPortrait::before {
+  position:absolute;inset:auto auto 0 50%;transform:translateX(-50%);
+  width:min(100%,176px);aspect-ratio:1;pointer-events:none;opacity:.85;
+  background:url("crafter-sprites/workstations.webp") var(--backdrop-position) / 300% 200% no-repeat;
+  image-rendering:pixelated;
+  mask-image:radial-gradient(ellipse 68% 48% at 50% 88%,#000 55%,transparent 98%);
+}
+@container crafter-card (min-width:112px) {
+  #crafterTimers:not([data-hide-crafter-backdrops])
+    :is([data-crafter-sprite="sel"],[data-crafter-sprite="gruff"],[data-crafter-sprite="min"],[data-crafter-sprite="thane"])
+    .crafterPortrait::before {content:""}
+}
+/* Beard Smith's sprite already includes a forge and uses more of the card. */
+@container crafter-card (min-width:140px) {
+  #crafterTimers:not([data-hide-crafter-backdrops]) [data-crafter-sprite="beard-smith"] .crafterPortrait::before {content:""}
+}
 .crafterTimers li div {display:grid;align-content:start;position:relative;z-index:1;gap:2px;overflow-wrap:anywhere}
 .crafterTimers li small {color:#ffe5bb;font:600 15px/1.2 var(--title)}
 .crafterTimers li strong,.crafterTimers li span {color:#dbc7a8;font:12px/1.25 system-ui,sans-serif}
