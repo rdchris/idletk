@@ -89,7 +89,28 @@
 <div class="caveRankBoards"><section id="caveRankFourPanel" data-archive-view="" aria-labelledby="caveRankFourTitle"><h2 id="caveRankFourTitle">Four-player parties</h2><div id="caveRankFour"></div></section>
 <section id="caveRankNinePanel" data-archive-view="" aria-labelledby="caveRankNineTitle"><h2 id="caveRankNineTitle">Nine-player raids</h2><div id="caveRankNine"></div></section></div>
 <p data-view-detail>Ranks use median XP/hour through the XP cap. Each completed hunt longer than 15 minutes counts once. The cave tier and party size must stay the same, and Sonia's equipped max mana must be recorded for at least 95% of the XP sample. Party size includes Sonia.</p>
-</section><div id="huntBoardHeader" hidden><div class="damageTitle"><h2>Best Hunts</h2></div><nav id="huntBoardModes" aria-label="Best Hunts views"></nav></div>
+</section><div id="huntBoardHeader" hidden>
+<div class="damageTitle"><h2>Best Hunts</h2></div><nav id="huntBoardModes" aria-label="Best Hunts views"></nav>
+<div id="bestHuntFilters" class="archiveFilters" role="group" aria-label="Filter Best Hunts">
+  <label>Cave<select id="bestHuntCave" autocomplete="off"></select></label>
+  <label>Party type<select id="bestHuntParty" autocomplete="off"></select></label>
+  <label>Max mana<select id="manaRangeMode" autocomplete="off">
+    <option value="any">Any</option><option value="5">Within ±5%</option><option value="10">Within ±10%</option><option value="20">Within ±20%</option><option value="custom">Custom tolerance…</option>
+  </select></label>
+  <label>Max vita<select id="vitaRangeMode" autocomplete="off">
+    <option value="any">Any</option><option value="5">Within ±5%</option><option value="10">Within ±10%</option><option value="20">Within ±20%</option><option value="custom">Custom tolerance…</option>
+  </select></label>
+  <button type="button" id="bestHuntReset">Use latest live hunt</button>
+  <div id="manaRangeCustom" class="bestHuntCustom" hidden>
+    <label>Max mana target<input id="manaRangeTarget" type="number" min="1" step="1" inputmode="numeric" autocomplete="off"></label>
+    <label>Mana tolerance (%)<input id="manaRangeTolerance" type="number" min="0" max="100" step="0.1" value="10" required autocomplete="off"></label>
+  </div>
+  <div id="vitaRangeCustom" class="bestHuntCustom" hidden>
+    <label>Max vita target<input id="vitaRangeTarget" type="number" min="1" step="1" inputmode="numeric" autocomplete="off"></label>
+    <label>Vita tolerance (%)<input id="vitaRangeTolerance" type="number" min="0" max="100" step="0.1" value="10" required autocomplete="off"></label>
+  </div>
+  <p id="bestHuntRange" role="status" hidden></p>
+</div></div>
 <section id="hunt-leaderboard" data-archive-view="icons/leaderboard-board.png" aria-labelledby="leaderboard-title" hidden><h2 id="leaderboard-title">Hunts</h2>
 <details id="recentCharacterRanks" data-view-detail data-view-open><summary>Top 10 characters</summary>
 <p>Average Sentry DPS from each character’s last 10 completed Dragon 6 or Hill Ogres 6 hunts. Only hunts longer than 15 minutes count. Each hunt counts once.</p>
@@ -109,7 +130,6 @@
 <section id="group-power-rankings" data-archive-view="icons/leaderboard-board.png" aria-labelledby="groupPowerTitle" hidden>
 <h2 id="groupPowerTitle">Groups</h2>
 <div id="groupPowerControls"></div>
-<label>Hunt type <select id="groupRankMode"><option value="clan">Clan hunts</option><option value="four" selected>Four-person hunts</option></select></label>
 <div class="huntPowerBody">
   <p class="huntPowerMethod" data-view-detail>Scores use up to the latest hour of hunting with each party lineup, from hunts longer than 15 minutes, excluding Tiger Palace. The sprites show the lineup’s most recent weapons. XP scores count XP and time through the cap. Older captures use segment timing. Totals are prorated when the window cuts through a capture segment.</p>
   <p id="groupPowerStatus" class="huntPowerStatus" role="status">Reading hunt records…</p>
@@ -119,7 +139,6 @@
 <section id="hunt-power-rankings" data-archive-view="weapon-icons/war_axe.png" aria-labelledby="huntPowerTitle" hidden>
 <h2 id="huntPowerTitle">Recruits</h2>
 <div id="huntPowerControls"></div>
-<label>Hunt type <select id="recruitRankMode"><option value="clan">Clan hunts</option><option value="four" selected>Four-person hunts</option></select></label>
 <div class="huntPowerBody">
   <p class="huntPowerMethod" data-view-detail>Scores use up to the latest hour of hunting with each recruit and weapon pair, from hunts longer than 15 minutes, excluding Tiger Palace. XP is the party’s kill XP during that time. XP scores count XP and time through the cap. Older captures use segment timing. Totals are prorated when the window cuts through a capture segment.</p>
   <p id="huntPowerStatus" class="huntPowerStatus" role="status">Reading hunt records…</p>
@@ -127,7 +146,6 @@
 </div>
 </section><section id="recruit-power-rankings" data-archive-view="weapon-icons/war_axe.png" aria-labelledby="recruitPowerTitle" hidden>
 <h2 id="recruitPowerTitle">All-time recruits</h2>
-<label>Hunt type <select id="allTimeRankMode"><option value="clan">Clan hunts</option><option value="four" selected>Four-person hunts</option></select></label>
 <div class="recruitPowerBody">
   <p class="recruitPowerMethod" data-view-detail>Each recruit and weapon pair is ranked by its best recorded DPS, including support damage. Hunts must last longer than 15 minutes. A reading needs at least 60 seconds in the same hunt setup. Tiger Palace is excluded.</p>
   <p id="recruitPowerStatus" role="status">Reading hunt records…</p>
@@ -249,4 +267,4 @@
 <p data-view-detail>Export a copy of your archive. Restoring a backup merges it into this Chrome profile.</p>
 <div class="backupFields"><button id="backup" type="button">Export backup</button><label>Restore backup <input id="restore" type="file" accept=".ndjson"></label></div>
 </div></div></section></main>
-<script src="weapon-data.js"></script><script src="table-sort.js"></script><script src="hunt-insights.js"></script><script src="portrait-view.js"></script><script src="cave-catalog.js"></script><script src="cave-labels.js"></script><script src="cave-art.js"></script><script src="database.js"></script><script src="catalog.js"></script><script src="backup.js"></script><script src="evidence-pickers.js"></script><script src="archive.js"></script><script src="hunt-summary.js"></script><script src="previous-hunt.js"></script><script src="hunt-lineups.js"></script><script src="performance.js"></script><script src="records.js"></script><script src="hunt-archive-ranks.js"></script><script src="hunt-celebration.js"></script><script src="hunt-pair.js"></script><script src="hunt-pair-view.js"></script><script src="hunt-search.js"></script><script src="share-chart.js"></script><script src="wayfare.js"></script><script src="member-rankings.js"></script><script src="hunt-history.js"></script><script src="tier-catalog.js"></script><script src="hunt-rank-roster.js"></script><script src="damage-views.js"></script><script src="held-model.js"></script><script src="role-ratings.js"></script><script src="tier-model.js"></script><script src="tier-cycle.js"></script><script src="poet-dps.js"></script><script src="recruit-dps.js"></script><script src="simulator-check.js"></script><script src="hunt-simulator.js"></script><script src="hunt-leaderboard.js"></script><script src="hunt-power-rankings.js"></script><script src="simulator-records.js"></script><script src="power-board.js"></script><script src="power-board-store.js"></script><script src="power-board-view.js"></script><script src="cave-rankings.js"></script><script src="xp-progress.js"></script><script src="xp-progress-view.js"></script><script src="xp-progress-chart.js"></script><script src="weapon-history.js"></script><script src="weapon-history-view.js"></script><script src="weapon-mana.js"></script><script src="weapon-records.js"></script><script src="weapon-records-view.js"></script><script src="ledger-navigation.js"></script><script src="damage-preference.js"></script><script src="panel-views.js"></script><script src="archive-views.js"></script><script src="archive-nav.js"></script><script src="shared-store.js"></script><script src="shared-panel.js"></script></body></html>
+<script src="weapon-data.js"></script><script src="table-sort.js"></script><script src="hunt-insights.js"></script><script src="portrait-view.js"></script><script src="cave-catalog.js"></script><script src="cave-labels.js"></script><script src="cave-art.js"></script><script src="database.js"></script><script src="catalog.js"></script><script src="backup.js"></script><script src="evidence-pickers.js"></script><script src="archive.js"></script><script src="hunt-summary.js"></script><script src="previous-hunt.js"></script><script src="hunt-lineups.js"></script><script src="performance.js"></script><script src="records.js"></script><script src="hunt-archive-ranks.js"></script><script src="hunt-celebration.js"></script><script src="hunt-pair.js"></script><script src="hunt-pair-view.js"></script><script src="hunt-search.js"></script><script src="share-chart.js"></script><script src="wayfare.js"></script><script src="member-rankings.js"></script><script src="hunt-history.js"></script><script src="tier-catalog.js"></script><script src="hunt-rank-roster.js"></script><script src="damage-views.js"></script><script src="held-model.js"></script><script src="role-ratings.js"></script><script src="tier-model.js"></script><script src="tier-cycle.js"></script><script src="poet-dps.js"></script><script src="recruit-dps.js"></script><script src="simulator-check.js"></script><script src="hunt-simulator.js"></script><script src="best-hunt-context.js"></script><script src="best-hunt-filters.js"></script><script src="hunt-leaderboard.js"></script><script src="hunt-power-rankings.js"></script><script src="simulator-records.js"></script><script src="power-board.js"></script><script src="power-board-store.js"></script><script src="power-board-view.js"></script><script src="cave-rankings.js"></script><script src="xp-progress.js"></script><script src="xp-progress-view.js"></script><script src="xp-progress-chart.js"></script><script src="weapon-history.js"></script><script src="weapon-history-view.js"></script><script src="weapon-mana.js"></script><script src="weapon-records.js"></script><script src="weapon-records-view.js"></script><script src="ledger-navigation.js"></script><script src="damage-preference.js"></script><script src="panel-views.js"></script><script src="archive-views.js"></script><script src="archive-nav.js"></script><script src="shared-store.js"></script><script src="shared-panel.js"></script></body></html>

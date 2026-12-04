@@ -1,0 +1,102 @@
+function setupBestHuntFilters(onChange) {
+  const cave = $('bestHuntCave'), party = $('bestHuntParty'), status = $('bestHuntRange');
+  const stats = ['mana', 'vita'].map(stat => ({stat, mode:$(stat + 'RangeMode'), custom:$(stat + 'RangeCustom'),
+    target:$(stat + 'RangeTarget'), tolerance:$(stat + 'RangeTolerance')}));
+  const number = new Intl.NumberFormat(undefined, {maximumFractionDigits:0});
+  const partyLabel = value => value === 'clan' ? 'Clan hunt' : value === '1' ? 'Solo' : value + '-person';
+  let contexts = [], fallback = null, reference = null;
+
+  function options(select, any, choices, field, label = value => value) {
+    const current = select.selectedIndex < 0 ? 'latest' : select.value;
+    const value = reference?.[field];
+    const source = reference && reference !== fallback ? 'Latest live' : 'Last recorded';
+    const latest = value ? source + ' · ' + label(value) : 'Latest live · ' + any.toLowerCase();
+    // Keep the manual choice available if the latest capture or archive contents change.
+    const previous = select.selectedOptions[0];
+    if (current !== 'latest' && current !== '' && !choices.has(current) && previous) choices.set(current, previous.textContent);
+    const entries = [['latest', latest], ['', any], ...choices];
+    if (select.options.length === entries.length && entries.every(([key, text], index) =>
+      select.options[index].value === key && select.options[index].textContent === text)) return;
+    select.replaceChildren(...entries.map(([key, text]) => new Option(text, key)));
+    select.value = current;
+  }
+
+  function updateReference() {
+    let live;
+    try { live = JSON.parse(localStorage.getItem(bestHuntReferenceKey)); } catch {}
+    reference = live?.cave ? live : fallback;
+    const caves = new Map(), parties = new Map();
+    for (const context of contexts) {
+      if (context.cave) caves.set(context.cave.toLowerCase(), context.cave);
+      if (context.party) parties.set(context.party, partyLabel(context.party));
+    }
+    if (reference?.cave) caves.set(reference.cave.toLowerCase(), reference.cave);
+    if (reference?.party) parties.set(reference.party, partyLabel(reference.party));
+    const sorted = choices => new Map([...choices].sort((a, b) => a[1].localeCompare(b[1], undefined, {numeric:true})));
+    options(cave, 'All caves', sorted(caves), 'cave');
+    options(party, 'All party types', sorted(parties), 'party', partyLabel);
+  }
+
+  function read() {
+    const filters = {
+      cave:cave.value === 'latest' ? (reference?.cave ?? '').toLowerCase() : cave.value,
+      party:party.value === 'latest' ? reference?.party : party.value
+    };
+    const messages = [];
+    for (const {stat, mode, custom, target, tolerance} of stats) {
+      const customMode = mode.value === 'custom';
+      custom.hidden = !customMode;
+      const observed = reference?.[stat];
+      target.placeholder = observed ? String(observed) : 'Enter max ' + stat;
+      if (mode.value === 'any') continue;
+      const manual = customMode && (target.value !== '' || target.validity.badInput);
+      const center = manual ? target.valueAsNumber : observed;
+      const percentage = customMode ? tolerance.valueAsNumber : Number(mode.value);
+      if (!bestHuntPool(center) || (manual && !target.validity.valid) || (customMode && !tolerance.validity.valid) ||
+          !Number.isFinite(percentage)) {
+        messages.push((!manual && !observed ? 'Set a custom max ' + stat + ' target or select Any.' :
+          'Enter a positive max ' + stat + ' target and a tolerance from 0 to 100%.'));
+        // An unavailable reference must not silently expand a requested range.
+        filters[stat] = {low:Infinity, high:-Infinity};
+        continue;
+      }
+      const margin = center * percentage / 100;
+      const low = center - margin, high = center + margin;
+      filters[stat] = {low, high};
+      messages.push('Max ' + stat + ' ' + number.format(Math.ceil(low)) + '–' +
+        number.format(Math.floor(high)) + ' · ' + (manual ? 'target ' : 'reference ') + number.format(center));
+    }
+    status.textContent = messages.join('  •  ');
+    status.hidden = !messages.length;
+    return filters;
+  }
+
+  function change() {
+    read();
+    onChange();
+  }
+  $('bestHuntFilters').addEventListener('change', change);
+  $('bestHuntReset').onclick = () => {
+    cave.value = party.value = 'latest';
+    for (const {mode, target, tolerance} of stats) {
+      mode.value = 'any';
+      target.value = '';
+      tolerance.value = '10';
+    }
+    change();
+  };
+  window.addEventListener('storage', event => {
+    if (event.key !== bestHuntReferenceKey) return;
+    updateReference();
+    change();
+  });
+  function setRecords(next) {
+    contexts = next;
+    fallback = next.reduce((latest, context) => context.latest && (!latest || context.latest.date > latest.date ||
+      (context.latest.date === latest.date && context.latest.offset > latest.offset)) ? context.latest : latest, null);
+    updateReference();
+    read();
+  }
+  setRecords([]);
+  return {read, setRecords};
+}

@@ -28,6 +28,14 @@ if(!embeddedArchive)new ResizeObserver(([entry])=>{
 }).observe(archiveNav);
 const refreshCaveRankings=setupCaveRankings();
 const huntPowerRankings=setupHuntPowerRankings();
+bestHuntFilters=setupBestHuntFilters(()=>{
+  if(!$('hunt-leaderboard').hidden){
+    rankLimit=30;
+    renderHuntRanks();
+  }
+  huntPowerRankings.render();
+  if(!$('recruit-power-rankings').hidden)renderRecruitPowerRankings(recruitPowerHunts);
+});
 let focusAfterSettings=false;
 function closeArchiveSettings(){
   focusAfterSettings=true;
@@ -179,6 +187,5 @@ $('archiveOverkill').hidden=embeddedArchive;
 bindOverkillSwitch($('archiveOverkillToggle'),refreshArchiveDamage);
 window.addEventListener('hashchange',openArchivePage);
 setupXpProgress();
-$('allTimeRankMode').onchange=()=>renderRecruitPowerRankings(recruitPowerHunts);
 setupWeaponRecords();
 openArchivePage();

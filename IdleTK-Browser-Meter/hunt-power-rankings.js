@@ -140,6 +140,17 @@ function setupHuntPowerRankings() {
   const visible = () => views.find(view => !view.page.hidden);
   const dates = new Intl.DateTimeFormat(undefined, {dateStyle:'short', timeStyle:'short'});
   let request = 0, samples = new Map(), boards = null, lineupProfiles = new Map();
+  let filterKey, loaded = false;
+
+  function scopedBoards(filters) {
+    const key = JSON.stringify(filters);
+    if (boards && filterKey === key) return boards;
+    const segments = [...samples.values()].filter(hunt => matchesBestHunt(hunt.context, filters)).flatMap(hunt => hunt.segments);
+    const all = buildHuntPowerBoards(segments);
+    boards = {all, xp:segments.some(s => s.xpCapped || s.xpCap) ? buildHuntPowerBoards(segments, true) : all};
+    filterKey = key;
+    return boards;
+  }
 
   function ageRows() {
     const view = visible();
@@ -152,19 +163,23 @@ function setupHuntPowerRankings() {
 
   function render() {
     const view = visible();
-    if (!view || !boards) return;
+    if (!view || !loaded) return;
     const {root, status, scope, empty} = view;
     const {metric, weighted, includeCharms} = readHuntRankSettings();
     const label = boardMetricLabel(metric, weighted, includeCharms);
     const focused = root.contains(document.activeElement) ? document.activeElement.dataset.powerEntry : null;
-    const mode = $(scope==='groups'?'groupRankMode':'recruitRankMode').value;
-    const basis = ['xp','rate'].includes(metric) ? boards[mode].xp : boards[mode].all;
+    const filters = bestHuntFilters.read();
+    const boards = scopedBoards(filters);
+    const basis = ['xp','rate'].includes(metric) ? boards.xp : boards.all;
     const rows = huntBoardXp(basis[scope], includeCharms).map(entry => ({...entry, score:huntScore(entry, metric, weighted)}))
       .sort((a, b) => compareValues(a.score, b.score, true) || b.ended - a.ended ||
         a.label.localeCompare(b.label) || (a.detail || '').localeCompare(b.detail || ''));
     let previous, place;
     root.replaceChildren();
-    status.textContent = rows.length ? '' : empty;
+    const filtered = filters.cave || filters.party || filters.mana || filters.vita;
+    status.textContent = rows.length ? rows.length + ' matching ' + (scope === 'groups'
+      ? (rows.length === 1 ? 'lineup' : 'lineups') : (rows.length === 1 ? 'recruit and weapon pair' : 'recruit and weapon pairs'))
+      : filtered ? 'No rankings match these filters. Try a wider range or another cave or party type.' : empty;
     for (const [i, entry] of rows.entries()) {
       if (entry.score !== previous) place = i + 1;
       previous = entry.score;
@@ -203,29 +218,36 @@ function setupHuntPowerRankings() {
     if (!view) return;
     const {status} = view;
     const version = ++request, next = new Map();
-    if (!boards) status.textContent = 'Reading hunt records…';
+    if (!loaded) status.textContent = 'Reading hunt records…';
     try {
       await visitCompactEvidenceHunts((rows, meta) => {
         const cached = samples.get(meta.id);
         if (cached?.revision === meta.revision) {next.set(meta.id, cached); return}
-        const {eligible, mode} = leaderboardCapture(rows, meta);
-        next.set(meta.id, {revision:meta.revision, mode, segments:eligible && mode ? collectHuntPowerSegments(rows, meta.id) : []});
-      });
+        const {eligible} = leaderboardCapture(rows, meta);
+        const context = bestHuntCaptureContext(rows, meta.trial?.gear?.mode);
+        const segments = eligible && context.party && !meta.excluded ? collectHuntPowerSegments(rows, meta.id) : [];
+        next.set(meta.id, {revision:meta.revision, context, segments});
+      }, {includeExcluded:true});
       if (version !== request) return;
-      const nextBoards = Object.fromEntries(['clan','four'].map(mode => {
-        const segments = [...next.values()].filter(hunt => hunt.mode === mode).flatMap(hunt => hunt.segments);
-        const all = buildHuntPowerBoards(segments);
-        return [mode, {all, xp:segments.some(s => s.xpCapped||s.xpCap) ? buildHuntPowerBoards(segments, true) : all}];
-      }));
-      const names = new Set(Object.values(nextBoards).flatMap(board => Object.values(board.all)).flatMap(entries => entries.flatMap(entry => entry.members.map(member => member.name))));
+      const names = new Set();
+      for (const {segments} of next.values()) {
+        for (const {group, recruits} of segments) {
+          if (group) for (const member of group.members) names.add(member.name);
+          for (const recruit of recruits) names.add(recruit.actor);
+        }
+      }
       const nextProfiles = new Map();
       // The stored profile has the celebration pose even when a segment already has standing art.
       await loadLineupProfiles([[...names].map(name => ({name}))], nextProfiles);
       if (version !== request) return;
       samples = next;
-      boards = nextBoards;
+      loaded = true;
+      boards = null;
       lineupProfiles = nextProfiles;
-      render();
+      if (visible()) {
+        bestHuntFilters.setRecords([...next.values()].map(hunt => hunt.context));
+        render();
+      }
     } catch (error) {
       if (version !== request) return;
       status.textContent = 'Could not read hunt records.';
@@ -234,10 +256,10 @@ function setupHuntPowerRankings() {
   }
 
   $('refresh').addEventListener('click', refresh);
-  for (const id of ['huntMetric', 'huntBasis', 'rankIncludeCharms', 'groupRankMode', 'recruitRankMode']) $(id).addEventListener('change', render);
+  for (const id of ['huntMetric', 'huntBasis', 'rankIncludeCharms']) $(id).addEventListener('change', render);
   archiveCheckpoints.addEventListener('message', ({data}) => {
     if (data?.changedHunts?.length) refresh();
   });
   setInterval(ageRows, 60000);
-  return {refresh};
+  return {refresh, render};
 }

@@ -245,7 +245,7 @@ function archiveEvidenceRun(row){
 
 function compactEvidenceRow(source){
   const row=archiveEvidenceRun(source),stats=row.stats;
-  const {id,hunt,source:kind,actor,role,portrait,weapon,kit,room,roomName,lineup,size,segment,offsetMs,cave,
+  const {id,hunt,source:kind,actor,role,portrait,weapon,kit,room,roomName,lineup,size,partyMode,segment,offsetMs,cave,
     duration,archiveSentryOnly,sentryRoom,sentryMs,sentryDamageUnavailable,started,date,mana,lfg,lfgObserved,standardDamage,damage,rawDamage,supportDamage,
     hits,control,heldControl,maxVita,kills,xp,charmXp,ambers,amberTypes,lootDrops,rawGold,gatheredGold,combatMs,other,finished,huntComplete,palace}=row;
   let healing=stats?.healing;
@@ -253,7 +253,7 @@ function compactEvidenceRow(source){
     if(Number.isFinite(cast.healing))healing=(healing??0)+cast.healing;
   }
   return {...(Object.hasOwn(row,'effectiveDamage')&&{effectiveDamage:row.effectiveDamage,effectiveRawDamage:row.effectiveRawDamage,
-    effectiveStandardDamage:row.effectiveStandardDamage,effectiveSupportDamage:row.effectiveSupportDamage}),id,hunt,source:kind,actor,role,player:row.player,portrait,weapon,bagReading:row.bagReading,kit,room,roomName,lineup,size,segment,offsetMs,cave,
+    effectiveStandardDamage:row.effectiveStandardDamage,effectiveSupportDamage:row.effectiveSupportDamage}),id,hunt,source:kind,actor,role,player:row.player,portrait,weapon,bagReading:row.bagReading,kit,room,roomName,lineup,size,partyMode,segment,offsetMs,cave,
     duration,archiveSentryOnly,sentryRoom,sentryMs,sentryDamageUnavailable,started,date,mana,lfg,lfgObserved,standardDamage,damage,rawDamage,supportDamage,
     hits,control,heldControl,maxVita,kills,xp,charmXp,ambers,amberTypes,lootDrops,rawGold,gatheredGold,combatMs,other,finished,huntComplete,palace,...(row.trial&&{trial:row.trial}),...(row.xpCapped&&{xpCapped:true}),...(row.xpCap&&{xpCap:row.xpCap}),...(row.endXpBar&&{endXpBar:row.endXpBar}),
     ...(row.mobDebuffs&&{mobDebuffs:row.mobDebuffs}),

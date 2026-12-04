@@ -43,9 +43,13 @@ function buildRecruitPowerRankings(hunts){
 }
 
 function renderRecruitPowerRankings(hunts){
-  const mode=$('allTimeRankMode').value;
-  const ranked=buildRecruitPowerRankings([...hunts].filter(([,hunt])=>hunt.mode===mode)),root=$('recruitPowerTable');
-  $('recruitPowerStatus').textContent=ranked.length?'':'No recruit and weapon combinations have a qualifying DPS reading yet.';
+  const filters=bestHuntFilters.read(),root=$('recruitPowerTable');
+  const eligible=[...hunts].filter(([,hunt])=>hunt.records&&matchesBestHunt(hunt.context,filters));
+  const ranked=buildRecruitPowerRankings(eligible);
+  const filtered=filters.cave||filters.party||filters.mana||filters.vita;
+  $('recruitPowerStatus').textContent=ranked.length?ranked.length+' matching records':
+    filtered?'No rankings match these filters. Try a wider range or another cave or party type.':
+    'No recruit and weapon combinations have a qualifying DPS reading yet.';
   root.replaceChildren();
   root.hidden=!ranked.length;
   if(!ranked.length)return;
@@ -78,11 +82,15 @@ async function refreshRecruitPowerRankings(){
     await visitCompactEvidenceHunts((rows,meta)=>{
       const saved=recruitPowerHunts.get(meta.id);
       if(saved?.revision===meta.revision){next.set(meta.id,saved);return}
-      const {eligible,mode}=leaderboardCapture(rows,meta);
-      if(eligible&&mode)next.set(meta.id,{...collectRecruitPowerHunt(rows),mode,revision:meta.revision});
-    });
+      const {eligible}=leaderboardCapture(rows,meta);
+      const context=bestHuntCaptureContext(rows,meta.trial?.gear?.mode);
+      const sample=eligible&&context.party&&!meta.excluded?collectRecruitPowerHunt(rows):null;
+      next.set(meta.id,{...sample,context,revision:meta.revision});
+    },{includeExcluded:true});
     if(version!==recruitPowerVersion)return;
     recruitPowerHunts=next;
+    if($('recruit-power-rankings').hidden)return;
+    bestHuntFilters.setRecords([...next.values()].map(hunt=>hunt.context));
     renderRecruitPowerRankings(next);
   }catch(error){
     if(version!==recruitPowerVersion)return;

@@ -377,7 +377,7 @@ function addHuntRow(h,r){
   }
   // Discard the heavy combat stats as soon as the cursor advances.
   if(segment.duration==null||r.duration>=segment.duration)Object.assign(segment,{
-    room:r.room,cave:r.cave,duration:r.duration,sentryMs,kills:r.kills,ambers:r.ambers,amberTypes:r.amberTypes,lootDrops:r.lootDrops,rawGold:r.rawGold,gatheredGold:r.gatheredGold,xp:r.xp,charmXp:r.charmXp,mana:r.mana,started:r.started,date:r.date,offsetMs:r.offsetMs
+    room:r.room,cave:r.cave,duration:r.duration,sentryMs,kills:r.kills,ambers:r.ambers,amberTypes:r.amberTypes,lootDrops:r.lootDrops,rawGold:r.rawGold,gatheredGold:r.gatheredGold,xp:r.xp,charmXp:r.charmXp,mana:r.mana,maxVita:r.maxVita,partyMode:r.partyMode,started:r.started,date:r.date,offsetMs:r.offsetMs
   });
   segment.hasDamage||=r.damage>0;
   if(r.control)segment.control=r.control;
@@ -460,7 +460,7 @@ async function visitHuntSummaries(visit,capturedOnly=false,options={}){
       cached.views.set(capturedOnly,hasRows?[summarizeHunt(hunt),hunt.segments]:null);
     }
     const summary=cached.views.get(capturedOnly);
-    if(summary)visit(...summary);
+    if(summary)visit(...summary,meta);
   },{includeExcluded:true,...options});
 }
 

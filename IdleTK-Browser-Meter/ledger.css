@@ -1110,6 +1110,16 @@ body>header img {width:28px;height:28px}
 #huntBoardModes {display:flex;flex-wrap:wrap;gap:4px}
 #huntBoardModes a {padding:4px 8px;border:1px solid #856547;border-radius:4px;color:#ffe3bb;text-decoration:none;font:600 13px/1.3 system-ui,sans-serif}
 #huntBoardModes a[aria-current] {background:#efd5a4;color:#302115}
+.archive #bestHuntFilters {margin-top:8px;padding:8px 0 0;border-top:1px solid #856547;gap:8px 12px}
+#bestHuntFilters label {color:#ffe5bb}
+#bestHuntFilters select {max-width:100%;text-overflow:ellipsis}
+#bestHuntReset {white-space:normal}
+#bestHuntFilters .bestHuntCustom:not([hidden]) {display:flex;flex-wrap:wrap;gap:8px 12px}
+.bestHuntCustom input {width:11ch;max-width:100%;box-sizing:content-box}
+#bestHuntRange {flex-basis:100%;margin:0;color:#ffe5bb;font-size:13px;line-height:1.4}
+[data-poet-theme] #bestHuntFilters {border-color:var(--theme-trim)}
+[data-poet-theme] #bestHuntFilters :is(label,#bestHuntRange) {color:inherit}
+
 @media(min-width:820px) {
   #archiveNav:not([hidden]) {display:flex;align-items:center;flex-wrap:wrap}
   .embeddedArchive #archiveNav {display:none}

@@ -1,0 +1,83 @@
+// Best Hunts compares equipped pools, which stay meaningful as spells spend mana and vita.
+const bestHuntReferenceKey = 'idletk-best-hunt-reference';
+
+function bestHuntCave(room, title) {
+  const cave = exactRoomCave(room, title);
+  return cave?.trim().replace(/([a-z])[\s_-]*(\d+)$/i, '$1 $2') ?? '';
+}
+
+function bestHuntParty(size, mode) {
+  if (mode === 'Clan hunt' || (!mode && size === 9)) return 'clan';
+  return Number.isSafeInteger(size) && size > 0 ? String(size) : '';
+}
+
+function bestHuntPool(value) {
+  return Number.isFinite(value) && value > 0 ? value : null;
+}
+
+function bestHuntContext(segments, mode) {
+  const caves = new Set(), parties = new Set();
+  const ranges = {mana:{ms:0, low:Infinity, high:-Infinity}, vita:{ms:0, low:Infinity, high:-Infinity}};
+  let ms = 0, latest = null;
+  function measure(range, low, high, covered) {
+    if (!bestHuntPool(low) || !bestHuntPool(high) || high < low || !(covered > 0)) return;
+    range.low = Math.min(range.low, low);
+    range.high = Math.max(range.high, high);
+    range.ms += covered;
+  }
+  for (const segment of segments) {
+    const {duration, mana, maxVita, date, offsetMs} = segment;
+    const cave = bestHuntCave(segment.room, segment.cave);
+    const listed = segment.lineup?.split(' / ').filter(Boolean);
+    const size = segment.size === undefined && listed?.length ? new Set(listed).size + 1 : segment.size;
+    const party = bestHuntParty(size, segment.partyMode ?? mode);
+    if (date > 0 && (!latest || date > latest.date || (date === latest.date && (offsetMs ?? 0) > latest.offset))) {
+      latest = {cave, party, date, offset:offsetMs ?? 0,
+        mana:bestHuntPool(mana?.cap ?? mana?.capMax ?? mana?.capMean), vita:bestHuntPool(maxVita)};
+    }
+    if (!(duration > 0)) continue;
+    ms += duration;
+    caves.add(cave);
+    parties.add(party);
+    measure(ranges.mana, mana?.capMin, mana?.capMax, Math.min(duration, mana?.ms));
+    measure(ranges.vita, maxVita, maxVita, duration);
+  }
+  return {
+    cave:caves.size === 1 ? [...caves][0] : '',
+    party:parties.size === 1 ? [...parties][0] : '',
+    mana:ms > 0 && ranges.mana.ms >= ms * .95 ? ranges.mana : null,
+    vita:ms > 0 && ranges.vita.ms >= ms * .95 ? ranges.vita : null,
+    latest
+  };
+}
+
+function bestHuntCaptureContext(rows, mode) {
+  const segments = new Map();
+  for (const row of rows) {
+    if (row.source !== 'Capture' || !row.actor || !(row.duration >= 0)) continue;
+    const key = row.segment || row.id.slice(0, -(row.actor.length + 1));
+    const previous = segments.get(key);
+    if (!previous || row.duration >= previous.duration) segments.set(key, row);
+  }
+  return bestHuntContext(segments.values(), mode);
+}
+
+function matchesBestHunt(context, filters) {
+  if (filters.cave && context.cave.toLowerCase() !== filters.cave) return false;
+  if (filters.party && context.party !== filters.party) return false;
+  return ['mana', 'vita'].every(stat => {
+    const selected = filters[stat], recorded = context[stat];
+    return !selected || (recorded && recorded.low >= selected.low && recorded.high <= selected.high);
+  });
+}
+
+let writtenBestHuntReference;
+function rememberBestHuntReference(id, room, title, frame) {
+  const cave = bestHuntCave(room, title);
+  if (!cave) return;
+  const reference = JSON.stringify({id, cave, party:bestHuntParty(frame.roster.length, frame.partyMode),
+    mana:bestHuntPool(frame.max), vita:bestHuntPool(frame.maxVita)});
+  if (reference === writtenBestHuntReference) return;
+  globalThis.localStorage?.setItem(bestHuntReferenceKey, reference);
+  writtenBestHuntReference = reference;
+}

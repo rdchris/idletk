@@ -101,6 +101,7 @@ function receiveRoom(observed,info){
   }
   observed.wayfareTracked=plan.sites.some(s=>s.kind==='wayfare-cast');
   journalState(observed);syncLiveRoster(observed.roster);
+  if(activeCave && globalThis.localStorage)rememberBestHuntReference(huntId,observed.room,currentCaveTitle(),observed);
   if(activeCave && typeof observeTrialFrame==='function'){
     const time=elapsed(),totals=sentryPartyTotals(time);
     if(typeof effectiveValue==='function')totals.effective=sentryPartyTotals(time,true).damage;
@@ -222,8 +223,9 @@ function readHuntState(weaponInfo,xpBarFor,charmBalanceFor,mealSupplyFor,trialGe
   const targetRules=readTargetRules();
   let trialGear=null;
   try{trialGear=trialGearFor?.(scene,actors,roster,autocasts,targetRules,exactRelics)??null}catch{/* Unread equipment excludes this hunt from exact matches. */}
+  const partyMode=trialGear?.mode??(roster.some(member=>member.weaponCheck?.trialRecruit?.clan===true)?'Clan hunt':undefined);
   for(const member of roster)if(member.weaponCheck)delete member.weaponCheck.trialRecruit;
-  return {targetRules,trialGear,trialRemaining:scene.sentryTimeRemaining,...inventoryFoods(),mealSupply:mealSupplyFor?.(p),roster,bags,bagsKnown,bagInventory,bagItems,control,heldControl,targetFrame,rawWill:p._preCapStats?.will,maxVita:p.maxHp,expCharms:charmBalanceFor?.(p),xpBar:xpBarFor?.(p),name:p.name,level:p.level,ascension:p.ascensionCount,current:p.mana,max:p.maxMana,stamp:scene._sentryRoomTick?scene._sentryDeadlineWall||0:0,
+  return {targetRules,trialGear,partyMode,trialRemaining:scene.sentryTimeRemaining,...inventoryFoods(),mealSupply:mealSupplyFor?.(p),roster,bags,bagsKnown,bagInventory,bagItems,control,heldControl,targetFrame,rawWill:p._preCapStats?.will,maxVita:p.maxHp,expCharms:charmBalanceFor?.(p),xpBar:xpBarFor?.(p),name:p.name,level:p.level,ascension:p.ascensionCount,current:p.mana,max:p.maxMana,stamp:scene._sentryRoomTick?scene._sentryDeadlineWall||0:0,
     room:String(scene._mapId||'')+'|'+String(scene._sentryRoomTick?(scene._sentryReturnMapId||'Sentry'):'')};
 }
 async function pollHunt(){

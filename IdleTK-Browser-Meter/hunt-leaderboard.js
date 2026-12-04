@@ -115,13 +115,20 @@ function huntPlacements(sorted,metric,weighted){
   });
   return ranks;
 }
+let bestHuntFilters;
 let rankedHunts=[],latestCompletedHunt=null,rankProfiles=new Map(),rankVersion=0,rankLimit=30,rankDescending=false;
 async function loadHuntRanks(){
   const version=++rankVersion,all=[],portraits=new Map(),fallbacks=new Map();
-  let latest=null;
+  let latest=null,latestContext=null;
+  const contexts=[];
   $('rankStatus').textContent='Reading completed hunts.';
-  await visitHuntSummaries(h=>{
-    if(h.complete&&(!latest||newestHunt(h,latest)<0))latest=h;
+  await visitHuntSummaries((h,segments,meta)=>{
+    const context=bestHuntFilters && bestHuntContext(segments.values(),meta?.trial?.gear?.mode);
+    if(context)contexts.push(context);
+    if(h.complete&&(!latest||newestHunt(h,latest)<0)){
+      latest=h;
+      latestContext=context;
+    }
     const entry=huntBoardEntry(h)||huntBoardEntry(h,'sentryMs');
     if(!entry)return;
     const roster=rankedHuntRoster(h,true);
@@ -131,13 +138,15 @@ async function loadHuntRanks(){
       if(existing)member.portrait=existing;
       else portraits.set(member.portrait,member.portrait);
     }
-    all.push({...entry,roster});
+    all.push({...entry,roster,context});
   },true);
   if(version!==rankVersion)return;
   await loadLineupProfiles(all.map(h=>h.roster),fallbacks);
   if(version!==rankVersion)return;
   rankProfiles=fallbacks;rankedHunts=all;
-  latestCompletedHunt=latest&&huntBoardMeasurements(latest);
+  latestCompletedHunt=latest&&{...huntBoardMeasurements(latest),context:latestContext};
+  if($('hunt-leaderboard').hidden)return;
+  bestHuntFilters?.setRecords(contexts);
   renderHuntRanks();
 }
 
@@ -184,7 +193,7 @@ function rankHuntCard(h,rank,metric,weighted,includeCharms){
   return card;
 }
 
-function latestHuntStanding(h,ranks,metric){
+function latestHuntStanding(h,ranks,metric,matches){
   if(h.excluded)return 'Unranked · Tiger Palace hunts are excluded.';
   if(!qualifiesLeaderboardDuration(h.ms))return 'Unranked · Hunts must last longer than 15 minutes.';
   const time=partyRankClock(h,metric);
@@ -193,6 +202,7 @@ function latestHuntStanding(h,ranks,metric){
     return 'Unranked · '+comparisonDuration(time)+' of the 10m required in Sentry Rooms.';
   }
   if(h.xpCapped&&['xp','rate'].includes(metric)&&h.xpSample?.ms===0)return 'Unranked · No captured XP time before the cap.';
+  if(!matches(h))return 'Outside the selected Best Hunts filters.';
   if(ranks.has(h.id))return '#'+ranks.get(h.id)+' of '+ranks.size;
   if(Number.isFinite(h[metric])){
     return 'Unranked · This ranking requires 95% max mana coverage'+(metric==='dps'?' in Sentry Rooms.':'.');
@@ -203,7 +213,7 @@ function latestHuntStanding(h,ranks,metric){
   return 'Unranked · '+rankMetricNames[metric]+' was unrecorded.';
 }
 
-function renderLatestRank(ranks,metric,weighted,includeCharms){
+function renderLatestRank(ranks,metric,weighted,includeCharms,matches){
   $('rankLatest').hidden=!latestCompletedHunt;
   if(!latestCompletedHunt)return;
   const h=includeCharms?latestCompletedHunt:withoutRankCharms(latestCompletedHunt);
@@ -217,7 +227,7 @@ function renderLatestRank(ranks,metric,weighted,includeCharms){
     if(score!==null)parts.push(boardValue(metric,score)+' '+boardMetricLabel(metric,weighted,includeCharms));
     parts.push(totalXpRateText(h.totalXpRate));
   }
-  parts.push(latestHuntStanding(h,ranks,metric));
+  parts.push(latestHuntStanding(h,ranks,metric,matches));
   $('rankLatestStatus').textContent=parts.join(' · ');
 }
 
@@ -230,12 +240,14 @@ function readHuntRankSettings(){
 
 function renderHuntRanks(){
   const {metric,weighted,includeCharms}=readHuntRankSettings(),order=$('rankOrder').value;
-  const qualifying=rankedHunts.filter(h=>meetsPartyRankMinimum(partyRankClock(h,metric)));
+  const filters=bestHuntFilters?.read();
+  const matches=h=>!filters||matchesBestHunt(h.context,filters);
+  const qualifying=rankedHunts.filter(h=>matches(h)&&meetsPartyRankMinimum(partyRankClock(h,metric)));
   const hunts=huntBoardXp(qualifying,includeCharms);
   const eligible=rankHuntScores(hunts,metric,weighted);
   const ranks=huntPlacements(eligible,metric,weighted);
   $('rankExplanation').textContent=partyRankExplanation(metric,weighted);
-  renderLatestRank(ranks,metric,weighted,includeCharms);
+  renderLatestRank(ranks,metric,weighted,includeCharms,matches);
   const value=h=>order==='rank'?ranks.get(h.id):h[order];
   eligible.sort((a,b)=>compareValues(value(a),value(b),rankDescending)||ranks.get(a.id)-ranks.get(b.id));
   const rows=eligible.slice(0,rankLimit);
@@ -249,7 +261,10 @@ function renderHuntRanks(){
     direction=longestFirst?'Longest first':'Shortest first';
   }
   $('rankDirection').textContent=direction;
-  $('rankStatus').textContent=eligible.length?rows.length+' of '+eligible.length+' qualifying hunts':qualifying.length?'No completed hunts have the measurements for this ranking.':'No completed hunts longer than 15 minutes with at least 10 minutes of confirmed Sentry time.';
+  $('rankStatus').textContent=eligible.length?rows.length+' of '+eligible.length+' qualifying hunts':
+    qualifying.length?'No completed hunts have the measurements for this ranking.':
+    rankedHunts.length?'No ranked hunts match these filters. Try a wider range or another cave or party type.':
+    'No completed hunts longer than 15 minutes with at least 10 minutes of confirmed Sentry time.';
 }
 let characterRankVersion=0;
 async function refreshCharacterRanks(){

@@ -1,5 +1,5 @@
 const buffNames=['Ascent','Berserk','Stealth','Venom','Immunity'];
-let heldControl='',heldVita=null;
+let heldControl='',heldVita=null,partyMode;
 let closedSentryMs=0, confirmedSentryMs=0, closedSentryDamage=0, closedEffectiveSentryDamage=0;
 let segmentCharmXp=0,segmentXp=0,huntXp=0,huntCharmXp=0,segmentKills=0,huntKills=0,segmentAmbers=0;
 let tracksRawGold=false,segmentRawGold=null,huntRawGold=null,huntAmbers=null;
@@ -275,12 +275,12 @@ function journalState(s){
   });
   const signature=s.control||'';
   const targetChange=segmentTargetRules!==undefined&&JSON.stringify(segmentTargetRules)!==JSON.stringify(s.targetRules);
-  if(targetChange||(heldControl&&(heldControl!==s.heldControl||heldVita!==s.maxVita))||(loadoutSignature&&signature!==loadoutSignature)||(partySize&&lineup!==names)||changed)rotateSegment(time);
+  if(targetChange||(heldControl&&(heldControl!==s.heldControl||heldVita!==s.maxVita))||(loadoutSignature&&signature!==loadoutSignature)||(partySize&&lineup!==names)||(partyMode&&s.partyMode&&partyMode!==s.partyMode)||changed)rotateSegment(time);
   segmentTargetRules=s.targetRules;
   heldControl=s.heldControl||'';heldVita=s.maxVita??null;
   loadoutSignature=signature;
   observeBagTime(s.name,s.bags||[],time);
-  context=s.room;lineup=names;partySize=s.roster.length;
+  context=s.room;lineup=names;partySize=s.roster.length;partyMode=s.partyMode??partyMode;
   recordLevelProgress(s.name,s.level,s.ascension,s.max,time);
   observeMana(s.name,s.current,s.max,time);
   for(const p of s.roster){if(!p.name)continue;const b=benchActor(p.name);if(!b)continue;
@@ -437,7 +437,7 @@ function segmentRecords(time){
     id:segmentId+'|'+actor,hunt:huntId,actor,player:poetName||undefined,weapon:b.weapon||'Unknown weapon',kit:b.kit,role:b.role,
     portrait:live.people.get(actor)?.portrait||undefined,bagReading:b.bagReading,...(b.defensiveSlots&&{defensiveSlots:b.defensiveSlots}),
     ...(b.weaponRest&&{weaponRest:[...b.weaponRest.values()].map(reading=>({...reading,items:[...reading.items]}))}),
-    room:context==='|'?'':context,roomName:roomNames.get(context.split('|')[0])||'',lineup,size:partySize,duration,sentryRoom,sentryMs,supportDamage:b.supportDamage||0,damage:b.damage,rawDamage:b.rawDamage||0,hits:b.hits,
+    room:context==='|'?'':context,roomName:roomNames.get(context.split('|')[0])||'',lineup,size:partySize,partyMode,duration,sentryRoom,sentryMs,supportDamage:b.supportDamage||0,damage:b.damage,rawDamage:b.rawDamage||0,hits:b.hits,
     control:loadoutSignature,heldControl,maxVita:heldVita,kills:segmentKills,ambers:segmentAmbers,amberTypes:{...segmentAmberTypes},lootDrops,rawGold:segmentRawGold,gatheredGold:segmentGatheredGold,combatMs:combatAt(time),activeProc:b.activeProc,weaponCheck:b.weaponCheck,segment:segmentId,offsetMs:began,cave:currentCaveTitle()||null,xp:segmentXp,charmXp:segmentCharmXp,started,mana:manaSummary(time),other:sentryRoom?Object.values(b.other||{}):undefined,stats:sentryRoom?freezeStats(b.stats,time):b.stats,date:Date.now(),source:'Capture',lfg:6
   }));
 }
@@ -464,7 +464,7 @@ function rotateSegment(time,finished=false,complete=false){
   // A room or loadout change preserves the last level reading until the next observation.
   const player=segmentXpProgress?.player;
   segmentXpProgress=!finished&&player?{buckets:new Map(),player,at:Math.floor(started+time)}:null;
-  bench.clear();heldControl='';heldVita=null;segmentKills=0;segmentAmbers=0;segmentRawGold=tracksRawGold?0:null;segmentGatheredGold=tracksGatheredGold?0:null;combatMs=0;lastCombat=null;loadoutSignature='';bagObservation=null;segmentXp=0;segmentCharmXp=0;mana=null;partySize=0;context='';lineup='';began=time;segmentId=crypto.randomUUID();revision++;if(finished||pendingSegments.size>=8)flushJournal();
+  bench.clear();heldControl='';heldVita=null;segmentKills=0;segmentAmbers=0;segmentRawGold=tracksRawGold?0:null;segmentGatheredGold=tracksGatheredGold?0:null;combatMs=0;lastCombat=null;loadoutSignature='';bagObservation=null;segmentXp=0;segmentCharmXp=0;mana=null;partySize=0;partyMode=undefined;context='';lineup='';began=time;segmentId=crypto.randomUUID();revision++;if(finished||pendingSegments.size>=8)flushJournal();
 }
 async function flushJournal(){
   if(busy||(!pendingSegments.size&&written===revision))return;
