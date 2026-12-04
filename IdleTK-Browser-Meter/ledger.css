@@ -1017,9 +1017,6 @@ body.hidePortraits #combatBreakdown :is(#partyFaces,#partyShareLegend .shareArt)
 .huntFormation {
   display:flex;justify-content:center;gap:5px;padding-bottom:3px;
 }
-@container (max-width:340px) {
-  .huntFormation {flex-wrap:wrap}
-}
 [data-hide-preview] .huntFormation :is(.timerParty,.timerVersus,.timerBoss),
 .huntingEncounter:not([data-in-cave]) .timerOpponent,
 .huntingEncounter:not([data-has-party]) :is(.timerParty,.timerVersus),
@@ -1028,9 +1025,10 @@ body.hidePortraits #combatBreakdown :is(#partyFaces,#partyShareLegend .shareArt)
   display:grid;grid-template-rows:1fr auto;align-items:start;justify-items:center;min-width:0;
 }
 .timerParty {
-  position:relative;display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-end;
+  position:relative;display:flex;justify-content:center;align-items:flex-end;
   min-width:0;gap:1px;
 }
+.timerParty:has(> :nth-child(5)) {display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
 .huntingEncounter[data-in-cave] .timerParty {margin-top:-6px}
 .timerParty img,.crafterTimers li img {
   display:block;width:auto;max-width:224px;
@@ -1077,6 +1075,19 @@ body.hidePortraits #combatBreakdown :is(#partyFaces,#partyShareLegend .shareArt)
 @media(max-width:679px) {
   .timerPanels {grid-template-columns:minmax(0,1fr)}
   .crafterTimers li:not(.minerJob) {flex-basis:min(122px,30%)}
+}
+/* Scale the encounter to its own card so four portraits fit beside the boss. */
+@container (max-width:580px) {
+  .huntingEncounter {--hunt-boss-height:clamp(48px,15cqi,82px)}
+  .timerParty img,.huntingEncounter:not([data-in-cave]) .timerParty img {height:clamp(48px,17cqi,92px)}
+  .timerEnemy {max-width:clamp(74px,23cqi,130px)}
+}
+@media(max-width:1180px) {
+  .crafterTimers li img {height:60px}
+  .huntReadings,.crafterTimers li b {min-height:30px}
+  .crafterTimers ul {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,98px),1fr))}
+  .crafterTimers li.minerJob {grid-template-columns:minmax(0,1fr)}
+  .crafterTimers li b {overflow-wrap:anywhere}
 }
 .archivePartyStage > .partyDamageCaption {margin:.4rem auto 0;padding:2px 6px;border-radius:3px;background:#251c15ed;text-align:center}
 .archivePartyMember > .partyDamageCaption {background:#251c15ed;border-radius:3px;color:#fff4d6}
