@@ -134,7 +134,7 @@ function observeBagTime(actor,keys,time){
 const bench=new Map(), huntAnalysis=new Map();
 let segmentId=crypto.randomUUID(), huntId=makeHuntId(), context='',lineup='',partySize=0,began=0,revision=0,written=-1,busy=false;
 let huntXpCapped=false,observedOpenXpBar=false,segmentXpCap;
-let started=Date.now(),activeCave=null,mana=null,poetName='';
+let started=Date.now(),activeCave=null,mana=null,poetManaRange=null,poetName='';
 function makeHuntId(){return Date.now().toString(36)+'-'+crypto.randomUUID()}
 function newHuntIdentity(){
   huntXpCapped=false;observedOpenXpBar=false;segmentXpCap=undefined;
@@ -232,6 +232,9 @@ function recordKillXp(amount,name,current,max,room,names,stamp,charmBonus,level,
 }
 function observeMana(name,current,max,time){
   if(name)poetName=name;
+  if(name&&!isSoniaName(name)&&Number.isFinite(max)&&max>0){
+    poetManaRange=poetManaRange?[Math.min(poetManaRange[0],max),Math.max(poetManaRange[1],max)]:[max,max];
+  }
   if(name?.toLowerCase()!=='sonia'||!Number.isFinite(current)||!Number.isFinite(max)||max<=0)return;
   if(!mana)mana={start:current,end:current,min:current,max:current,capMin:max,capMax:max,cap:max,capArea:0,area:0,ms:0,last:time};
   const dt=Math.max(0,time-mana.last);
@@ -432,7 +435,7 @@ function segmentRecords(time){
       effects:Object.fromEntries(Object.entries(segmentWeaponBuffs.effects).map(([family,ms])=>[family,Math.round(ms)]))}}),
     ...(!index&&segmentTargetRules!==undefined&&{targetRules:segmentTargetRules}),
     ...(!index&&segmentXpProgress&&{xpProgress:xpProgressCheckpoint(segmentXpProgress,Math.floor(started+time))}),
-    archiveSentryOnly:true,standardDamage:b.damage,effectiveStandardDamage:effectiveValue(b),effectiveDamage:effectiveValue(b),
+    ...(poetManaRange&&{poetManaRange}),archiveSentryOnly:true,standardDamage:b.damage,effectiveStandardDamage:effectiveValue(b),effectiveDamage:effectiveValue(b),
     effectiveSupportDamage:b.effectiveSupportDamage??(b.supportDamage?null:0),effectiveRawDamage:b.effectiveRawDamage??(b.rawDamage?null:0),
     id:segmentId+'|'+actor,hunt:huntId,actor,player:poetName||undefined,weapon:b.weapon||'Unknown weapon',kit:b.kit,role:b.role,
     portrait:live.people.get(actor)?.portrait||undefined,bagReading:b.bagReading,...(b.defensiveSlots&&{defensiveSlots:b.defensiveSlots}),
@@ -464,7 +467,7 @@ function rotateSegment(time,finished=false,complete=false){
   // A room or loadout change preserves the last level reading until the next observation.
   const player=segmentXpProgress?.player;
   segmentXpProgress=!finished&&player?{buckets:new Map(),player,at:Math.floor(started+time)}:null;
-  bench.clear();heldControl='';heldVita=null;segmentKills=0;segmentAmbers=0;segmentRawGold=tracksRawGold?0:null;segmentGatheredGold=tracksGatheredGold?0:null;combatMs=0;lastCombat=null;loadoutSignature='';bagObservation=null;segmentXp=0;segmentCharmXp=0;mana=null;partySize=0;partyMode=undefined;context='';lineup='';began=time;segmentId=crypto.randomUUID();revision++;if(finished||pendingSegments.size>=8)flushJournal();
+  bench.clear();heldControl='';heldVita=null;segmentKills=0;segmentAmbers=0;segmentRawGold=tracksRawGold?0:null;segmentGatheredGold=tracksGatheredGold?0:null;combatMs=0;lastCombat=null;loadoutSignature='';bagObservation=null;segmentXp=0;segmentCharmXp=0;mana=null;poetManaRange=null;partySize=0;partyMode=undefined;context='';lineup='';began=time;segmentId=crypto.randomUUID();revision++;if(finished||pendingSegments.size>=8)flushJournal();
 }
 async function flushJournal(){
   if(busy||(!pendingSegments.size&&written===revision))return;

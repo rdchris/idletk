@@ -34,6 +34,7 @@ function renderHuntDuel(){
     lineupElement(heading,'strong','','Hunt '+side+' · '+(h?h.cave||'Unknown cave':'Choose a hunt'));
     if(!h)continue;
     lineupElement(heading,'span','',huntDate(h));
+    lineupElement(heading,'span','','Poet max mana · '+formatPoetMana(h.manaRange));
     const roster=rankedHuntRoster(h,true);
     renderArchiveParty(lineupElement(card,'div','archivePartyStage recentPartyStage'),
       {...h,caveName:h.cave,roster},{members:recentPartyPositions(roster)});
@@ -187,7 +188,7 @@ function rankHuntCard(h,rank,metric,weighted,includeCharms){
   fact('Captured',comparisonDuration(h.ms));
   if(h.confirmedSentryMs!==h.sentryMs)fact('Sentry time with damage coverage',comparisonDuration(h.confirmedSentryMs));
   fact('Sentry time %',formatSentryPercent(h.sentryPct));
-  fact('Avg max mana',huntNumber(h.cap));
+  fact('Poet max mana',formatPoetMana(h.context?.manaRange));
   const vita=h.context?.vita;
   fact('Max vita',vita ? (vita.low===vita.high ? huntNumber(vita.low) : huntNumber(vita.low)+'–'+huntNumber(vita.high)) : 'Insufficient coverage');
   card.append(head,meta);

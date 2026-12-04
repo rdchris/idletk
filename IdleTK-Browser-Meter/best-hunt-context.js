@@ -70,6 +70,7 @@ function bestHuntCaptureContext(rows, mode) {
     }
   }
   const context = bestHuntContext(segments, mode);
+  context.manaRange = recordedPoetMana(segments);
   context.partyDps = contributed !== null && context.duration > 0 ? contributed * 1000 / context.duration : null;
   return context;
 }

@@ -21,7 +21,7 @@ function addReportSegment(segments,key,row){
   if(existing&&existing.ms>row.duration){Object.assign(existing,{damage,damageMs,...xpCap});return}
   segments.set(key,{
     ...xpCap,duration:row.duration,offsetMs:row.offsetMs,date:row.date,damage,damageMs,kills:row.kills,ambers:row.ambers,amberTypes:row.amberTypes,lootDrops:row.lootDrops,rawGold:row.rawGold,gatheredGold:row.gatheredGold,combatMs:row.combatMs,control:row.control,ms:row.duration||0,sentryMs:recordedSentryMs(row),xp:row.xp,charmXp:row.charmXp,room:row.room,roomName:row.roomName,offset:row.offsetMs,
-    cave:row.cave,mana:row.mana,size:row.size,cap:stableMana(row),start:row.started,lfg:row.lfg
+    cave:row.cave,poetManaRange:row.poetManaRange,mana:row.mana,size:row.size,cap:stableMana(row),start:row.started,lfg:row.lfg
   });
 }
 function roomYields(segments){
@@ -101,9 +101,8 @@ function huntMeasurements(id){
       .sort((a,b)=>(Number.isFinite(b.damage)?b.damage:-1)-(Number.isFinite(a.damage)?a.damage:-1)||a.actor.localeCompare(b.actor));
     const xp=huntExperience(slices),damageMs=slices.reduce((n,s)=>n+s.damageMs,0);
     const caves=[...new Set(slices.map(s=>caveLabel(s.room,s.cave,s.roomName)))];
-    const caps=slices.flatMap(s=>s.mana?[s.mana.capMin,s.mana.capMax].filter(Number.isFinite):[]);
     const report={id,excluded,xpCapped,completed,ended,xpSample:huntRankingXp(slices),rankXp:huntExperience(slices,true),started:Math.min(...slices.map(s=>s.start||ended)),hits,xp,caves,
-      total,duration,damageMs,sentryMs:totalSentryMs(slices),roster,rows:[...groups.values()],roomYields:roomYields(slices),manaRange:caps.length?[Math.min(...caps),Math.max(...caps)]:null};
+      total,duration,damageMs,sentryMs:totalSentryMs(slices),roster,rows:[...groups.values()],roomYields:roomYields(slices),manaRange:recordedPoetMana(slices)};
     return {report,slices};
   }
   return {add,finish};
@@ -278,7 +277,7 @@ function renderPerformance(box,report,comparisonRoot=box,{heading:showHeading=tr
       ['Sentry DPS',report.damageMs?f(report.total*1000/report.damageMs):'—'],['Sentry damage',f(report.total)],
       ['Kill XP',report.xp===null?'—':f(report.xp)],['XP/hour',report.xp!==null&&report.duration?f(report.xp*3600000/report.duration):'—'],
       ['Capture time',Math.floor(report.duration/60000)+'m '+Math.floor(report.duration/1000%60)+'s'],['Sentry Room time',formatSentryDuration(report.sentryMs)],['Sentry time %',formatSentryPercent(sentryPercent(report.sentryMs,report.duration))],['Hits',f(report.hits)],
-      ['Sonia’s max mana',report.manaRange?[...new Set(report.manaRange.map(f))].join('–'):'—']
+      ['Poet max mana',formatPoetMana(report.manaRange)]
     ]){const cell=document.createElement('div'),term=document.createElement('dt'),valueNode=document.createElement('dd');term.textContent=label;valueNode.textContent=value;cell.append(term,valueNode);metrics.append(cell)}
     box.prepend(metrics);
     if(report.previousHunt)renderPreviousHunt(comparisonRoot,report.previousHunt);

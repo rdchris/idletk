@@ -6,6 +6,24 @@ const widgetOverkillPrefix='ledger-widget-hide-overkill-';
 const overkillPreference='ledger-hide-overkill';
 let hideOverkill=globalThis.localStorage?.getItem(overkillPreference)==='true';
 
+function recordedPoetMana(segments){
+  let low=Infinity,high=0;
+  for(const row of segments){
+    const mana=row.mana;
+    const values=row.poetManaRange??[mana?.capMin,mana?.capMax,mana?.cap];
+    for(const value of values)if(Number.isFinite(value)&&value>0){
+      low=Math.min(low,value);high=Math.max(high,value);
+    }
+  }
+  return high?[low,high]:null;
+}
+function formatPoetMana(range){
+  if(!range)return '—';
+  const [low,high]=range;
+  if(low===high)return meterNumber(low);
+  const a=meterNumber(low),b=meterNumber(high);
+  return a===b?low.toLocaleString()+'–'+high.toLocaleString():a+'–'+b;
+}
 // Null in storage means at least one positive hit had no verified target health.
 // A zero gross amount is always exactly zero on either basis.
 function effectiveValue(row,field='damage'){
@@ -259,7 +277,7 @@ function compactEvidenceRow(source){
     if(Number.isFinite(cast.healing))healing=(healing??0)+cast.healing;
   }
   return {...(Object.hasOwn(row,'effectiveDamage')&&{effectiveDamage:row.effectiveDamage,effectiveRawDamage:row.effectiveRawDamage,
-    effectiveStandardDamage:row.effectiveStandardDamage,effectiveSupportDamage:row.effectiveSupportDamage}),id,hunt,source:kind,actor,role,player:row.player,portrait,weapon,bagReading:row.bagReading,kit,room,roomName,lineup,size,partyMode,segment,offsetMs,cave,
+    effectiveStandardDamage:row.effectiveStandardDamage,effectiveSupportDamage:row.effectiveSupportDamage}),id,hunt,source:kind,actor,role,player:row.player,poetManaRange:row.poetManaRange,portrait,weapon,bagReading:row.bagReading,kit,room,roomName,lineup,size,partyMode,segment,offsetMs,cave,
     duration,archiveSentryOnly,sentryRoom,sentryMs,sentryDamageUnavailable,started,date,mana,lfg,lfgObserved,standardDamage,damage,rawDamage,supportDamage,
     hits,control,heldControl,maxVita,kills,xp,charmXp,ambers,amberTypes,lootDrops,rawGold,gatheredGold,combatMs,other,finished,huntComplete,palace,...(row.trial&&{trial:row.trial}),...(row.xpCapped&&{xpCapped:true}),...(row.xpCap&&{xpCap:row.xpCap}),...(row.endXpBar&&{endXpBar:row.endXpBar}),
     ...(row.mobDebuffs&&{mobDebuffs:row.mobDebuffs}),

@@ -107,7 +107,7 @@ function renderBestHuntBreakdown(parent, id, context, revision, expanded = false
   const details = lineupElement(parent, 'details', 'bestHuntBreakdown');
   const cave = context.caveNames.join(' / ') || 'Unknown cave';
   const summary = lineupElement(details, 'summary', '', cave + ' · ' + formatSentryPercent(context.sentryPct) +
-    ' Sentry · Party contributed DPS: ' + meterNumber(context.partyDps));
+    ' Sentry · Party contributed DPS: ' + meterNumber(context.partyDps) + ' · Poet max mana: ' + formatPoetMana(context.manaRange));
   const body = lineupElement(details, 'div', 'bestHuntMembers');
   let loaded = false;
   details.ontoggle = async () => {

@@ -112,6 +112,7 @@ async function showHunt(id,{actor}={}){
   const metrics=lineupElement(overview,'dl','reportMetrics');
   for(const [label,value,exact] of [
     ['Capture time',formatSentryDuration(ms)],
+    ['Poet max mana',formatPoetMana(recordedPoetMana(slices))],
     ['Sentry Room time',sentry==='—'?sentry:formatSentryDuration(sentryMs)+' · '+sentry],
     ['Kill XP',archiveNumber(xp),xp],
     ['XP/hour with charms',archiveNumber(withCharms),withCharms],

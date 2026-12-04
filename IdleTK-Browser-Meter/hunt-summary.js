@@ -380,7 +380,7 @@ function addHuntRow(h,r){
   }
   // Discard the heavy combat stats as soon as the cursor advances.
   if(segment.duration==null||r.duration>=segment.duration)Object.assign(segment,{
-    room:r.room,cave:r.cave,duration:r.duration,sentryMs,kills:r.kills,ambers:r.ambers,amberTypes:r.amberTypes,lootDrops:r.lootDrops,rawGold:r.rawGold,gatheredGold:r.gatheredGold,xp:r.xp,charmXp:r.charmXp,mana:r.mana,maxVita:r.maxVita,partyMode:r.partyMode,started:r.started,date:r.date,offsetMs:r.offsetMs
+    room:r.room,cave:r.cave,duration:r.duration,sentryMs,kills:r.kills,ambers:r.ambers,amberTypes:r.amberTypes,lootDrops:r.lootDrops,rawGold:r.rawGold,gatheredGold:r.gatheredGold,xp:r.xp,charmXp:r.charmXp,mana:r.mana,poetManaRange:r.poetManaRange,maxVita:r.maxVita,partyMode:r.partyMode,started:r.started,date:r.date,offsetMs:r.offsetMs
   });
   segment.hasDamage||=r.damage>0;
   if(r.control)segment.control=r.control;
@@ -441,7 +441,7 @@ function summarizeHunt({id,targetReadings,members,models,segments,rooms,roomKeys
   const damageMs=sentryOnly?confirmedSentryMs:ms;
   const standardDps=standardComplete&&ms>0?standardDamage*1000/ms:null;
   const totalDamage=standardComplete?standardDamage:null;
-  return {...huntLootTotals(segments.values()),targeting:huntTargetingText(targetReadings),mobDebuffs:debuffs.observedMs?debuffs:null,endXpBar,xpCapped,xpSample,standardDps,totalDamage,sentry,sentryOnly,damageMs,sentryDamage,sentryDps,sentryDpsPerMana,sentryCap,confirmedSentryMs,sentryMs,sentryPct:sentryPercent(sentryMs,ms),excluded,ended,models,damage,dps:damageMs?damage*1000/damageMs:null,complete,actors,supportByActor,cave:[...caves].join(', '),cap,id,date,roomKeys:[...roomKeys].join(' '),rooms:[...rooms].join(', '),members,incompleteMembers,xp,ms,rankXp,rankRate:killXpPerHour(rankXp,xpSample.ms),rate:killXpPerHour(xp,xpSample.ms),low,high,avg:coverage?area/coverage:null};
+  return {manaRange:recordedPoetMana(segments.values()),...huntLootTotals(segments.values()),targeting:huntTargetingText(targetReadings),mobDebuffs:debuffs.observedMs?debuffs:null,endXpBar,xpCapped,xpSample,standardDps,totalDamage,sentry,sentryOnly,damageMs,sentryDamage,sentryDps,sentryDpsPerMana,sentryCap,confirmedSentryMs,sentryMs,sentryPct:sentryPercent(sentryMs,ms),excluded,ended,models,damage,dps:damageMs?damage*1000/damageMs:null,complete,actors,supportByActor,cave:[...caves].join(', '),cap,id,date,roomKeys:[...roomKeys].join(' '),rooms:[...rooms].join(', '),members,incompleteMembers,xp,ms,rankXp,rankRate:killXpPerHour(rankXp,xpSample.ms),rate:killXpPerHour(xp,xpSample.ms),low,high,avg:coverage?area/coverage:null};
 }
 const cachedHuntSummaries=new Map();
 async function visitHuntSummaries(visit,capturedOnly=false,options={}){

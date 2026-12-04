@@ -49,6 +49,7 @@ function renderPairEvidence(a,b) {
     delta === 0 ? 'The hunts tied on '+label+' at '+pairNumber(sa)+'.' :
     'Hunt '+(delta>0?'B':'A')+' led by '+pairNumber(Math.abs(delta))+' '+label+'.';
   root.replaceChildren();
+  lineupElement(root,'p','','Poet max mana · Hunt A '+formatPoetMana(ha.manaRange)+' · Hunt B '+formatPoetMana(hb.manaRange));
   const factors = [];
   function factor(title,x,y) {
     factors.push([title,pairNumber(x),pairNumber(y),pairDelta(recapDifference(y,x))]);

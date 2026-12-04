@@ -60,7 +60,7 @@ async function withPreviousHunt(report,{completionScreen=false}={}){
     if(!rankEligible&&!timeEligible&&!compare&&!completionScreen)return;
     const roomYields=Array.from(segments.values(),s=>({key:s.room,cave:s.cave,ms:s.duration,damage:s.hasDamage}));
     const exact=comparisonCave({completed:true,duration:h.ms,started:0,roomYields});
-    const run={id:h.id,ended:h.ended,cave:exact||h.cave,confirmedSentryMs:h.confirmedSentryMs,sentryMs:h.sentryMs,sentryPct:h.sentryPct,xpRate:h.rankRate,totalXpRate:h.rate,
+    const run={id:h.id,manaRange:h.manaRange,ended:h.ended,cave:exact||h.cave,confirmedSentryMs:h.confirmedSentryMs,sentryMs:h.sentryMs,sentryPct:h.sentryPct,xpRate:h.rankRate,totalXpRate:h.rate,
       roster:isCurrent?current.members:rankedHuntRoster(h)};
     if(!isCurrent&&(completionScreen||compare)&&cave&&exact===cave&&h.ended<=report.started){
       keepTopHunts(recent,run,completionScreen?completionHistoryLimit:caveHistoryLimit,newestHunt);
@@ -111,7 +111,7 @@ function caveHuntResult(report){
   const {xp,rankXp,ms:xpMs}=report.xpSample??{xp:report.xp,rankXp:report.rankXp,ms:duration};
   const rooms=report.roomYields||[],damageMs=report.damageMs??duration;
   const kills=rooms.length&&rooms.every(r=>Number.isFinite(r.kills))?rooms.reduce((sum,r)=>sum+r.kills,0):null;
-  return {id,ended,duration,damageMs,sentryMs,xpCapped:report.xpCapped,sentryPct:sentryPercent(sentryMs,duration),xp,xpMs,total,kills,rankRate:killXpPerHour(rankXp,xpMs),xpRate:killXpPerHour(xp,xpMs),dps:damageMs>0?total*1000/damageMs:null,
+  return {id,ended,duration,damageMs,sentryMs,manaRange:report.manaRange,xpCapped:report.xpCapped,sentryPct:sentryPercent(sentryMs,duration),xp,xpMs,total,kills,rankRate:killXpPerHour(rankXp,xpMs),xpRate:killXpPerHour(xp,xpMs),dps:damageMs>0?total*1000/damageMs:null,
     members:roster.map(m=>({name:m.actor,role:m.role,portrait:m.portrait,bagItems:m.bagItems,items:m.weapons,
       weapons:m.weapons.map(readableItem).join(' / ')||'Unknown weapon',dps:damageMs>0?m.damage*1000/damageMs:null}))};
 }
@@ -265,7 +265,7 @@ function compareConsecutiveHunts(previous,current,cave){
   }
   const shift=[...rooms.values()].sort((a,b)=>Math.abs(b.now-b.old)-Math.abs(a.now-a.old))[0];
   if(shift&&Math.abs(shift.now-shift.old)>=1)context.push(shift.label+' took '+comparisonNumber.format(shift.old)+'% → '+comparisonNumber.format(shift.now)+'% of capture time');
-  return {cave,ended:previous.ended,oldMs:previous.duration,newMs:current.duration,metrics,
+  return {cave,oldMana:previous.manaRange,newMana:current.manaRange,ended:previous.ended,oldMs:previous.duration,newMs:current.duration,metrics,
     left,joined,bottom,rotationKnown,rotationDelta,focus,factors:factors.filter(f=>f.delta).slice(0,3),context};
 }
 
@@ -277,6 +277,7 @@ function renderPreviousHunt(root,result){
     const el=document.createElement(tag);el.textContent=text;parent.append(el);return el;
   };
   add('h2',result.cave+' · vs. most recent qualifying hunt');
+  add('p','Poet max mana · Previous '+formatPoetMana(result.oldMana)+' · This hunt '+formatPoetMana(result.newMana));
   add('p','Previous hunt ended '+new Date(result.ended).toLocaleString()+'. Captured '+comparisonDuration(result.oldMs)+' previously and '+comparisonDuration(result.newMs)+' this hunt.');
   const metrics=add('dl','');metrics.className='comparisonMetrics';
   for(const [label,old,now,unit] of result.metrics){

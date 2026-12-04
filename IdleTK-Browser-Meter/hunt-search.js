@@ -147,11 +147,13 @@ function renderArchivePastRuns(parent,run){
   const table=lineupElement(lineupElement(details,'div','tablewrap'),'table');
   const head=lineupElement(lineupElement(table,'thead'),'tr');
   lineupElement(head,'th','','Run ended');
+  lineupElement(head,'th','','Poet max mana');
   for(const {column} of archiveTrendMetrics)lineupElement(head,'th','',column);
   const body=lineupElement(table,'tbody');
   for(const prior of run.previous){
     const row=lineupElement(body,'tr');
     lineupTime(lineupElement(row,'td'),prior.ended);
+    lineupElement(row,'td','',formatPoetMana(prior.manaRange));
     for(const {key} of archiveTrendMetrics)
       lineupElement(row,'td','',Number.isFinite(prior[key])?format(prior[key]):'—');
   }
@@ -330,6 +332,7 @@ function renderArchiveHunt(parent,run,recent){
   lineupElement(time,'strong','',formatSentryDuration(run.sentryMs));
   if(Number.isFinite(run.sentryPct))lineupElement(time,'span','',' · '+formatSentryPercent(run.sentryPct));
   lineupElement(identity,'small','archiveTargeting',run.targeting);
+  lineupElement(identity,'small','archiveMana','Poet max mana · '+formatPoetMana(run.manaRange));
   renderHuntLoot(lineupElement(identity,'details','huntLoot'),run,(recent?'recent:':'cave:')+run.id,!recent);
   const actions=lineupElement(meta,'div','archiveHuntActions');
   const open=lineupElement(actions,'button','','View hunt');open.type='button';
@@ -350,7 +353,6 @@ function renderArchiveHunt(parent,run,recent){
   lineupElement(heading,'strong','','This hunt vs. last five');
   if(run.size>0)lineupElement(heading,'span','',run.size+'-person · '+run.caveName);
   renderArchiveTrends(history,run);
-  if(run.sentryCap>0)lineupElement(history,'small','archiveMana','Sonia’s max mana · '+format(run.sentryCap));
   renderArchivePastRuns(history,run);
   const benchmarks=lineupElement(card,'div','archiveBenchmarks');
   renderArchiveBenchmarks(benchmarks,run);
@@ -587,6 +589,7 @@ function renderRecentComparison(){
       if(Number.isFinite(score))cell.title=format(score);
     });
     scorecardMetric(metrics,'Sentry damage',archiveNumber(run.sentryDamage));
+    scorecardMetric(metrics,'Poet max mana',formatPoetMana(run.manaRange));
     if(Number.isFinite(run.rate)&&run.rankRate>0){
       scorecardMetric(metrics,'Charm XP multiplier',(run.rate/run.rankRate).toFixed(2)+'×');
     }

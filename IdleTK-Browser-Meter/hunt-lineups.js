@@ -54,7 +54,7 @@ function renderLineupRow(parent,run,current,profiles){
   lineupElement(pace,'strong','',lineupNumber(run.xpRate));lineupElement(pace,'span','',' XP/hr');
   renderHuntParty(row,run,profiles);
   const metrics=lineupElement(row,'div','lineupMetrics');
-  for(const text of [comparisonDuration(run.duration),lineupNumber(run.xp)+' kill XP',lineupNumber(run.dps)+' Sentry DPS','Sentry time '+formatSentryPercent(run.sentryPct)])
+  for(const text of [comparisonDuration(run.duration),lineupNumber(run.xp)+' kill XP','Poet max mana · '+formatPoetMana(run.manaRange),lineupNumber(run.dps)+' Sentry DPS','Sentry time '+formatSentryPercent(run.sentryPct)])
     lineupElement(metrics,'span','',text);
   if(!active&&Number.isFinite(current.xpRate)&&Number.isFinite(run.xpRate)){
     const delta=current.xpRate-run.xpRate;
@@ -107,6 +107,7 @@ function renderHuntLeaders(parent,current,history,notice){
       const entry=lineupElement(summary,'span','rankEntry');
       lineupElement(entry,'strong','',run.cave||'Unknown cave');
       lineupTime(entry,run.ended);
+      lineupElement(entry,'span','','Poet max mana · '+formatPoetMana(run.manaRange));
       const share=Number.isFinite(run.sentryPct)?' ('+formatSentryPercent(run.sentryPct)+')':'';
       if(key!=='sentryMs')lineupElement(entry,'span','','Sentry Room time '+formatSentryDuration(run.sentryMs)+share);
       const totalIsScore=xp&&toggle.checked;

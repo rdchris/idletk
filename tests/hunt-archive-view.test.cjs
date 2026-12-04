@@ -216,6 +216,14 @@ test('Recent hunts shows the bag recorded for each party while the reports are c
   assert.deepEqual(labels,[['Ee San Spectral leaf+','Winter scepter'],['No active relic'],['Unrecorded']]);
 });
 
+test('poet max mana uses equipped capacity and keeps changes across a hunt',()=>{
+  const {env}=view();
+  const range=env.recordedPoetMana([{mana:{mean:160,cap:11400000}},
+    {poetManaRange:[12000000,12500000]}, {mana:{max:40000}}]);
+  assert.equal(env.formatPoetMana(range),'11.4M–12.5M');
+  assert.equal(env.formatPoetMana(env.recordedPoetMana([{mana:{mean:160,max:40000}}])),'—');
+});
+
 test('Recent Hunts shows one reading for each metric on the selected overkill basis', async()=>{
   async function readings(hideOverkill,effectiveDamage){
     const {env,$}=view(new Map([['ledger-hide-overkill',String(hideOverkill)]]));
