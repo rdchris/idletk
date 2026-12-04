@@ -35,6 +35,57 @@ function summarizeSources(rows, kind) {
   return [...sources.values()];
 }
 
+const memberHitReadings = new WeakMap();
+function memberHitReading(rows) {
+  if (memberHitReadings.has(rows)) return memberHitReadings.get(rows);
+  let damage = 0, hits = 0, peak = 0;
+  for (const row of rows) {
+    if (!row.hits) continue;
+    hits += row.hits;
+    // These are the character's own hits, including credit transferred to other members.
+    damage += row.rawDamage ?? NaN;
+    peak = Math.max(peak, row.hitPeak ?? NaN);
+  }
+  const result = {damage, hits, average: hits ? damage / hits : null, peak: hits ? peak : null};
+  memberHitReadings.set(rows, result);
+  return result;
+}
+
+function damageShare(amount, total) {
+  return Number.isFinite(amount) && Number.isFinite(total) && total > 0
+    ? effectPercent.format(amount / total) : '—';
+}
+
+const memberTableRows = new WeakMap();
+function renderMemberTable(root, rows, headers, readings, emptyMessage) {
+  if (!root.parentElement.open || memberTableRows.get(root) === rows) return;
+  memberTableRows.set(root, rows);
+  const focused = document.activeElement;
+  const column = root.contains(focused) ? focused.closest('th')?.cellIndex : undefined;
+  root.replaceChildren();
+  const values = readings();
+  if (values.length) {
+    metricTable(root, headers, values);
+    if (column !== undefined) root.querySelector('table').tHead.rows[0].cells[column]
+      .querySelector('button')?.focus({preventScroll: true});
+  } else root.textContent = emptyMessage;
+}
+
+function renderMemberBreakdowns(rows, total, support) {
+  const number = value => Number.isFinite(value) ? value : '—';
+  renderMemberTable($('memberSupport'), rows, ['Effect', 'Support damage', 'Share of support'], () => {
+    const sources = group(rows.filter(row => supportDamageForRow(row) !== 0), 'skill');
+    sources.sort((a,b) => compareValues(a.supportDamage,b.supportDamage,true) || a.name.localeCompare(b.name));
+    return sources.map(({name,supportDamage}) => [damageSource(name)?.name || name,
+      number(supportDamage), damageShare(supportDamage, support)]);
+  }, 'No support damage recorded on this damage basis.');
+  renderMemberTable($('memberTargets'), rows, ['Target', 'Total damage', 'Personal', 'Support', 'Share', 'Hits'], () =>
+    group(rows.map(row => ({...row,target:row.target || 'Unreported target'})), 'target')
+      .map(({name,damage,supportDamage,hits}) => [name, number(damage),
+        number(Number.isFinite(supportDamage) ? damage - supportDamage : null), number(supportDamage),
+        damageShare(damage, total), hits]), 'No targets recorded for this character.');
+}
+
 function mountDamageViews(host, refresh, formatNumber, {activeKind}={}) {
   const panels = ['weapon', 'skill'].map(kind => {
     const weapon = kind === 'weapon';
@@ -49,14 +100,14 @@ function mountDamageViews(host, refresh, formatNumber, {activeKind}={}) {
     const note = document.createElement('p');
     note.textContent = weapon
       ? 'Direct hits and estimated extra damage from tracked weapon effects, including armor changes. Both are included in party damage.'
-      : 'Named skills and their credited support effects.';
+      : 'Named skills and the extra damage credited to their tracked support effects.';
     const wrap = document.createElement('div');
     wrap.className = 'tablewrap';
     const table = document.createElement('table');
     table.setAttribute('aria-label', label);
     const head = table.createTHead().insertRow(), body = table.createTBody();
-    const columns = [[kind, 'name'], ['DPS', 'dps'], ...(weapon ? [['Direct', 'direct'], ['Est. added', 'support']] : []),
-      ['Damage', 'damage'], ['Party share', 'share'], ['Hits', 'hits']];
+    const columns = [[kind, 'name'], ['DPS', 'dps'], ['Damage', 'damage'], ['Personal', 'direct'],
+      ['Support', 'support'], ['Party share', 'share'], ['Hits', 'hits']];
     let sort = 'damage', direction = -1;
     let lastRows, lastSort, lastDirection, lastAnalysis, lastActor, dpsCells=[];
     for (const [title, key] of columns) {

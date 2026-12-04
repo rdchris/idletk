@@ -23,6 +23,7 @@ function partyShareReading(view,mode){
 function createShareMember(name){
   const item=document.createElement('li'),button=document.createElement('button');
   button.type='button';button.onclick=()=>chooseActor(name);item.append(button);
+  button.setAttribute('aria-controls','skillPanel');
   const label=document.createElement('span');label.textContent=name;
   const amount=document.createElement('strong');
   const bar=document.createElement('i');bar.setAttribute('aria-hidden','true');
@@ -108,7 +109,7 @@ function drawPartyShare(view,people){
       else member.weapon.removeAttribute('src');
     }
     const detail=name+' · '+percentage+' · '+(Number.isFinite(row.damage)?fmt.format(row.damage):'—')+' '+unit+(member.weaponLabel?' · '+member.weaponLabel:'');
-    member.button.title=detail;member.button.setAttribute('aria-label',detail+' · View skills');
+    member.button.title=detail;member.button.setAttribute('aria-label',detail+' · View combat details');
     member.face.title=detail;
     const source=person.face||rosterClassIcon(name,person);
     if(member.source!==source){

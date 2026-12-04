@@ -30,7 +30,9 @@ function meter() {
     context: '', currentCaveTitle: () => 'Dragon 6', huntKills: 0, huntXp: 0, huntCharmXp: 0, huntAmbers: 0, huntAmberTypes: {}, huntRawGold: 0, huntGatheredGold: 0,
     liveSentryMs: time => time, sentryPartyTotals: time => ({damage:0,ms:time})
   });
-  for (const file of ['display-number.js', 'database.js', 'share-chart.js', 'roster-share.js', 'research.js']) {
+  for (const file of ['display-number.js', 'database.js', 'tier-catalog.js', 'damage-views.js',
+    'share-chart.js', 'roster-share.js', 'research.js']) {
+    if (file === 'research.js') vm.runInContext('mountDamageViews = () => {}', context);
     vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'IdleTK-Browser-Meter', file), 'utf8'), context);
   }
   return {
@@ -166,6 +168,33 @@ test('party hit statistics count a supported attack once and retain its original
   const ui=meter();
   ui.run("remember({side:'Outgoing',actor:'Solace',skill:'Swing',amount:30,rawAmount:100});remember({side:'Outgoing',actor:'Sonia',skill:'Ascent',amount:70,support:true});remember({side:'Outgoing',actor:'Sonia',skill:'Swing',amount:20})");
   assert.match(ui.run("partyHitStatistics(damageView(snapshot(false).rows,'Outgoing'))"),/2 hits · Average hit 60 · Largest hit 100/);
+});
+
+test('character hit readings follow their own hits and the selected overkill basis', () => {
+  const ui = meter();
+  ui.run(`
+    remember({side:'Outgoing',actor:'Sonia',skill:'Swing',amount:100,rawAmount:160,effectiveAmount:80,effectiveRawAmount:80});
+    remember({side:'Outgoing',actor:'Sonia',skill:'Skill support · Scourge',amount:40,support:true,effectiveAmount:30});
+    remember({side:'Outgoing',actor:'Sonia',skill:'Swing',amount:40,effectiveAmount:40,effectiveRawAmount:40});
+    remember({side:'Incoming',actor:'Sonia',skill:'Claw',amount:900});
+    const memberHits = effective => memberHitReading(damageView(snapshot(false).rows,'Outgoing',effective).byActor.get('Sonia'));
+  `);
+  assert.deepEqual(JSON.parse(ui.run('JSON.stringify(memberHits(false))')), {damage:200,hits:2,average:100,peak:160});
+  assert.deepEqual(JSON.parse(ui.run('JSON.stringify(memberHits(true))')), {damage:120,hits:2,average:60,peak:80});
+  assert.equal(ui.run('memberHits(true)===memberHits(true)'), true);
+  ui.run("remember({side:'Outgoing',actor:'Sonia',skill:'Swing',amount:30})");
+  assert.deepEqual(JSON.parse(ui.run('JSON.stringify(memberHits(true))')), {damage:null,hits:3,average:null,peak:null});
+});
+
+test('support-only characters have credited damage without attributed hits', () => {
+  const ui = meter();
+  ui.run(`
+    remember({side:'Outgoing',actor:'Sonia',skill:'Skill support · Scourge',amount:80,support:true,effectiveAmount:50});
+    const view = damageView(snapshot(false).rows,'Outgoing',true);
+  `);
+  assert.equal(ui.run("damageShare(view.byActor.get('Sonia')[0].supportDamage,view.supportDamage)"), '100%');
+  const result = JSON.parse(ui.run("JSON.stringify(memberHitReading(view.byActor.get('Sonia')))"));
+  assert.deepEqual(result, {damage:0,hits:0,average:null,peak:null});
 });
 
 test('party scope pools skills and support within the chosen direction', () => {

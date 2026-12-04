@@ -58,6 +58,8 @@ function remember(hit){
     addEffective(r,'effectiveDamage',hit.effectiveAmount);
     addEffective(r,'effectiveSupportDamage',hit.support?hit.effectiveAmount:0);
     if(!hit.support){
+      r.rawDamage=(r.rawDamage||0)+(hit.rawAmount??hit.amount);
+      addEffective(r,'effectiveRawDamage',hit.effectiveRawAmount);
       const peak=(prior,amount)=>prior===null||!Number.isFinite(amount)?null:Math.max(prior||0,amount);
       r.effectivePeak=peak(r.effectivePeak,hit.effectiveAmount);
       r.effectiveHitPeak=peak(r.effectiveHitPeak,hit.effectiveRawAmount);
@@ -233,11 +235,11 @@ function showCombatStart(){
   if(rect.top<inset-1||rect.top+$('combatTabs').offsetHeight>innerHeight)panel.scrollIntoView({block:'start'});
 }
 function selectCombatPanel(panel){
-  setCombatExpanded(true);
   combatPanel=panel;
   if(panel==='partyPanel')setCombatScope('');
   hideFormula();
-  draw(true);
+  if($('combatPanel').hasAttribute('data-simple'))setPanelView(['combatPanel'],'detailed');
+  else draw(true);
   showCombatStart();
 }
 function chooseActor(name){
@@ -262,6 +264,9 @@ combatTabs.onkeydown=event=>{
 };
 $('combatScope').onchange=()=>{setCombatScope($('combatScope').value);draw(true);showCombatStart()};
 $('sourceKind').onchange=()=>draw(true);
+document.addEventListener('toggle',({target})=>{
+  if(target.open&&target.matches('#memberBreakdowns > details,#combatBuffs'))draw(true);
+},true);
 function syncCombatPanels(party){
   if(!party.length)combatPanel='partyPanel';
   if(combatPanel==='partyPanel'&&selected)setCombatScope('');
@@ -303,7 +308,7 @@ function rankTable(body,entries,{prefix,total,ms,meta,selectedName,action,side,c
       const button=tdButton(tr,name,prefix+name,()=>action(name),portrait);
       if(party){
         button.setAttribute('aria-controls','skillPanel');
-        button.setAttribute('aria-label',name+' skills and effects');
+        button.setAttribute('aria-label',name+' combat details');
         tr.onclick=event=>{
           if(!event.target.closest('button')&&!window.getSelection()?.toString())button.click();
         };
@@ -349,16 +354,46 @@ function rankTable(body,entries,{prefix,total,ms,meta,selectedName,action,side,c
   for(const tr of old.values())tr.remove();
 }
 
-function renderDamageTotals(list,total,support,ms){
-  if(!list.children.length){
-    for(const label of damageMetricHeaders){
-      const pair=document.createElement('div'),term=document.createElement('dt');
-      term.textContent=label;pair.append(term,document.createElement('dd'));list.append(pair);
+function drawMemberDamage(view,member,ms){
+  $('memberDamage').hidden=$('memberBreakdowns').hidden=!member;
+  if(!member)return;
+  const {name,damage,supportDamage}=member;
+  const totals=$('memberTotals');
+  if(!totals.children.length){
+    for(const label of ['Total','Personal','Support']){
+      const term=document.createElement('dt'),value=document.createElement('dd');
+      term.textContent=label;
+      const rate=document.createElement('strong'),amount=document.createElement('small');
+      rate.append(document.createElement('span'),' DPS');
+      amount.append(document.createElement('span'),' damage');
+      value.append(rate,amount);
+      const pair=document.createElement('div');pair.append(term,value);totals.append(pair);
     }
   }
-  damageMetrics(total,support,ms).forEach((value,i)=>{
-    setNumber(list.children[i].lastElementChild,value);
+  const metrics=damageMetrics(damage,supportDamage,ms);
+  Array.from(totals.children).forEach((pair,i)=>{
+    const [rate,amount]=pair.lastElementChild.children;
+    setNumber(rate.firstElementChild,metrics[i]);
+    setNumber(amount.firstElementChild,metrics[3+i]);
   });
+  const rows=view.byActor.get(name)||noDamageRows;
+  const {damage:ownHitDamage,hits,average,peak}=memberHitReading(rows);
+  const stats=[['Party damage share',damageShare(damage,view.total)],
+    ['Party support share',damageShare(supportDamage,view.supportDamage)],
+    ['Damage on own hits',ownHitDamage],['Recorded hits',hits],['Average hit',average],['Largest hit',peak]];
+  const facts=$('memberMetrics');
+  if(!facts.children.length){
+    for(const [label] of stats){
+      const pair=document.createElement('div'),term=document.createElement('dt');
+      term.textContent=label;pair.append(term,document.createElement('dd'));facts.append(pair);
+    }
+  }
+  stats.forEach(([,value],i)=>{
+    const node=facts.children[i].lastElementChild;
+    if(typeof value==='string')setText(node,value);
+    else setNumber(node,value);
+  });
+  renderMemberBreakdowns(rows,damage,supportDamage);
 }
 
 const compactTopSkills=new WeakMap();
@@ -380,14 +415,18 @@ function drawCombatSummary(view,party,ms,people){
       row=document.createElement('li');
       const track=document.createElement('i');
       track.setAttribute('aria-hidden','true');
-      const identity=document.createElement('span'), image=document.createElement('img');
+      const identity=document.createElement('button'), image=document.createElement('img');
       identity.className='compactIdentity';
+      identity.type='button';
+      identity.setAttribute('aria-controls','skillPanel');
+      identity.onclick=()=>chooseActor(identity.dataset.actor);
       image.alt='';
       identity.append(image,document.createElement('span'));
       row.append(identity,track,document.createElement('b'));
       list.append(row);
     }
     const [image,name]=row.firstChild.children, person=people[member.name]||{};
+    row.firstChild.dataset.actor=member.name;
     const source=(person.pose==='front-idle'&&person.portrait)||rosterClassIcon(member.name,person);
     if(image.getAttribute('src')!==source)image.src=source;
     setText(name,member.name);
@@ -406,15 +445,15 @@ function drawRoster(hunt,side,view,party){
   if(total)drawPartyShare(view,hunt.people);
 }
 
-function drawSkills(hunt,side,party,scopeDamage,skills){
+function drawSkills(hunt,side,view,member,scopeDamage,skills){
   const focused=document.activeElement,focusRegion=focused?.closest?.('#skills,#loadout')?.id,focusLabel=focused?.textContent;
   const meta=hunt.people[selected]||{},load=$('loadout');
   const hero=$('selectedHero');hero.hidden=!selected;
   if(selected){
     const role=String(meta.role||'').toLowerCase(),im=$('selectedPortrait');
     const src=(meta.pose==='front-idle'&&meta.portrait)||(['warrior','rogue','mage','poet'].includes(role)?role:'ally')+'.png';
-    showPortrait(im,src);
-    updatePortraitBag(im,selected,recordedBagItems(meta));
+    showPortrait(im,src,'center',64);
+    updatePortraitBag($('selectedRole'),selected,recordedBagItems(meta));
     setText($('selectedName'),selected);setText($('selectedRole'),meta.role||'');
     const procLine=$('selectedProc'),observed=!!meta.weaponCheck||typeof meta.activeProc==='string';
     procLine.hidden=!observed;
@@ -440,13 +479,7 @@ function drawSkills(hunt,side,party,scopeDamage,skills){
       bindFormula(chip,name,formula(name,meta,type,side));load.append(chip);
     }
   }
-  const supportDamage=party.find(p=>p.name===selected)?.supportDamage;
-  const insight=$('skillInsight');insight.hidden=!supportDamage;
-  if(supportDamage){
-    const dps=hunt.elapsed?displayValue(rate(supportDamage,hunt.elapsed))+' Support DPS · ':'';
-    const share=scopeDamage>0?' ('+(100*supportDamage/scopeDamage).toFixed(1)+'% of their credited damage)':'';
-    setText(insight,dps+selected+' added '+displayValue(supportDamage)+' damage through tracked buffs and debuffs'+share+'.');
-  }
+  drawMemberDamage(view,member,hunt.elapsed);
   const sb=$('skills');
   rankTable(sb,skills,{prefix:'skill',total:scopeDamage,ms:hunt.elapsed,meta,selectedName:skillFilter,action:chooseSkill,side});
   if(!skills.length)empty(sb,selected?'No credited damage for this character yet.':'No credited damage for the party yet.');
@@ -532,7 +565,7 @@ function draw(force=false){
   const actor=selected&&party.find(row=>row.name===selected);
   const scopeDamage=actor?actor.damage:total;
   if(combatPanel==='skillPanel'){
-    drawSkills(hunt,side,party,scopeDamage,view.skillsFor(selected));
+    drawSkills(hunt,side,view,actor,scopeDamage,view.skillsFor(selected));
     return;
   }
   if(combatPanel==='graph'){
@@ -547,8 +580,6 @@ function draw(force=false){
     drawSources(rows,hunt.elapsed,scopeDamage,scopeAnalysis,`${revision}:${combatEffective}`,selected);
     return;
   }
-  $('memberTotals').hidden=!actor;
-  if(actor)renderDamageTotals($('memberTotals'),scopeDamage,actor.supportDamage,hunt.elapsed);
   $('detail').hidden=!!actor;
   if(!actor)setText($('hitStats'),partyHitStatistics(view));
   const focused=document.activeElement,header=focused?.closest('#advancedStats th');
@@ -556,6 +587,15 @@ function draw(force=false){
   const actors=Array.from(scopeAnalysis,([name,stats])=>[name,freezeStats(stats,hunt.elapsed)]);
   const stats=selected?actors[0]?.[1]:partyAnalysis(actors);
   renderAnalysis($('advancedStats'),stats,selected||'Party',hunt.elapsed,actors);
+  const buffs=$('combatBuffs'),buffStats=$('combatBuffStats');
+  buffs.hidden=!actors.some(([,entry])=>Object.keys(entry.buffCasts||{}).length);
+  if(!buffs.hidden&&buffs.open){
+    const key=JSON.stringify([selected,revision,combatEffective,Math.floor(hunt.elapsed/1000)]);
+    if(buffStats.dataset.reading!==key && !buffStats.contains(focused)){
+      buffStats.dataset.reading=key;
+      renderBuffs(buffStats,actors,hunt.elapsed);
+    }
+  }
   if(sortKey&&!focused.isConnected){
     const table=[...$('advancedStats').querySelectorAll('table')].find(t=>t.dataset.sortKey===sortKey);
     table?.tHead.rows[0].cells[header.cellIndex]?.querySelector('button')?.focus({preventScroll:true});

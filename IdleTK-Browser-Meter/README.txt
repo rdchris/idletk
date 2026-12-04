@@ -15,7 +15,7 @@ Each Chrome profile saves its layout and panel choices. Existing explicit panel 
 
 Live Dashboard panels start visible. Use the minus button on a panel to minimize it. Click its name in the row at the top to restore it. Your layout is saved in this Chrome profile. In Timers, the hunt clocks appear below the labeled party and cave boss. To the right, the job closest to finishing comes first, followed by jobs ready to collect and the remaining work in order of time left.
 
-6. Open Combat breakdown Details and select a combatant to see their outgoing damage for the current hunt. Click Disconnect or close the meter to stop.
+6. Select a character in Combat breakdown to see their damage and support for the current hunt. Click Disconnect or close the meter to stop.
    Disconnect to checkpoint your measurements before closing.
 
 In Live Hunt, expand Buff and debuff uptime above the roster to see effects on the party and on living enemies.
@@ -44,13 +44,16 @@ Earlier captures have an unknown ascension. XP and mana time for a historical se
 midnight are split proportionally across the affected days and marked Estimated.
 
 Combat ledger 1.15.0
-Select a party member to inspect their skills and the portion of credited damage supplied by their
-weapon support.
-The live meter uses compact numbers. Hover a total for its exact value. The Roster and Skills tabs show
+Select a party member to open Damage with total, personal and support damage and DPS, party shares,
+and hit counts, average and peak. Hit damage measures the member’s own recorded hits before damage credit is shared.
+Open Support by effect or Damage by target for more detail. Sources shows the split for individual weapons and skills.
+Timeline and Stats keep the selected member in scope. Stats includes measured casts, weapon activations,
+buff uptime and recorded healing. Combat breakdown’s Include overkill setting controls its damage readings.
+The live meter uses compact numbers. Hover a total for its exact value. The Roster and Damage tabs show
 pie charts for their damage shares. Above the roster, switch between Total, Personal and Support to compare
 each member’s share. A slice shows the full standing model when it fits at native scale or larger. Smaller
 slices show faces, with portraits beside the names in the legend for the narrowest slices. Click a portrait,
-slice or character name to select the character and inspect their skills. Open Combat breakdown settings
+slice or character name to open their damage breakdown. Open Combat breakdown settings
 to switch the roster table between damage per second and damage totals. Click a column heading to sort.
 Archived hunt details also show both charts and the selected character’s portrait.
 Click again to reverse direction. Hunt history, leaderboard, records and cast pages sort across

@@ -329,7 +329,6 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible,su
   header img {width:32px;height:32px}
   .breakdown {padding:6px}
 }
-#skillInsight {margin:8px 12px 3px;padding:6px 8px;border-left:3px solid #976337;background:#e5bf80;font-size:13px;line-height:1.4}
 @media(max-width:679px){
   .navigationGroup [data-view] {min-height:36px;padding:5px 6px;font-size:12px}
 }
@@ -415,16 +414,23 @@ body.hidePortraits #combatBreakdown img.portrait {display:none}
 #sourcesPanel .damageViews .tablewrap {margin:6px 0}
 #skillPanel .selectedHero {margin:0 0 6px;padding-bottom:6px}
 #skillPanel .loadout {padding:0;margin:0 0 8px}
-#skillPanel #skillInsight {padding:4px 8px}
-#statsPanel #memberTotals {margin-bottom:10px}
 #statsPanel #advancedStats,#graph .timeline {padding:0;margin:0}
 #statsPanel #hitStats {margin:4px 0 12px}
 #combatBreakdown [role=tabpanel]:not(#partyPanel) :is(td,th):first-child {position:static;box-shadow:none}
-.damageTotals {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 16px;flex:1 1 320px;margin:0;padding:4px 0}
-.damageTotals div {padding:3px 0 3px 10px;border-left:2px solid #ba945d}
-.damageTotals div:nth-child(3n+1) {border-color:#845126}
-.damageTotals dt {font-size:12px;color:#5c422b}
-.damageTotals dd {margin:3px 0 0;font:700 clamp(16px,2vw,22px)/1.15 var(--display);overflow-wrap:anywhere}
+#memberDamage {margin:10px 0 14px}
+.damageTotals,#memberMetrics {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0}
+.damageTotals > div {padding:8px 10px;border:1px solid var(--rule);border-left:3px solid #9c7040;background:#f8e5c1}
+.damageTotals > div:first-child {border-left-color:#845126;background:#f0d098}
+.damageTotals dt,#memberMetrics dt {font-size:12px;color:#5c422b}
+.damageTotals dd,#memberMetrics dd {margin:3px 0 0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.damageTotals strong {font:700 clamp(15px,2vw,22px)/1.15 var(--display)}
+.damageTotals small {display:block;margin-top:3px;color:#5c422b}
+#memberMetrics {margin-top:8px;grid-template-columns:repeat(6,minmax(0,1fr));gap:0}
+#memberMetrics > div {padding:6px 8px;border-bottom:1px solid var(--rule)}
+#memberMetrics dd {font-weight:700}
+.memberDamageNote {margin:0;padding:6px 8px;font-size:12px;color:#634731}
+#memberBreakdowns details,#combatBuffs {margin-top:8px}
+#memberBreakdowns .tablewrap,#combatBuffStats {padding:4px 8px}
 .scopeChart {flex:0 1 170px}
 .scopeChart figure {margin:0;display:grid;justify-items:center;gap:3px}
 .scopeChart figcaption {font-size:12px;font-weight:650;text-align:center}
@@ -443,8 +449,9 @@ body.hidePortraits #combatBreakdown img.portrait {display:none}
   #combatTabs button {flex:1;padding:4px}
   .combatBar {padding:5px 6px}
   #scopeControl {margin-left:0}
-  .damageTotals {flex-basis:100%;gap:6px}
-  .damageTotals div {padding-left:5px}
+  .damageTotals {gap:4px}
+  .damageTotals > div {padding:6px 4px}
+  #memberMetrics {grid-template-columns:repeat(3,minmax(0,1fr))}
   .scopeChart {flex-basis:100%}
   .scopeChart canvas {width:132px}
   .skillScopeBody {flex-direction:column}

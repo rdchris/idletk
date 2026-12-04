@@ -7,6 +7,9 @@
 #compactDps {font:700 2rem/1.15 var(--title);margin-bottom:4px}
 #compactShares {display:grid;gap:5px;list-style:none;margin:7px 0 0;padding:0}
 #compactShares li {display:grid;grid-template-columns:minmax(5em,1fr) minmax(2em,2fr) 4em;align-items:center;gap:6px}
+#compactShares button {min-width:0;text-align:left;border:0;background:none;color:inherit;padding:2px 0;font:inherit;cursor:pointer}
+#compactShares button span {text-decoration:underline;text-underline-offset:2px;overflow-wrap:anywhere}
+#compactShares button:hover {color:#783f16}
 #compactShares i {height:7px;background:linear-gradient(to right,var(--bar) var(--fill),#cec0a4 var(--fill))}
 #compactShares b {text-align:right;font-variant-numeric:tabular-nums}
 #compactShares:empty::after {content:"Waiting for party damage"}

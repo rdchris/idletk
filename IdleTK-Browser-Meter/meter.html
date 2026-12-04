@@ -184,7 +184,7 @@
     </div>
     <div id="combatTabs" role="tablist" aria-label="Combat breakdown">
       <button type="button" role="tab" id="tab-partyPanel" aria-controls="partyPanel" aria-selected="true">Roster</button>
-      <button type="button" role="tab" id="tab-skillPanel" aria-controls="skillPanel" aria-selected="false" tabindex="-1">Skills</button>
+      <button type="button" role="tab" id="tab-skillPanel" aria-controls="skillPanel" aria-selected="false" tabindex="-1">Damage</button>
       <button type="button" role="tab" id="tab-sourcesPanel" aria-controls="sourcesPanel" aria-selected="false" tabindex="-1">Sources</button>
       <button type="button" role="tab" id="tab-graph" aria-controls="graph" aria-selected="false" tabindex="-1">Timeline</button>
       <button type="button" role="tab" id="tab-statsPanel" aria-controls="statsPanel" aria-selected="false" tabindex="-1">Stats</button>
@@ -217,10 +217,20 @@
     <span id="artStatus" role="status"></span>
   </div>
   <div id="skillPanel" role="tabpanel" aria-labelledby="tab-skillPanel" hidden>
-    <div id="selectedHero" class="selectedHero" hidden><img id="selectedPortrait" alt=""><div><strong id="selectedName"></strong><span id="selectedRole"></span><span id="selectedProc"></span></div></div><p id="loadout" class="loadout" hidden></p><p id="skillInsight" class="loadout" hidden></p>
+    <div id="selectedHero" class="selectedHero" hidden><img id="selectedPortrait" alt=""><div><strong id="selectedName"></strong><span id="selectedRole"></span><span id="selectedProc"></span></div></div>
+    <p id="loadout" class="loadout" hidden></p>
+    <section id="memberDamage" aria-labelledby="selectedName" hidden>
+      <dl id="memberTotals" class="damageTotals" aria-label="Damage and DPS"></dl>
+      <dl id="memberMetrics" aria-label="Party shares and hit statistics"></dl>
+      <p class="memberDamageNote">Support is the estimated extra damage credited to this character’s tracked effects. Hit damage shows their own hits before credit is shared.</p>
+    </section>
     <h3 id="skillTitle">Skills and effects</h3>
     <div class="skillScopeBody"><div id="skillChart" class="scopeChart" hidden><figure><figcaption id="skillChartTitle">Skill share</figcaption><canvas id="skillPie" width="640" height="640" role="img" aria-labelledby="skillChartTitle" aria-description="Values in the skill table."></canvas><small id="skillPieLabel"></small></figure></div>
         <div class="tablewrap" role="region" aria-labelledby="skillTitle" tabindex="0"><table><thead><tr><th>Skill or effect</th><th>DPS</th><th>Damage</th><th>Share</th><th>Hits</th></tr></thead><tbody id="skills"></tbody></table></div></div>
+    <div id="memberBreakdowns" hidden>
+      <details><summary>Support by effect</summary><div id="memberSupport" class="tablewrap" role="region" aria-label="Support by effect" tabindex="0"></div></details>
+      <details><summary>Damage by target</summary><div id="memberTargets" class="tablewrap" role="region" aria-label="Damage by target" tabindex="0"></div></details>
+    </div>
   </div>
   <div id="sourcesPanel" role="tabpanel" aria-labelledby="tab-sourcesPanel" hidden>
     <label class="sourceFilter">Damage source <select id="sourceKind"><option value="weapon">Weapons</option><option value="skill">Named skills</option></select></label>
@@ -235,9 +245,9 @@
     </div>
   </div>
   <div id="statsPanel" role="tabpanel" aria-labelledby="tab-statsPanel" hidden>
-    <dl id="memberTotals" class="damageTotals" aria-label="Character totals" hidden></dl>
     <div id="detail"><h3>Party hit statistics</h3><p id="hitStats"></p></div>
     <div id="advanced"><h3>Attribution, casts and weapon activations</h3><div class="tablewrap" id="advancedStats"></div></div>
+    <details id="combatBuffs" hidden><summary>Buff casts and healing</summary><div class="tablewrap" id="combatBuffStats"></div></details>
   </div>
 </section><footer><details class="metricGuide"><summary>How damage is counted</summary><p>DPS uses the same connected capture time for every character, including idle time. Estimated weapon support appears under the caster in the skill breakdown. Shared venom is counted once in its own row. Percentages use the selected damage basis.</p></details></footer></div>
 </div>
