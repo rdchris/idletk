@@ -1,10 +1,19 @@
 // This reader runs in the game scene. Use the cave's boss definition even when the boss has not spawned.
-function readHuntingBoss() {
+function readHuntingBoss(weaponInfo, sample = Math.random()) {
   const scene=this, map=scene._mapId;
   const zoneKey=scene.currentZoneKey?.();
   const zone=zoneKey && scene.cache?.json?.get(zoneKey);
+  const definitions=Object.entries(zone?.mobs ?? {});
+  const eventZone=/^(?:(?:lost_mines|inner_mines|haunted_house|chizao_tomb|pirate_invasion|bluestone_war|winter_wonderland|thanksgiving_feast)_|(?:lostmines|hauntedhouse|chizaotomb|pirateinvasion|bluestonewar|winterwonderland|thanksgivingfeast)\d)/.test(zoneKey);
   let boss=null, highestLevel=-Infinity;
-  for (const [id,mob] of Object.entries(zone?.mobs ?? {})) {
+  if(eventZone){
+    const residents=definitions.filter(([,mob])=>mob&&!mob.isSentry&&!mob.isBoss);
+    if(residents.length){
+      const [id,mob]=residents[Math.floor(sample*residents.length)];
+      boss={identifier:id,atlasKey:mob.atlasKey||id,label:mob.name};
+    }
+  }
+  if(!boss)for (const [id,mob] of definitions) {
     if (!mob?.isBoss || mob.isSentry) continue;
     const level=Number(mob.level)||0;
     if (level<=highestLevel) continue;
@@ -43,14 +52,14 @@ function readHuntingBoss() {
 
 let huntingBossCapture=null;
 function huntingBossArt(cave) {
-  if (huntingBossCapture?.cave!==cave || huntingBossCapture.generation!==generation) {
-    huntingBossCapture={cave,generation,retryAt:0};
+  if (huntingBossCapture?.cave!==cave || huntingBossCapture.generation!==generation || huntingBossCapture.hunt!==huntId) {
+    huntingBossCapture={cave,generation,hunt:huntId,sample:Math.random(),retryAt:0};
   }
   const capture=huntingBossCapture;
   if (capture.art || capture.pending || performance.now()<capture.retryAt) return capture.art;
   const map=context.split('|')[0];
   capture.pending=true;
-  withGameScene(readHuntingBoss).then(art=>{
+  withGameScene(readHuntingBoss,capture.sample).then(art=>{
     if (huntingBossCapture===capture && generation===capture.generation && art?.map===map &&
         context.split('|')[0]===map && validCaveArt(art.image)) capture.art=art;
   }).catch(()=>{}).finally(()=>{

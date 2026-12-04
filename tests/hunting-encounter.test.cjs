@@ -58,6 +58,18 @@ test('the boss reader accepts a south-facing walk frame and skips a side-only sp
   assert.equal(context.readHuntingBoss.call(scene),null);
 });
 
+test('event cave previews sample ordinary residents on base and tiered maps',()=>{
+  const {context}=reader();
+  const zone={mobs:{ghost:{name:'Ghost'},sentry:{isSentry:true},rat:{name:'Rat'},warden:{isBoss:true}}};
+  const frame={source:{image:'sheet'},cutWidth:28,cutHeight:32};
+  for(const key of ['haunted_house_zone','lostmines6_zone']){
+    const scene={currentZoneKey:()=>key,cache:{json:{get:()=>zone}},
+      textures:{exists:()=>true,get:()=>({has:()=>true,get:()=>frame})}};
+    assert.equal(context.readHuntingBoss.call(scene,null,0).name,'Ghost');
+    assert.equal(context.readHuntingBoss.call(scene,null,.99).name,'Rat');
+  }
+});
+
 test('the hunting timer requests a missing boss atlas once the game loader is free',()=>{
   const {context}=reader();
   const requested=[];
