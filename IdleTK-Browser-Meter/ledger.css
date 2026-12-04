@@ -1300,7 +1300,6 @@ body>header img {width:28px;height:28px}
 .timerFlag {position:relative;display:block;width:22px;height:22px;flex:none;cursor:help}
 .timerFlag::before {content:"";display:block;width:100%;height:100%;image-rendering:pixelated}
 .timerFlag.totem::before {border-radius:50%;background:url("icons/timer-totems.png") var(--totem-offset) -1px / 112px 23px no-repeat}
-.timerFlag.skills::before {background:url("icons/connect-spell.png") center / contain no-repeat}
 .timerFlag.crossed::before {filter:saturate(.35)}
 .timerFlag.crossed::after {content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(45deg,transparent 45%,#ec674e 46% 53%,transparent 54%),linear-gradient(-45deg,transparent 45%,#ec674e 46% 53%,transparent 54%)}
 .timerFlag:focus-visible {outline:2px solid #efce92}
@@ -1343,15 +1342,30 @@ body>header img {width:28px;height:28px}
 .huntXpReading span {font:600 11px/1.2 system-ui,sans-serif}
 .huntXpReading strong {font:600 13px/1.3 var(--display);font-variant-numeric:tabular-nums}
 .huntingEncounter:not([data-in-cave]) .huntXpReading {display:none}
-.huntFormation>.timerSkills {
-  grid-column:1 / span var(--party-columns);grid-row:1;justify-self:start;align-self:start;
-  margin:0;padding:1px 0 0 2px;border:0;text-align:left
+.timerPartyHeader {
+  grid-area:1 / 1 / 2 / span var(--party-columns);align-self:start;display:grid;
+  grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:start
 }
-.huntFormation>.timerSkills h3 {font-size:12px;margin:0 0 3px}
-.huntFormation>.timerSkills .timerFlagTip {left:0;right:auto}
+.timerPartyHeader #huntingPartyHeading {grid-area:1/2;text-align:center}
+.timerPartyHeader .timerSkills {grid-area:1/1;min-width:0;margin:0;padding:1px 4px 0 2px;border:0;text-align:left}
+.timerPartyHeader .timerSkills h3 {font-size:12px;margin:0 0 3px}
+.timerPartyHeader .timerFlagTip {left:0;right:auto}
+.timerFlags {flex-wrap:wrap;row-gap:5px}
+.timerFlag.manualSpell {
+  display:grid;place-items:center;border-radius:3px;background:#33271f;color:#f4d6ae;
+  font:600 11px/1 system-ui;box-shadow:inset 0 0 0 1px #876348
+}
+.timerFlag.manualSpell::before {display:none}
+.timerFlag.manualSpell img {width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
+.timerFlag.manualSpell::after {
+  content:'×';position:absolute;right:-2px;bottom:-2px;background:#843f32;color:#fff0d8;
+  border:1px solid #e79077;border-radius:50%;width:10px;height:10px;text-align:center;font:bold 11px/9px system-ui
+}
 @container (max-width:460px) {
-  .huntFormation>.timerSkills:has(.timerFlags:not([hidden])) {display:flex;align-items:center;gap:6px;grid-column:1/-1}
-  .huntFormation:has(.timerFlags:not([hidden])) :is(.timerLineup h3,.timerBossCaption) {margin-top:28px}
+  .timerPartyHeader {display:flex;flex-direction:column;gap:3px}
+  .timerPartyHeader #huntingPartyHeading {align-self:center}
+  .timerPartyHeader .timerSkills:has(.timerFlags:not([hidden])) {display:flex;align-items:start;gap:6px}
+  .timerPartyHeader .timerSkills h3 {flex:none}
 }
 .timerEquipment img {width:23px;height:19px;object-fit:contain;image-rendering:pixelated}
 .timerEquipment small {font-size:10px;color:var(--amber)}

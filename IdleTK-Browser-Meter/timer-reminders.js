@@ -1,6 +1,7 @@
 const timerTotemKey='timer-show-waking-totem';
 const timerIgnoreKey='timer-ignored-skills';
 const timerCatalogKey='timer-known-skills';
+const timerSpellIcons=new Map([['tornado_poet','icons/spell-tornado.png'],['inspire_poet','icons/spell-inspire.png'],['hyun_moo_spite_poet','icons/spell-spite.png']]);
 
 function timerSkillIds(key){
   try{
@@ -15,36 +16,50 @@ function timerSkillName(id){
 function updateTimerReminders(reading){
   const skills=reading?.skills;
   if(Array.isArray(skills)){
-    const catalog=JSON.stringify(skills.map(s=>s.id).sort());
+    const catalog=JSON.stringify([...new Set([...timerSkillIds(timerCatalogKey),...skills.map(s=>s.id)])].sort());
     if(localStorage.getItem(timerCatalogKey)!==catalog)localStorage.setItem(timerCatalogKey,catalog);
   }
   const ignored=new Set(timerSkillIds(timerIgnoreKey));
-  const manual=(skills||[]).filter(s=>!s.auto&&!ignored.has(s.id)).map(s=>timerSkillName(s.id)).sort();
+  const manual=(skills||[]).filter(s=>!s.auto&&!ignored.has(s.id)).sort((a,b)=>a.id.localeCompare(b.id));
+  const requests=new Set();
   const totem=localStorage.getItem(timerTotemKey)==='false'?null:reading?.totem;
   const frame={mage:0,rogue:1,poet:2,warrior:3}[totem?.role];
+  const flags=[];
+  if(totem&&Number.isInteger(frame))flags.push({id:'totem',type:'totem'+(totem.on?'':' crossed'),label:'Waking Totem '+(totem.on?'on':'off')});
+  for(const {id} of manual){
+    const name=timerSkillName(id);
+    const image=effectSpriteFor(id,requests);
+    flags.push({id,type:'manualSpell',label:name+' · Auto off',image,name});
+  }
+  requestEffectSprites(requests);
+  const state=JSON.stringify([frame,flags.map(({id,type,label,image})=>[id,type,label,Boolean(image)])]);
   for(const rail of document.querySelectorAll('.timerFlags')){
-    const flags=[];
-    if(totem&&Number.isInteger(frame))flags.push(['totem'+(totem.on?'':' crossed'),'Waking Totem '+(totem.on?'on':'off')]);
-    if(manual.length)flags.push(['skills crossed','Skills on Manual: '+manual.join(', ')]);
-    const state=JSON.stringify([flags,frame]);
     if(rail.dataset.state===state)continue;
     rail.dataset.state=state;
     rail.hidden=!flags.length;
-    const focused=rail.contains(document.activeElement)?document.activeElement.classList[1]:null;
+    const focused=rail.contains(document.activeElement)?document.activeElement.dataset.flag:null;
     rail.replaceChildren();
-    for(const [type,label] of flags){
+    for(const {id,type,label,image,name} of flags){
       const icon=document.createElement('span');
       icon.className='timerFlag '+type;
+      icon.dataset.flag=id;
       icon.tabIndex=0;
       icon.setAttribute('role','img');
       icon.setAttribute('aria-label',label);
+      if(type==='manualSpell'){
+        const source=image||timerSpellIcons.get(id);
+        if(source){
+          const art=document.createElement('img');art.alt='';art.src=source;icon.append(art);
+        }else{
+          icon.textContent=name.split(' ').map(word=>word[0]).join('').slice(0,2);
+        }
+      }else icon.style.setProperty('--totem-offset',(-frame*28-3)+'px');
       const tip=document.createElement('span');
       tip.className='timerFlagTip';tip.textContent=label;
       tip.setAttribute('aria-hidden','true');
       icon.append(tip);
-      if(type.startsWith('totem'))icon.style.setProperty('--totem-offset',(-frame*28-3)+'px');
       rail.append(icon);
-      if(focused&&icon.classList.contains(focused))icon.focus({preventScroll:true});
+      if(focused===id)icon.focus({preventScroll:true});
     }
   }
 }

@@ -71,13 +71,17 @@ function readEffectSprites(_weaponInfo,sources){
 }
 
 const effectSpriteCache=new Map();
+function effectSpriteFor(source,requests){
+  if(source===null)return null;
+  const entry=effectSpriteCache.get(source);
+  if(ready&&!entry?.image&&(entry?.generation!==generation||Date.now()>=entry.retryAt))requests.add(source);
+  return entry?.image;
+}
 function renderEffectSprite(image,kind,key,requests){
   const sources=effectSpriteSources[kind];
-  const source=Object.hasOwn(sources,key)?sources[key]:null;
-  const entry=effectSpriteCache.get(source);
-  if(entry?.image&&image.getAttribute('src')!==entry.image)image.src=entry.image;
-  image.hidden=!entry?.image;
-  if(source!==null&&ready&&!entry?.image&&(entry?.generation!==generation||Date.now()>=entry.retryAt))requests.add(source);
+  const sprite=effectSpriteFor(Object.hasOwn(sources,key)?sources[key]:null,requests);
+  if(sprite&&image.getAttribute('src')!==sprite)image.src=sprite;
+  image.hidden=!sprite;
 }
 function requestEffectSprites(requests){
   if(!requests.size)return;
