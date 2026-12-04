@@ -59,7 +59,7 @@ The live meter uses compact numbers. Hover a total for its exact value. The Rost
 pie charts for their damage shares. Above the roster, switch between Total, Personal and Support to compare
 each member’s share. A slice shows the full standing model when it fits at native scale or larger. Smaller
 slices show faces, with portraits beside the names in the legend for the narrowest slices. Click a portrait,
-slice or character name to open their damage breakdown. Open Combat breakdown settings
+slice or legend name to see that member’s skills and effects for the selected metric. Select a skill for combat details or use Back to party to compare members again. Open Combat breakdown settings
 to switch the roster table between damage per second and damage totals. Click a column heading to sort.
 Archived hunt details also show both charts and the selected character’s portrait.
 Click again to reverse direction. Hunt history, leaderboard, records and cast pages sort across

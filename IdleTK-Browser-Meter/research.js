@@ -198,7 +198,7 @@ function tdButton(tr,label,key,action,portrait){
 }
 function empty(body,message){const tr=body.insertRow(),c=tr.insertCell();c.colSpan=body.closest('table').tHead.rows[0].cells.length;c.className='empty';c.textContent=message}
 const piePointers=new WeakMap(),paintedPies=new WeakMap();
-function pie(id,data,total,prefix,onSelect,formulaFor,unit='damage'){
+function pie(id,data,total,prefix,onSelect,formulaFor,unit='damage',owner=''){
   const el=$(id);
   const focus=id==='partyPie'?data.find(d=>d.name===selected):data.find(d=>d.name===skillFilter)||data[0];
   let drawing=paintedPies.get(el);
@@ -206,12 +206,12 @@ function pie(id,data,total,prefix,onSelect,formulaFor,unit='damage'){
     drawing={data,total,at:drawSharePie(el,data,total,prefix)};
     paintedPies.set(el,drawing);
   }
-  setText($(id+'Label'),sharePieLabel(focus,total));
+  setText($(id+'Label'),owner?owner+' · Skills and effects':sharePieLabel(focus,total));
   const {at}=drawing;
   function showSlice(point){
     const slice=at(point);
     if(!slice){hideFormula();return}
-    const amount=fmt.format(slice.damage)+' '+unit+' · '+(100*slice.damage/total).toFixed(1)+'% of '+(prefix==='actor'||!selected?'party ':'character ')+unit;
+    const amount=fmt.format(slice.damage)+' '+unit+' · '+(100*slice.damage/total).toFixed(1)+'% of '+(owner?owner+'’s ':prefix==='actor'||!selected?'party ':'character ')+unit;
     const body=formulaFor?amount+'\n'+formulaFor(slice.name):amount;
     showFormula(slice.name,body,point.clientX,point.clientY);
   }

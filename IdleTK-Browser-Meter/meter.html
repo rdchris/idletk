@@ -211,9 +211,9 @@
   </div>
   <div id="partyPanel" role="tabpanel" aria-labelledby="tab-partyPanel">
     <div class="rosterBody">
-      <div class="tablewrap rosterWrap" role="region" aria-label="Character breakdown" tabindex="0"><table><thead><tr><th>Character</th><th title="Personal and support combined">Total</th><th title="Direct damage from attacks, skills and weapon procs">Personal</th><th title="Extra damage credited to tracked buffs and debuffs">Support</th><th>Share</th></tr></thead><tbody id="party"></tbody></table></div>
       <div id="shareOverview" class="rosterShare" hidden>
         <div class="rosterShareHeading"><h3 id="partyChartTitle">Damage share</h3>
+          <button type="button" id="partyShareBack" hidden>Back to party</button>
           <div id="partyShareModes" role="group" aria-label="Damage share metric">
             <button type="button" value="total" aria-pressed="true">Total</button><button type="button" value="personal" aria-pressed="false">Personal</button><button type="button" value="support" aria-pressed="false">Support</button>
           </div>
@@ -221,9 +221,10 @@
         <div class="rosterShareBody"><div class="partyPlot">
           <canvas id="partyPie" width="640" height="640" role="img" aria-labelledby="partyChartTitle" aria-describedby="partyPieLabel"></canvas>
           <div id="partyFaces" aria-hidden="true"></div>
-        </div><ul id="partyShareLegend" aria-label="Damage share by character"></ul></div>
+        </div><ul id="partyShareLegend" class="shareLegend" aria-label="Damage share by character"></ul><ul id="memberSkillLegend" class="shareLegend" aria-label="Damage by skill or effect" hidden></ul></div>
         <p id="partyPieLabel"></p>
       </div>
+      <div class="tablewrap rosterWrap" role="region" aria-label="Character breakdown" tabindex="0"><table><thead><tr><th>Character</th><th title="Personal and support combined">Total</th><th title="Direct damage from attacks, skills and weapon procs">Personal</th><th title="Extra damage credited to tracked buffs and debuffs">Support</th><th>Share</th></tr></thead><tbody id="party"></tbody></table></div>
     </div>
     <p class="partyCreditNote">Personal includes direct weapon procs. Support is the extra damage credited to tracked buffs and debuffs.</p>
     <span id="artStatus" role="status"></span>

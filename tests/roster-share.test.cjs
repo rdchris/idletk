@@ -101,3 +101,18 @@ test('standing model visibility follows the loaded image bounds and chart width'
   assert.equal(context.drawShareModel(member, 'standing.png', model, 300), true);
   assert.deepEqual(frames, [80, 90]);
 });
+
+test('member skill shares use that member’s selected damage metric and retain colors across modes', () => {
+  const skills = [{name:'Strike',damage:80,supportDamage:0},{name:'Valor',damage:20,supportDamage:20}];
+  const view = {skillsFor(name){assert.equal(name,'Sonia');return skills},supportDamage:50};
+  const read = mode => meter.memberSkillReading(view,'Sonia',mode);
+  assert.equal(read('total').total,100);
+  assert.equal(read('personal').total,80);
+  assert.equal(read('support').total,20);
+  assert.deepEqual(Array.from(read('support').slices,row=>row.name),['Valor']);
+  assert.equal(read('support').slices[0].sliceColor,read('total').slices[1].sliceColor);
+  assert.equal(read('personal'),read('personal'));
+  const legacy=meter.memberSkillReading({skillsFor:()=>[...skills],supportDamage:null},'Sonia','support');
+  assert.equal(legacy.measured,false);
+  assert.equal(legacy.total,0);
+});

@@ -1,17 +1,21 @@
-let partyShareMode='total';
+let partyShareMode='total',shareActor='',shareHunt='';
 const partyShareReadings=new WeakMap(),partyShareMembers=new Map();
 function rosterClassIcon(name,person){
   const role=String(person.role||'').toLowerCase();
   if(['warrior','rogue','mage','poet'].includes(role))return role+'.png';
   return (name.toLowerCase()==='sonia'?'poet':'ally')+'.png';
 }
+function metricShareRows(rows,mode,measured){
+  if(mode==='total')return rows;
+  return rows.map(row=>({name:row.name,damage:measured?
+    (mode==='support'?row.supportDamage:row.damage-row.supportDamage):null}));
+}
 function partyShareReading(view,mode){
   let cached=partyShareReadings.get(view);
   if(!cached)partyShareReadings.set(view,cached=new Map());
   if(cached.has(mode))return cached.get(mode);
   const measured=mode==='total'||Number.isFinite(view.supportDamage);
-  const rows=mode==='total'?view.party:view.party.map(member=>({name:member.name,
-    damage:measured?(mode==='support'?member.supportDamage:member.damage-member.supportDamage):null}));
+  const rows=metricShareRows(view.party,mode,measured);
   const total=measured?rows.reduce((sum,row)=>sum+row.damage,0):null;
   const colors=distinctPartyColors(view.party);
   const byName=new Map(rows.map(row=>[row.name,row]));
@@ -22,8 +26,8 @@ function partyShareReading(view,mode){
 }
 function createShareMember(name){
   const item=document.createElement('li'),button=document.createElement('button');
-  button.type='button';button.onclick=()=>chooseActor(name);item.append(button);
-  button.setAttribute('aria-controls','skillPanel');
+  button.type='button';button.onclick=()=>openShareActor(name);item.append(button);
+  button.setAttribute('aria-controls','shareOverview');
   const label=document.createElement('span');label.textContent=name;
   const amount=document.createElement('strong');
   const bar=document.createElement('i');bar.setAttribute('aria-hidden','true');
@@ -65,16 +69,93 @@ function drawShareModel(member,source,position,plotWidth){
   showPortrait(image,source,'center',scale*Math.max(w,h));
   return true;
 }
+function openShareActor(name){
+  shareActor=name;
+  shareHunt=huntId;
+  hideFormula();
+  draw(true);
+  $('partyShareBack').focus({preventScroll:true});
+}
+$('partyShareBack').onclick=()=>{
+  const member=partyShareMembers.get(shareActor);
+  shareActor='';
+  hideFormula();
+  draw(true);
+  member?.button.focus({preventScroll:true});
+};
+function openShareSkill(name){
+  chooseActor(shareActor);
+  chooseSkill(name);
+}
+const skillShareReadings=new WeakMap();
+function memberSkillReading(view,actor,mode){
+  const source=view.skillsFor(actor);
+  let cached=skillShareReadings.get(source);
+  if(!cached)skillShareReadings.set(source,cached=new Map());
+  if(cached.has(mode))return cached.get(mode);
+  const measured=mode==='total'||Number.isFinite(view.supportDamage);
+  const skills=metricShareRows(source,mode,measured)
+    .filter(row=>row.damage>0).sort((a,b)=>b.damage-a.damage);
+  const colors=distinctPartyColors(source);
+  const slices=skills.map(row=>({...row,sliceColor:colors.get(row.name)}));
+  const total=slices.reduce((sum,row)=>sum+row.damage,0);
+  const reading={measured,slices,total};
+  cached.set(mode,reading);
+  return reading;
+}
+function drawMemberSkillShare(view,unit){
+  const {measured,slices,total}=memberSkillReading(view,shareActor,partyShareMode);
+  $('shareOverview').classList.toggle('emptyShare',!total);
+  if(!total){
+    setText($('partyPieLabel'),measured?'No '+unit+' recorded for '+shareActor+'.':'The personal and support split is unavailable for this hunt.');
+    return;
+  }
+  pie('partyPie',slices,total,'skill',openShareSkill,null,unit,shareActor);
+  const legend=$('memberSkillLegend');
+  const previous=new Map([...legend.children].map(item=>[item.dataset.skill,item]));
+  let cursor=legend.firstElementChild;
+  for(const {name,damage,sliceColor} of slices){
+    let item=previous.get(name);
+    if(!item){
+      item=document.createElement('li');
+      item.dataset.skill=name;
+      const button=document.createElement('button');
+      button.type='button';button.onclick=()=>openShareSkill(name);
+      button.append(rankElement('span','',name),document.createElement('strong'),document.createElement('i'));
+      item.append(button);
+    }
+    previous.delete(name);
+    if(item!==cursor){
+      if(item.parentNode===legend&&legend.moveBefore)legend.moveBefore(item,cursor);
+      else legend.insertBefore(item,cursor);
+    }
+    cursor=item.nextElementSibling;
+    const percent=(100*damage/total).toFixed(1)+'%';
+    item.style.setProperty('--slice',sliceColor);
+    item.style.setProperty('--share',percent);
+    setText(item.firstChild.children[1],percent);
+    item.firstChild.title=fmt.format(damage)+' '+unit;
+  }
+  for(const item of previous.values())item.remove();
+}
 function drawPartyShare(view,people){
+  if(shareHunt!==huntId||!view.byActor.has(shareActor))shareActor='';
+  const drilling=Boolean(shareActor);
+  $('partyShareBack').hidden=!drilling;
+  $('partyFaces').hidden=drilling;
+  $('partyShareLegend').hidden=drilling;
+  $('memberSkillLegend').hidden=!drilling;
+  setText($('partyChartTitle'),drilling?shareActor+' · Skills and effects':'Damage share');
+  const unit=partyShareMode==='total'?'damage':partyShareMode+' damage';
+  if(drilling){drawMemberSkillShare(view,unit);return}
   const {rows,total,slices,colors}=partyShareReading(view,partyShareMode);
   const positions=partyFacePositions(slices,total);
   const plotWidth=$('partyPie').clientWidth;
   const legend=$('partyShareLegend');
-  const unit=partyShareMode==='total'?'damage':partyShareMode+' damage';
   legend.setAttribute('aria-label','Party '+unit+' shares');
   $('shareOverview').classList.toggle('emptyShare',!total);
   const reading=$('partyPieLabel');
-  if(total)pie('partyPie',slices,total,'actor',chooseActor,null,unit);
+  if(total)pie('partyPie',slices,total,'actor',openShareActor,null,unit);
   else setText(reading,total===null?'The personal and support split is unavailable for this hunt.':'No '+unit+' recorded yet.');
   const present=new Set(rows.map(r=>r.name));
   for(const [name,member] of partyShareMembers){
@@ -109,7 +190,7 @@ function drawPartyShare(view,people){
       else member.weapon.removeAttribute('src');
     }
     const detail=name+' · '+percentage+' · '+(Number.isFinite(row.damage)?fmt.format(row.damage):'—')+' '+unit+(member.weaponLabel?' · '+member.weaponLabel:'');
-    member.button.title=detail;member.button.setAttribute('aria-label',detail+' · View combat details');
+    member.button.title=detail;member.button.setAttribute('aria-label',detail+' · Show skills and effects');
     member.face.title=detail;
     const source=person.face||rosterClassIcon(name,person);
     if(member.source!==source){
