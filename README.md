@@ -100,6 +100,20 @@ The first sync sends existing Sonia captures, including party rows, to [Sonia’
 
 Any hunt batches previously pushed to the shared code repository’s `hunt-data` branch keep their existing access. Connect each Chrome profile that holds Sonia’s local captures so those hunts reach her private archive.
 
+## Check and install updates from GitLab
+
+Choose **Update** in the meter or standalone archive. Under **GitLab source**, enter the GitLab.com project URL or ID that publishes the extension. Leave Branch blank to use the default branch. For a private project, use a separate read-only token with Repository read access.
+
+The meter checks the published `IdleTK-Browser-Meter/manifest.json` and compares its version with the running extension. Publish that file and a fresh `IdleTK-Browser-Meter.zip` together on the same GitLab branch. The meter downloads the ZIP from the exact commit it checked.
+
+To install directly from the meter on macOS, register the helper once from a release checkout. Pass the folder already loaded in Chrome.
+
+```bash
+python3 tools/extension-update-host.py "$HOME/Documents/ChatGPT/idletk/IdleTK-Browser-Meter"
+```
+
+If the folder has no installation baseline, add `--previous-release /path/to/last-installed.zip` using the published ZIP that matches the current version. After setup, use **Install update**, then **Reload extension**. Disconnect from the game before either step. **Download ZIP** is available for manual installs. On macOS, `tools/install-extension.py` can install the downloaded ZIP into the existing folder and merge local edits.
+
 ## Download Chrome extension updates automatically on macOS
 
 Run `bash ./Install-IdleTK-Updates.command` once from the project folder. Git must have read access to the private `rdchris/idletk` repository through a credential helper that works in the background, such as macOS Keychain.

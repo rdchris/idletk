@@ -11,8 +11,10 @@ function status(message){
 }
 function controls(pendingLabel='Connecting…'){
   const button=$('connect');
+  const connecting=pending&&pendingLabel==='Connecting…';
   button.classList.toggle('needsConnection',!ready&&!pending);
-  button.textContent=pending && pendingLabel==='Connecting…'?pendingLabel:'Connect to IdleTK';
+  button.classList.toggle('connecting',connecting);
+  button.textContent=connecting?pendingLabel:'Connect to IdleTK';
   const stopping=pending&&pendingLabel==='Disconnecting…';
   button.disabled=pending||ready;
   const stop=$('disconnect');

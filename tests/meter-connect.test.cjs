@@ -9,7 +9,8 @@ const game = 'https://play.idletk.com';
 
 async function tryConnection(url, targets) {
   const attempts = [];
-  const connect = {classList: {toggle(name, value) { assert.equal(name, 'needsConnection'); connect.prompt = value; }}};
+  const classes = new Map();
+  const connect = {classList: {toggle(name, value) { classes.set(name, value); }}};
   const elements = {connect, disconnect: {}, status: {dataset: {}}};
   const event = {addListener() {}};
   const context = vm.createContext({
@@ -26,12 +27,14 @@ async function tryConnection(url, targets) {
   });
   vm.runInContext(source, context);
   const attempt = connect.onclick();
-  assert.equal(connect.prompt, false);
+  assert.equal(classes.get('needsConnection'), false);
+  assert.equal(classes.get('connecting'), true);
   assert.equal(connect.disabled, true);
   assert.equal(elements.disconnect.disabled, true);
   assert.equal(connect.textContent, 'Connecting…');
   await attempt;
-  assert.equal(connect.prompt, true);
+  assert.equal(classes.get('needsConnection'), true);
+  assert.equal(classes.get('connecting'), false);
   assert.equal(connect.disabled, false);
   assert.equal(connect.textContent, 'Connect to IdleTK');
   assert.match(elements.status.textContent, /^Not recording · Connection stopped · /);

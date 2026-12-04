@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Poet companion",
-  "version": "1.74.211",
+  "version": "1.74.212",
   "description": "Read credited combat hits from the selected IdleTK tab in a separate meter.",
   "permissions": [
     "activeTab",
@@ -27,8 +27,12 @@
   "background": {
     "service_worker": "launch.js"
   },
+  "optional_permissions": [
+    "nativeMessaging"
+  ],
   "optional_host_permissions": [
-    "https://api.github.com/*"
+    "https://api.github.com/*",
+    "https://gitlab.com/*"
   ],
   "icons": {
     "16": "icons/charm-window-16.png",

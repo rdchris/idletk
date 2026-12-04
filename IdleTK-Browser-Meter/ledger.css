@@ -55,13 +55,13 @@ button,select {border-radius:4px}
 h2,summary {font-family:var(--title)}
 .metrics strong,.reportMetrics dd {font-family:var(--display)}
 /* The client's spell atlases effect-57 (sparkle ring) and effect-10 (starburst), in 20 frames. */
-#connect.needsConnection::before,.charmForecast[data-supply-level="Low"] .supplyAlert::before {
+.charmForecast[data-supply-level="Low"] .supplyAlert::before {
   content:"";flex:none;width:32px;height:32px;image-rendering:pixelated;
   background:url("icons/connect-spell.png") -224px 0 / auto 32px no-repeat;
 }
 @media (prefers-reduced-motion:no-preference) {
-  #connect.needsConnection,.charmForecast[data-supply-level="Low"]:not([open])>summary {animation:spellGlow 2.8s ease-in-out infinite}
-  #connect.needsConnection::before,.charmForecast[data-supply-level="Low"] .supplyAlert::before {animation:spellBurst 2.8s steps(20,end) infinite}
+  .charmForecast[data-supply-level="Low"]:not([open])>summary {animation:spellGlow 2.8s ease-in-out infinite}
+  .charmForecast[data-supply-level="Low"] .supplyAlert::before {animation:spellBurst 2.8s steps(20,end) infinite}
   @keyframes spellBurst {from {background-position-x:0} to {background-position-x:-640px}}
   @keyframes spellGlow {
     0%,75%,100% {box-shadow:0 0 6px #d7974d51}
@@ -1223,8 +1223,40 @@ body>header img {width:28px;height:28px}
 .meter .calculationControls .overkillSwitch { border:0; background:transparent; padding:5px 7px; }
 .meter .calculationControls .overkillSwitch:hover { background:#463329; }
 .meter .calculationControls .overkillState { display:none; }
-.meter #connect.needsConnection { animation:none; padding:6px 12px; }
-.meter #connect.needsConnection::before { display:none; }
+.meter #connect:is(.needsConnection,.connecting) {
+  display:inline-flex; align-items:center; justify-content:center; gap:5px; padding-block:3px;
+}
+.meter #connect:is(.needsConnection,.connecting)::before {
+  content:""; flex:none; width:24px; height:24px; image-rendering:pixelated;
+  background:url("icons/connection-lantern.png") 0 0 / 96px 48px no-repeat;
+}
+.meter #connect.connecting { opacity:1; color:#e1f0e8; }
+.meter #connect.connecting::before { background-position-y:-24px; }
+@media (prefers-reduced-motion:no-preference) {
+  .meter #connect.needsConnection::before { animation:lanternFrames 1.8s steps(4,end) 2; }
+  .meter #connect.connecting::before { animation:lanternFrames 1.2s steps(4,end) infinite; }
+  @keyframes lanternFrames { from { background-position-x:0; } to { background-position-x:-96px; } }
+}
+.settingsShortcut:has(.extensionUpdateButton) { display:flex; align-items:center; gap:6px; }
+.extensionUpdateButton.updateAvailable::after {
+  content:""; display:inline-block; width:6px; height:6px;
+  margin-inline-start:5px; border-radius:50%; background:#f0bf72; vertical-align:2px;
+}
+.extensionUpdateDialog { width:min(420px,calc(100% - 24px)); padding:16px; }
+.extensionUpdateDialog h2 { padding:0; border:0; background:none; }
+.extensionUpdateDialog p { line-height:1.5; overflow-wrap:anywhere; }
+.extensionUpdateActions { display:flex; flex-wrap:wrap; gap:6px; }
+.extensionUpdateDialog #extensionSource {
+  margin:12px 0 0; border:1px solid #815d3e; border-radius:5px;
+  background:#271d17; box-shadow:none; color:#ecdfbf;
+}
+.extensionUpdateDialog summary {
+  padding:7px 10px; font:600 13px/1.3 system-ui,sans-serif; border:0; background:#423026;
+}
+.extensionUpdateDialog form { min-width:0; }
+.extensionUpdateDialog #extensionSourceForm { gap:9px; padding:10px; }
+.extensionUpdateDialog input { width:100%; }
+.extensionUpdateDialog .extensionUpdateClose { justify-items:end; margin-top:12px; }
 .meterToolbar {
   padding:6px 8px; background:#30221b;
   border:1px solid #74573e; border-radius:0 0 9px 9px;
