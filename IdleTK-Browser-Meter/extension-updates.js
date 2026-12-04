@@ -1,8 +1,11 @@
 (() => {
   if (window.top !== window) return;
 
-  const storageKey = 'extensionUpdateSource';
-  const gitLab = {origins: ['https://gitlab.com/*']};
+  const storageKey = 'extensionUpdateGitHubToken';
+  const github = {origins: ['https://api.github.com/*']};
+  const repoApi = 'https://api.github.com/repos/rdchris/idletk';
+  const branchRef = 'refs/heads/main';
+  const objectId = /^[a-f\d]{40}$/;
   const nativePermission = {permissions: ['nativeMessaging']};
   const packageName = 'IdleTK-Browser-Meter.zip';
   const running = chrome.runtime.getManifest().version;
@@ -17,6 +20,7 @@
   document.body.insertAdjacentHTML('beforeend', `
     <dialog class="extensionUpdateDialog" aria-labelledby="updateTitle">
       <h2 id="updateTitle">Extension updates</h2>
+      <p>GitHub · <a href="https://github.com/rdchris/idletk/tree/main" target="_blank" rel="noopener noreferrer">rdchris/idletk</a> · main</p>
       <p id="extensionUpdateStatus" role="status"></p>
       <div class="extensionUpdateActions">
         <button type="button" id="extensionInstall" hidden>Install update</button>
@@ -25,11 +29,10 @@
         <button type="button" id="extensionCheck" hidden>Check again</button>
       </div>
       <details id="extensionSource">
-        <summary>GitLab source</summary>
+        <summary>GitHub access</summary>
         <form id="extensionSourceForm" autocomplete="off">
-          <label>GitLab.com project<input name="project" placeholder="Project URL or ID" required maxlength="300"></label>
-          <label>Branch<input name="ref" placeholder="Default branch" maxlength="200"></label>
-          <label>Read-only token for a private project<input name="token" type="password" maxlength="500" spellcheck="false"></label>
+          <label>Fine-grained access token<input name="token" type="password" required maxlength="500" spellcheck="false"></label>
+          <small>Select only <strong>idletk</strong> and set <strong>Contents</strong> to <strong>Read-only</strong>. <a href="https://github.com/settings/personal-access-tokens/new?name=IdleTK+extension+updates&amp;target_name=rdchris&amp;contents=read" target="_blank" rel="noopener noreferrer">Create a GitHub token</a>.</small>
           <button type="submit">Save and check</button>
         </form>
       </details>
@@ -44,7 +47,7 @@
   const download = document.getElementById('extensionDownload');
   const reload = document.getElementById('extensionReload');
   const checkAgain = document.getElementById('extensionCheck');
-  let source, available, staged, busy = false;
+  let token, available, staged, busy = false;
   let canInstall = false;
 
   function newer(candidate, current) {
@@ -59,19 +62,12 @@
     return false;
   }
 
-  function projectId(value) {
-    const info = /^(?:https:\/\/gitlab\.com\/)?((?:[\w.-]+\/)+[\w.-]+)\/?$/i.exec(value);
-    if (/^[1-9]\d*$/.test(value)) return value;
-    if (info) return info[1].replace(/\.git$/, '');
-    throw Error('Enter a GitLab.com project URL, namespace/project, or numeric project ID.');
-  }
-
   function render(message) {
     button.classList.toggle('updateAvailable', Boolean(staged || available));
     install.hidden = Boolean(staged || !available || !canInstall);
     download.hidden = Boolean(staged || !available);
     reload.hidden = !staged;
-    checkAgain.hidden = !source;
+    checkAgain.hidden = !token;
     status.textContent = message;
   }
 
@@ -90,17 +86,19 @@
     }
   }
 
-  async function gitLabFile(config, name, ref, raw = false) {
-    const endpoint = 'https://gitlab.com/api/v4/projects/' + encodeURIComponent(config.project) +
-      '/repository/files/' + encodeURIComponent(name) + (raw ? '/raw' : '') + '?ref=' + encodeURIComponent(ref);
-    const response = await fetch(endpoint, {
+  async function githubRequest(path, accept = 'application/vnd.github+json') {
+    const response = await fetch(repoApi + path, {
       cache: 'no-store', credentials: 'omit', redirect: 'error', signal: AbortSignal.timeout(20000),
-      headers: config.token ? {'PRIVATE-TOKEN': config.token} : {}
+      headers: {Accept: accept, Authorization: 'Bearer ' + token, 'X-GitHub-Api-Version': '2026-03-10'}
     });
-    if ([401, 403, 404].includes(response.status)) {
-      throw Error('GitLab could not read the ' + name + ' file. Check the project, branch, and read access.');
+    if (response.status === 429 || (!response.ok && response.headers.get('x-ratelimit-remaining') === '0')) {
+      throw Error('GitHub’s request limit was reached. Try again later.');
     }
-    if (!response.ok) throw Error('GitLab returned HTTP ' + response.status + '. Try checking again.');
+    if ([401, 403, 404].includes(response.status)) {
+      sourceDetails.open = true;
+      throw Error('GitHub could not read the release. Check that the token has Contents: Read-only for rdchris/idletk.');
+    }
+    if (!response.ok) throw Error('GitHub returned HTTP ' + response.status + '. Try checking again.');
     return response;
   }
 
@@ -115,44 +113,46 @@
     staged = newer(onDisk, running) ? onDisk : null;
     available = null;
     if (staged) return render('Version ' + staged + ' is installed. Reload to use it.');
-    if (!source) return render('Version ' + running + ' is running. Add your GitLab project to check for updates.');
-    if (!await chrome.permissions.contains(gitLab)) {
+    const storedToken = (await chrome.storage.local.get(storageKey))[storageKey];
+    if (token !== storedToken) form.elements.token.value = storedToken || '';
+    token = storedToken;
+    if (!token) {
       sourceDetails.open = true;
-      return render('Choose Save and check to allow access to GitLab.');
+      return render('Version ' + running + ' is running. Add a read-only GitHub token to check the private repository.');
     }
-    const response = await gitLabFile(source, 'IdleTK-Browser-Meter/manifest.json', source.ref);
-    const file = await response.json();
-    if (file.encoding !== 'base64' || !/^[a-f\d]{40}$/.test(file.commit_id)) {
-      throw Error('GitLab returned invalid release information.');
+    if (!await chrome.permissions.contains(github)) {
+      sourceDetails.open = true;
+      return render('Choose Save and check to allow access to GitHub.');
     }
-    const manifest = JSON.parse(new TextDecoder().decode(Uint8Array.fromBase64(file.content)));
+    const branch = await (await githubRequest('/git/ref/heads/main')).json();
+    const commit = branch.object?.sha;
+    if (branch.ref !== branchRef || branch.object?.type !== 'commit' || !objectId.test(commit)) {
+      throw Error('GitHub returned invalid information for main.');
+    }
+    const manifestFile = await (await githubRequest('/contents/IdleTK-Browser-Meter/manifest.json?ref=' + commit)).json();
+    if (manifestFile.type !== 'file' || manifestFile.encoding !== 'base64') {
+      throw Error('GitHub returned an invalid release manifest.');
+    }
+    const manifest = JSON.parse(new TextDecoder().decode(Uint8Array.fromBase64(manifestFile.content)));
     if (newer(manifest.version, running)) {
-      available = {version: manifest.version, commit: file.commit_id};
+      available = {version: manifest.version, commit};
       return render('Version ' + available.version + ' is available. You’re running ' + running + '.');
     }
-    render('GitLab has no newer version. You’re running ' + running + '.');
+    render('GitHub has no newer version. You’re running ' + running + '.');
   }
 
   async function packageBlob(release) {
-    const response = await gitLabFile(source, packageName, release.commit, true);
-    const reader = response.body.getReader();
-    const chunks = [];
-    let size = 0;
-    try {
-      for (;;) {
-        const {done, value} = await reader.read();
-        if (done) break;
-        size += value.length;
-        if (size > maxZipBytes) {
-          await reader.cancel();
-          throw Error('The GitLab ZIP exceeds the 16 MB update limit.');
-        }
-        chunks.push(value);
-      }
-    } finally {
-      reader.releaseLock();
+    const metadata = await (await githubRequest(
+      '/contents/' + packageName + '?ref=' + release.commit, 'application/vnd.github.object+json'
+    )).json();
+    if (metadata.type !== 'file' || !objectId.test(metadata.sha) || !Number.isSafeInteger(metadata.size) || metadata.size < 1) {
+      throw Error('GitHub returned invalid ZIP information.');
     }
-    return new Blob(chunks, {type: 'application/zip'});
+    if (metadata.size > maxZipBytes) throw Error('The GitHub ZIP exceeds the 16 MB update limit.');
+    const response = await githubRequest('/git/blobs/' + metadata.sha, 'application/vnd.github.raw+json');
+    const zip = await response.blob();
+    if (zip.size !== metadata.size) throw Error('The ZIP download did not match the published file size.');
+    return zip;
   }
 
   async function requireIdle() {
@@ -170,19 +170,14 @@
   checkAgain.onclick = () => run(check, 'Checking for updates…');
   form.onsubmit = event => {
     event.preventDefault();
-    const fields = new FormData(form);
+    const newToken = form.elements.token.value.trim();
     run(async () => {
-      const config = {
-        project: projectId(fields.get('project').trim()),
-        ref: fields.get('ref').trim() || 'HEAD',
-        token: fields.get('token').trim()
-      };
-      if (!await chrome.permissions.request(gitLab)) throw Error('Allow GitLab access to check this project.');
-      await chrome.storage.local.set({[storageKey]: config});
-      source = config;
+      if (!newToken) throw Error('Enter a read-only GitHub token.');
+      if (!await chrome.permissions.request(github)) throw Error('Allow GitHub access to check for updates.');
+      await chrome.storage.local.set({[storageKey]: newToken});
       sourceDetails.open = false;
       await check();
-    }, 'Checking GitLab…');
+    }, 'Checking GitHub…');
   };
   install.onclick = () => run(async () => {
     if (!await chrome.permissions.request(nativePermission)) throw Error('Allow access to the local update helper to install.');
@@ -214,15 +209,8 @@
   }, 'Reloading…');
 
   run(async () => {
-    const [settings, platform] = await Promise.all([chrome.storage.local.get(storageKey), chrome.runtime.getPlatformInfo()]);
-    source = settings[storageKey];
+    const platform = await chrome.runtime.getPlatformInfo();
     canInstall = platform.os === 'mac';
-    if (source) {
-      form.elements.project.value = source.project;
-      form.elements.ref.value = source.ref === 'HEAD' ? '' : source.ref;
-      form.elements.token.value = source.token;
-    }
-    sourceDetails.open = !source;
     await check();
   });
 })();

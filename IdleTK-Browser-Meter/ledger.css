@@ -1274,6 +1274,7 @@ body>header img {width:28px;height:28px}
 .extensionUpdateDialog { width:min(420px,calc(100% - 24px)); padding:16px; }
 .extensionUpdateDialog h2 { padding:0; border:0; background:none; }
 .extensionUpdateDialog p { line-height:1.5; overflow-wrap:anywhere; }
+.extensionUpdateDialog a { color:#f0bf72; }
 .extensionUpdateActions { display:flex; flex-wrap:wrap; gap:6px; }
 .extensionUpdateDialog #extensionSource {
   margin:12px 0 0; border:1px solid #815d3e; border-radius:5px;

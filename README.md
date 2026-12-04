@@ -100,11 +100,11 @@ The first sync sends existing Sonia captures, including party rows, to [Sonia’
 
 Any hunt batches previously pushed to the shared code repository’s `hunt-data` branch keep their existing access. Connect each Chrome profile that holds Sonia’s local captures so those hunts reach her private archive.
 
-## Check and install updates from GitLab
+## Check and install updates from GitHub
 
-Choose **Update** in the meter or standalone archive. Under **GitLab source**, enter the GitLab.com project URL or ID that publishes the extension. Leave Branch blank to use the default branch. For a private project, use a separate read-only token with Repository read access.
+Choose **Update** in the meter or standalone archive to check the private `rdchris/idletk` repository on `main`. Under **GitHub access**, create a fine-grained token for only `idletk` with **Contents → Read-only** permission. Paste it into the meter and choose **Save and check**.
 
-The meter checks the published `IdleTK-Browser-Meter/manifest.json` and compares its version with the running extension. Publish that file and a fresh `IdleTK-Browser-Meter.zip` together on the same GitLab branch. The meter downloads the ZIP from the exact commit it checked.
+The meter checks the published `IdleTK-Browser-Meter/manifest.json` and compares its version with the running extension. Publish that file and a fresh `IdleTK-Browser-Meter.zip` together on `main`. The meter downloads the ZIP from the exact commit it checked.
 
 To install directly from the meter on macOS, register the helper once from a release checkout. Pass the folder already loaded in Chrome.
 

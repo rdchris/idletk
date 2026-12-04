@@ -47,7 +47,7 @@ def install_from_message(folder):
                 raise ValueError("The unpacked update is too large.")
             manifest = json.loads(archive.read(MANIFEST_ENTRY))
             if manifest["version"] != version or manifest["manifest_version"] != 3:
-                raise ValueError("The ZIP manifest does not match the version checked on GitLab.")
+                raise ValueError("The ZIP manifest does not match the checked update version.")
         result = subprocess.run(
             [sys.executable, "-I", INSTALLER, package, folder], capture_output=True, text=True,
         )
