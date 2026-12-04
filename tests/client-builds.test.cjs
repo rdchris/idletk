@@ -22,13 +22,13 @@ test('build profiles select their own recruit credit function and Wind Master re
 
 test('unversioned and retagged bundles use the matching party profile', () => {
   const probe = vm.runInContext('probes[0]', meter);
-  for (const [id,helper] of [['722672a1fed8','kk'],['00dd2ff6f25e','Ek'],['c316a79ef396','Lk'],['90eec88e5d79','P2'],['9f6aeea5afea','fx'],['bd557f63090e','Dx']]) {
+  for (const [id,helper] of [['722672a1fed8','kk'],['00dd2ff6f25e','Ek'],['c316a79ef396','Lk'],['90eec88e5d79','P2'],['9f6aeea5afea','fx'],['bd557f63090e','Dx'],['aa4fe554f42e','jx']]) {
     const source = 'function '+helper+'(n,e,t=n?._scene?.time?.now??0){let s=Number(e)||0';
     const profile = meter.clientProfile(id);
     assert.equal(profile.site(probe).prefix+profile.site(probe).anchor, source);
     for (const build of ['future-build', null]) assert.equal(meter.clientProfile(build, source), profile);
   }
-  assert.equal(meter.clientProfile(null).code('kk'), 'Dx');
+  assert.equal(meter.clientProfile(null).code('kk'), 'jx');
   assert.equal(meter.clientProfile('c316a79ef396').code('O,I', 'amber-drops'), 'I,C');
   assert.equal(meter.clientProfile('90eec88e5d79').code('O,I', 'amber-drops'), 'C,I');
 });
