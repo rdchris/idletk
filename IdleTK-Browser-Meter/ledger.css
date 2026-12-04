@@ -1336,7 +1336,7 @@ body>header img {width:28px;height:28px}
 }
 .huntEnemyReadings {
   grid-column:-2;grid-row:calc(var(--ground-row,2) + 1);
-  align-self:start;min-width:0;padding:4px 2px 0;display:grid;justify-items:center;gap:4px;text-align:center
+  align-self:stretch;min-width:0;padding:2px;display:grid;place-items:center;text-align:center
 }
 .huntXpReading {display:grid;justify-items:center;gap:1px;overflow-wrap:anywhere;color:var(--amber)}
 .huntXpReading span {font:600 11px/1.2 system-ui,sans-serif}
