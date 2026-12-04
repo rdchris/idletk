@@ -102,7 +102,7 @@ Any hunt batches previously pushed to the shared code repository’s `hunt-data`
 
 ## Check and install updates from GitHub
 
-Choose **Update** in the meter or standalone archive to check the private `rdchris/idletk` repository on `main`. Under **GitHub access**, create a fine-grained token for only `idletk` with **Contents → Read-only** permission. Paste it into the meter and choose **Save and check**.
+Choose **Update** in the meter or standalone archive to check the private `rdchris/idletk` repository on `main`. Under **GitHub access**, create a fine-grained token for only `idletk` with **Contents → Read-only** permission. Paste it into the meter and choose **Save and update**.
 
 The meter checks the published `IdleTK-Browser-Meter/manifest.json` and compares its version with the running extension. Publish that file and a fresh `IdleTK-Browser-Meter.zip` together on `main`. The meter downloads the ZIP from the exact commit it checked.
 
@@ -112,7 +112,7 @@ To install directly from the meter on macOS, register the helper once from a rel
 python3 tools/extension-update-host.py "$HOME/Documents/ChatGPT/idletk/IdleTK-Browser-Meter"
 ```
 
-If the folder has no installation baseline, add `--previous-release /path/to/last-installed.zip` using the published ZIP that matches the current version. After setup, use **Install update**, then **Reload extension**. Disconnect from the game before either step. **Download ZIP** is available for manual installs. On macOS, `tools/install-extension.py` can install the downloaded ZIP into the existing folder and merge local edits.
+If the folder has no installation baseline, add `--previous-release /path/to/last-installed.zip` using the published ZIP that matches the current version. After setup, **Update** installs any newer version, saves the current capture, reloads Poet companion, reconnects to IdleTK, and returns focus to the game. Capture resumes as a new session. **Download ZIP** is available for manual installs. On macOS, `tools/install-extension.py` can install the downloaded ZIP into the existing folder and merge local edits.
 
 ## Download Chrome extension updates automatically on macOS
 

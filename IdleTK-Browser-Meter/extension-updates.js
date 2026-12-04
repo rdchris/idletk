@@ -23,17 +23,15 @@
       <p>GitHub · <a href="https://github.com/rdchris/idletk/tree/main" target="_blank" rel="noopener noreferrer">rdchris/idletk</a> · main</p>
       <p id="extensionUpdateStatus" role="status"></p>
       <div class="extensionUpdateActions">
-        <button type="button" id="extensionInstall" hidden>Install update</button>
         <button type="button" id="extensionDownload" hidden>Download ZIP</button>
-        <button type="button" id="extensionReload" hidden>Reload extension</button>
-        <button type="button" id="extensionCheck" hidden>Check again</button>
+        <button type="button" id="extensionRetry" hidden>Try again</button>
       </div>
       <details id="extensionSource">
         <summary>GitHub access</summary>
         <form id="extensionSourceForm" autocomplete="off">
           <label>Fine-grained access token<input name="token" type="password" required maxlength="500" spellcheck="false"></label>
           <small>Select only <strong>idletk</strong> and set <strong>Contents</strong> to <strong>Read-only</strong>. <a href="https://github.com/settings/personal-access-tokens/new?name=IdleTK+extension+updates&amp;target_name=rdchris&amp;contents=read" target="_blank" rel="noopener noreferrer">Create a GitHub token</a>.</small>
-          <button type="submit">Save and check</button>
+          <button type="submit">Save and update</button>
         </form>
       </details>
       <form method="dialog" class="extensionUpdateClose"><button autofocus>Done</button></form>
@@ -43,10 +41,9 @@
   const sourceDetails = document.getElementById('extensionSource');
   const form = document.getElementById('extensionSourceForm');
   const status = document.getElementById('extensionUpdateStatus');
-  const install = document.getElementById('extensionInstall');
   const download = document.getElementById('extensionDownload');
-  const reload = document.getElementById('extensionReload');
-  const checkAgain = document.getElementById('extensionCheck');
+  const retry = document.getElementById('extensionRetry');
+  const controls = [button, retry, download, ...form.elements];
   let token, available, staged, busy = false;
   let canInstall = false;
 
@@ -64,17 +61,15 @@
 
   function render(message) {
     button.classList.toggle('updateAvailable', Boolean(staged || available));
-    install.hidden = Boolean(staged || !available || !canInstall);
     download.hidden = Boolean(staged || !available);
-    reload.hidden = !staged;
-    checkAgain.hidden = !token;
+    retry.hidden = !token && !staged;
     status.textContent = message;
   }
 
   async function run(action, message) {
     if (busy) return;
     busy = true;
-    for (const control of [install, download, reload, checkAgain, ...form.elements]) control.disabled = true;
+    for (const control of controls) control.disabled = true;
     try {
       if (message) status.textContent = message;
       await action();
@@ -82,7 +77,7 @@
       render(error.message);
     } finally {
       busy = false;
-      for (const control of [install, download, reload, checkAgain, ...form.elements]) control.disabled = false;
+      for (const control of controls) control.disabled = false;
     }
   }
 
@@ -112,7 +107,7 @@
     const onDisk = await diskVersion();
     staged = newer(onDisk, running) ? onDisk : null;
     available = null;
-    if (staged) return render('Version ' + staged + ' is installed. Reload to use it.');
+    if (staged) return staged;
     const storedToken = (await chrome.storage.local.get(storageKey))[storageKey];
     if (token !== storedToken) form.elements.token.value = storedToken || '';
     token = storedToken;
@@ -122,7 +117,7 @@
     }
     if (!await chrome.permissions.contains(github)) {
       sourceDetails.open = true;
-      return render('Choose Save and check to allow access to GitHub.');
+      return render('Choose Save and update to allow access to GitHub.');
     }
     const branch = await (await githubRequest('/git/ref/heads/main')).json();
     const commit = branch.object?.sha;
@@ -136,9 +131,8 @@
     const manifest = JSON.parse(new TextDecoder().decode(Uint8Array.fromBase64(manifestFile.content)));
     if (newer(manifest.version, running)) {
       available = {version: manifest.version, commit};
-      return render('Version ' + available.version + ' is available. You’re running ' + running + '.');
     }
-    render('GitHub has no newer version. You’re running ' + running + '.');
+    return available?.version || running;
   }
 
   async function packageBlob(release) {
@@ -155,35 +149,9 @@
     return zip;
   }
 
-  async function requireIdle() {
-    const targets = await chrome.debugger.getTargets();
-    if (document.querySelector('#connect.connecting') ||
-      targets.some(target => target.attached && target.url?.startsWith('https://play.idletk.com/'))) {
-      throw Error('Disconnect from IdleTK before installing or reloading the extension.');
-    }
-  }
-
-  button.onclick = () => {
-    dialog.showModal();
-    run(check, 'Checking for updates…');
-  };
-  checkAgain.onclick = () => run(check, 'Checking for updates…');
-  form.onsubmit = event => {
-    event.preventDefault();
-    const newToken = form.elements.token.value.trim();
-    run(async () => {
-      if (!newToken) throw Error('Enter a read-only GitHub token.');
-      if (!await chrome.permissions.request(github)) throw Error('Allow GitHub access to check for updates.');
-      await chrome.storage.local.set({[storageKey]: newToken});
-      sourceDetails.open = false;
-      await check();
-    }, 'Checking GitHub…');
-  };
-  install.onclick = () => run(async () => {
-    if (!await chrome.permissions.request(nativePermission)) throw Error('Allow access to the local update helper to install.');
-    await requireIdle();
-    const release = available, blob = await packageBlob(release);
-    await requireIdle();
+  async function installRelease(release) {
+    status.textContent = 'Downloading and installing version ' + release.version + '…';
+    const blob = await packageBlob(release);
     const zip = new Uint8Array(await blob.arrayBuffer()).toBase64();
     let result;
     try {
@@ -192,8 +160,49 @@
       throw Error('Chrome could not reach the macOS update helper. Run the helper setup from the IdleTK repository, or download the ZIP.');
     }
     if (result?.version !== release.version) throw Error(result?.error || 'The update helper could not install this release.');
-    await check();
-  }, 'Downloading and installing…');
+  }
+
+  async function updateAndReconnect(nativeAllowed) {
+    const version = await check();
+    if (!version) return;
+    if (available) {
+      if (!canInstall) return render('Version ' + version + ' is available. Download the ZIP to install it on this computer.');
+      if (!await nativeAllowed && !await chrome.permissions.contains(nativePermission)) {
+        return render('Allow access to the local update helper, or download the ZIP.');
+      }
+      await installRelease(available);
+    }
+    status.textContent = 'Saving capture and reconnecting to IdleTK…';
+    const result = await chrome.runtime.sendMessage({type: 'reload-extension-update', version});
+    if (!result?.ok) throw Error(result?.error || 'Chrome could not reload the extension.');
+  }
+
+  function startUpdate() {
+    run(() => {
+      // Request optional native access during the click, before any GitHub requests.
+      const nativeAllowed = canInstall && token && !staged && chrome.permissions.request(nativePermission).catch(() => false);
+      return updateAndReconnect(nativeAllowed);
+    }, 'Checking GitHub for updates…');
+  }
+
+  button.onclick = () => {
+    dialog.showModal();
+    startUpdate();
+  };
+  retry.onclick = startUpdate;
+  form.onsubmit = event => {
+    event.preventDefault();
+    const newToken = form.elements.token.value.trim();
+    run(async () => {
+      if (!newToken) throw Error('Enter a read-only GitHub token.');
+      if (!await chrome.permissions.request(canInstall ? {...github, ...nativePermission} : github)) {
+        throw Error('Allow GitHub and update-helper access to continue.');
+      }
+      await chrome.storage.local.set({[storageKey]: newToken});
+      sourceDetails.open = false;
+      await updateAndReconnect(canInstall);
+    }, 'Checking GitHub for updates…');
+  };
   download.onclick = () => run(async () => {
     const url = URL.createObjectURL(await packageBlob(available));
     const link = document.createElement('a');
@@ -203,14 +212,10 @@
     setTimeout(() => URL.revokeObjectURL(url), 60000);
     render('ZIP downloaded. Install it into your existing unpacked folder, then reload the extension.');
   }, 'Downloading ZIP…');
-  reload.onclick = () => run(async () => {
-    await requireIdle();
-    chrome.runtime.reload();
-  }, 'Reloading…');
-
   run(async () => {
-    const platform = await chrome.runtime.getPlatformInfo();
+    const [settings, platform] = await Promise.all([chrome.storage.local.get(storageKey), chrome.runtime.getPlatformInfo()]);
+    token = settings[storageKey];
+    form.elements.token.value = token || '';
     canInstall = platform.os === 'mac';
-    await check();
   });
 })();

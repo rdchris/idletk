@@ -18,7 +18,8 @@ async function tryConnection(url, targets) {
     document: {getElementById: id => elements[id]}, window: {addEventListener() {}},
     caveMaps: new Map(), roomNames: new Map(), caveTitles: new Map(), sentryMaps: new Set(), stopTimer() {},
     chrome: {
-      tabs: {get: async () => ({id: 17, url})},
+      tabs: {get: async () => ({id: 17, url}), getCurrent: async () => ({id: 5})},
+      runtime: {onMessage: event},
       debugger: {
         onDetach: event, onEvent: event, getTargets: async () => targets,
         async attach({tabId}) { attempts.push(tabId); throw Error('Attachment attempted'); }

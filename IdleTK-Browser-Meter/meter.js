@@ -3,6 +3,7 @@ const target={tabId}, tag='IdleTK meter '+crypto.randomUUID(), $=id=>document.ge
 const cmd=(method,params={})=>chrome.debugger.sendCommand(target,method,params);
 let connected=false,ready=false,pending=false,scriptId='',plan=null,state={},generation=0,updated=true;
 let found=null;
+let updatePause=null;
 function status(message){
   const el=$('status');
   const text=ready||pending?message:'Not recording · '+message;
@@ -12,11 +13,11 @@ function status(message){
 function controls(pendingLabel='Connecting…'){
   const button=$('connect');
   const connecting=pending&&pendingLabel==='Connecting…';
-  button.classList.toggle('needsConnection',!ready&&!pending);
+  button.classList.toggle('needsConnection',!ready&&!pending&&!updatePause);
   button.classList.toggle('connecting',connecting);
   button.textContent=connecting?pendingLabel:'Connect to IdleTK';
   const stopping=pending&&pendingLabel==='Disconnecting…';
-  button.disabled=pending||ready;
+  button.disabled=pending||ready||Boolean(updatePause);
   const stop=$('disconnect');
   stop.hidden=!ready&&!stopping;
   stop.disabled=pending||!ready;
@@ -122,7 +123,7 @@ chrome.debugger?.onEvent.addListener((t,method,p)=>{
   }
 });
 async function connect(){
-  if(connected||pending)return;
+  if(connected||pending||updatePause)return;
   pending=true;controls();let token=++generation;
   try{
     if(!chrome.debugger)throw Error('Reload Poet companion in Chrome Extensions and approve its debugger permission.');
@@ -201,13 +202,59 @@ async function connect(){
 }
 $('connect').onclick=connect;
 $('disconnect').onclick=()=>disconnect('Totals retained.');
-window.addEventListener('pagehide',()=>{
+function finalCheckpointRows(){
   const finalSegment=ready?segmentRecords(elapsed()):[];
   if(finalSegment.length){
     finalSegment[0].finished=true;
     finalSegment[0].trial=trialCheckpoint(huntId,poetName,false,finalSegment[0].date);
   }
-  const rows=[...pendingSegments.values()].flat().concat(finalSegment);
+  return [...pendingSegments.values()].flat().concat(finalSegment);
+}
+async function pauseForExtensionUpdate(){
+  if(pending)throw Error('Wait for the IdleTK connection to finish, then try Update again.');
+  const rows=structuredClone(finalCheckpointRows());
+  updatePause={reconnect:ready};
+  await disconnect('Reloading Poet companion…');
+  if(rows.length && !await chrome.runtime.sendMessage({type:'final-checkpoint',rows})){
+    throw Error('The latest hunt could not be saved. Reload was stopped.');
+  }
+  return updatePause;
+}
+chrome.tabs.getCurrent().then(meterTab=>{
+  chrome.runtime.onMessage.addListener((message,sender,reply)=>{
+    if(sender.id!==chrome.runtime.id || sender.tab || message?.meterTabId!==meterTab?.id)return;
+    if(message.type==='pause-for-extension-update'){
+      pauseForExtensionUpdate().then(reply,error=>reply({error:error.message}));
+      return true;
+    }
+    if(message.type==='cancel-extension-update'&&updatePause){
+      const {reconnect}=updatePause;
+      updatePause=null;controls();
+      if(reconnect)connect();
+    }
+  });
+});
+window.addEventListener('load',async()=>{
+  const screen=new URL(location.href),nonce=screen.searchParams.get('updateResume');
+  if(!nonce)return;
+  screen.searchParams.delete('updateResume');
+  history.replaceState(history.state,'',screen);
+  const key='extension-update-reconnect:'+tabId;
+  const handoff=(await chrome.storage.session.get(key))[key];
+  if(!handoff||handoff.nonce!==nonce||handoff.expires<Date.now())return;
+  await chrome.storage.session.remove(key);
+  await connect();
+  if(handoff.focus){
+    try{
+      const game=await chrome.tabs.update(tabId,{active:true});
+      await chrome.windows.update(game.windowId,{focused:true});
+    }catch{
+      // The game tab or its window can close during reconnect.
+    }
+  }
+},{once:true});
+window.addEventListener('pagehide',()=>{
+  const rows=finalCheckpointRows();
   if(rows.length)chrome.runtime.sendMessage({type:'final-checkpoint',rows}).catch(()=>{});
   if(connected)chrome.debugger.detach(target).catch(()=>{});
 });

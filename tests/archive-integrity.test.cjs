@@ -56,11 +56,11 @@ test('checkpoint arrival order preserves the longest capture and its completion 
 
 test('the background entry point saves completed party reports without generating research records', async () => {
   const reviews = new Map(), runs = [];
-  let checkpoint;
+  const messageHandlers = [];
   const context = vm.createContext({
     IDBKeyRange: {only: key => key, bound: () => null},
     chrome: {
-      runtime: {getURL: p => 'qa://'+p, onInstalled: {addListener() {}}, onMessage: {addListener: handler => { checkpoint = handler; }}},
+      runtime: {getURL: p => 'qa://'+p, onInstalled: {addListener() {}}, onMessage: {addListener: handler => messageHandlers.push(handler)}},
       tabs: {onUpdated: {addListener() {}}, onRemoved: {addListener() {}}},
       action: {onClicked: {addListener() {}}}
     },
@@ -89,7 +89,9 @@ test('the background entry point saves completed party reports without generatin
       size: 4, source: 'Capture', archiveSentryOnly: true, sentryRoom: true, started: i*100000, date: i*100000+60000,
       duration: 60000, damage: 500, supportDamage: 0, huntComplete: !n, lfg: 6
     }));
-    const ok = await new Promise(resolve => checkpoint({type: 'final-checkpoint', rows}, {url: 'qa://meter.html?tab=1'}, resolve));
+    const ok = await new Promise(resolve => {
+      assert(messageHandlers.some(handler => handler({type: 'final-checkpoint', rows}, {url: 'qa://meter.html?tab=1'}, resolve)));
+    });
     assert.equal(ok, true, id);
     assert.equal(reviews.get(id).report.total, 2000);
     assert.equal(reviews.get(id).report.duration, 60000);

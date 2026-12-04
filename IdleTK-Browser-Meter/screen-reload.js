@@ -3,6 +3,21 @@ const screenKey = tabId => 'open-ledger-screen:' + tabId;
 const ledgerPages = new Set(['meter.html', 'archive.html'].map(page => chrome.runtime.getURL(page)));
 const isLedgerPage = url => typeof url === 'string' && ledgerPages.has(url.split(/[?#]/, 1)[0]);
 const reloadPlaceholders = new Set(['chrome://newtab/', 'chrome://new-tab-page/', 'about:blank']);
+const updateHandoffKey = 'extension-update-handoff';
+const idleTkOrigin = 'https://play.idletk.com/';
+let preparingReload = false;
+
+function boundGameTab(url) {
+  if (!isLedgerPage(url) || url.split(/[?#]/, 1)[0] !== chrome.runtime.getURL('meter.html')) return null;
+  const id = Number(new URL(url).searchParams.get('tab'));
+  return Number.isSafeInteger(id) && id > 0 ? id : null;
+}
+
+function reconnectUrl(url, nonce) {
+  const screen = new URL(url);
+  screen.searchParams.set('updateResume', nonce);
+  return screen.href;
+}
 
 function forgetScreen(tabId) {
   const key = screenKey(tabId);
@@ -24,33 +39,116 @@ async function trackScreen(tabId, change, tab) {
   }
 }
 
-async function refreshOpenScreens() {
+async function refreshOpenScreens(handoff) {
   const pages = (await chrome.debugger.getTargets()).filter(target =>
     target.type === 'page' && Number.isInteger(target.tabId) &&
     (isLedgerPage(target.url) || reloadPlaceholders.has(target.url)));
   const saved = await chrome.storage.local.get(pages.map(page => screenKey(page.tabId)));
-  await Promise.all(pages.map(async page => {
+  const reconnect = new Set(handoff?.gameTabs);
+  for (const page of pages) {
     try {
       const tab = await chrome.tabs.get(page.tabId);
-      if (tab.pendingUrl && tab.pendingUrl !== page.url) return;
-      if (isLedgerPage(page.url) && tab.url === page.url) {
-        await chrome.tabs.reload(tab.id);
-        return;
-      }
+      if (tab.pendingUrl && tab.pendingUrl !== page.url) continue;
       const screen = saved[screenKey(tab.id)];
-      if (reloadPlaceholders.has(page.url) && screen?.windowId === tab.windowId && isLedgerPage(screen.url)) {
-        await chrome.tabs.update(tab.id, {url: screen.url});
+      const alreadyOpen = isLedgerPage(page.url) && tab.url === page.url;
+      const canRestore = reloadPlaceholders.has(page.url) && screen?.windowId === tab.windowId && isLedgerPage(screen.url);
+      const url = alreadyOpen ? page.url : canRestore ? screen.url : null;
+      if (!url) continue;
+      const gameTab = boundGameTab(url);
+      if (reconnect.has(gameTab)) {
+        await chrome.tabs.update(tab.id, {url: reconnectUrl(url, handoff.nonce)});
+        reconnect.delete(gameTab);
+      } else if (alreadyOpen) {
+        await chrome.tabs.reload(tab.id);
+      } else {
+        await chrome.tabs.update(tab.id, {url});
       }
     } catch {
       // A tab can close between enumerating it and refreshing it.
     }
-  }));
+  }
+  for (const gameTab of reconnect) {
+    const url = handoff.meterUrls[gameTab] || chrome.runtime.getURL('meter.html') + '?tab=' + gameTab;
+    await chrome.windows.create({url: reconnectUrl(url, handoff.nonce), type: 'popup', focused: false, width: 1240, height: 780});
+  }
+}
+
+async function restoreAfterReload() {
+  const handoff = (await chrome.storage.local.get(updateHandoffKey))[updateHandoffKey];
+  if (!handoff) return refreshOpenScreens();
+  await chrome.storage.local.remove(updateHandoffKey);
+  if (handoff.expires < Date.now() || handoff.version !== chrome.runtime.getManifest().version) {
+    return refreshOpenScreens();
+  }
+  const gameTabs = new Set((await chrome.debugger.getTargets()).filter(target =>
+    target.type === 'page' && target.url?.startsWith(idleTkOrigin)).map(target => target.tabId));
+  handoff.gameTabs = handoff.gameTabs.filter(id => gameTabs.has(id));
+  await chrome.storage.session.set(Object.fromEntries(handoff.gameTabs.map(id =>
+    ['extension-update-reconnect:' + id, {nonce: handoff.nonce, focus: handoff.focus === id, expires: handoff.expires}])));
+  await refreshOpenScreens(handoff);
+}
+
+async function prepareExtensionReload(version, sourceUrl) {
+  const paused = [];
+  try {
+    const response = await fetch(chrome.runtime.getURL('manifest.json'), {cache: 'no-store'});
+    if (!response.ok || (await response.json()).version !== version) throw Error('The installed version changed. Try Update again.');
+    const targets = await chrome.debugger.getTargets();
+    const games = targets.filter(target => target.type === 'page' && Number.isInteger(target.tabId) &&
+      target.url?.startsWith(idleTkOrigin));
+    const activeGames = new Set(games.map(game => game.tabId));
+    const contexts = await chrome.runtime.getContexts({contextTypes: ['TAB']});
+    const meters = contexts.filter(context => context.frameId === 0 && boundGameTab(context.documentUrl));
+    const meterUrls = Object.fromEntries(meters.map(meter => [boundGameTab(meter.documentUrl), meter.documentUrl]));
+    const toReconnect = new Set();
+    for (const meter of meters) {
+      paused.push(meter.tabId);
+      const result = await chrome.runtime.sendMessage({type: 'pause-for-extension-update', meterTabId: meter.tabId});
+      if (!result || result.error) throw Error(result?.error || 'The meter could not save its capture for the update.');
+      const gameTab = boundGameTab(meter.documentUrl);
+      if (result.reconnect && activeGames.has(gameTab)) toReconnect.add(gameTab);
+    }
+    let focus = boundGameTab(sourceUrl);
+    if (!activeGames.has(focus)) {
+      const gameTabs = await Promise.all(games.map(game => chrome.tabs.get(game.tabId).catch(() => null)));
+      focus = gameTabs.filter(Boolean).sort((a, b) => b.lastAccessed - a.lastAccessed)[0]?.id;
+    }
+    if (focus) toReconnect.add(focus);
+    if (toReconnect.size) {
+      await chrome.storage.local.set({[updateHandoffKey]: {
+        version, focus, gameTabs: [...toReconnect], meterUrls, nonce: crypto.randomUUID(), expires: Date.now() + 120000
+      }});
+    } else {
+      await chrome.storage.local.remove(updateHandoffKey);
+    }
+  } catch (error) {
+    await Promise.allSettled(paused.map(meterTabId =>
+      chrome.runtime.sendMessage({type: 'cancel-extension-update', meterTabId})));
+    throw error;
+  }
 }
 
 chrome.tabs.onUpdated.addListener(trackScreen);
 chrome.tabs.onRemoved.addListener(forgetScreen);
 chrome.runtime.onInstalled.addListener(details => {
-  if (details.reason === 'update') return refreshOpenScreens();
+  if (details.reason === 'update') return restoreAfterReload();
+});
+chrome.runtime.onMessage.addListener((message, sender, reply) => {
+  if (message?.type !== 'reload-extension-update' || sender.id !== chrome.runtime.id ||
+    sender.frameId !== 0 || !isLedgerPage(sender.url) || typeof message.version !== 'string') return;
+  if (preparingReload) {
+    reply({error: 'An extension update is already running.'});
+    return;
+  }
+  preparingReload = true;
+  prepareExtensionReload(message.version, sender.url).then(() => {
+    reply({ok: true});
+    chrome.runtime.reload();
+  }, error => {
+    preparingReload = false;
+    reply({error: error.message});
+  });
+  return true;
 });
 
 // Pick up a newly installed unpacked build between uses of the meter.
@@ -69,7 +167,7 @@ if (chrome.alarms) {
       const tabs = await chrome.runtime.getContexts({contextTypes: ['TAB']});
       if (tabs.some(tab => isLedgerPage(tab.documentUrl))) return;
       const targets = await chrome.debugger.getTargets();
-      if (targets.some(t => t.attached && t.url?.startsWith('https://play.idletk.com/'))) return;
+      if (targets.some(t => t.attached && t.url?.startsWith(idleTkOrigin))) return;
       chrome.runtime.reload();
     } catch {
       // A checkout may still be writing files. The next alarm retries.

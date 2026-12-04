@@ -17,19 +17,33 @@ function storage() {
   };
 }
 
-function worker(tabs, local = storage()) {
+function worker(tabs, local = storage(), pause = {reconnect: true}) {
   const calls = [], events = {};
+  const session = storage();
   const listener = name => ({addListener(fn) { events[name] = fn; }});
-  vm.runInNewContext(source, {chrome: {
-    runtime: {getURL: name => base + name, onInstalled: listener('install')},
-    storage: {local, session: storage()},
+  const fetch = async () => ({ok: true, json: async () => ({version: '1.74.216'})});
+  vm.runInNewContext(source, {URL, crypto, fetch, chrome: {
+    runtime: {
+      id: 'ledger', getURL: name => base + name, getManifest: () => ({version: '1.74.216'}),
+      onInstalled: listener('install'), onMessage: listener('message'),
+      getContexts: async () => tabs.filter(t => t.url?.startsWith(base)).map(t => ({
+        tabId: t.id, frameId: 0, documentUrl: t.url
+      })),
+      async sendMessage(message) {
+        calls.push([message.type, message.meterTabId]);
+        return message.type === 'pause-for-extension-update' ? pause : undefined;
+      },
+      reload: () => calls.push(['extension reload'])
+    },
+    storage: {local, session},
+    windows: {create: async options => calls.push(['open popup', options.url])},
     debugger: {getTargets: async () => tabs.map(t => ({tabId: t.id, url: t.targetUrl, type: 'page'}))},
     tabs: {
       get: async id => tabs.find(t => t.id === id), onUpdated: listener('change'), onRemoved: listener('remove'),
       update: async (id, {url}) => calls.push([id, url]), reload: async id => calls.push([id, 'reload'])
     }
   }});
-  return {events, local, calls};
+  return {events, local, session, calls};
 }
 
 test('reload restores only the recorded screen in its original tab and window', async () => {
@@ -60,4 +74,50 @@ test('ordinary navigation away retires the remembered screen before the next rel
   const next = worker([tab], first.local);
   await next.events.install({reason: 'update'});
   assert.deepEqual(next.calls, []);
+});
+
+function requestReload(instance, url) {
+  return new Promise(resolve => {
+    assert.equal(instance.events.message({type: 'reload-extension-update', version: '1.74.216'},
+      {id: 'ledger', frameId: 0, url}, resolve), true);
+  });
+}
+
+test('a button reload saves every meter and restores capture and focus for the selected game', async () => {
+  const meter = base + 'meter.html?tab=12&view=tiers';
+  const game = {id: 12, windowId: 3, targetUrl: 'https://play.idletk.com/'};
+  const meterTab = {id: 6, windowId: 2, url: meter, targetUrl: meter};
+  const tabs = [meterTab, game];
+  const first = worker(tabs);
+  await first.events.change(meterTab.id, {url: meter}, meterTab);
+  assert.equal((await requestReload(first, meter)).ok, true);
+  assert.deepEqual(first.calls, [['pause-for-extension-update', 6], ['extension reload']]);
+  const key = 'extension-update-handoff';
+  const {nonce} = (await first.local.get(key))[key];
+  meterTab.url = meterTab.targetUrl = 'chrome://newtab/';
+  const next = worker(tabs, first.local);
+  await next.events.install({reason: 'update'});
+  assert.deepEqual(next.calls, [[6, meter + '&updateResume=' + nonce]]);
+  assert.equal((await next.session.get('extension-update-reconnect:12'))['extension-update-reconnect:12'].focus, true);
+  assert.equal((await next.local.get(key))[key], undefined);
+});
+
+test('a failed capture save cancels preparation and leaves Chrome running', async () => {
+  const meter = base + 'meter.html?tab=12';
+  const first = worker([{id: 6, url: meter, targetUrl: meter}], storage(), {error: 'Could not save'});
+  assert.equal((await requestReload(first, meter)).error, 'Could not save');
+  assert.deepEqual(first.calls, [['pause-for-extension-update', 6], ['cancel-extension-update', 6]]);
+  assert.deepEqual(await first.local.get('extension-update-handoff'), {});
+});
+
+test('a popup closed by Chrome reopens on its previous view for the same game', async () => {
+  const meter = base + 'meter.html?tab=12&view=recent-hunts';
+  const game = {id: 12, windowId: 3, targetUrl: 'https://play.idletk.com/'};
+  const first = worker([{id: 6, url: meter, targetUrl: meter}, game]);
+  await requestReload(first, meter);
+  const key = 'extension-update-handoff';
+  const {nonce} = (await first.local.get(key))[key];
+  const next = worker([game], first.local);
+  await next.events.install({reason: 'update'});
+  assert.deepEqual(next.calls, [['open popup', meter + '&updateResume=' + nonce]]);
 });
