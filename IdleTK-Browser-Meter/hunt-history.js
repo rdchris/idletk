@@ -8,48 +8,81 @@ function mergeStats(to,from){
     for(const [key,fields] of Object.entries(from?.[section]||{})){
       to[section]??=Object.create(null);
       const row=to[section][key]??=Object.create(null);
-      for(const [field,n] of Object.entries(fields))if(Number.isFinite(n)||Number.isNaN(n))row[field]=field==='peak'?Math.max(row[field]??0,n):(row[field]??0)+n;
+      if(section==='skills')row.supportDamage=addSupportDamage('supportDamage' in row?row.supportDamage:0,supportDamageForRow(fields,key));
+      for(const [field,n] of Object.entries(fields)){
+        if(section==='skills'&&field==='supportDamage')continue;
+        if(Number.isFinite(n)||Number.isNaN(n))row[field]=field==='peak'?Math.max(row[field]??0,n):(row[field]??0)+n;
+      }
     }
   }
 }
-function archivedShareCharts(party,total,selectActor,selectSkill){
-  const panel=document.createElement('details'),summary=document.createElement('summary');
-  summary.textContent='Damage share';panel.open=true;
-  const charts=document.createElement('div');charts.className='shareOverview';panel.append(summary,charts);
-  function chart(){
-    const figure=document.createElement('figure'),label=document.createElement('figcaption'),canvas=document.createElement('canvas');
-    canvas.width=canvas.height=640;canvas.setAttribute('role','img');
-    const selection=document.createElement('small');
-    figure.append(label,canvas,selection);charts.append(figure);
-    return (title,rows,damage,prefix,focus,onSelect)=>{
-      label.textContent=title;
-      canvas.setAttribute('aria-label',title+(damage?'. Values in the breakdown table.':'. No skill damage was recorded.'));
-      selection.textContent=sharePieLabel(focus,damage);
-      const at=drawSharePie(canvas,rows,damage,prefix);
-      canvas.onpointermove=e=>{
-        const slice=at(e);
-        canvas.title=slice?slice.name+' · '+format(slice.damage)+' damage · '+(100*slice.damage/damage).toFixed(1)+'%':'';
-      };
-      canvas.onclick=e=>{const slice=at(e);if(slice)onSelect(slice)};
-    };
+function archivedShareCharts(party,selectActor,selectSkill,onBack){
+  const panel=document.createElement('details');
+  lineupElement(panel,'summary','','Damage share');
+  panel.open=true;
+  const chart=lineupElement(panel,'div','archiveDamageChart');
+  const header=lineupElement(chart,'div','archiveChartHeader');
+  const title=lineupElement(header,'strong');
+  const back=lineupElement(header,'button','','Back to party');
+  back.type='button';
+  const modes=lineupElement(header,'div','archiveChartModes');
+  modes.setAttribute('role','group');modes.setAttribute('aria-label','Damage share metric');
+  let member=null,mode='Total',skill='';
+  for(const name of ['Total','Personal','Support']){
+    const button=lineupElement(modes,'button','',name);
+    button.type='button';button.onclick=()=>{mode=name;draw()};
   }
-  const paintParty=chart(),paintSkills=chart();
-  let selected=null,skills=[],skillTotal=0,skill=null;
-  function drawSkills(){
-    paintSkills(selected.name+' · Recorded skill share',skills,skillTotal,'skill',skill,choice=>selectSkill(choice.name));
-  }
+  const canvas=lineupElement(chart,'canvas');
+  canvas.width=canvas.height=640;canvas.setAttribute('role','img');
+  const legend=lineupElement(chart,'ul');
+  const status=lineupElement(chart,'small');
+  const value=row=>mode==='Total'?row.damage:!Number.isFinite(row.supportDamage)?null:
+    mode==='Support'?row.supportDamage:row.damage-row.supportDamage;
   function draw(){
-    if(!panel.open||!selected)return;
-    paintParty('Party damage share',party,total,'actor',selected,selectActor);drawSkills();
+    title.textContent=member?member.name+' · Skills and effects':'Party damage share';
+    back.hidden=!member;
+    for(const button of modes.children)button.setAttribute('aria-pressed',String(button.textContent===mode));
+    const source=member?Object.entries(member.stats.skills).map(([name,row])=>({
+      name,damage:row.damage,supportDamage:row.supportDamage,sliceColor:color('skill'+name)
+    })):party;
+    const measured=source.every(row=>Number.isFinite(value(row)));
+    const rows=measured?source.map(row=>({...row,damage:value(row)})).filter(row=>row.damage>0).sort((a,b)=>b.damage-a.damage):[];
+    const total=rows.reduce((sum,row)=>sum+row.damage,0);
+    canvas.hidden=!total;
+    canvas.title='';
+    canvas.setAttribute('aria-label',title.textContent+' · '+mode+' damage');
+    const unit=mode==='Total'?'damage':mode.toLowerCase()+' damage';
+    const pct=n=>(100*n/total).toLocaleString(undefined,{maximumFractionDigits:1})+'%';
+    status.textContent=!measured?'This capture lacks the '+unit+' breakdown.':!total?
+      (member?'No '+unit+' by skill was recorded for '+member.name+'.':'No '+unit+' was recorded.'):
+      member?'Shares of recorded '+unit+' by skill for '+member.name+'.':'Select a party member to see their skills and effects.';
+    legend.replaceChildren();
+    function activate(row){
+      if(member){selectSkill(row.name);return}
+      selectActor(party.find(actor=>actor.name===row.name));
+      back.focus({preventScroll:true});
+    }
+    for(const row of rows){
+      const button=lineupElement(lineupElement(legend,'li'),'button','archiveShareButton');
+      button.type='button';button.onclick=()=>activate(row);button.dataset.name=row.name;
+      if(member)button.setAttribute('aria-pressed',String(row.name===skill));
+      const swatch=lineupElement(button,'i','swatch');swatch.style.setProperty('--c',row.sliceColor);
+      lineupElement(button,'span','',row.name);
+      lineupElement(button,'strong','',pct(row.damage));
+      button.title=format(row.damage)+' '+unit;
+    }
+    const at=drawSharePie(canvas,rows,total,member?'skill':'actor');
+    canvas.onpointermove=e=>{const row=at(e);canvas.title=row?row.name+' · '+format(row.damage)+' '+unit+' · '+pct(row.damage):''};
+    canvas.onclick=e=>{const row=at(e);if(row)activate(row)};
   }
-  panel.ontoggle=draw;
-  return {panel,selectSkill(name){
-    skill=skills.find(row=>row.name===name);if(panel.open&&selected)drawSkills();
-  },select(actor){
-    selected=actor;
-    skills=Object.entries(actor.stats.skills).filter(([,value])=>Number.isFinite(value.damage))
-      .map(([name,value])=>({name,damage:value.damage})).sort((a,b)=>b.damage-a.damage);
-    skill=skills[0];skillTotal=skills.reduce((sum,s)=>sum+s.damage,0);draw();
+  back.onclick=()=>{
+    const name=member.name;member=null;skill='';onBack();draw();
+    ([...legend.querySelectorAll('button')].find(button=>button.dataset.name===name)||modes.firstElementChild).focus({preventScroll:true});
+  };
+  draw();
+  return {panel,select(actor){member=actor;skill='';draw()},selectSkill(name){
+    skill=name;
+    for(const button of legend.querySelectorAll('button'))if(member)button.setAttribute('aria-pressed',String(button.dataset.name===name));
   }};
 }
 async function showHunt(id,{actor}={}){
@@ -159,9 +192,11 @@ async function showHunt(id,{actor}={}){
   const partyBox=lineupElement(box,'section','reportViewPanel');
   partyBox.id='reportPartyPanel';
   mountArchivePanelView(partyBox,{heading:lineupElement(partyBox,'h3','','Party and loadouts'),icon:'weapon-icons/war_axe.png'});
-  const shares=archivedShareCharts(party,total,inspect,highlightSkill);
-  shares.panel.setAttribute('data-view-detail','');
-  if(total)partyBox.append(shares.panel);
+  const shares=archivedShareCharts(party,inspect,name=>{
+    if(partyBox.hasAttribute('data-simple'))partyBox.querySelector('[data-view-toggle]').click();
+    highlightSkill(name);skillButtons.get(name)?.focus();
+  },()=>{selection.actor=null});
+  partyBox.append(shares.panel);
   if(hideOverkill&&party.some(p=>!Number.isFinite(p.damage))){
     lineupElement(box,'p','partyCreditNote','A dash means the capture lacks the target HP needed to calculate damage without overkill.');
   }
@@ -188,9 +223,10 @@ async function showHunt(id,{actor}={}){
   function highlightSkill(name){
     shares.selectSkill(name);markSelection(skillButtons,name);
   }
-  function inspect(p){
-    selection.actor=p.name;
-    shares.select(p);skillButtons.clear();detail.replaceChildren();
+  function inspect(p,drill=true){
+    selection.actor=drill?p.name:null;
+    if(drill)shares.select(p);
+    skillButtons.clear();detail.replaceChildren();
     markSelection(memberButtons,p);
     const hero=document.createElement('div'),identity=document.createElement('div');
     hero.className='selectedHero';
@@ -228,10 +264,11 @@ async function showHunt(id,{actor}={}){
     button.prepend(memberAvatar(member,profiles.get(member.name)));
     memberButtons.set(member,button);
   });
-  if(party.length)inspect(actors.get(actor)||party[0]);
+  if(party.length)inspect(actors.get(actor)||party[0],actors.has(actor));
+  if(actors.has(actor))shares.panel.scrollIntoView({block:'nearest'});
   const loadouts=renderMemberSituations(situations);
   loadouts.setAttribute('data-view-detail','');
-  partyBox.insertBefore(loadouts,total?shares.panel:roster);
+  partyBox.insertBefore(loadouts,roster);
   const sources=document.createElement('div');
   sources.className='damageViews';
   sources.setAttribute('data-view-detail','');partyBox.insertBefore(sources,detail);

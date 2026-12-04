@@ -1342,3 +1342,15 @@ body>header img {width:28px;height:28px}
   content:"";grid-column:1/-1;grid-row:var(--ground-row,2);align-self:end;z-index:1;
   border-bottom:1px solid var(--theme-trim,#73563c);pointer-events:none
 }
+
+.archiveDamageChart {display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:8px 16px;align-items:center;padding:8px}
+.archiveChartHeader {grid-column:1/-1;display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.archiveChartModes {margin-inline-start:auto;display:flex;gap:3px}
+.archiveChartModes [aria-pressed=true],.archiveDamageChart li [aria-pressed=true] {outline:1px solid currentColor;outline-offset:-2px}
+.archiveDamageChart canvas {width:100%;height:auto;cursor:pointer}
+.archiveDamageChart ul {list-style:none;margin:0;padding:0;display:grid;gap:4px;min-width:0}
+.archiveDamageChart .archiveShareButton {width:100%;text-align:start}
+.archiveDamageChart .archiveShareButton span {overflow-wrap:anywhere}
+.archiveDamageChart .archiveShareButton strong {margin-inline-start:auto}
+.archiveDamageChart small {grid-column:1/-1}
+@media(max-width:480px){.archiveDamageChart {grid-template-columns:minmax(0,1fr)}.archiveDamageChart canvas {max-width:220px;justify-self:center}}

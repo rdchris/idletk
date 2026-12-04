@@ -61,7 +61,7 @@ each member’s share. A slice shows the full standing model when it fits at nat
 slices show faces, with portraits beside the names in the legend for the narrowest slices. Click a portrait,
 slice or legend name to see that member’s skills and effects for the selected metric. Select a skill for combat details or use Back to party to compare members again. Open Combat breakdown settings
 to switch the roster table between damage per second and damage totals. Click a column heading to sort.
-Archived hunt details also show both charts and the selected character’s portrait.
+Recent and archived hunt reports open on party damage share. Select a slice or legend name to see that member’s recorded skills. Selecting a portrait in either hunt listing opens the report directly on that member.
 Click again to reverse direction. Hunt history, leaderboard, records and cast pages sort across
 the eligible results before applying the display limit.
 

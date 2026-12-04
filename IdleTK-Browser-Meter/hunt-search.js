@@ -61,7 +61,9 @@ function renderArchiveParty(parent,run,recent){
   for(const [position,member] of members.entries()){
     if(!member)continue;
     const figure=lineupElement(group,'figure','archivePartyMember');
-    lineupElement(figure,'div','archiveStandingModel').append(memberAvatar(member,huntArchiveProfiles.get(member.name),'bottom',false));
+    const portrait=linkHuntReport(lineupElement(figure,'a','archiveStandingModel'),run.id,member.name);
+    portrait.setAttribute('aria-label','Show recorded skills for '+member.name);
+    portrait.append(memberAvatar(member,huntArchiveProfiles.get(member.name),'bottom',false));
     if(recent){
       renderRecentMemberDps(figure,member,position,recent.baseline?.[position]);
       continue;
