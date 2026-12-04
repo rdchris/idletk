@@ -65,9 +65,9 @@ function createLedgerNavigation(nav, {meter = false, openView, settingsShortcut,
       const entry = document.createElement('li');
       entry.append(item);
       if (id === 'live' && liveStatus) {
-        entry.className = 'liveNavigation';
+        item.setAttribute('aria-label', 'Live dashboard');
         item.setAttribute('aria-describedby', liveStatus.id);
-        entry.append(liveStatus);
+        item.append(liveStatus);
       }
       list.append(entry);
     }

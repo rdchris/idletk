@@ -218,15 +218,13 @@
 [data-poet-theme] .meterToolbar .navigationGroup > span { border-color: var(--theme-trim); }
 [data-poet-theme] :is(.meter .libraryBar, #archiveNav) [data-view] { color: var(--theme-text); }
 [data-poet-theme] :is(.meter .libraryBar, #archiveNav) [data-view]:hover { background: var(--theme-hover); }
-[data-poet-theme] :is(.meter .libraryBar, #archiveNav) [aria-current=page],
-[data-poet-theme] .meterToolbar .liveNavigation:has([aria-current=page]) {
+[data-poet-theme] :is(.meter .libraryBar, #archiveNav) [aria-current=page] {
   border-color: transparent;
   background: var(--theme-active);
   color: var(--theme-text);
   box-shadow: inset 0 0 0 1px var(--theme-highlight);
 }
 [data-poet-theme] :is(.meter .libraryBar, #archiveNav) [aria-current=page]:hover { background: var(--theme-hover); }
-[data-poet-theme] .meterToolbar .liveNavigation [aria-current=page]:not(:hover) { background: transparent; box-shadow: none; }
 [data-poet-theme] :is(.meterToolbar, #archiveNav, .displayModes) :focus-visible {
   outline-color: var(--theme-highlight);
 }
