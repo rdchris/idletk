@@ -61,7 +61,6 @@ function huntingBossArt(cave) {
 
 const huntingEmotes=['HAPPY','EMBARRASSED','WINK','SURPRISED','ANGRY','SARCASTIC','ANNOYED'];
 let huntingEmoteCapture=null;
-const idleEmotes=['BORED','SLEEPING'];
 function huntingEmoteArt(party,hunting) {
   if (huntingEmoteCapture?.hunting!==hunting || huntingEmoteCapture?.hunt!==huntId || huntingEmoteCapture?.generation!==generation) {
     huntingEmoteCapture={hunting,hunt:huntId,generation,members:new Map(),retryAt:0,attempts:0};
@@ -74,8 +73,8 @@ function huntingEmoteArt(party,hunting) {
     const prior=members.get(person.name);
     if (prior && prior.portrait===person.portrait) continue;
     const choices=huntingEmotes.filter(emote=>!used.has(emote));
-    const pool=hunting ? (choices.length ? choices : huntingEmotes) : idleEmotes;
-    const emote=prior?.emote || pool[Math.floor(Math.random()*pool.length)];
+    const pool=choices.length ? choices : huntingEmotes;
+    const emote=prior?.emote || (hunting ? pool[Math.floor(Math.random()*pool.length)] : 'BORED');
     members.set(person.name,{portrait:person.portrait,emote});
     used.add(emote);
     capture.retryAt=0;
@@ -96,9 +95,20 @@ function huntingEmoteArt(party,hunting) {
   return members;
 }
 
+function partyEmotePortraits(hunting) {
+  const party=displayedParty();
+  const emotes=huntingEmoteArt(party,hunting);
+  return party.map(person=>{
+    const emote=emotes.get(person.name);
+    const image=emote.image || (!hunting && person.boredPortrait);
+    const label=image ? emote.emote[0]+emote.emote.slice(1).toLowerCase() : '';
+    return {name:person.name,label,source:image || person.portrait};
+  }).filter(member=>member.source);
+}
+
 function renderIdleParty() {
   const lineup=$('idleParty');
-  const members=displayedParty().filter(member=>member.portrait);
+  const members=partyEmotePortraits(false);
   for (const [index,member] of members.entries()) {
     let image=lineup.children[index];
     if (!image) {
@@ -106,7 +116,7 @@ function renderIdleParty() {
       lineup.append(image);
     }
     if (image.alt!==member.name) image.alt=member.name;
-    showPortrait(image,member.portrait,'bottom',64);
+    showPortrait(image,member.source,'bottom',64);
   }
   while (lineup.children.length>members.length) lineup.lastElementChild.remove();
   lineup.hidden=!members.length;
@@ -114,15 +124,7 @@ function renderIdleParty() {
 
 function renderHuntingParty(hunting) {
   const formation=$('huntingTimerParty');
-  const party=displayedParty();
-  const emotes=huntingEmoteArt(party,hunting);
-  const members=party.map(person=>{
-      const emote=emotes.get(person.name);
-      const image=emote.image || (emote.emote==='BORED' && person.boredPortrait);
-      const label=image ? emote.emote[0]+emote.emote.slice(1).toLowerCase() : '';
-      return {name:person.name,label,source:image || person.portrait};
-    })
-    .filter(member=>member.source);
+  const members=partyEmotePortraits(hunting);
   for (const [index,{source}] of members.entries()) {
     let image=formation.children[index];
     if (!image) {

@@ -79,7 +79,7 @@ test('the hunting timer requests a missing boss atlas once the game loader is fr
   assert.deepEqual(requested,['warden_atlas']);
 });
 
-test('the timer shows three idle members with stable random poses and assigns stable, distinct emotes to the active party',async()=>{
+test('the timer shows three idle members with bored poses and assigns stable, distinct emotes to the active party',async()=>{
   const {context}=reader();
   const attributes=new Map(),children=[];
   const formation={children,append:image=>children.push(image),
@@ -125,9 +125,9 @@ test('the timer shows three idle members with stable random poses and assigns st
   const standing=['standing','recruit','third'];
   const names='Sonia, Recruit, Third';
   const posed=party.map(person=>person.name+' emote');
-  render(standing,names,false);
+  render(['bored','recruit','third'],'Sonia (Bored), Recruit, Third',false);
   await new Promise(resolve=>setImmediate(resolve));
-  render(posed,'Sonia (Sleeping), Recruit (Sleeping), Third (Sleeping)',false);
+  render(posed,'Sonia (Bored), Recruit (Bored), Third (Bored)',false);
   assert.equal(requests.length,1);
   context.activeCave='dragon';
   context.context='dragon|room';
