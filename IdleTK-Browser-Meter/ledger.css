@@ -1051,11 +1051,7 @@ body.hidePortraits #combatBreakdown :is(#partyFaces,.shareLegend .shareArt) {vis
   align-content:start;gap:4px;min-width:0;margin:0;padding:0;list-style:none
 }
 .crafterTimers ul:has(>li:nth-child(7)) {grid-auto-flow:row;grid-template-columns:repeat(6,minmax(0,1fr))}
-@media(min-width:850px) {
-  .timerPanels:has(#crafterJobs>li:nth-child(4)) {
-    grid-template-columns:minmax(0,max(55%,min(65%,575px))) minmax(0,1fr)
-  }
-}
+
 .crafterTimers ul:empty {display:none}
 .crafterTimers p {max-width:220px;align-self:center;margin:6px;color:#e0ceb0}
 .crafterTimers li {
@@ -1415,3 +1411,22 @@ body>header img {width:28px;height:28px}
   [data-completion-alerts] :is([data-ready],[data-timer-complete])::after {animation-delay:.25s}
 }
 @keyframes timerGlint {50% {transform:translateY(-3px) scale(1.15);opacity:.5}}
+
+/* The detailed timer strip scrolls as a unit when its native-size art cannot fit. */
+#detailedTimers {display:grid;grid-auto-flow:column;grid-template-columns:minmax(max-content,1fr);grid-auto-columns:minmax(62px,.19fr);align-items:stretch;overflow-x:auto;gap:5px}
+#crafterTimers[data-simple] #detailedTimers {display:none}
+#detailedTimers .huntingTimer {container-type:normal}
+#detailedTimers .craftingJobs,#detailedTimers #crafterJobs {display:contents}
+#detailedTimers:has(#crafterJobs:empty) {grid-auto-columns:minmax(140px,.4fr)}
+#detailedTimers .huntingEncounter {align-content:stretch}
+.huntFormation {grid-template-columns:repeat(var(--party-columns,1),minmax(max-content,1fr)) auto var(--enemy-track,100px);grid-template-rows:auto 1fr auto}
+.huntFormation .timerParty>div {display:flex;align-items:flex-end;justify-content:center;grid-row:2;grid-column:var(--member-column)}
+.timerParty .timerMemberPortrait {flex:none;max-width:none}
+.timerEquipment {position:relative;margin-inline-start:-12px;align-self:end;gap:3px;padding:0 1px 4px}
+.timerWeaponSlot {width:32px;box-sizing:border-box;display:grid;justify-items:center;align-content:center;gap:1px;padding:2px;border-radius:3px;border:1px solid var(--theme-trim,#705039);background:var(--theme-panel,#33271f)}
+.timerWeaponSlot small {font:600 10px/1 system-ui,sans-serif}
+.timerWeaponSlot img {width:24px;height:19px}
+.huntEnemyReadings {grid-column:1/-1;grid-row:3;padding:4px 0 0}
+.huntXpReading {width:100%;grid-template-columns:1fr auto;align-items:center;justify-items:start;gap:3px}
+.huntXpReading .timerProgress {grid-column:1/-1;width:100%}
+.huntingEncounter:not([data-in-cave]) .huntFormation {grid-template-columns:repeat(var(--party-columns,1),minmax(max-content,1fr))}

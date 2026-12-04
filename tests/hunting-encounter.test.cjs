@@ -107,7 +107,7 @@ test('the timer shows three idle members with bored poses and assigns stable, di
   };
   let bossArt=null;
   const requests=[],party=[
-    {name:'Sonia',portrait:'standing',boredPortrait:'bored'},
+    {name:'Sonia',portrait:'standing',boredPortrait:'bored',item:'dark_staff',bagReading:'["winter_scepter"]'},
     {name:'Recruit',portrait:'recruit'},
     {name:'Third',portrait:'third'}
   ];
@@ -117,7 +117,9 @@ test('the timer shows three idle members with bored poses and assigns stable, di
     $:id=>elements[id],setText:(element,value)=>{element.textContent=value},
     roomNames:new Map(),currentCaveTitle:()=>'',caveLabel:()=>'Dragon 6',
     huntingBossArt:()=>bossArt,
-    rankElement:(tag,klass,text)=>({textContent:text}),
+    recordedBagItems:p=>JSON.parse(p.bagReading||'[]'),
+    rankWeapon:id=>({name:id,label:id}),
+    rankElement:(tag,klass,text)=>({textContent:text,setAttribute(){},append(){}}),
     document:{createElement:()=>({
       children:[],dataset:{},style:{setProperty(){}},
       append(...nodes){this.children.push(...nodes)},replaceChildren(){this.children=[]},
@@ -145,6 +147,8 @@ test('the timer shows three idle members with bored poses and assigns stable, di
   await new Promise(resolve=>setImmediate(resolve));
   render(posed,'Sonia (Bored), Recruit (Bored), Third (Bored)',false);
   assert.equal(requests.length,1);
+  assert.deepEqual(children[0].children[1].children.map(slot=>slot.title),[
+    'Sonia · Held · dark_staff','Sonia · Bag · winter_scepter']);
   context.activeCave='dragon';
   context.context='dragon|room';
   render(standing,names,true);
