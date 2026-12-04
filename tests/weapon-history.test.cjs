@@ -198,6 +198,7 @@ test('contributed DPS ranks a shorter higher-rate hunt first and pairs credit wi
   ];
   const get=cave=>env.collectWeaponRecords(records,cave).find(w=>w.family===weapon);
   const w=get('');
+  assert.equal(w.averageDps,20);assert.equal(w.dpsHunts,2);
   assert.equal(w.bestDps.id,'short');assert.equal(env.contributedDps(w.bestDps),600/20);
   assert.equal(env.contributedDps(w),1800/140);assert.equal(env.contributedDps(get('Dragon 6').bestDps),600/10);
   assert.equal(env.contributedDps(w.hunts.find(h=>h.id==='untimed')),null);

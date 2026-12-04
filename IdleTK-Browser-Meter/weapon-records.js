@@ -387,12 +387,16 @@ function collectWeaponRecords(records,cave=''){
     }
   }
   for(const group of groups.values()){
+    let dpsSum=0;
+    group.dpsHunts=0;
     group.bestTrigger={};
     group.hunts=[...group.hunts.values()].sort((a,b)=>(b.date??0)-(a.date??0)||a.id.localeCompare(b.id));
     for(const hunt of group.hunts){
       const dps=contributedDps(hunt),ppm=recordPpm(hunt);
       if(dps!==null){
         group.dpsMs+=hunt.dpsMs;
+        dpsSum+=dps;
+        group.dpsHunts++;
         if(!group.bestDps||dps>contributedDps(group.bestDps))group.bestDps=hunt;
       }
       if(ppm!==null&&(!group.bestPpm||ppm>recordPpm(group.bestPpm)))group.bestPpm=hunt;
@@ -401,6 +405,7 @@ function collectWeaponRecords(records,cave=''){
         if(rate!==null&&rate>(group.bestTrigger[origin]?.rate??-1))group.bestTrigger[origin]={rate,hunt:hunt.id};
       }
     }
+    group.averageDps=group.dpsHunts?dpsSum/group.dpsHunts:null;
   }
   return [...groups.values()];
 }
