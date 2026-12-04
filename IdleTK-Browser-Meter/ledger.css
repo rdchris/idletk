@@ -1400,3 +1400,18 @@ body>header img {width:28px;height:28px}
 .timerProgress:indeterminate {opacity:.55;background:repeating-linear-gradient(120deg,transparent 0 3px,currentColor 3px 4px)}
 .jobReady + .timerProgress,[data-ready] > .timerProgress {color:var(--green,#b8e7ab)}
 .huntXpReading .timerProgress {width:64px;max-width:100%}
+
+/* Place the celebration at the progress track without moving the timer content. */
+[data-completion-alerts] :is([data-ready],[data-timer-complete]) {position:relative;--timer-glow:var(--amber,#ffd187)}
+[data-completion-alerts] [data-ready] {--timer-glow:var(--green,#b8e7ab)}
+[data-completion-alerts] :is([data-ready],[data-timer-complete]) > .timerProgress {color:var(--timer-glow);box-shadow:0 0 5px var(--timer-glow)}
+[data-completion-alerts] :is([data-ready],[data-timer-complete])::before,
+[data-completion-alerts] :is([data-ready],[data-timer-complete])::after {content:"✦" / "";position:absolute;z-index:2;bottom:0;color:var(--timer-glow);font:12px/1 sans-serif;pointer-events:none}
+[data-completion-alerts] :is([data-ready],[data-timer-complete])::before {left:5%}
+[data-completion-alerts] :is([data-ready],[data-timer-complete])::after {right:7%;font-size:9px}
+@media (prefers-reduced-motion:no-preference) {
+  [data-completion-alerts] :is([data-ready],[data-timer-complete])::before,
+  [data-completion-alerts] :is([data-ready],[data-timer-complete])::after {animation:timerGlint 1.8s ease-in-out 2}
+  [data-completion-alerts] :is([data-ready],[data-timer-complete])::after {animation-delay:.25s}
+}
+@keyframes timerGlint {50% {transform:translateY(-3px) scale(1.15);opacity:.5}}

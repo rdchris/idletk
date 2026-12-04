@@ -187,6 +187,7 @@ function renderTimers() {
   const rows=orderCrafterJobs(jobs || [],Math.max(0,now-(reading?.at ?? now)));
   const xp=huntingTimerValue(reading);
   if ($('liveView').hidden || $('crafterTimers').hasAttribute('data-panel-minimized')) return;
+  $('crafterTimers').toggleAttribute('data-completion-alerts',localStorage.getItem(timerAlertsKey)!=='false');
   const list=$('crafterJobs'), empty=$('crafterEmpty');
   renderHuntingEncounter();
   setText($('huntEnemyXp'),xp);
@@ -194,6 +195,7 @@ function renderTimers() {
   for (const id of ['huntXpProgress','summaryXpProgress']) {
     const element=$(id);
     element.hidden=!(bar?.size>0 && Number.isFinite(bar.remaining));
+    element.parentElement.toggleAttribute('data-timer-complete',!element.hidden && bar.remaining===0);
     if (!element.hidden) showTimerProgress(element,1-bar.remaining/bar.size,'XP bar fill');
   }
   empty.hidden=!!jobs?.length;
@@ -214,6 +216,7 @@ function renderTimers() {
     }
     const [labels,image,timer,progress]=row.children;
     showTimerProgress(progress,crafterProgress(item),item.worker+' progress');
+    row.toggleAttribute('data-ready',item.complete);
     row.classList.toggle('minerJob',item.sprite==='thane');
     image.hidden=!item.sprite;
     if (item.sprite) {

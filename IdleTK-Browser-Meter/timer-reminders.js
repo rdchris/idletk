@@ -1,4 +1,5 @@
 const timerTotemKey='timer-show-waking-totem';
+const timerAlertsKey='timer-completion-alerts';
 const timerIgnoreKey='timer-ignored-skills';
 const timerCatalogKey='timer-known-skills';
 // Unmodified client atlas frames: effect-113_8, effect-164_3 and effect-93_6.
@@ -68,8 +69,11 @@ function updateTimerReminders(reading){
 
 document.addEventListener('DOMContentLoaded',()=>{
   const totem=document.getElementById('showTimerTotem'),choices=document.getElementById('timerSkillChoices');
-  if(!totem||!choices)return;
+  const alerts=document.getElementById('showTimerAlerts');
+  if(!totem||!choices||!alerts)return;
+  alerts.onchange=()=>localStorage.setItem(timerAlertsKey,String(alerts.checked));
   function sync(){
+    alerts.checked=localStorage.getItem(timerAlertsKey)!=='false';
     totem.checked=localStorage.getItem(timerTotemKey)!=='false';
     const ids=timerSkillIds(timerCatalogKey);
     const ignored=new Set(timerSkillIds(timerIgnoreKey));
@@ -88,7 +92,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   });
   totem.onchange=()=>localStorage.setItem(timerTotemKey,String(totem.checked));
   window.addEventListener('storage',event=>{
-    if(!event.key||[timerCatalogKey,timerTotemKey,timerIgnoreKey].includes(event.key))sync();
+    if(!event.key||[timerCatalogKey,timerTotemKey,timerIgnoreKey,timerAlertsKey].includes(event.key))sync();
   });
   sync();
 });
