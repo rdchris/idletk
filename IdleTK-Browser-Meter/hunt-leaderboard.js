@@ -188,6 +188,8 @@ function rankHuntCard(h,rank,metric,weighted,includeCharms){
   if(h.confirmedSentryMs!==h.sentryMs)fact('Sentry time with damage coverage',comparisonDuration(h.confirmedSentryMs));
   fact('Sentry time %',formatSentryPercent(h.sentryPct));
   fact('Avg max mana',huntNumber(h.cap));
+  const vita=h.context?.vita;
+  fact('Max vita',vita ? (vita.low===vita.high ? huntNumber(vita.low) : huntNumber(vita.low)+'–'+huntNumber(vita.high)) : 'Insufficient coverage');
   card.append(head,meta);
   renderHuntParty(card,{members:h.roster},rankProfiles,'Sentry DPS',{bagBelowWeapon:true});
   return card;

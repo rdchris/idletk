@@ -1103,7 +1103,7 @@ body>header img {width:28px;height:28px}
 #bestHuntReset {white-space:normal}
 #bestHuntFilters .bestHuntCustom:not([hidden]) {display:flex;flex-wrap:wrap;gap:8px 12px}
 .bestHuntCustom input {width:11ch;max-width:100%;box-sizing:content-box}
-#bestHuntRange {flex-basis:100%;margin:0;color:#ffe5bb;font-size:13px;line-height:1.4}
+#bestHuntPlayerStats, #bestHuntRange {flex-basis:100%;margin:0;color:#ffe5bb;font-size:13px;line-height:1.4}
 [data-poet-theme] #bestHuntFilters {border-color:var(--theme-trim)}
 [data-poet-theme] #bestHuntFilters :is(label,#bestHuntRange) {color:inherit}
 

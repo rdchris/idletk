@@ -225,7 +225,7 @@ function setupHuntPowerRankings() {
         if (cached?.revision === meta.revision) {next.set(meta.id, cached); return}
         const {eligible} = leaderboardCapture(rows, meta);
         const context = bestHuntCaptureContext(rows, meta.trial?.gear?.mode);
-        const segments = eligible && context.party && !meta.excluded ? collectHuntPowerSegments(rows, meta.id) : [];
+        const segments = eligible && !meta.excluded ? collectHuntPowerSegments(rows, meta.id) : [];
         next.set(meta.id, {revision:meta.revision, context, segments});
       }, {includeExcluded:true});
       if (version !== request) return;

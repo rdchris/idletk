@@ -84,7 +84,7 @@ async function refreshRecruitPowerRankings(){
       if(saved?.revision===meta.revision){next.set(meta.id,saved);return}
       const {eligible}=leaderboardCapture(rows,meta);
       const context=bestHuntCaptureContext(rows,meta.trial?.gear?.mode);
-      const sample=eligible&&context.party&&!meta.excluded?collectRecruitPowerHunt(rows):null;
+      const sample=eligible&&!meta.excluded?collectRecruitPowerHunt(rows):null;
       next.set(meta.id,{...sample,context,revision:meta.revision});
     },{includeExcluded:true});
     if(version!==recruitPowerVersion)return;

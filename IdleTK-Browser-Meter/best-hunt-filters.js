@@ -2,7 +2,8 @@ function setupBestHuntFilters(onChange) {
   const cave = $('bestHuntCave'), party = $('bestHuntParty'), status = $('bestHuntRange');
   const stats = ['mana', 'vita'].map(stat => ({stat, mode:$(stat + 'RangeMode'), custom:$(stat + 'RangeCustom'),
     target:$(stat + 'RangeTarget'), tolerance:$(stat + 'RangeTolerance')}));
-  const number = new Intl.NumberFormat(undefined, {maximumFractionDigits:0});
+  const integers = new Intl.NumberFormat(undefined, {maximumFractionDigits:0});
+  const number = value => value >= 1e6 ? meterNumber(value) : integers.format(value);
   const partyLabel = value => value === 'clan' ? 'Clan hunt' : value === '1' ? 'Solo' : value + '-person';
   let contexts = [], fallback = null, reference = null;
 
@@ -25,6 +26,11 @@ function setupBestHuntFilters(onChange) {
     let live;
     try { live = JSON.parse(localStorage.getItem(bestHuntReferenceKey)); } catch {}
     reference = live?.cave ? live : fallback;
+    const source = reference === fallback ? 'last recorded hunt' : 'latest live hunt';
+    const pool = value => bestHuntPool(value) ? number(value) : 'unrecorded';
+    $('bestHuntPlayerStats').textContent = reference
+      ? 'Your stats (' + source + ') · Max mana ' + pool(reference.mana) + ' · Max vita ' + pool(reference.vita)
+      : 'Your stats · No recorded hunt setup yet.';
     const caves = new Map(), parties = new Map();
     for (const context of contexts) {
       if (context.cave) caves.set(context.cave.toLowerCase(), context.cave);
@@ -63,8 +69,12 @@ function setupBestHuntFilters(onChange) {
       const margin = center * percentage / 100;
       const low = center - margin, high = center + margin;
       filters[stat] = {low, high};
-      messages.push('Max ' + stat + ' ' + number.format(Math.ceil(low)) + '–' +
-        number.format(Math.floor(high)) + ' · ' + (manual ? 'target ' : 'reference ') + number.format(center));
+      messages.push('Max ' + stat + ' ' + number(Math.ceil(low)) + '–' +
+        number(Math.floor(high)) + ' · ' + (manual ? 'target ' : 'reference ') + number(center));
+    }
+    if (contexts.length) {
+      const matching = contexts.filter(context => matchesBestHunt(context, filters)).length;
+      messages.push(matching + ' of ' + contexts.length + ' archived captures match the filters before ranking.');
     }
     status.textContent = messages.join('  •  ');
     status.hidden = !messages.length;
