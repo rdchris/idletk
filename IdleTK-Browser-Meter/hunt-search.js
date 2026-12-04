@@ -218,8 +218,20 @@ async function pickArchivedHunt(side,id){
   $('huntDuel').open=true;
   pickHunt(side,hunt);
 }
+function archivedHuntRoute(id,actor){
+  return 'history/hunt/'+encodeURIComponent(id)+(actor?'/'+encodeURIComponent(actor):'');
+}
+function linkHuntReport(link,id,actor){
+  link.href='#'+archivedHuntRoute(id,actor);
+  link.onclick=event=>{
+    if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+    event.preventDefault();
+    openArchivedHunt(id,{actor}).catch(fail);
+  };
+  return link;
+}
 async function openArchivedHunt(id,{actor}={}){
-  const route='history/hunt/'+encodeURIComponent(id)+(actor?'/'+encodeURIComponent(actor):'');
+  const route=archivedHuntRoute(id,actor);
   const current=location.hash;
   const source=(current.startsWith('#history/hunt/')?history.state?.archiveReportReturn:current)||'#history';
   if(navigateArchiveView(route,{archiveReportReturn:source}))return;

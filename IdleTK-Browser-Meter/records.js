@@ -47,7 +47,7 @@ function buildRecruitPowerRankings(hunts){
   const ranked=[];
   for(const results of combos.values()){
     results.sort((a,b)=>b.dps-a.dps||b.ms-a.ms||b.date-a.date||a.hunt.localeCompare(b.hunt));
-    ranked.push({...results[0],top:results.slice(0,5),count:results.length,average:results.reduce((sum,r)=>sum+r.dps,0)/results.length});
+    ranked.push({...results[0],results,count:results.length,average:results.reduce((sum,r)=>sum+r.dps,0)/results.length});
   }
   return ranked.sort((a,b)=>b.dps-a.dps||a.name.localeCompare(b.name)||a.weapon.localeCompare(b.weapon));
 }
@@ -67,11 +67,21 @@ function renderRecruitPowerRankings(hunts){
     i+1,r.name,r.weapon,format(r.dps),format(r.average)+' ('+r.count+(r.count===1?' hunt)':' hunts)'),''
   ]),{skip:[0,1,2,3,4,5],initial:{col:3,desc:true}});
   for(const [i,row] of [...root.querySelector('tbody').rows].entries()){
+    const best=ranked[i];
+    row.cells[3].replaceChildren();
+    linkHuntReport(lineupElement(row.cells[3],'a','metricReportLink',format(best.dps)),best.hunt,best.name);
     const list=lineupElement(row.cells[5],'ol','');
-    for(const r of ranked[i].top){
-      const item=lineupElement(list,'li','');
+    let moreList;
+    for(const [index,r] of best.results.entries()){
+      if(index===5){
+        const more=lineupElement(row.cells[5],'details','');
+        lineupElement(more,'summary','','Other hunts in average ('+(best.count-5)+')');
+        moreList=lineupElement(more,'ol','');
+        moreList.start=6;
+      }
+      const item=lineupElement(moreList||list,'li','');
       const link=lineupElement(item,'a','recordHuntLink',format(r.dps)+' · '+caveLabel(r.room,r.cave,r.roomName));
-      link.href='#history/hunt/'+encodeURIComponent(r.hunt)+'/'+encodeURIComponent(r.name);
+      linkHuntReport(link,r.hunt,r.name);
       if(r.date!=null){
         const date=new Date(r.date);
         const time=lineupElement(link,'time','',date.toLocaleDateString(undefined,{dateStyle:'short'}));

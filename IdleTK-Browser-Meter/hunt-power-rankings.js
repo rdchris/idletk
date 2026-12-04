@@ -70,11 +70,17 @@ function addHuntPowerReading(board, entry, segment, limit) {
   if (!total) {
     total = {key:entry.key, label:entry.label, detail:entry.detail, actor:entry.actor, members:entry.members, hunt:segment.hunt, ended:segment.ended,
       ms:0, xp:0, rankXp:0, totalDamage:0, sentryDamage:0, sentryMs:0, confirmedSentryMs:0,
-      capMs:0, capArea:0, sentryCapMs:0, sentryCapArea:0};
+      sources:new Map(), capMs:0, capArea:0, sentryCapMs:0, sentryCapArea:0};
     board.set(entry.key, total);
   }
   const ms = Math.min(limit - total.ms, segment.ms);
   if (!ms && (total.ms>=limit || segment.ms || !(segment.xp > 0))) return;
+  let source = total.sources.get(segment.hunt);
+  if (!source) {
+    source = {hunt:segment.hunt, ended:segment.ended, sentry:false};
+    total.sources.set(segment.hunt, source);
+  }
+  if (segment.sentryMs > 0) source.sentry = true;
   // Only segment totals are archived. Prorate the oldest segment when the window cuts through it.
   const fraction = segment.ms ? ms / segment.ms : 1;
   const add = (accumulated, value) => accumulated !== null && Number.isFinite(value) ? accumulated + fraction * value : null;
@@ -219,18 +225,25 @@ function setupHuntPowerRankings() {
       at.dateTime = new Date(entry.ended).toISOString();
       link.setAttribute('aria-label', 'Open the last hunt for ' + entry.label + ' from ' + dates.format(entry.ended));
       link.dataset.powerEntry = entry.key;
-      link.href = '#history/hunt/' + encodeURIComponent(entry.hunt) + (entry.actor ? '/' + encodeURIComponent(entry.actor) : '');
-      link.onclick = event => {
-        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-        event.preventDefault();
-        openArchivedHunt(entry.hunt, {actor:entry.actor}).catch(fail);
-      };
+      linkHuntReport(link, entry.hunt, entry.actor);
       const time = lineupElement(identity, 'div', 'huntPowerSample', formatSentryDuration(entry.ms) + ' sampled');
       lineupElement(time, 'small', 'huntPowerStale', 'Over 24h ago');
       const primary = lineupElement(head, 'div', 'rankPrimary');
       lineupElement(primary, 'span', '', label);
       const score = lineupElement(primary, 'strong', '', boardValue(metric, entry.score));
       if (entry.score !== null && metric !== 'sentryMs') score.title = comparisonNumber.format(entry.score);
+      const sources = [...entry.sources.values()].filter(source => metric !== 'dps' || source.sentry);
+      if (entry.score !== null && sources.length === 1) {
+        const report = linkHuntReport(lineupElement(primary, 'a', 'metricReportLink'), sources[0].hunt, entry.actor);
+        report.append(score);
+        report.title = 'Open hunt report · ' + dates.format(sources[0].ended);
+      } else if (entry.score !== null && sources.length) {
+        const reports = lineupElement(primary, 'details', '');
+        lineupElement(reports, 'summary', '', 'Hunts in sample (' + sources.length + ')');
+        for (const source of sources) {
+          linkHuntReport(lineupElement(reports, 'a', 'rankHuntLink', dates.format(source.ended)), source.hunt, entry.actor);
+        }
+      }
       renderHuntParty(card, entry, lineupProfiles, undefined, {compact:true, celebrate:rank === 1});
       const results = history.get(entry.key) || [];
       if (results.length) {
@@ -240,11 +253,18 @@ function setupHuntPowerRankings() {
         lineupElement(summary, 'span', '', 'Across ' + results.length + (results.length === 1 ? ' hunt' : ' hunts'));
         const list = lineupElement(summary, 'ol', '');
         list.setAttribute('aria-label', 'Top hunt results by ' + label);
-        for (const result of results.slice(0, 5)) {
-          const row = lineupElement(list, 'li', '');
+        let remaining;
+        for (const [index, result] of results.entries()) {
+          if (index === 5) {
+            const more = lineupElement(summary, 'details', '');
+            lineupElement(more, 'summary', '', 'Other hunts in average (' + (results.length - 5) + ')');
+            remaining = lineupElement(more, 'ol', '');
+            remaining.start = 6;
+          }
+          const row = lineupElement(remaining || list, 'li', '');
           const resultLink = lineupElement(row, 'a', 'rankHuntLink', dates.format(result.ended));
-          resultLink.href = '#history/hunt/' + encodeURIComponent(result.hunt) + (entry.actor ? '/' + encodeURIComponent(entry.actor) : '');
-          lineupElement(row, 'strong', '', boardValue(metric, result.score));
+          linkHuntReport(resultLink, result.hunt, entry.actor);
+          lineupElement(resultLink, 'strong', '', boardValue(metric, result.score));
         }
       }
       if (entry.key === focused) link.focus({preventScroll:true});

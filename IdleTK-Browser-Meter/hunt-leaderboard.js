@@ -170,7 +170,7 @@ function rankHuntCard(h,rank,metric,weighted,includeCharms){
   open.onclick=()=>openArchivedHunt(h.id).catch(fail);
   identity.append(title,open);
   const primary=rankElement('div','rankPrimary');
-  const score=huntScore(h,metric,weighted),value=rankElement('strong','',boardValue(metric,score));
+  const score=huntScore(h,metric,weighted),value=linkHuntReport(rankElement('a','metricReportLink',boardValue(metric,score)),h.id);
   if(metric!=='sentryMs')value.title=comparisonNumber.format(score);
   primary.append(rankElement('span','',boardMetricLabel(metric,weighted,includeCharms)),value);
   head.append(rankElement('span','rankPlace','#'+rank),identity,primary);

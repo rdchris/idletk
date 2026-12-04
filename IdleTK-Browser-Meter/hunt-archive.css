@@ -21,7 +21,9 @@
 .comboResults { border-top:1px solid var(--theme-trim,#80583b); padding-top:6px; }
 .comboResults > span { margin-inline-start:.6em; }
 .comboResults ol { margin:4px 0 0; padding-inline-start:2em; }
-.comboResults li > strong { margin-inline-start:.75em; font-variant-numeric:tabular-nums; }
+.metricReportLink { color:inherit; text-decoration:underline; }
+.rankPrimary details a { display:block; }
+.comboResults li a > strong { margin-inline-start:.75em; font-variant-numeric:tabular-nums; }
 .huntPowerCards .huntRankCard:not([data-stale]) .huntPowerStale { display: none; }
 .archiveHistoryBody h3 {
   margin: 0 0 10px;
