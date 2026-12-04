@@ -111,7 +111,7 @@ function partyEmotePortraits(hunting) {
     const emote=emotes.get(person.name);
     const image=emote.image || (!hunting && person.boredPortrait);
     const label=image ? emote.emote[0]+emote.emote.slice(1).toLowerCase() : '';
-    return {name:person.name,label,source:image || person.portrait};
+    return {name:person.name,item:person.item,label,source:image || person.portrait};
   }).filter(member=>member.source);
 }
 
@@ -134,14 +134,41 @@ function renderIdleParty() {
 function renderHuntingParty(hunting) {
   const formation=$('huntingTimerParty');
   const members=partyEmotePortraits(hunting);
-  for (const [index,{source}] of members.entries()) {
-    let image=formation.children[index];
-    if (!image) {
-      image=document.createElement('img');
-      image.alt='';
-      formation.append(image);
+  const columns=Math.max(1,Math.min(5,members.length));
+  const encounter=$('huntingEncounter');
+  encounter.style.setProperty('--party-columns',columns);
+  encounter.style.setProperty('--ground-row',2+2*Math.floor(Math.max(0,members.length-1)/columns));
+  for (const [index,{name,item,source}] of members.entries()) {
+    let member=formation.children[index];
+    if (!member) {
+      member=document.createElement('div');
+      const portrait=document.createElement('img');
+      portrait.className='timerMemberPortrait';
+      member.append(portrait,document.createElement('div'));
+      formation.append(member);
     }
+    const [image,equipment]=member.children;
+    member.style.setProperty('--member-column',index%columns+1);
+    member.style.setProperty('--member-row',2+2*Math.floor(index/columns));
+    image.alt=name;
     if (image.getAttribute('src')!==source) image.src=source;
+    const weaponId=item || '';
+    if (equipment.dataset.item!==weaponId || equipment.dataset.owner!==name) {
+      equipment.dataset.item=weaponId;
+      equipment.dataset.owner=name;
+      equipment.className='timerEquipment';
+      const weapon=weaponId ? rankWeapon(weaponId) : null;
+      equipment.title=name+' · '+(weapon?.label || 'Weapon unknown');
+      equipment.replaceChildren();
+      if (weapon?.icon) {
+        const icon=document.createElement('img');
+        icon.src='weapon-icons/'+weapon.icon+'.png';
+        icon.alt='';
+        equipment.append(icon);
+      }
+      equipment.append(rankElement('span','',weapon?.name || weapon?.label || '—'));
+      if (weapon?.rank) equipment.append(rankElement('small','',weapon.rank));
+    }
   }
   while (formation.children.length>members.length) formation.lastElementChild.remove();
   const names=members.map(({name,label})=>label ? name+' ('+label+')' : name).join(', ');

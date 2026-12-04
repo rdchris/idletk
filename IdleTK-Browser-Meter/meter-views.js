@@ -277,11 +277,6 @@ function updateHuntClock(){
     const cave=caveLabel(context,currentCaveTitle(),roomNames.get(context.split('|')[0]));
     status('Tracking '+cave.replace(/([A-Za-z])(\d+)$/,'$1 $2'));
   }
-  const clock=$('huntClock');
-  const running=Boolean(ready&&activeCave);
-  clock.parentElement.hidden=!running;
-  const reading=running?duration(elapsed()):'—';
-  if(clock.textContent!==reading)clock.textContent=reading;
 }
 setInterval(updateHuntClock,1000);
 updateHuntClock();

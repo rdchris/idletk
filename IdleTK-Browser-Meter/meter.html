@@ -24,7 +24,7 @@
       <div class="simpleHuntClock"><dl class="timerSummaryReadings">
         <div><dt>Full XP in</dt><dd id="timerSummaryXp">—</dd></div>
         <div id="timerSummaryElapsed" hidden><dt>Hunt elapsed</dt><dd id="timerSummaryHuntTime">—</dd></div>
-      </dl><div class="timerSkills" role="group" aria-label="Skills"><h3>Skills</h3><div class="timerFlags" hidden></div></div></div>
+      </dl><div class="timerSkills" role="group" aria-label="Auto spells"><h3>Auto spells</h3><div class="timerFlags" hidden></div></div></div>
     </div>
     <div id="timerSummaryCraft" class="timerSummaryGroup" hidden>
       <h3><img class="viewGameIcon modeHeadingIcon" src="crafter-sprites/beard-smith.png" alt="">Crafters</h3>
@@ -39,7 +39,7 @@
         <div class="huntFormation">
           <div class="timerLineup">
             <h3 id="huntingPartyHeading">Hunting party</h3>
-            <div id="huntingTimerParty" class="timerParty" role="img" aria-label="Party"></div>
+            <div id="huntingTimerParty" class="timerParty" role="group" aria-label="Party"></div>
           </div>
           <div class="timerOpponent">
             <span class="timerVersus" aria-hidden="true">VS</span>
@@ -55,11 +55,7 @@
             </div>
           </div>
         </div>
-        <div class="timerSkills" role="group" aria-label="Skills"><h3>Skills</h3><div class="timerFlags" hidden></div></div>
-        <div class="huntReadings">
-          <span>Full XP in <strong id="huntingTimerValue">Connect to IdleTK</strong></span>
-          <span class="huntingElapsed" hidden title="Elapsed since the meter started observing this hunt">Hunt elapsed <strong id="huntClock" role="timer" aria-label="Elapsed hunt time">—</strong></span>
-        </div>
+        <div class="timerSkills" role="group" aria-label="Auto spells"><h3>Auto spells</h3><div class="timerFlags" hidden></div></div>
       </figure>
     </div>
     <div class="craftingJobs">

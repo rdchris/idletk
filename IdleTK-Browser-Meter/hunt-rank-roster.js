@@ -6,8 +6,10 @@ function rankWeapon(item){
   if(!match)return {label:item};
   const [,edition,base,p,plus]=match;
   const title=s=>s.replaceAll('_',' ').replace(/\b[a-z]/g,c=>c.toUpperCase());
-  const label=title(edition)+(rankWeaponNames.get(base)||title(base))+(plus||'+'.repeat(p?.length||0));
-  return {label,icon:rankWeaponNames.has(base)?base:null};
+  const name=rankWeaponNames.get(base)||title(base);
+  const forge=plus||'+'.repeat(p?.length||0);
+  const rank=[title(edition).trim(),forge].filter(Boolean).join(' ');
+  return {label:title(edition)+name+forge,name,rank,icon:rankWeaponNames.has(base)?base:null};
 }
 
 function rankElement(tag,className,text){

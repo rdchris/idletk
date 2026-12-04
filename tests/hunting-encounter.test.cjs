@@ -103,7 +103,7 @@ test('the timer shows three idle members with bored poses and assigns stable, di
     huntingTimerBossPlaceholder:{},
     huntingTimerBossName:{},
     huntingTimerCave:{},
-    huntingEncounter:{toggleAttribute:(name,set)=>attributes.set(name,set)}
+    huntingEncounter:{style:{setProperty(){}},toggleAttribute:(name,set)=>attributes.set(name,set)}
   };
   let bossArt=null;
   const requests=[],party=[
@@ -117,7 +117,10 @@ test('the timer shows three idle members with bored poses and assigns stable, di
     $:id=>elements[id],setText:(element,value)=>{element.textContent=value},
     roomNames:new Map(),currentCaveTitle:()=>'',caveLabel:()=>'Dragon 6',
     huntingBossArt:()=>bossArt,
+    rankElement:(tag,klass,text)=>({textContent:text}),
     document:{createElement:()=>({
+      children:[],dataset:{},style:{setProperty(){}},
+      append(...nodes){this.children.push(...nodes)},replaceChildren(){this.children=[]},
       getAttribute(name){return this[name]},
       remove:()=>children.pop()
     })},
@@ -130,7 +133,7 @@ test('the timer shows three idle members with bored poses and assigns stable, di
   });
   function render(expected,label,hunting){
     context.renderHuntingEncounter();
-    assert.deepEqual(children.map(p=>p.src),expected);
+    assert.deepEqual(children.map(member=>member.children[0].src),expected);
     assert.equal(formation.getAttribute('aria-label'),label);
     assert.equal(attributes.get('data-in-cave'),hunting);
   }
