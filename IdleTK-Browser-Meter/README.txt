@@ -8,9 +8,9 @@ Poet companion • Chrome
    The game tab can stay open throughout. By default, Chrome displays its debugging banner while attached.
 5. Live Dashboard returns to the meter. Direct links group hunt pages under Hunts and hunt, weapon, and cave rankings under Leaderboards. Open Power boards for personal XP progress and Power board tracker. Backups & sync is under Actions in the meter and Power boards in the standalone archive. Hunt elapsed, beside Full XP in, measures observed time in the current cave across room changes. Connecting partway through a hunt starts timing from connection.
 
-Simple is the default display across the meter and archive. Use Detailed in the header to see every
-breakdown, or Details on a panel to expand just that panel. The header shows Mixed while any panel
-uses its own mode. Click Simple or Detailed in the header to apply that mode everywhere.
+Simple is the default view across the meter and archive. Under View in the header, choose Detailed
+to see every breakdown, or use Details on a panel to expand just that panel. View shows Mixed while
+any panel uses its own view. Choose Simple or Detailed to apply that view everywhere.
 Each Chrome profile saves its layout and panel choices. Existing explicit panel choices carry forward.
 
 Live Dashboard panels start visible. Use the minus button on a panel to minimize it. Click its name in the row at the top to restore it. Your layout is saved in this Chrome profile. In Timers, the hunt clocks appear below the labeled party and cave boss. To the right, the job closest to finishing comes first, followed by jobs ready to collect and the remaining work in order of time left.

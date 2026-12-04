@@ -14,7 +14,6 @@ function controls(pendingLabel='Connecting…'){
   button.classList.toggle('needsConnection',!ready&&!pending);
   button.textContent=pending && pendingLabel==='Connecting…'?pendingLabel:'Connect to IdleTK';
   const stopping=pending&&pendingLabel==='Disconnecting…';
-  button.hidden=ready||stopping;
   button.disabled=pending||ready;
   const stop=$('disconnect');
   stop.hidden=!ready&&!stopping;

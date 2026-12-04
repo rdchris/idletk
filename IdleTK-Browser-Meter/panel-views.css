@@ -2,6 +2,7 @@
   display:inline-flex;align-items:center;flex-wrap:wrap;gap:3px;padding:2px;
   border:1px solid #8e6649;border-radius:6px;background:#291e17;color:#f3e2c7;
 }
+.displayModesLabel {padding-inline:5px;color:#f0cda0;font:600 11px/1.4 system-ui,sans-serif}
 .displayModes button,.archivePanelActions .panelViewMode,.dashboardPanelActions .panelViewMode {
   width:auto;min-width:0;min-height:24px;height:auto;padding:4px 7px;
   border:1px solid transparent;border-radius:4px;background:#39281e;color:#f4dfbe;

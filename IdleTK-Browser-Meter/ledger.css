@@ -46,7 +46,7 @@ button,select {border-radius:4px}
   min-height:36px;padding:6px 12px;border:1px solid #815d3e;border-radius:5px;background:#36241a;
   color:#f1eddc;font-family:inherit;font-size:13px;font-weight:600;box-shadow:none;
 }
-:is(#connect,#disconnect,#archiveRefresh,#meterBackups,#refresh):hover {background:#4b311f}
+:is(#connect:enabled,#disconnect,#archiveRefresh,#meterBackups,#refresh):hover {background:#4b311f}
 #connect.needsConnection {
   display:inline-flex;align-items:center;justify-content:center;gap:7px;
   padding-block:1px;background:#683e21;color:#fff5de;border-color:#deb775;
