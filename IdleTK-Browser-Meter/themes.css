@@ -27,10 +27,6 @@
 @media (pointer: coarse) {
   .themePicker select { min-height: 44px; }
 }
-@media (min-width: 1100px) and (max-width: 1290px) {
-  .meter > header { gap: 7px; padding-inline: 10px; }
-  .meter > header .mastTitle { flex-basis: 210px; }
-}
 @media print {
   .themePicker { display: none; }
 }
@@ -238,14 +234,14 @@
 [data-poet-theme] .meter .calculationControls { border-color: var(--theme-trim); }
 [data-poet-theme] .displayModes { background: var(--theme-well); border-color: var(--theme-trim); }
 [data-poet-theme] :is(.displayModes button, .panelViewMode, .dashboardPanelActions button, .minimizedPanels button,
-  #meterBackups, #archiveRefresh, #disconnect, #refresh, #idleArchive, #widgetSettings button) {
+  #archiveRefresh, #disconnect, #refresh, #idleArchive, #widgetSettings button) {
   background: var(--theme-control);
   color: var(--theme-text);
   border-color: var(--theme-trim);
 }
 [data-poet-theme] .meter .calculationControls .overkillSwitch:hover,
 [data-poet-theme] :is(.displayModes button, .panelViewMode, .dashboardPanelActions button, .minimizedPanels button,
-  #meterBackups, #archiveRefresh, #disconnect, #refresh, #idleArchive, #widgetSettings button):hover {
+  #archiveRefresh, #disconnect, #refresh, #idleArchive, #widgetSettings button):hover {
   background: var(--theme-hover);
   color: var(--theme-text);
 }
@@ -255,11 +251,6 @@
   color: var(--theme-ink);
 }
 [data-poet-theme] #connect.needsConnection:hover { background: var(--theme-label); color: var(--theme-ink); }
-[data-poet-theme] #meterBackups[aria-current=page] {
-  background: var(--theme-active);
-  color: var(--theme-text);
-  box-shadow: inset 0 0 0 1px var(--theme-highlight);
-}
 [data-poet-theme] :is(.dashboardPanelActions button, .minimizedPanels button, #idleArchive, #widgetSettings button):focus-visible {
   outline-color: var(--theme-highlight);
 }

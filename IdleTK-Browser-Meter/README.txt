@@ -6,7 +6,7 @@ Poet companion • Chrome
 3. In your existing play.idletk.com game tab, open the Extensions menu and click Poet companion.
 4. In the separate meter window, click Connect to IdleTK. Chrome requires debugger permission when loading the extension.
    The game tab can stay open throughout. By default, Chrome displays its debugging banner while attached.
-5. Live returns to the meter and shows the cave being tracked. The Hunts frame also has Recent Hunts, Archived Hunts, and Best Hunts. Open Hunt Data for Weapons Data and Cave Data, and XP & Standings for Your XP History and Top 100. Backups & sync is under Actions in the meter and XP & Standings in the standalone archive. Hunt elapsed, beside Full XP in, measures observed time in the current cave across room changes. Connecting partway through a hunt starts timing from connection.
+5. Live returns to the meter and shows the cave being tracked. The Hunts frame also has Recent Hunts, Archived Hunts, and Best Hunts. Open Hunt Data for Weapons Data and Cave Data, and XP & Standings for Your XP History and Top 100. Use Settings in the meter or standalone archive to set the default view, choose a theme, or open Backups & Sync. Hunt elapsed, beside Full XP in, measures observed time in the current cave across room changes. Connecting partway through a hunt starts timing from connection.
 
 Simple is the default view across the meter and archive. Under View in the header, choose Detailed
 to see every breakdown, or use Details on a panel to expand just that panel. View shows Mixed while
@@ -249,7 +249,7 @@ The detailed comparison uses the most recent qualifying hunt. It names incoming 
 Tiger Palace (the Tiger’s Steps tower floors) is archived for inspection. An entire hunt containing a palace segment is excluded from the evidence used for tiers, records, comparisons, and post-hunt advice.
 
 Private GitHub hunt sync
-Open Backups & sync under Actions, then Private GitHub hunt sync. Connect each Chrome profile with a
+Open Settings, then Backups & Sync and Private GitHub hunt sync. Connect each Chrome profile with a
 fine-grained token for Sonia’s private archive, rdchris/idletk-sonia-hunts. The meter merges existing
 Sonia hunts and sends new captures automatically. See the repository README for token permissions.
 

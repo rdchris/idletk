@@ -17,8 +17,7 @@ const ledgerSections = {
   ],
   'XP & Standings': [
     ['xp-progress', 'Your XP History'],
-    ['power-board', 'Top 100'],
-    ['backups', 'Backups & sync']
+    ['power-board', 'Top 100']
   ]
 };
 
@@ -28,7 +27,11 @@ const meterGroupIcons = {
   'XP & Standings': 'icons/compass.png'
 };
 
-function createLedgerNavigation(nav, {meter = false, openView, actions, liveStatus}) {
+function isSettingsView(view) {
+  return view === 'settings' || view === 'backups';
+}
+
+function createLedgerNavigation(nav, {meter = false, openView, settingsShortcut, liveStatus}) {
   const views = new Map();
   let current;
 
@@ -87,12 +90,6 @@ function createLedgerNavigation(nav, {meter = false, openView, actions, liveStat
     }
     for (const [id, label] of pages) {
       const item = pageItem(id, label);
-      if (actions && id === 'backups') {
-        item.id = 'meterBackups';
-        item.setAttribute('aria-controls', 'archiveView');
-        actions.prepend(item);
-        continue;
-      }
       const entry = document.createElement('li');
       entry.append(item);
       if (id === 'live' && liveStatus) {
@@ -106,6 +103,15 @@ function createLedgerNavigation(nav, {meter = false, openView, actions, liveStat
     directory.append(group);
   }
   nav.prepend(directory);
+  const settingsItem = pageItem('settings', 'Settings');
+  const gear = document.createElement('span');
+  gear.setAttribute('aria-hidden', 'true');
+  gear.textContent = '⚙';
+  settingsItem.prepend(gear);
+  settingsItem.classList.add('settingsButton');
+  settingsItem.setAttribute('aria-controls', meter ? 'archiveView' : 'settings');
+  settingsShortcut.append(settingsItem);
+  views.set('backups', views.get('settings'));
   if (meter) views.get('live').item.setAttribute('aria-controls', 'liveView');
   for (const [id] of huntBoardModes) views.set(id, views.get('group-power-rankings'));
   function mark(id) {

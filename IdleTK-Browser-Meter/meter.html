@@ -8,12 +8,6 @@
 </label>
 </div>
 </div>
-<div class="displayModes" role="group" aria-labelledby="viewLabel">
-  <span id="viewLabel" class="displayModesLabel">View</span>
-  <button type="button" data-global-view="simple" aria-pressed="true">Simple</button>
-  <button type="button" data-global-view="detailed" aria-pressed="false">Detailed</button>
-  <span data-view-status role="status" hidden></span>
-</div>
 <div id="meterControls" role="group" aria-labelledby="meterActionsLabel">
 <span id="meterActionsLabel" class="meterGroupLabel">Actions</span>
 <div class="meterActionButtons">
@@ -21,10 +15,7 @@
 <button type="button" id="archiveRefresh" aria-label="Refresh archive" disabled>Refresh archive</button>
 <button type="button" id="disconnect" hidden disabled>Disconnect</button>
 </div></div>
-<label class="themePicker" hidden>
-  <span>Theme</span>
-  <span class="themePickerControl"><select data-theme-picker><option value="default">Current (default)</option></select></span>
-</label>
+<nav id="settingsShortcut" class="settingsShortcut" aria-label="Application"></nav>
 </header>
 <div class="meterToolbar"><nav class="libraryBar" aria-label="Poet companion views"></nav></div>
 <div id="liveView">

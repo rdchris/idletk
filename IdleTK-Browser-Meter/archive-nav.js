@@ -6,6 +6,12 @@ document.querySelector('.skip').addEventListener('click',event=>{
 });
 function navigateArchiveView(view,state=null){
   if(location.hash==='#'+view)return false;
+  if(isSettingsView(view)){
+    const from=location.hash.slice(1).split('/')[0];
+    const depth=history.state?.settingsDepth||0;
+    // Go back to the original entry on close so report links keep their history state.
+    if(!isSettingsView(from)||depth)state={...state,settingsDepth:depth+1};
+  }
   // A native fragment jump moves focus out of the navigation while choosing a page.
   const oldURL=location.href;
   history.pushState(state,'','#'+view);
@@ -13,13 +19,33 @@ function navigateArchiveView(view,state=null){
   return true;
 }
 const archiveNav=$('archiveNav');
-const archiveNavigation=createLedgerNavigation(archiveNav,{openView:navigateArchiveView});
+const archiveNavigation=createLedgerNavigation(archiveNav,{
+  openView:navigateArchiveView,settingsShortcut:$('settingsShortcut')
+});
 const archivePages=[...archiveNavigation.views.keys()];
 if(!embeddedArchive)new ResizeObserver(([entry])=>{
   document.documentElement.style.setProperty('--ledger-nav-height',entry.borderBoxSize[0].blockSize+'px');
 }).observe(archiveNav);
 const refreshCaveRankings=setupCaveRankings();
 const huntPowerRankings=setupHuntPowerRankings();
+let focusAfterSettings=false;
+function closeArchiveSettings(){
+  focusAfterSettings=true;
+  const depth=history.state?.settingsDepth;
+  if(depth)history.go(-depth);
+  else navigateArchiveView('history');
+}
+$('closeSettings').onclick=()=>{
+  if(embeddedArchive)parent.postMessage({type:'archive-settings-close'},location.origin);
+  else closeArchiveSettings();
+};
+for(const link of [$('openBackups'),$('backToSettings')]){
+  link.onclick=event=>{
+    if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+    event.preventDefault();
+    navigateArchiveView(link.hash.slice(1));
+  };
+}
 const archiveReportBack=$('archiveReportBack');
 archiveReportBack.onclick=event=>{
   if(!history.state?.archiveReportReturn||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
@@ -78,7 +104,8 @@ function openArchivePage(){
     if(!$('huntRankSettings').isSameNode(slot.firstElementChild))slot.append($('huntRankSettings'));
   }
   if(visibleArchivePage!==section||wasReport!==report)window.scrollTo(0,0);
-  if(returnFocus){
+  if(returnFocus||focusAfterSettings||(visibleArchivePage!==section&&isSettingsView(section))){
+    focusAfterSettings=false;
     const heading=$(section).querySelector('h2');
     heading.tabIndex=-1;
     heading.focus({preventScroll:true});

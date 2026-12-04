@@ -121,9 +121,11 @@ const libraryBar=document.querySelector('.libraryBar');
 const meterToolbar=libraryBar.parentElement;
 const archiveRefresh=$('archiveRefresh');
 const skip=document.querySelector('.skip');
-archiveFrame.addEventListener('load',()=>{
-  archiveRefresh.disabled=archiveFrame.hidden||!archiveFrame.contentDocument?.getElementById('refresh');
-});
+function syncArchiveRefresh(){
+  archiveRefresh.disabled=archiveFrame.hidden||isSettingsView(meterNavigation.current)||
+    !archiveFrame.contentDocument?.getElementById('refresh');
+}
+archiveFrame.addEventListener('load',syncArchiveRefresh);
 archiveRefresh.onclick=()=>archiveFrame.contentDocument?.getElementById('refresh')?.click();
 function focusArchive(){
   // Focus the inner skip target after a first visit has loaded the archive.
@@ -143,8 +145,9 @@ $('idleArchive').addEventListener('click',event=>{
   else archiveFrame.addEventListener('load',focusArchive,{once:true});
 });
 const meterNavigation=createLedgerNavigation(libraryBar,{
-  meter:true,openView:selectView,actions:document.querySelector('.meterActionButtons'),liveStatus:$('status')
+  meter:true,openView:selectView,settingsShortcut:$('settingsShortcut'),liveStatus:$('status')
 });
+let settingsOpenedFromLive=false;
 const minimizedPreference='ledger-minimized-panels',minimizedRow=$('minimizedPanels');
 let minimizedPanels=new Set();
 $('huntViewControl').append(bindPanelView(null,'Hunt Overview',{controls:'meterMetrics',keys:overviewViewKeys}));
@@ -250,6 +253,8 @@ function markView(view){
     history.replaceState(history.state,'',screen);
   }
   meterNavigation.mark(view);
+  if(!isSettingsView(view))settingsOpenedFromLive=false;
+  syncArchiveRefresh();
 }
 function setArchiveRoute(hash){
   const frame=archiveFrame.contentWindow;
@@ -259,10 +264,10 @@ function setArchiveRoute(hash){
 function selectView(view,huntId){
   if(!meterNavigation.views.has(view))return;
   const live=view==='live';
+  if(isSettingsView(view)&&!$('liveView').hidden)settingsOpenedFromLive=true;
   $('liveView').hidden=!live;
   updateDashboardPanels();
   archiveFrame.hidden=live;
-  archiveRefresh.disabled=live||!archiveFrame.contentDocument?.getElementById('refresh');
   skip.href=live?'#main':'#archiveView';
   skip.textContent=live?'Skip to dashboard':'Skip to current page';
   markView(view);
@@ -287,6 +292,12 @@ function showCompletedHunt(id){
 window.addEventListener('message',event=>{
   if(event.source!==archiveFrame.contentWindow||event.origin!==location.origin||archiveFrame.hidden)return;
   if(event.data?.type==='archive-view'&&meterNavigation.views.has(event.data.view))markView(event.data.view);
+  if(event.data?.type==='archive-settings-close'&&isSettingsView(meterNavigation.current)){
+    if(settingsOpenedFromLive){
+      selectView('live');
+      meterNavigation.views.get('settings').item.focus();
+    }else archiveFrame.contentWindow.closeArchiveSettings();
+  }
 });
 
 function updateHuntClock(){

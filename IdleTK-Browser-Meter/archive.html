@@ -1,19 +1,10 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Poet companion &middot; Hunt archive</title><link rel="icon" type="image/png" sizes="16x16" href="icons/charm-window-16.png"><link rel="icon" type="image/png" sizes="32x32" href="icons/charm-window-32.png"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="ledger.css"><link rel="stylesheet" href="power-board.css"><link rel="stylesheet" href="hunt-simulator.css"><link rel="stylesheet" href="hunt-archive.css"><link rel="stylesheet" href="weapon-records.css"><link rel="stylesheet" href="panel-views.css"><link rel="stylesheet" href="themes.css"><script src="themes.js"></script><script src="display-number.js"></script><script src="historical-targeting.js"></script><script defer src="app-version.js"></script></head><body class="archive"><a class="skip" href="#main">Skip to archive</a>
 <header><img src="icons/charm-header.png" width="40" height="40" alt=""><h1>Poet companion <small class="appVersion" id="appVersion" title="Extension version"></small></h1><button id="refresh">Refresh archive</button>
-<div class="displayModes" role="group" aria-labelledby="viewLabel">
-  <span id="viewLabel" class="displayModesLabel">View</span>
-  <button type="button" data-global-view="simple" aria-pressed="true">Simple</button>
-  <button type="button" data-global-view="detailed" aria-pressed="false">Detailed</button>
-  <span data-view-status role="status" hidden></span>
-</div>
 <label id="archiveOverkill" class="overkillSwitch" title="Off caps damage at the target’s remaining HP." hidden>
   <span>Include overkill damage</span><input id="archiveOverkillToggle" type="checkbox" role="switch" checked>
   <span class="overkillTrack" aria-hidden="true"></span><span class="overkillState" aria-hidden="true">On</span>
 </label>
-<label class="themePicker" hidden>
-  <span>Theme</span>
-  <span class="themePickerControl"><select data-theme-picker><option value="default">Current (default)</option></select></span>
-</label>
+<nav id="settingsShortcut" class="settingsShortcut" aria-label="Application"></nav>
 </header><nav id="archiveNav" aria-label="Archive sections"></nav><main id="main" tabindex="-1">
 <p id="notice" role="status"></p>
 <section id="weapon-records" data-archive-view="weapon-icons/war_axe.png" hidden aria-labelledby="wrTitle">
@@ -146,7 +137,6 @@
 <div class="archiveHistoryBody">
 <div class="archiveDataTools" data-view-detail>
   <details id="damageCoverage"><summary>Overkill coverage</summary><p id="healthCoverage" role="status"></p></details>
-  <a href="#backups">Backups and sync</a>
 </div>
 <p id="archiveEmpty" role="status" hidden>Open the meter from the IdleTK game tab, connect, and finish a hunt to see it here.</p>
 <div id="archiveCaveLibrary">
@@ -216,8 +206,37 @@
 <details id="recentReports" open><summary id="recentCaveTitle">Recent captures</summary>
 <div id="archiveRecentHunts" class="archiveHuntRows"></div></details></section>
 </div>
+</section><section id="settings" class="applicationSettings" aria-labelledby="settingsTitle" hidden>
+<div class="damageTitle settingsHeading">
+  <h2 id="settingsTitle" tabindex="-1">Settings</h2>
+  <button id="closeSettings" class="settingsButton" type="button">Close settings</button>
+</div>
+<div class="settingsBody settingsCards">
+  <div class="settingsCard" role="group" aria-labelledby="appearanceTitle">
+    <h3 id="appearanceTitle">Appearance</h3>
+    <div class="displayModes" role="group" aria-labelledby="viewLabel">
+      <span id="viewLabel" class="displayModesLabel">Default view</span>
+      <button type="button" data-global-view="simple" aria-pressed="true">Simple</button>
+      <button type="button" data-global-view="detailed" aria-pressed="false">Detailed</button>
+      <span data-view-status role="status" hidden></span>
+    </div>
+    <p class="settingsHint">Applies to all panels. You can adjust individual panels afterward.</p>
+    <label class="themePicker" hidden>
+      <span id="settingsThemeLabel">Theme</span>
+      <span class="themePickerControl"><select data-theme-picker aria-labelledby="settingsThemeLabel"><option value="default">Current (default)</option></select></span>
+    </label>
+  </div>
+  <div class="settingsCard" role="group" aria-labelledby="archiveSettingsTitle">
+    <h3 id="archiveSettingsTitle">Archive</h3>
+    <p class="settingsHint">Export or restore a local backup, or manage private hunt sync.</p>
+    <a id="openBackups" class="settingsButton" href="#backups">Backups &amp; Sync</a>
+  </div>
+</div>
 </section><section id="backups" data-archive-view="icons/relic-pouch.png" data-view-group="syncPanel localBackupPanel" aria-labelledby="backups-title" hidden>
-<h2 id="backups-title">Backups and sync</h2>
+<div class="damageTitle settingsHeading">
+  <h2 id="backups-title" tabindex="-1">Backups &amp; Sync</h2>
+  <a id="backToSettings" class="settingsButton" href="#settings">← Settings</a>
+</div>
 <div class="settingsBody backupGrid">
 <div class="backupCard" id="syncPanel" data-archive-view="" aria-labelledby="syncPanelTitle" data-view-label="Private hunt sync">
 <h3 id="syncPanelTitle">Private GitHub hunt sync</h3>

@@ -29,7 +29,17 @@ test('archived simulator casts share the party clock and retain cross-segment im
 
 test('the meter and archive expose captured hunt evidence and keep simulations offline',()=>{
   const meter=source('meter.html'),archive=source('archive.html');
-  for(const html of [meter,archive])assert.match(html,/src="ledger-navigation\.js"/);
+  for(const html of [meter,archive]){
+    assert.match(html,/src="ledger-navigation\.js"/);
+    assert.match(html,/id="settingsShortcut"/);
+  }
+  assert.doesNotMatch(meter,/data-global-view|data-theme-picker/);
+  const settings=archive.match(/<section id="settings"[\s\S]+?<\/section>/)?.[0];
+  assert.ok(settings);
+  for(const control of ['data-global-view="simple"','data-global-view="detailed"','data-theme-picker','href="#backups"']){
+    assert.ok(settings.includes(control),control);
+  }
+  assert.match(archive,/<section id="backups"[\s\S]+?href="#settings"/);
   const groups=vm.runInNewContext(source('ledger-navigation.js')+';ledgerSections');
   const pages=Object.values(groups).flat(),ids=pages.map(([id])=>id);
   assert.equal(new Set(ids).size,ids.length,'Each page belongs to one navigation section');
@@ -42,7 +52,7 @@ test('the meter and archive expose captured hunt evidence and keep simulations o
     ['weapon-records','Weapons Data'],['cave-rankings','Cave Data']
   ]);
   assert.deepEqual(Array.from(groups['XP & Standings'], entry=>Array.from(entry)),[
-    ['xp-progress','Your XP History'],['power-board','Top 100'],['backups','Backups & sync']
+    ['xp-progress','Your XP History'],['power-board','Top 100']
   ]);
   const modes=vm.runInNewContext(source('ledger-navigation.js')+';huntBoardModes');
   for(const [id] of [...pages,...modes])assert.ok(archive.includes('id="'+id+'"'),id);

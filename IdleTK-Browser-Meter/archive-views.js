@@ -34,5 +34,4 @@ if(archiveReportTitle){
   archiveReportTitle.before(reportAction);
 }
 
-document.querySelector('.displayModes').hidden = window.parent !== window;
 setupGlobalPanelViews();
