@@ -265,3 +265,12 @@ Use the gear next to a live widget’s minimize button to change its settings. P
 The archive uses the Overkill switch in its toolbar. On counts full hits. Off caps damage at the enemy’s remaining HP.
 Direct damage uses the available HP first. When multiple support effects share the rest, their shares keep the recorded proportions. Sentry and whole-hunt readings keep their original clocks.
 The archive retains full damage and the HP-capped amounts together. Earlier positive totals without target HP have no exact capped value. Overkill coverage in Hunt archive includes historical and restored records. Backups and private sync keep the original evidence in either display mode.
+
+Theme artwork
+-------------
+Optional shrine, clan, and subpath themes feature NexusTK pixel art documented by Nexus Atlas. The companion packages static sprites and location details for offline use. Totem sprites are from the NPC Subpath guide and their statues are from the four Vale altar maps. Clan gardens and helmets are from the Bear, Oceana, Phoenix, and Tiger clan profiles. Subpath details use the Druid, Diviner, Geomancer, and Ranger home maps and items, and the Muse insignia and Islets map.
+https://www.nexusatlas.com/quests/npcsubpath.php
+https://www.nexusatlas.com/60atlas/vale.php
+https://www.nexusatlas.com/clans/index.php
+https://www.nexusatlas.com/subpaths/index.php
+https://www.nexusatlas.com/60atlas/musesp.php

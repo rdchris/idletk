@@ -22,14 +22,33 @@
       ['white-tiger', 'White Tiger'],
       ['storm-gate', 'Storm Gate'],
     ]],
+    ['Totem altars', [
+      ["baekho-altar", "Baekho", "Vale · Baekho Altar"],
+      ["chung-ryong-altar", "Chung Ryong", "Vale · Chung Ryong Altar"],
+      ["hyun-moo-altar", "Hyun Moo", "Vale · Hyun Moo Altar"],
+      ["ju-jak-altar", "Ju Jak", "Vale · Ju Jak Altar"],
+    ]],
+    ['Clan gardens', [
+      ["bear-garden", "Bear Clan", "Bear Clan Garden"],
+      ["oceana-garden", "Oceana Clan", "Oceana Clan Garden"],
+      ["phoenix-garden", "Phoenix Clan", "Phoenix Clan Garden"],
+      ["tiger-garden", "Tiger Clan", "Tiger Clan Garden"],
+    ]],
+    ['Subpath homes', [
+      ["druid-grove", "Druid", "Sacred Grove"],
+      ["diviner-hall", "Diviner", "Tao te Ching"],
+      ["geomancer-cave", "Geomancer", "Geomancer’s Cave"],
+      ["muse-islets", "Muse", "Islets · Muse Gardens"],
+      ["ranger-paradise", "Ranger", "Ranger’s Paradise"],
+    ]],
   ];
-  const themeIds = new Set(groups.flatMap(([, themes]) => themes.map(([id]) => id)));
+  const themesById = new Map(groups.flatMap(([, themes]) => themes.map(theme => [theme[0], theme])));
   const root = document.documentElement;
   let picker;
   let currentTheme;
 
   function applyTheme(id) {
-    currentTheme = themeIds.has(id) ? id : 'default';
+    currentTheme = themesById.has(id) ? id : 'default';
     if (currentTheme === 'default') {
       delete root.dataset.poetTheme;
       root.style.removeProperty('--theme-art');
@@ -37,7 +56,21 @@
       root.dataset.poetTheme = currentTheme;
       root.style.setProperty('--theme-art', `url("icons/themes/${currentTheme}.png")`);
     }
-    if (picker) picker.value = currentTheme;
+    const place = themesById.get(currentTheme)?.[2];
+    root.toggleAttribute('data-theme-scene', Boolean(place));
+    if (place) root.style.setProperty('--theme-scene', `url("icons/themes/${currentTheme}.webp")`);
+    else root.style.removeProperty('--theme-scene');
+    if (picker) {
+      picker.value = currentTheme;
+      const preview = document.getElementById('themeLandscape');
+      if (preview) {
+        preview.hidden = !place;
+        const landscape = preview.querySelector('img');
+        if (place) landscape.src = 'icons/themes/' + currentTheme + '.webp';
+        else landscape.removeAttribute('src');
+        preview.querySelector('figcaption').textContent = place || '';
+      }
+    }
   }
 
   function restoreTheme() {
@@ -63,7 +96,7 @@
       for (const [id, label] of themes) group.append(new Option(label, id));
       picker.append(group);
     }
-    picker.value = currentTheme;
+    applyTheme(currentTheme);
     picker.addEventListener('change', () => {
       applyTheme(picker.value);
       try {

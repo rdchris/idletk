@@ -303,3 +303,110 @@
 }
 [data-poet-theme] .weaponStudy :is(h1, h2) { color: var(--theme-ink); }
 [data-poet-theme] .weaponStudy :is(thead th, tbody tr:hover) { background: var(--theme-paper-heading); }
+
+:root[data-poet-theme="baekho-altar"] {
+  --theme-base: #303646;
+  --theme-sheet: #ededf2;
+  --theme-trim: #8b9ab0;
+  --theme-highlight: #f0d8a6;
+}
+:root[data-poet-theme="chung-ryong-altar"] {
+  --theme-base: #1d364b;
+  --theme-sheet: #e2ecf0;
+  --theme-trim: #6f9eaf;
+  --theme-highlight: #b1e1ee;
+}
+:root[data-poet-theme="hyun-moo-altar"] {
+  --theme-base: #303d35;
+  --theme-sheet: #e8e6d6;
+  --theme-trim: #819382;
+  --theme-highlight: #dfcfaa;
+}
+:root[data-poet-theme="ju-jak-altar"] {
+  --theme-base: #532526;
+  --theme-sheet: #f4e5da;
+  --theme-trim: #b47c63;
+  --theme-highlight: #ffd59a;
+}
+:root[data-poet-theme="bear-garden"] {
+  --theme-base: #303720;
+  --theme-sheet: #e9e6cd;
+  --theme-trim: #949064;
+  --theme-highlight: #e5c793;
+}
+:root[data-poet-theme="oceana-garden"] {
+  --theme-base: #183a50;
+  --theme-sheet: #e2edf1;
+  --theme-trim: #81a6ba;
+  --theme-highlight: #f4d69e;
+}
+:root[data-poet-theme="phoenix-garden"] {
+  --theme-base: #4c3129;
+  --theme-sheet: #f1e3cf;
+  --theme-trim: #b08650;
+  --theme-highlight: #ffcb80;
+}
+:root[data-poet-theme="tiger-garden"] {
+  --theme-base: #293750;
+  --theme-sheet: #e5e8e5;
+  --theme-trim: #8797a5;
+  --theme-highlight: #d2e5ca;
+}
+:root[data-poet-theme="druid-grove"] {
+  --theme-base: #243c32;
+  --theme-sheet: #e3ebde;
+  --theme-trim: #70947e;
+  --theme-highlight: #d9e9a3;
+}
+:root[data-poet-theme="diviner-hall"] {
+  --theme-base: #23394a;
+  --theme-sheet: #e6ece8;
+  --theme-trim: #8e9da1;
+  --theme-highlight: #d1e8ec;
+}
+:root[data-poet-theme="geomancer-cave"] {
+  --theme-base: #353531;
+  --theme-sheet: #eae5d7;
+  --theme-trim: #999078;
+  --theme-highlight: #dfcca2;
+}
+:root[data-poet-theme="muse-islets"] {
+  --theme-base: #31334b;
+  --theme-sheet: #f0e7d8;
+  --theme-trim: #a38a71;
+  --theme-highlight: #f7d496;
+}
+:root[data-poet-theme="ranger-paradise"] {
+  --theme-base: #393923;
+  --theme-sheet: #ebe8d2;
+  --theme-trim: #8e9766;
+  --theme-highlight: #efce98;
+}
+
+/* Give the masthead the selected insignia while the game readings keep their own art. */
+[data-poet-theme] :is(.meter,.archive) > header > img:first-child {
+  content:var(--theme-art);object-fit:contain;image-rendering:pixelated;
+}
+#themeLandscape[hidden] {display:none}
+#themeLandscape {
+  margin:6px 0 0;width:min(100%,24rem);overflow:hidden;border:1px solid var(--theme-trim);
+  border-radius:var(--theme-radius);background:var(--theme-well);
+}
+#themeLandscape > img {
+  display:block;width:100%;height:auto;
+}
+#themeLandscape figcaption {
+  display:flex;align-items:center;gap:8px;padding:5px 10px;color:var(--theme-text);
+  border-top:1px solid var(--theme-trim);font:600 13px/1.3 system-ui,sans-serif;
+}
+#themeLandscape figcaption::before {
+  content:"";width:40px;height:32px;flex:none;background:var(--theme-art) center / contain no-repeat;image-rendering:pixelated;
+}
+@media(min-width:880px) {
+  [data-theme-scene] :is(.meter,.archive) > header > img:first-child {width:46px;height:38px}
+  [data-theme-scene] .meter .mastTitle::after,
+  [data-theme-scene] .archive > header > h1::after {
+    content:"";display:inline-block;vertical-align:middle;width:112px;height:32px;margin-inline-start:8px;
+    background:var(--theme-scene) center / cover no-repeat;border:1px solid var(--theme-trim);border-radius:var(--theme-radius);
+  }
+}
