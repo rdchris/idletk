@@ -21,10 +21,10 @@
     <p id="timerSummaryConnection" class="timerSummaryEmpty">Connect to IdleTK to see hunt and crafting timers.</p>
     <div id="timerSummaryHunt" class="timerSummaryGroup" hidden>
       <h3><img id="timerSummaryBoss" class="viewGameIcon modeHeadingIcon" src="weapon-icons/war_axe.png" alt="">Hunting <span id="timerSummaryCave"></span></h3>
-      <div class="simpleHuntClock"><div class="timerFlags" hidden></div><dl class="timerSummaryReadings">
+      <div class="simpleHuntClock"><dl class="timerSummaryReadings">
         <div><dt>Full XP in</dt><dd id="timerSummaryXp">—</dd></div>
         <div id="timerSummaryElapsed" hidden><dt>Hunt elapsed</dt><dd id="timerSummaryHuntTime">—</dd></div>
-      </dl></div>
+      </dl><div class="timerSkills" role="group" aria-label="Skills"><h3>Skills</h3><div class="timerFlags" hidden></div></div></div>
     </div>
     <div id="timerSummaryCraft" class="timerSummaryGroup" hidden>
       <h3><img class="viewGameIcon modeHeadingIcon" src="crafter-sprites/beard-smith.png" alt="">Crafters</h3>
@@ -55,7 +55,8 @@
             </div>
           </div>
         </div>
-        <div class="huntReadings"><div class="timerFlags" hidden></div>
+        <div class="timerSkills" role="group" aria-label="Skills"><h3>Skills</h3><div class="timerFlags" hidden></div></div>
+        <div class="huntReadings">
           <span>Full XP in <strong id="huntingTimerValue">Connect to IdleTK</strong></span>
           <span class="huntingElapsed" hidden title="Elapsed since the meter started observing this hunt">Hunt elapsed <strong id="huntClock" role="timer" aria-label="Elapsed hunt time">—</strong></span>
         </div>

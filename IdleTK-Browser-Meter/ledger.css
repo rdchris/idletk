@@ -1294,10 +1294,14 @@ body>header img {width:28px;height:28px}
   .meter .libraryBar [data-view] { padding-block:4px; }
 }
 
-/* Reserve the leading edge for status artwork while keeping the clocks centered. */
-.huntReadings {position:relative}
-.huntReadings:has(.timerFlags:not([hidden])) {padding-inline:52px}
-.huntReadings>.timerFlags {position:absolute;inset-inline-start:1px}
+.huntingEncounter {grid-template-columns:minmax(0,1fr) auto}
+.huntFormation,.huntReadings {grid-column:1;justify-content:flex-start;text-align:start}
+.timerLineup,.timerEnemy {justify-items:start}
+.timerSkills {align-self:start;text-align:start;border-inline-start:1px solid var(--theme-trim,#705039);padding-inline:7px 2px;margin-inline-start:4px}
+.timerSkills:has(.timerFlags[hidden]) {display:none}
+.huntingEncounter>.timerSkills {grid-area:1 / 2 / span 2 / 3}
+.timerSkills h3 {margin:0 0 5px;color:var(--theme-text,#ffe5bb);font:600 13px/1.25 var(--title)}
+.timerSkills .timerFlagTip {left:auto;right:0;top:calc(100% + 3px);bottom:auto;z-index:5}
 .simpleHuntClock {display:flex;align-items:center;gap:5px}
 .simpleHuntClock dl {flex:1;min-width:0}
 .timerFlags {display:inline-flex;align-items:center;gap:4px}
