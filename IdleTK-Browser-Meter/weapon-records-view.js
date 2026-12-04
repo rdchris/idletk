@@ -41,7 +41,7 @@ async function refreshWeaponRecords(){
       if(entry?.revision!==meta.revision){
         if(!weaponRecordIndex.size)$('wrStatus').textContent='Indexing hunt '+(index.size+1)+' of '+revisions.length+'…';
         const rows=await rawWeaponHunt(meta.id,effective);
-        const record=leaderboardCapture(rows).eligible?summarizeWeaponRecordHunt(rows):null;
+        const record=qualifiesLeaderboardDuration(leaderboardCapture(rows).ms)?summarizeWeaponRecordHunt(rows):null;
         entry={id:[cache,meta.id],revision:meta.revision,record};
         await transact('reviews','readwrite',store=>store.put(entry));
       }

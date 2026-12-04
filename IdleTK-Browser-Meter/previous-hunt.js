@@ -55,8 +55,8 @@ async function withPreviousHunt(report,{completionScreen=false}={}){
     }
     if(isExcluded||!h.complete||h.excluded||excluded.has(h.id)||!(h.ms>0))return;
     const compare=fullComparison&&meetsHuntMinimum(h.ms);
-    const rankEligible=qualifiesLeaderboardDuration(h.ms)&&meetsPartyRankMinimum(h.confirmedSentryMs);
-    const timeEligible=qualifiesLeaderboardDuration(h.ms)&&meetsPartyRankMinimum(h.sentryMs);
+    const rankEligible=meetsHuntMinimum(h.ms)&&meetsPartyRankMinimum(h.confirmedSentryMs);
+    const timeEligible=meetsHuntMinimum(h.ms)&&meetsPartyRankMinimum(h.sentryMs);
     if(!rankEligible&&!timeEligible&&!compare&&!completionScreen)return;
     const roomYields=Array.from(segments.values(),s=>({key:s.room,cave:s.cave,ms:s.duration,damage:s.hasDamage}));
     const exact=comparisonCave({completed:true,duration:h.ms,started:0,roomYields});
@@ -150,7 +150,7 @@ function recentHuntComparison(current,hunts,metric){
 }
 
 function brokeHuntRecord(current,priorBest){
-  return qualifiesLeaderboardDuration(current.duration)&&meetsPartyRankMinimum(current.confirmedSentryMs)&&Number.isFinite(current.rankRate)&&!!priorBest&&current.rankRate>priorBest.xpRate;
+  return meetsHuntMinimum(current.duration)&&meetsPartyRankMinimum(current.confirmedSentryMs)&&Number.isFinite(current.rankRate)&&!!priorBest&&current.rankRate>priorBest.xpRate;
 }
 
 function comparisonMembers(report){

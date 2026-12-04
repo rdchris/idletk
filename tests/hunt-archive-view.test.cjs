@@ -312,7 +312,7 @@ test('the visible party leaderboard reranks on each committed hunt and loads mis
   assert.equal(reads, 2);
   assert.deepEqual(table.children, ['exact']);
   assert.equal($('rankLatest').hidden, false);
-  assert.match($('rankLatestStatus').textContent, /longer than 15 minutes/);
+  assert.match($('rankLatestStatus').textContent, /at least 15 minutes/);
   let opened;
   env.openArchivedHunt = async id => { opened = id; };
   $('rankLatestOpen').onclick();

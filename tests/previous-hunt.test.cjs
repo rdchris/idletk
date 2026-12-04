@@ -161,7 +161,7 @@ test('Hunt Complete shows the four latest completed parties in the exact cave, i
   const long=await read('later',{completionScreen:true});
   assert.equal(long.previousHunt.ended,1900000);
   assert.deepEqual(Array.from(long.caveHistory.leaders,r=>r.id),[]);
-  assert.deepEqual(Array.from(long.caveHistory.withCharms.leaders,r=>r.id),[]);
+  assert.deepEqual(Array.from(long.caveHistory.withCharms.leaders,r=>r.id),['baseline','later']);
 });
 
 test('Hunt Complete keeps the current party for first, unknown and excluded caves',async()=>{
