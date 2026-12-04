@@ -41,7 +41,7 @@ test('the hunting timer uses the cave’s highest-level boss facing south before
     }
   };
   const art=context.readHuntingBoss.call(scene);
-  assert.deepEqual({...art},{map:'TK060252',name:'Elder dragon',image});
+  assert.deepEqual({...art},{map:'TK060252',name:'Elder dragon',frameWidth:128,image});
   assert.deepEqual(keys,['elder_dragon']);
   assert.deepEqual(drawn,[['boss sheet',24,60,128,64,0,0,96,48]]);
 });
@@ -99,7 +99,7 @@ test('the timer shows three idle members with bored poses and assigns stable, di
     getAttribute:name=>attributes.get(name),setAttribute:(name,value)=>attributes.set(name,value)};
   const elements={
     huntingTimerParty:formation,
-    huntingTimerBoss:{getAttribute(name){return this[name]}},
+    huntingTimerBoss:{dataset:{},getAttribute(name){return this[name]}},
     huntingTimerBossPlaceholder:{},
     huntingTimerBossName:{},
     huntingTimerCave:{},

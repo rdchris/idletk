@@ -993,9 +993,9 @@ body.hidePortraits #combatBreakdown :is(#partyFaces,.shareLegend .shareArt) {vis
   background:linear-gradient(90deg,var(--hud-line),transparent);
 }
 .timerPanels {
-  display:grid;grid-template-columns:minmax(0,63fr) minmax(0,37fr);gap:6px;margin-top:6px;
+  display:grid;grid-template-columns:minmax(0,65fr) minmax(0,35fr);gap:6px;margin-top:6px;
 }
-.huntingTimer {--hunt-boss-height:108px;min-width:0;display:grid;container-type:inline-size}
+.huntingTimer {--hunt-boss-height:144px;--party-sprite-height:144px;min-width:0;display:grid;container-type:inline-size}
 .huntingEncounter,.crafterTimers li {
   display:grid;min-width:0;margin:0;
   padding:5px 6px;text-align:center;border:1px solid #80583b;border-radius:5px;background:#291e17;
@@ -1030,11 +1030,11 @@ body.hidePortraits #combatBreakdown :is(#partyFaces,.shareLegend .shareArt) {vis
   display:block;width:auto;max-width:224px;
   object-fit:contain;image-rendering:pixelated;flex:none;
 }
-.timerParty .timerMemberPortrait {height:144px;min-width:0;max-width:min(224px,100%);flex:0 1 auto;object-position:center bottom;filter:drop-shadow(0 1px #1b130f)}
+.timerParty .timerMemberPortrait {height:var(--party-sprite-height);min-width:0;max-width:min(224px,100%);flex:0 1 auto;object-position:center bottom;filter:drop-shadow(0 1px #1b130f)}
 .timerOpponent {display:flex;gap:5px;flex:none}
 .timerEnemy {max-width:152px}
-.timerBoss {display:grid;place-items:center;width:var(--hunt-boss-height);height:var(--hunt-boss-height)}
-.timerBoss img {width:var(--hunt-boss-height);height:var(--hunt-boss-height);object-fit:contain;object-position:center bottom;image-rendering:pixelated;filter:drop-shadow(0 1px #1b130f)}
+.timerBoss {display:grid;place-items:center;width:100%;min-height:var(--hunt-boss-height)}
+.timerBoss img {width:var(--enemy-art-width,100%);max-width:100%;height:auto;align-self:end;object-fit:contain;object-position:center bottom;image-rendering:pixelated;filter:drop-shadow(0 1px #1b130f)}
 .timerBoss span {color:#ab8260;font:700 19px/1 var(--display)}
 .timerVersus {
   display:grid;place-items:center;width:20px;height:17px;flex:none;align-self:end;
@@ -1073,7 +1073,6 @@ body.hidePortraits #combatBreakdown :is(#partyFaces,.shareLegend .shareArt) {vis
 }
 /* Scale the encounter to its own card so four portraits fit beside the boss. */
 @container (max-width:580px) {
-  .huntingEncounter {--hunt-boss-height:clamp(48px,15cqi,82px)}
   .timerEnemy {max-width:clamp(74px,23cqi,130px)}
 }
 @media(max-width:1180px) {
@@ -1315,7 +1314,7 @@ body>header img {width:28px;height:28px}
 /* Keep each loadout under its wielder, with the enemy on the last portrait row. */
 .huntingEncounter {grid-template-rows:auto;align-content:start}
 .huntFormation {
-  display:grid;grid-template-columns:repeat(var(--party-columns,1),minmax(0,1fr)) auto minmax(0,var(--enemy-column,116px));
+  display:grid;grid-template-columns:repeat(var(--party-columns,1),minmax(0,1fr)) auto minmax(0,var(--enemy-track,var(--enemy-column,116px)));
   gap:0;align-items:end;padding:0;text-align:center
 }
 .huntFormation .timerLineup,.huntFormation .timerParty,
@@ -1344,8 +1343,16 @@ body>header img {width:28px;height:28px}
 .huntXpReading span {font:600 11px/1.2 system-ui,sans-serif}
 .huntXpReading strong {font:600 13px/1.3 var(--display);font-variant-numeric:tabular-nums}
 .huntingEncounter:not([data-in-cave]) .huntXpReading {display:none}
-.huntEnemyReadings .timerSkills {margin:0;padding:0;border:0;text-align:center}
-.huntEnemyReadings .timerSkills h3 {margin:0 0 2px;font-size:11px}
+.huntFormation>.timerSkills {
+  grid-column:1 / span var(--party-columns);grid-row:1;justify-self:start;align-self:start;
+  margin:0;padding:1px 0 0 2px;border:0;text-align:left
+}
+.huntFormation>.timerSkills h3 {font-size:12px;margin:0 0 3px}
+.huntFormation>.timerSkills .timerFlagTip {left:0;right:auto}
+@container (max-width:460px) {
+  .huntFormation>.timerSkills:has(.timerFlags:not([hidden])) {display:flex;align-items:center;gap:6px;grid-column:1/-1}
+  .huntFormation:has(.timerFlags:not([hidden])) :is(.timerLineup h3,.timerBossCaption) {margin-top:28px}
+}
 .timerEquipment img {width:23px;height:19px;object-fit:contain;image-rendering:pixelated}
 .timerEquipment small {font-size:10px;color:var(--amber)}
 .huntingEncounter[data-has-party] .huntFormation::after {
