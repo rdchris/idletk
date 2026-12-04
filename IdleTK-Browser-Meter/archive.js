@@ -36,5 +36,5 @@ async function refresh(){
   }
   profiles.clear();for(const [name,p] of next)profiles.set(name,p);
 }
-$('refresh').onclick=()=>{refresh().catch(fail);refreshVisibleHuntArchive()};
+$('refresh').onclick=()=>{refresh().catch(fail);refreshHuntArchive().catch(fail)};
 refresh().catch(fail);

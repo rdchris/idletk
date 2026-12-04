@@ -183,7 +183,6 @@ $('refresh').addEventListener('click',refreshRecruitPowerRankings);
 archiveCheckpoints.addEventListener('message',({data})=>{
   if(data?.finished||(data?.changedHunts?.length&&!Object.hasOwn(data,'liveHunt')))refreshRecruitPowerRankings();
 });
-$('archiveOverkill').hidden=embeddedArchive;
 bindOverkillSwitch($('archiveOverkillToggle'),refreshArchiveDamage);
 window.addEventListener('hashchange',openArchivePage);
 setupXpProgress();

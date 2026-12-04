@@ -2,6 +2,7 @@
 let databasePromise;
 const compactArchiveStores=['huntEvidence','huntRevisions'];
 const compactEvidenceCache=new Map();
+const widgetOverkillPrefix='ledger-widget-hide-overkill-';
 const overkillPreference='ledger-hide-overkill';
 let hideOverkill=globalThis.localStorage?.getItem(overkillPreference)==='true';
 

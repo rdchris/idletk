@@ -88,16 +88,6 @@ h2,summary {font-family:var(--title)}
   border:1px solid transparent;border-radius:5px;background:transparent;box-shadow:none;
   color:#f5e3c8;font:600 13px/1.25 system-ui,sans-serif;text-align:left;text-decoration:none;overflow-wrap:anywhere;
 }
-.navigationIcon {flex:none;object-fit:contain;image-rendering:pixelated}
-.navigationXpIcon {
-  flex:none;width:15px;height:14px;
-  background:
-    linear-gradient(90deg,#a2783a 2px,#d1a862 2px) 0 9px / 3px 4px no-repeat,
-    linear-gradient(90deg,#b78c45 2px,#e0bc72 2px) 4px 7px / 3px 6px no-repeat,
-    linear-gradient(90deg,#c89e54 2px,#f2d290 2px) 8px 4px / 3px 9px no-repeat,
-    linear-gradient(90deg,#dcba6c 2px,#ffe2a1 2px) 12px 1px / 3px 12px no-repeat,
-    linear-gradient(#b39b63,#b39b63) 0 13px / 15px 1px no-repeat;
-}
 .navigationGroup [data-view]:hover {background:#503826;color:#fff1d4}
 .navigationGroup [aria-current=page] {background:#efd5a4;color:#302115;border-color:#f8e3b8}
 .navigationGroup [aria-current=page]:hover {background:#f7e3bb;color:#302115}
@@ -105,10 +95,7 @@ h2,summary {font-family:var(--title)}
 :is(#archiveRefresh,#connect,#disconnect):disabled {opacity:.6}
 .damageTitle {display:flex;align-items:center;justify-content:space-between;gap:8px}
 .damageTitle h2 {min-width:0;overflow-wrap:anywhere}
-#archiveOverkill {flex:none;min-height:32px}
-@media(max-width:480px) {
-  #archiveOverkill .overkillState {display:none}
-}
+#archiveOverkill .overkillState {width:auto;min-width:2em}
 .wrBanner > :first-child {flex:1;min-width:0}
 .overkillSwitch {
   position:relative;display:inline-flex;align-items:center;gap:7px;min-height:44px;
@@ -889,7 +876,6 @@ body.hidePortraits #combatBreakdown :is(#partyFaces,#partyShareLegend .shareArt)
 .settingsBody p {margin:8px 0;line-height:1.55}
 .settingsBody label {display:flex;align-items:center;gap:7px;min-height:34px;font-weight:650}
 .settingsShortcut {flex:none}
-.settingsButton .navigationIcon {width:16px;height:16px}
 .settingsButton {
   display:inline-flex;align-items:center;gap:6px;min-height:32px;
   padding:5px 10px;border:1px solid var(--theme-trim,#8e6649);
@@ -1246,7 +1232,6 @@ body>header img {width:28px;height:28px}
   display:flex; align-items:center; gap:5px; padding:2px 2px 4px;
   border-bottom:1px solid #76563e; color:#f2c994; font-size:12px;
 }
-.meterToolbar .navigationGroup img { flex:none; object-fit:contain; image-rendering:pixelated; }
 .meterToolbar .navigationGroup ul {
   display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:2px; padding-top:3px;
 }

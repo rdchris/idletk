@@ -1,18 +1,10 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Poet companion</title><link rel="icon" type="image/png" sizes="16x16" href="icons/charm-window-16.png"><link rel="icon" type="image/png" sizes="32x32" href="icons/charm-window-32.png"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="ledger.css"><link rel="stylesheet" href="compact-combat.css"><link rel="stylesheet" href="panel-views.css"><link rel="stylesheet" href="themes.css"><script src="themes.js"></script><script defer src="app-version.js"></script></head>
 <body class="meter"><a class="skip" href="#main">Skip to dashboard</a><header><img src="icons/charm-header.png" width="40" height="40" alt=""><div class="mastTitle"><h1>Poet companion <small class="appVersion" id="appVersion" title="Extension version"></small></h1><div id="status" role="status" data-live="false">Not recording</div>
-<div class="calculationControls" role="group" aria-labelledby="meterCalculationsLabel">
-<span id="meterCalculationsLabel" class="meterGroupLabel">Calculations</span>
-<label class="overkillSwitch" title="Set the damage basis for all widgets and the archive">
-  <span>Include overkill damage</span><input id="globalOverkillToggle" type="checkbox">
-  <span class="overkillTrack" aria-hidden="true"></span><span class="overkillState" aria-hidden="true"></span>
-</label>
-</div>
 </div>
 <div id="meterControls" role="group" aria-labelledby="meterActionsLabel">
 <span id="meterActionsLabel" class="meterGroupLabel">Actions</span>
 <div class="meterActionButtons">
 <button type="button" id="connect" class="needsConnection">Connect to IdleTK</button>
-<button type="button" id="archiveRefresh" aria-label="Refresh archive" disabled>Refresh archive</button>
 <button type="button" id="disconnect" hidden disabled>Disconnect</button>
 </div></div>
 <nav id="settingsShortcut" class="settingsShortcut" aria-label="Application"></nav>

@@ -42,29 +42,7 @@ let configuredWidget='';
 function widgetExcludesOverkill(id){
   return widgetDamageModes.get(id)===true;
 }
-const globalOverkillToggle=$('globalOverkillToggle');
-function syncGlobalOverkill(){
-  const mixed=[...widgetDamageModes.values()].some(mode=>mode!==hideOverkill);
-  globalOverkillToggle.checked=!hideOverkill;
-  globalOverkillToggle.indeterminate=mixed;
-  globalOverkillToggle.labels[0].querySelector('.overkillState').textContent=mixed?'Mixed':hideOverkill?'Off':'On';
-}
-function applyGlobalOverkill(effective){
-  hideOverkill=effective;
-  for(const [id,key] of widgetDamageKeys){
-    localStorage.setItem(key,String(effective));
-    widgetDamageModes.set(id,effective);
-  }
-  syncWidgetOverkill();
-  redrawMeterPreferences();
-}
-globalOverkillToggle.addEventListener('change',()=>{
-  const effective=!globalOverkillToggle.checked;
-  localStorage.setItem(overkillPreference,String(effective));
-  applyGlobalOverkill(effective);
-});
 function syncWidgetOverkill(){
-  syncGlobalOverkill();
   widgetOverkillToggle.checked=!widgetExcludesOverkill(configuredWidget);
   widgetOverkillState.textContent=widgetOverkillToggle.checked?'On':'Off';
 }
@@ -89,7 +67,7 @@ window.addEventListener('storage',event=>{
 function widgetConfigureButton(panel,label){
   const usesDamage=panel.hasAttribute('data-widget-damage'),id=panel.id;
   if(usesDamage){
-    const key='ledger-widget-hide-overkill-'+id;
+    const key=widgetOverkillPrefix+id;
     widgetDamageKeys.set(id,key);
     // Use the existing meter mode as the starting value for each new widget preference.
     if(localStorage.getItem(key)===null)localStorage.setItem(key,String(hideOverkill));
@@ -119,14 +97,7 @@ function widgetConfigureButton(panel,label){
 const archiveFrame=$('archiveView');
 const libraryBar=document.querySelector('.libraryBar');
 const meterToolbar=libraryBar.parentElement;
-const archiveRefresh=$('archiveRefresh');
 const skip=document.querySelector('.skip');
-function syncArchiveRefresh(){
-  archiveRefresh.disabled=archiveFrame.hidden||isSettingsView(meterNavigation.current)||
-    !archiveFrame.contentDocument?.getElementById('refresh');
-}
-archiveFrame.addEventListener('load',syncArchiveRefresh);
-archiveRefresh.onclick=()=>archiveFrame.contentDocument?.getElementById('refresh')?.click();
 function focusArchive(){
   // Focus the inner skip target after a first visit has loaded the archive.
   if(!archiveFrame.hidden)archiveFrame.contentDocument?.getElementById('main')?.focus();
@@ -231,7 +202,6 @@ window.addEventListener('panelviewchange',()=>{
   renderTimers();
   redrawMeterPreferences();
 });
-syncGlobalOverkill();
 readMinimizedPanels();
 updateDashboardPanels();
 new ResizeObserver(([entry])=>{
@@ -240,7 +210,8 @@ new ResizeObserver(([entry])=>{
 }).observe(meterToolbar);
 window.addEventListener('storage',event=>{
   if(event.key!==overkillPreference && event.key!==null)return;
-  applyGlobalOverkill(localStorage.getItem(overkillPreference)==='true');
+  hideOverkill=localStorage.getItem(overkillPreference)==='true';
+  redrawMeterPreferences();
 });
 new ResizeObserver(()=>draw(true)).observe($('partyPie'));
 
@@ -254,7 +225,6 @@ function markView(view){
   }
   meterNavigation.mark(view);
   if(!isSettingsView(view))settingsOpenedFromLive=false;
-  syncArchiveRefresh();
 }
 function setArchiveRoute(hash){
   const frame=archiveFrame.contentWindow;

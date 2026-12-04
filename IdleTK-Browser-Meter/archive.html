@@ -1,9 +1,5 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Poet companion &middot; Hunt archive</title><link rel="icon" type="image/png" sizes="16x16" href="icons/charm-window-16.png"><link rel="icon" type="image/png" sizes="32x32" href="icons/charm-window-32.png"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="ledger.css"><link rel="stylesheet" href="power-board.css"><link rel="stylesheet" href="hunt-simulator.css"><link rel="stylesheet" href="hunt-archive.css"><link rel="stylesheet" href="weapon-records.css"><link rel="stylesheet" href="panel-views.css"><link rel="stylesheet" href="themes.css"><script src="themes.js"></script><script src="display-number.js"></script><script src="historical-targeting.js"></script><script defer src="app-version.js"></script></head><body class="archive"><a class="skip" href="#main">Skip to archive</a>
-<header><img src="icons/charm-header.png" width="40" height="40" alt=""><h1>Poet companion <small class="appVersion" id="appVersion" title="Extension version"></small></h1><button id="refresh">Refresh archive</button>
-<label id="archiveOverkill" class="overkillSwitch" title="Off caps damage at the target’s remaining HP." hidden>
-  <span>Include overkill damage</span><input id="archiveOverkillToggle" type="checkbox" role="switch" checked>
-  <span class="overkillTrack" aria-hidden="true"></span><span class="overkillState" aria-hidden="true">On</span>
-</label>
+<header><img src="icons/charm-header.png" width="40" height="40" alt=""><h1>Poet companion <small class="appVersion" id="appVersion" title="Extension version"></small></h1>
 <nav id="settingsShortcut" class="settingsShortcut" aria-label="Application"></nav>
 </header><nav id="archiveNav" aria-label="Archive sections"></nav><main id="main" tabindex="-1">
 <p id="notice" role="status"></p>
@@ -244,10 +240,18 @@
       <span class="themePickerControl"><select data-theme-picker aria-labelledby="settingsThemeLabel"><option value="default">Current (default)</option></select></span>
     </label>
   </div>
+  <div class="settingsCard" role="group" aria-labelledby="calculationsTitle">
+    <h3 id="calculationsTitle">Calculations</h3>
+    <label id="archiveOverkill" class="overkillSwitch" title="Off caps damage at the target’s remaining HP.">
+      <span>Include overkill damage</span><input id="archiveOverkillToggle" type="checkbox" checked>
+      <span class="overkillTrack" aria-hidden="true"></span><span class="overkillState" aria-hidden="true">On</span>
+    </label>
+  </div>
   <div class="settingsCard" role="group" aria-labelledby="archiveSettingsTitle">
     <h3 id="archiveSettingsTitle">Archive</h3>
-    <p class="settingsHint">Export or restore a local backup, or manage private hunt sync.</p>
-    <a id="openBackups" class="settingsButton" href="#backups"><img class="navigationIcon" src="icons/menu-chest.png" width="16" height="16" alt="">Backups &amp; Sync</a>
+    <p class="settingsHint">Refresh hunt records, manage local backups, or sync hunts privately.</p>
+    <button id="refresh">Refresh archive</button>
+    <a id="openBackups" class="settingsButton" href="#backups">Backups &amp; Sync</a>
   </div>
 </div>
 </section><section id="backups" data-archive-view="icons/relic-pouch.png" data-view-group="syncPanel localBackupPanel" aria-labelledby="backups-title" hidden>
