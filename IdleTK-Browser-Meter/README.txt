@@ -268,7 +268,7 @@ The archive retains full damage and the HP-capped amounts together. Earlier posi
 
 Theme artwork
 -------------
-Optional shrine, clan, and subpath themes feature NexusTK pixel art documented by Nexus Atlas. The companion packages static sprites and location details for offline use. Totem sprites are from the NPC Subpath guide and their statues are from the four Vale altar maps. Clan gardens and helmets are from the Bear, Oceana, Phoenix, and Tiger clan profiles. Subpath details use the Druid, Diviner, Geomancer, and Ranger home maps and items, and the Muse insignia and Islets map.
+Optional shrine, clan, and subpath themes feature NexusTK pixel art documented by Nexus Atlas. The companion packages static sprites and location details for offline use. Totem sprites are from the NPC Subpath guide and their statues are from the four Vale altar maps. Clan gardens and helmets are from the Bear, Oceana, Phoenix, and Tiger clan profiles. All twelve player-run subpath themes pair a home map with a documented item. Settings names the location and item in the preview.
 https://www.nexusatlas.com/quests/npcsubpath.php
 https://www.nexusatlas.com/60atlas/vale.php
 https://www.nexusatlas.com/clans/index.php

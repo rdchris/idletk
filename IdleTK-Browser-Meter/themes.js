@@ -35,11 +35,18 @@
       ["tiger-garden", "Tiger Clan", "Tiger Clan Garden"],
     ]],
     ['Subpath homes', [
-      ["druid-grove", "Druid", "Sacred Grove"],
-      ["diviner-hall", "Diviner", "Tao te Ching"],
-      ["geomancer-cave", "Geomancer", "Geomancer’s Cave"],
-      ["muse-islets", "Muse", "Islets · Muse Gardens"],
-      ["ranger-paradise", "Ranger", "Ranger’s Paradise"],
+      ["barbarian-cave", "Barbarian", "Barbarian Cave", "Tiger skull helm"],
+      ["chongun-gateway", "Chongun", "Immortal’s Gateway", "Honor shield"],
+      ["diviner-hall", "Diviner", "Tao te Ching", "Crystal ball"],
+      ["do-sanhae", "Do", "Sanhae", "Do blade"],
+      ["druid-grove", "Druid", "Sacred Grove", "Crown of Druantia"],
+      ["geomancer-cave", "Geomancer", "Geomancer’s Cave", "Elemental orbs"],
+      ["merchant-hall", "Merchant", "Merchant Grand Hall", "Gold bangle"],
+      ["monk-sanctum", "Monk", "Wisdom’s Ascent", "Bosatsu beads"],
+      ["muse-islets", "Muse", "Islets · Muse Gardens", "Musical charm"],
+      ["ranger-paradise", "Ranger", "Ranger’s Paradise", "Wilderness bow"],
+      ["shaman-valley", "Shaman", "Shaman Valley", "Spirit drum"],
+      ["spy-grotto", "Spy", "Stealth Grotto", "Skeleton key"],
     ]],
   ];
   const themesById = new Map(groups.flatMap(([, themes]) => themes.map(theme => [theme[0], theme])));
@@ -57,6 +64,8 @@
       root.style.setProperty('--theme-art', `url("icons/themes/${currentTheme}.png")`);
     }
     const place = themesById.get(currentTheme)?.[2];
+    const item = themesById.get(currentTheme)?.[3];
+    root.toggleAttribute('data-subpath-item', Boolean(item));
     root.toggleAttribute('data-theme-scene', Boolean(place));
     if (place) root.style.setProperty('--theme-scene', `url("icons/themes/${currentTheme}.webp")`);
     else root.style.removeProperty('--theme-scene');
@@ -68,7 +77,7 @@
         const landscape = preview.querySelector('img');
         if (place) landscape.src = 'icons/themes/' + currentTheme + '.webp';
         else landscape.removeAttribute('src');
-        preview.querySelector('figcaption').textContent = place || '';
+        preview.querySelector('figcaption').textContent = item ? place + ' · ' + item : place || '';
       }
     }
   }

@@ -384,6 +384,31 @@
 }
 
 /* Give the masthead the selected insignia while the game readings keep their own art. */
+:root[data-poet-theme="barbarian-cave"] {
+  --theme-base:#473327; --theme-sheet:#eee2c8; --theme-trim:#ad8f65; --theme-highlight:#f1cd91;
+}
+:root[data-poet-theme="chongun-gateway"] {
+  --theme-base:#383143; --theme-sheet:#ebe4df; --theme-trim:#a39791; --theme-highlight:#e8c797;
+}
+:root[data-poet-theme="do-sanhae"] {
+  --theme-base:#303d2b; --theme-sheet:#eae8d7; --theme-trim:#939778; --theme-highlight:#eed3a4;
+}
+:root[data-poet-theme="merchant-hall"] {
+  --theme-base:#30394a; --theme-sheet:#efe8d7; --theme-trim:#9c9478; --theme-highlight:#f2d184;
+}
+:root[data-poet-theme="monk-sanctum"] {
+  --theme-base:#3e302c; --theme-sheet:#ece6d4; --theme-trim:#a38e79; --theme-highlight:#e7c4a1;
+}
+:root[data-poet-theme="shaman-valley"] {
+  --theme-base:#333c2d; --theme-sheet:#ebe5d5; --theme-trim:#92916d; --theme-highlight:#efbc88;
+}
+:root[data-poet-theme="spy-grotto"] {
+  --theme-base:#2d362b; --theme-sheet:#e4e6d7; --theme-trim:#899479; --theme-highlight:#d3ce93;
+}
+[data-subpath-item] #meterIdleTitle::before {
+  content:""; display:inline-block; width:24px; height:24px; margin-inline-end:7px; vertical-align:middle;
+  background:var(--theme-art) center / contain no-repeat; image-rendering:pixelated;
+}
 [data-poet-theme] :is(.meter,.archive) > header > img:first-child {
   content:var(--theme-art);object-fit:contain;image-rendering:pixelated;
 }
