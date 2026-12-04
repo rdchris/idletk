@@ -1,4 +1,15 @@
 /* The existing appearance remains the default when the document has no theme. */
+@font-face {
+  font-family:BaramTK;
+  src:url("fonts/baram-tk.woff2") format("woff2");
+  font-display:swap;
+}
+[data-poet-font="baram"] { --app-font:BaramTK, "Courier New", monospace; }
+[data-poet-font="system"] { --app-font:system-ui, sans-serif; }
+/* Component font shorthands still supply their original sizes, weights and line heights. */
+[data-poet-font] body, [data-poet-font] body * { font-family:var(--app-font) !important; }
+.settingsCard .fontPicker { display:flex; flex-wrap:wrap; margin-block-start:8px; }
+[data-poet-theme] .fontPicker select { padding-inline-start:7px; }
 .themePicker {
   display: inline-flex;
   align-items: center;

@@ -53,6 +53,20 @@
   const root = document.documentElement;
   let picker;
   let currentTheme;
+  const fontPreference = 'ledger-font';
+
+  function applyFont(value) {
+    const font = value === 'baram' || value === 'system' ? value : 'default';
+    if (font === 'default') delete root.dataset.poetFont;
+    else root.dataset.poetFont = font;
+    const select = document.querySelector('[data-font-picker]');
+    if (select) select.value = font;
+  }
+
+  function restoreFont() {
+    try { applyFont(localStorage.getItem(fontPreference)); }
+    catch { applyFont('default'); }
+  }
 
   function applyTheme(id) {
     currentTheme = themesById.has(id) ? id : 'default';
@@ -91,11 +105,21 @@
   }
 
   restoreTheme();
+  restoreFont();
   window.addEventListener('storage', event => {
     if (event.key === preference || event.key === null) restoreTheme();
+    if (event.key === fontPreference || event.key === null) restoreFont();
   });
 
   document.addEventListener('DOMContentLoaded', () => {
+    const fontPicker = document.querySelector('[data-font-picker]');
+    if (fontPicker) {
+      restoreFont();
+      fontPicker.addEventListener('change', () => {
+        applyFont(fontPicker.value);
+        try { localStorage.setItem(fontPreference, fontPicker.value); } catch {}
+      });
+    }
     picker = document.querySelector('[data-theme-picker]');
     if (!picker) return;
 
