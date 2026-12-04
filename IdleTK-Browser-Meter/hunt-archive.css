@@ -18,7 +18,10 @@
 .huntPowerCards .rankCave { overflow-wrap: anywhere; }
 .huntPowerCards .rankHuntLink { white-space: normal; }
 .huntPowerSample { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; color: #e5c9a1; font-size: 12px; }
-.huntPowerCards .huntRankCard[data-stale] { filter: grayscale(1); }
+.comboResults { border-top:1px solid var(--theme-trim,#80583b); padding-top:6px; }
+.comboResults > span { margin-inline-start:.6em; }
+.comboResults ol { margin:4px 0 0; padding-inline-start:2em; }
+.comboResults li > strong { margin-inline-start:.75em; font-variant-numeric:tabular-nums; }
 .huntPowerCards .huntRankCard:not([data-stale]) .huntPowerStale { display: none; }
 .archiveHistoryBody h3 {
   margin: 0 0 10px;

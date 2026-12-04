@@ -65,7 +65,7 @@ function collectHuntPowerSegments(rows, hunt) {
   return results;
 }
 
-function addHuntPowerReading(board, entry, segment) {
+function addHuntPowerReading(board, entry, segment, limit) {
   let total = board.get(entry.key);
   if (!total) {
     total = {key:entry.key, label:entry.label, detail:entry.detail, actor:entry.actor, members:entry.members, hunt:segment.hunt, ended:segment.ended,
@@ -73,8 +73,8 @@ function addHuntPowerReading(board, entry, segment) {
       capMs:0, capArea:0, sentryCapMs:0, sentryCapArea:0};
     board.set(entry.key, total);
   }
-  const ms = Math.min(huntPowerHour - total.ms, segment.ms);
-  if (!ms && (total.ms>=huntPowerHour || segment.ms || !(segment.xp > 0))) return;
+  const ms = Math.min(limit - total.ms, segment.ms);
+  if (!ms && (total.ms>=limit || segment.ms || !(segment.xp > 0))) return;
   // Only segment totals are archived. Prorate the oldest segment when the window cuts through it.
   const fraction = segment.ms ? ms / segment.ms : 1;
   const add = (accumulated, value) => accumulated !== null && Number.isFinite(value) ? accumulated + fraction * value : null;
@@ -98,7 +98,7 @@ function addHuntPowerReading(board, entry, segment) {
   }
 }
 
-function buildHuntPowerBoards(segments, xpOnly = false) {
+function buildHuntPowerBoards(segments, xpOnly = false, limit = huntPowerHour) {
   const recruits = new Map(), groups = new Map();
   if(xpOnly){
     const hunts=new Map();
@@ -111,8 +111,8 @@ function buildHuntPowerBoards(segments, xpOnly = false) {
   }
   for (const segment of segments.sort((a, b) => b.ended - a.ended || a.hunt.localeCompare(b.hunt) || b.offset - a.offset)) {
     if(!segment.ms&&!xpOnly)continue;
-    for (const entry of segment.recruits) addHuntPowerReading(recruits, entry, segment);
-    if (segment.group) addHuntPowerReading(groups, segment.group, segment);
+    for (const entry of segment.recruits) addHuntPowerReading(recruits, entry, segment, limit);
+    if (segment.group) addHuntPowerReading(groups, segment.group, segment, limit);
   }
   const dps = (damage, ms) => Number.isFinite(damage) && ms > 0 ? damage * 1000 / ms : null;
   const cap = (area, coverage, ms) => ms > 0 && coverage >= ms * .95 ? area / coverage : null;
@@ -126,6 +126,29 @@ function buildHuntPowerBoards(segments, xpOnly = false) {
     });
   }
   return {recruits:scores(recruits), groups:scores(groups)};
+}
+
+function huntPowerHistory(hunts, scope, metric, weighted, includeCharms) {
+  const combos = new Map();
+  for (const hunt of hunts) {
+    const basis = ['rate', 'xp'].includes(metric) ? hunt.xp : hunt.all;
+    for (const entry of huntBoardXp(basis[scope], includeCharms)) {
+      const score = huntScore(entry, metric, weighted);
+      if (!Number.isFinite(score)) continue;
+      if (!combos.has(entry.key)) combos.set(entry.key, []);
+      combos.get(entry.key).push({hunt:entry.hunt, ended:entry.ended, score});
+    }
+  }
+  for (const results of combos.values()) {
+    results.sort((a, b) => b.score - a.score || b.ended - a.ended || a.hunt.localeCompare(b.hunt));
+  }
+  return combos;
+}
+
+function huntPowerMetrics(segments, limit) {
+  const all = buildHuntPowerBoards(segments, false, limit);
+  const xp = segments.some(s => s.xpCapped || s.xpCap) ? buildHuntPowerBoards(segments, true, limit) : all;
+  return {all, xp};
 }
 
 function isStaleHuntPower(lastHunted, now) {
@@ -145,9 +168,9 @@ function setupHuntPowerRankings() {
   function scopedBoards(filters) {
     const key = JSON.stringify(filters);
     if (boards && filterKey === key) return boards;
-    const segments = [...samples.values()].filter(hunt => matchesBestHunt(hunt.context, filters)).flatMap(hunt => hunt.segments);
-    const all = buildHuntPowerBoards(segments);
-    boards = {all, xp:segments.some(s => s.xpCapped || s.xpCap) ? buildHuntPowerBoards(segments, true) : all};
+    const matching = [...samples.values()].filter(hunt => matchesBestHunt(hunt.context, filters));
+    boards = huntPowerMetrics(matching.flatMap(hunt => hunt.segments), huntPowerHour);
+    boards.hunts = matching.map(hunt => hunt.totals ??= huntPowerMetrics(hunt.segments, Infinity));
     filterKey = key;
     return boards;
   }
@@ -174,6 +197,7 @@ function setupHuntPowerRankings() {
     const rows = huntBoardXp(basis[scope], includeCharms).map(entry => ({...entry, score:huntScore(entry, metric, weighted)}))
       .sort((a, b) => compareValues(a.score, b.score, true) || b.ended - a.ended ||
         a.label.localeCompare(b.label) || (a.detail || '').localeCompare(b.detail || ''));
+    const history = huntPowerHistory(boards.hunts, scope, metric, weighted, includeCharms);
     let previous, place;
     root.replaceChildren();
     const filtered = filters.cave || filters.party || filters.mana || filters.vita;
@@ -208,6 +232,21 @@ function setupHuntPowerRankings() {
       const score = lineupElement(primary, 'strong', '', boardValue(metric, entry.score));
       if (entry.score !== null && metric !== 'sentryMs') score.title = comparisonNumber.format(entry.score);
       renderHuntParty(card, entry, lineupProfiles, undefined, {compact:true, celebrate:rank === 1});
+      const results = history.get(entry.key) || [];
+      if (results.length) {
+        const summary = lineupElement(card, 'div', 'comboResults');
+        const average = results.reduce((sum, result) => sum + result.score, 0) / results.length;
+        lineupElement(summary, 'strong', '', 'Average ' + label + ' · ' + boardValue(metric, average));
+        lineupElement(summary, 'span', '', 'Across ' + results.length + (results.length === 1 ? ' hunt' : ' hunts'));
+        const list = lineupElement(summary, 'ol', '');
+        list.setAttribute('aria-label', 'Top hunt results by ' + label);
+        for (const result of results.slice(0, 5)) {
+          const row = lineupElement(list, 'li', '');
+          const resultLink = lineupElement(row, 'a', 'rankHuntLink', dates.format(result.ended));
+          resultLink.href = '#history/hunt/' + encodeURIComponent(result.hunt) + (entry.actor ? '/' + encodeURIComponent(entry.actor) : '');
+          lineupElement(row, 'strong', '', boardValue(metric, result.score));
+        }
+      }
       if (entry.key === focused) link.focus({preventScroll:true});
     }
     ageRows();

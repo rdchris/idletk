@@ -29,8 +29,9 @@ function betterRecruitPowerRecord(candidate,prior){
 }
 
 function buildRecruitPowerRankings(hunts){
-  const bests=new Map();
+  const combos=new Map();
   for(const [id,hunt] of hunts){
+    const bests=new Map();
     for(const r of hunt.records){
       const player=hunt.players.size?hunt.players.has(r.name):isSoniaName(r.name);
       if(player||r.ms<minimumRecruitPowerMs||!identifiedPartyWeapon(r.weapon))continue;
@@ -38,8 +39,17 @@ function buildRecruitPowerRankings(hunts){
       const score={...r,weapon,dps:1000*r.damage/r.ms,date:hunt.date,hunt:id};
       if(Number.isFinite(score.dps)&&betterRecruitPowerRecord(score,bests.get(key)))bests.set(key,score);
     }
+    for(const [key,result] of bests){
+      if(!combos.has(key))combos.set(key,[]);
+      combos.get(key).push(result);
+    }
   }
-  return [...bests.values()].sort((a,b)=>b.dps-a.dps||a.name.localeCompare(b.name)||a.weapon.localeCompare(b.weapon));
+  const ranked=[];
+  for(const results of combos.values()){
+    results.sort((a,b)=>b.dps-a.dps||b.ms-a.ms||b.date-a.date||a.hunt.localeCompare(b.hunt));
+    ranked.push({...results[0],top:results.slice(0,5),count:results.length,average:results.reduce((sum,r)=>sum+r.dps,0)/results.length});
+  }
+  return ranked.sort((a,b)=>b.dps-a.dps||a.name.localeCompare(b.name)||a.weapon.localeCompare(b.weapon));
 }
 
 function renderRecruitPowerRankings(hunts){
@@ -53,23 +63,21 @@ function renderRecruitPowerRankings(hunts){
   root.replaceChildren();
   root.hidden=!ranked.length;
   if(!ranked.length)return;
-  metricTable(root,['Rank','Recruit','Weapon','Best DPS','Hunt'],ranked.map((r,i)=>[
-    i+1,r.name,r.weapon,format(r.dps),''
-  ]),{skip:[0,1,2,3,4],initial:{col:3,desc:true}});
+  metricTable(root,['Rank','Recruit','Weapon','Best DPS','Average hunt best','Top hunts'],ranked.map((r,i)=>[
+    i+1,r.name,r.weapon,format(r.dps),format(r.average)+' ('+r.count+(r.count===1?' hunt)':' hunts)'),''
+  ]),{skip:[0,1,2,3,4,5],initial:{col:3,desc:true}});
   for(const [i,row] of [...root.querySelector('tbody').rows].entries()){
-    const r=ranked[i],cell=row.cells[4];
-    const link=lineupElement(cell,'a','recordHuntLink',caveLabel(r.room,r.cave,r.roomName));
-    link.href='#history/hunt/'+encodeURIComponent(r.hunt)+'/'+encodeURIComponent(r.name);
-    link.onclick=event=>{
-      if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
-      event.preventDefault();
-      openArchivedHunt(r.hunt,{actor:r.name}).catch(fail);
-    };
-    if(r.date!=null){
-      const date=new Date(r.date);
-      const time=lineupElement(cell,'time','',date.toLocaleDateString(undefined,{dateStyle:'short'}));
-      time.dateTime=date.toISOString();
-      link.title=huntDateFormat.format(date);
+    const list=lineupElement(row.cells[5],'ol','');
+    for(const r of ranked[i].top){
+      const item=lineupElement(list,'li','');
+      const link=lineupElement(item,'a','recordHuntLink',format(r.dps)+' · '+caveLabel(r.room,r.cave,r.roomName));
+      link.href='#history/hunt/'+encodeURIComponent(r.hunt)+'/'+encodeURIComponent(r.name);
+      if(r.date!=null){
+        const date=new Date(r.date);
+        const time=lineupElement(link,'time','',date.toLocaleDateString(undefined,{dateStyle:'short'}));
+        time.dateTime=date.toISOString();
+        link.title=huntDateFormat.format(date);
+      }
     }
   }
 }
