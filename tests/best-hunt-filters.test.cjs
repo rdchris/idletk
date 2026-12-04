@@ -4,7 +4,7 @@ const test = require('node:test');
 const vm = require('node:vm');
 
 const saved = new Map();
-const model = vm.createContext({localStorage: {setItem: (key, value) => saved.set(key, value)}});
+const model = vm.createContext({localStorage: {getItem: key => saved.get(key), setItem: (key, value) => saved.set(key, value)}});
 for (const file of ['cave-catalog', 'cave-labels', 'previous-hunt', 'best-hunt-context']) {
   vm.runInContext(fs.readFileSync('IdleTK-Browser-Meter/' + file + '.js', 'utf8'), model);
 }
@@ -13,6 +13,19 @@ function segment(changes = {}) {
   return {duration:100, size:4, room:'TK060255', cave:'dragon6', date:1000,
     mana:{capMin:900, capMax:1100, cap:1050, ms:100}, maxVita:2000, ...changes};
 }
+
+test('party contributed DPS counts the hunt clock once across lineup changes', () => {
+  for (const file of ['database','evidence-pickers','hunt-companions']) {
+    vm.runInContext(fs.readFileSync('IdleTK-Browser-Meter/' + file + '.js','utf8'),model);
+  }
+  const row = (segment,actor,duration,standardDamage,lineup) => ({
+    source:'Capture',segment,actor,duration,standardDamage,lineup,player:'Sonia',size:2,sentryRoom:false
+  });
+  const rows = [row('a','Sonia',1000,100,'A'),row('a','A',1000,400,'A'),
+    row('b','Sonia',3000,0,'B'),row('b','B',3000,300,'B')];
+  assert.equal(model.bestHuntCaptureContext(rows).partyDps,200);
+  assert.equal(model.bestHuntCaptureContext(rows.slice(0,-1)).partyDps,null);
+});
 
 test('Best Hunts requires the selected cave, party and both equipped stat ranges', () => {
   const filters = {cave:'dragon 6', party:'4', mana:{low:900, high:1100}, vita:{low:1800, high:2200}};

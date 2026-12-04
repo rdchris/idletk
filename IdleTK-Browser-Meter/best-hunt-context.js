@@ -55,14 +55,23 @@ function bestHuntContext(segments, mode) {
 }
 
 function bestHuntCaptureContext(rows, mode) {
-  const segments = new Map();
-  for (const row of rows) {
-    if (row.source !== 'Capture' || !row.actor || !(row.duration >= 0)) continue;
-    const key = row.segment || row.id.slice(0, -(row.actor.length + 1));
-    const previous = segments.get(key);
-    if (!previous || row.duration >= previous.duration) segments.set(key, row);
+  const segments = [];
+  let contributed = 0;
+  for (const group of capturedPartySegments(rows).values()) {
+    const clock = group.reduce((a,b) => a.duration > b.duration ? a : b);
+    segments.push({...clock, sentryMs:recordedSentryMs(clock)});
+    if (!clock.duration) continue;
+    const party = partyReadings(group);
+    if (!party.length || party.length < clock.size ||
+        party.some(member => member.duration !== clock.duration || !Number.isFinite(member.totalDamage))) {
+      contributed = null;
+    } else if (contributed !== null) {
+      for (const member of party) contributed += member.totalDamage;
+    }
   }
-  return bestHuntContext([...segments.values()].map(row => ({...row, sentryMs:recordedSentryMs(row)})), mode);
+  const context = bestHuntContext(segments, mode);
+  context.partyDps = contributed !== null && context.duration > 0 ? contributed * 1000 / context.duration : null;
+  return context;
 }
 
 function matchesBestHunt(context, filters) {

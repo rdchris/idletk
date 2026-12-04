@@ -122,8 +122,8 @@ async function loadHuntRanks(){
   let latest=null,latestContext=null;
   const contexts=[];
   $('rankStatus').textContent='Reading completed hunts.';
-  await visitHuntSummaries((h,segments,meta)=>{
-    const context=bestHuntFilters && bestHuntContext(segments.values(),meta?.trial?.gear?.mode);
+  await visitHuntSummaries((h,segments,meta,rows)=>{
+    const context=bestHuntFilters && bestHuntCaptureContext(rows,meta?.trial?.gear?.mode);
     if(context)contexts.push(context);
     if(h.complete&&(!latest||newestHunt(h,latest)<0)){
       latest=h;

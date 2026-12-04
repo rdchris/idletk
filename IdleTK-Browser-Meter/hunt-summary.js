@@ -463,7 +463,7 @@ async function visitHuntSummaries(visit,capturedOnly=false,options={}){
       cached.views.set(capturedOnly,hasRows?[summarizeHunt(hunt),hunt.segments]:null);
     }
     const summary=cached.views.get(capturedOnly);
-    if(summary)visit(...summary,meta);
+    if(summary)visit(...summary,meta,rows);
   },{includeExcluded:true,...options});
 }
 

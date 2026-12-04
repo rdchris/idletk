@@ -225,6 +225,8 @@ function setupHuntPowerRankings() {
       link.setAttribute('aria-label', 'Open the last hunt for ' + entry.label + ' from ' + dates.format(entry.ended));
       link.dataset.powerEntry = entry.key;
       linkHuntReport(link, entry.hunt, entry.actor);
+      const lastPartyDps = samples.get(entry.hunt)?.context.partyDps;
+      lineupElement(identity, 'div', 'huntPowerSample', 'Last hunt · Party contributed DPS: ' + meterNumber(lastPartyDps));
       const time = lineupElement(identity, 'div', 'huntPowerSample', formatSentryDuration(entry.ms) + ' sampled');
       lineupElement(time, 'small', 'huntPowerStale', 'Over 24h ago');
       const primary = lineupElement(head, 'div', 'rankPrimary');
