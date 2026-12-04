@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Poet companion &middot; Hunt archive</title><link rel="icon" type="image/png" sizes="16x16" href="icons/charm-window-16.png"><link rel="icon" type="image/png" sizes="32x32" href="icons/charm-window-32.png"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="ledger.css"><link rel="stylesheet" href="power-board.css"><link rel="stylesheet" href="hunt-simulator.css"><link rel="stylesheet" href="hunt-archive.css"><link rel="stylesheet" href="weapon-records.css"><link rel="stylesheet" href="panel-views.css"><link rel="stylesheet" href="themes.css"><script src="themes.js"></script><script src="display-number.js"></script><script src="historical-targeting.js"></script><script defer src="app-version.js"></script></head><body class="archive"><a class="skip" href="#main">Skip to archive</a>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Poet companion &middot; Hunt archive</title><link rel="icon" type="image/png" sizes="16x16" href="icons/charm-window-16.png"><link rel="icon" type="image/png" sizes="32x32" href="icons/charm-window-32.png"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="ledger.css"><link rel="stylesheet" href="power-board.css"><link rel="stylesheet" href="hunt-simulator.css"><link rel="stylesheet" href="hunt-archive.css"><link rel="stylesheet" href="weapon-records.css"><link rel="stylesheet" href="panel-views.css"><link rel="stylesheet" href="themes.css"><script src="timer-reminders.js"></script><script src="themes.js"></script><script src="display-number.js"></script><script src="historical-targeting.js"></script><script defer src="app-version.js"></script></head><body class="archive"><a class="skip" href="#main">Skip to archive</a>
 <header><img src="icons/charm-header.png" width="40" height="40" alt=""><h1>Poet companion <small class="appVersion" id="appVersion" title="Extension version"></small></h1>
 <nav id="settingsShortcut" class="settingsShortcut" aria-label="Application"></nav>
 </header><nav id="archiveNav" aria-label="Archive sections"></nav><main id="main" tabindex="-1">
@@ -249,6 +249,12 @@
         <option value="system">System sans serif</option>
       </select>
     </label>
+  </div>
+  <div class="settingsCard" role="group" aria-labelledby="timerReminderTitle">
+    <h3 id="timerReminderTitle">Timer reminders</h3>
+    <label><input type="checkbox" id="showTimerTotem" checked> Show Waking Totem</label>
+    <p class="settingsHint">Show a warning when any checked skill is set to Manual.</p>
+    <div id="timerSkillChoices"></div>
   </div>
   <div class="settingsCard" role="group" aria-labelledby="calculationsTitle">
     <h3 id="calculationsTitle">Calculations</h3>

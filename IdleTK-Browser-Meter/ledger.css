@@ -1293,3 +1293,24 @@ body>header img {width:28px;height:28px}
   .meter .settingsShortcut { margin-inline-start:auto; }
   .meter .libraryBar [data-view] { padding-block:4px; }
 }
+
+/* Reserve the leading edge for status artwork while keeping the clocks centered. */
+.huntReadings {position:relative}
+.huntReadings:has(.timerFlags:not([hidden])) {padding-inline:52px}
+.huntReadings>.timerFlags {position:absolute;inset-inline-start:1px}
+.simpleHuntClock {display:flex;align-items:center;gap:5px}
+.simpleHuntClock dl {flex:1;min-width:0}
+.timerFlags {display:inline-flex;align-items:center;gap:4px}
+.timerFlags[hidden] {display:none}
+.timerFlag {position:relative;display:block;width:22px;height:22px;flex:none;cursor:help}
+.timerFlag::before {content:"";display:block;width:100%;height:100%;image-rendering:pixelated}
+.timerFlag.totem::before {border-radius:50%;background:url("icons/timer-totems.png") var(--totem-offset) -1px / 112px 23px no-repeat}
+.timerFlag.skills::before {background:url("icons/connect-spell.png") center / contain no-repeat}
+.timerFlag.crossed::before {filter:saturate(.35)}
+.timerFlag.crossed::after {content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(45deg,transparent 45%,#ec674e 46% 53%,transparent 54%),linear-gradient(-45deg,transparent 45%,#ec674e 46% 53%,transparent 54%)}
+.timerFlag:focus-visible {outline:2px solid #efce92}
+.timerFlags:has(.timerFlag:is(:hover,:focus-visible)) {z-index:4}
+.timerFlagTip {position:absolute;bottom:calc(100% + 4px);left:0;width:max-content;max-width:min(220px,65vw);border:1px solid #977349;border-radius:4px;background:#281e18;color:#ffebcc;padding:5px 8px;font:12px/1.35 system-ui;text-align:left;pointer-events:none}
+#timerSkillChoices {display:flex;gap:5px 12px;flex-wrap:wrap}
+#timerSkillChoices label {white-space:nowrap}
+.timerFlag:is(:hover,:focus-visible)>.timerFlagTip[hidden] {display:block;color:#ffebcc}

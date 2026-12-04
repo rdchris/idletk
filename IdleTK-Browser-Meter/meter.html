@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Poet companion</title><link rel="icon" type="image/png" sizes="16x16" href="icons/charm-window-16.png"><link rel="icon" type="image/png" sizes="32x32" href="icons/charm-window-32.png"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="ledger.css"><link rel="stylesheet" href="compact-combat.css"><link rel="stylesheet" href="panel-views.css"><link rel="stylesheet" href="themes.css"><script src="themes.js"></script><script defer src="app-version.js"></script></head>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Poet companion</title><link rel="icon" type="image/png" sizes="16x16" href="icons/charm-window-16.png"><link rel="icon" type="image/png" sizes="32x32" href="icons/charm-window-32.png"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="ledger.css"><link rel="stylesheet" href="compact-combat.css"><link rel="stylesheet" href="panel-views.css"><link rel="stylesheet" href="themes.css"><script src="timer-reminders.js"></script><script src="themes.js"></script><script defer src="app-version.js"></script></head>
 <body class="meter"><a class="skip" href="#main">Skip to dashboard</a><header><img src="icons/charm-header.png" width="40" height="40" alt=""><div class="mastTitle"><h1>Poet companion <small class="appVersion" id="appVersion" title="Extension version"></small></h1><span id="status" role="status" data-live="false">Not recording</span>
 </div>
 <div id="meterControls" role="group" aria-label="Connection controls">
@@ -21,10 +21,10 @@
     <p id="timerSummaryConnection" class="timerSummaryEmpty">Connect to IdleTK to see hunt and crafting timers.</p>
     <div id="timerSummaryHunt" class="timerSummaryGroup" hidden>
       <h3><img id="timerSummaryBoss" class="viewGameIcon modeHeadingIcon" src="weapon-icons/war_axe.png" alt="">Hunting <span id="timerSummaryCave"></span></h3>
-      <dl class="timerSummaryReadings">
+      <div class="simpleHuntClock"><div class="timerFlags" hidden></div><dl class="timerSummaryReadings">
         <div><dt>Full XP in</dt><dd id="timerSummaryXp">—</dd></div>
         <div id="timerSummaryElapsed" hidden><dt>Hunt elapsed</dt><dd id="timerSummaryHuntTime">—</dd></div>
-      </dl>
+      </dl></div>
     </div>
     <div id="timerSummaryCraft" class="timerSummaryGroup" hidden>
       <h3><img class="viewGameIcon modeHeadingIcon" src="crafter-sprites/beard-smith.png" alt="">Crafters</h3>
@@ -55,7 +55,7 @@
             </div>
           </div>
         </div>
-        <div class="huntReadings">
+        <div class="huntReadings"><div class="timerFlags" hidden></div>
           <span>Full XP in <strong id="huntingTimerValue">Connect to IdleTK</strong></span>
           <span class="huntingElapsed" hidden title="Elapsed since the meter started observing this hunt">Hunt elapsed <strong id="huntClock" role="timer" aria-label="Elapsed hunt time">—</strong></span>
         </div>
