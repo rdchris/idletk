@@ -4,7 +4,7 @@ const test = require('node:test');
 const vm = require('node:vm');
 
 const model = vm.createContext({});
-for (const name of ['database', 'evidence-pickers', 'tier-catalog', 'hunt-rank-roster', 'hunt-summary', 'hunt-power-rankings']) {
+for (const name of ['database', 'evidence-pickers', 'tier-catalog', 'hunt-rank-roster', 'hunt-summary', 'hunt-companions','hunt-power-rankings']) {
   vm.runInContext(fs.readFileSync('IdleTK-Browser-Meter/' + name + '.js', 'utf8'), model);
 }
 const minute = 60000, hour = 60 * minute, now = Date.UTC(2026, 11, 2, 18);
@@ -140,4 +140,20 @@ test('legacy captures use their first full-bar checkpoint and omit captures alre
   assert.equal(model.huntRankingXp(store(0)).ms,hour);
   assert.equal(model.huntRankingXp([{duration:hour,xp:0,xpCapped:true}]).ms,0);
   assert.equal(model.huntRankingXp([{duration:hour,xp:80,xpCap:{ms:2000,startedFull:true}}]).ms,0);
+});
+
+test('companion rates follow the featured weapon and separate teammate weapon swaps', () => {
+  const segments = [
+    ['first','war_axe','spear',120000],
+    ['swap','war_axe','war_axe',0],
+    ['different','war_axe_p','spear',990000]
+  ].flatMap(([id,weapon,teammateWeapon,damage]) => {
+    const rows = visit(id,{ago:0,minutes:20,allies:[['Ari',weapon,1000],['Eva',teammateWeapon,damage]]});
+    return model.collectHuntPowerSegments(rows,id);
+  });
+  const ari=model.buildHuntPowerBoards(segments).recruits.find(r=>r.actor==='Ari'&&r.detail==='War axe');
+  const eva=[...ari.companions.values()].filter(r=>r.name==='Eva');
+  assert.deepEqual(eva.map(r=>[r.weapon,r.sentrySum,r.time]).sort(),[
+    ['spear',120000,20*minute],['war_axe',0,20*minute]
+  ]);
 });

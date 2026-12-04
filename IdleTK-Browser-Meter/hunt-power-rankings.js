@@ -13,15 +13,11 @@ function huntPowerMember(name, row, role = row?.role) {
 }
 
 function collectHuntPowerSegments(rows, hunt) {
-  const segments = new Map(), players = new Set();
+  const segments = capturedPartySegments(rows), players = new Set();
   for (const row of rows) {
     if (row.source !== 'Capture' || !row.actor) continue;
     if (row.player) players.add(row.player);
     if (row.role === 'Player') players.add(row.actor);
-    if (!Number.isFinite(row.duration) || row.duration < 0) continue;
-    const key = row.segment || row.id.slice(0, -(row.actor.length + 1));
-    if (!segments.has(key)) segments.set(key, []);
-    segments.get(key).push(row);
   }
   const results = [];
   for (const members of segments.values()) {
@@ -57,7 +53,7 @@ function collectHuntPowerSegments(rows, hunt) {
         members:roster.map(name => huntPowerMember(name, actors.get(name), name === player ? 'Player' : undefined)),
         totalDamage:sum(totalDamage), sentryDamage:sum(sentryDamage)};
     }
-    const segment={hunt,ended,offset:clock.offsetMs??0,offsetMs:clock.offsetMs,date:ended,ms,duration:ms,sentryMs,
+    const segment={party:partyReadings(members),partyMs:ms,hunt,ended,offset:clock.offsetMs??0,offsetMs:clock.offsetMs,date:ended,ms,duration:ms,sentryMs,
       xp:clock.xp,charmXp:clock.charmXp,rankXp:charmFreeXp(clock),mana:clock.mana,recruits,group};
     for(const row of members)noteXpCap(segment,row);
     if(ms>0||segment.xpCapped||segment.xpCap)results.push(segment);
@@ -70,7 +66,7 @@ function addHuntPowerReading(board, entry, segment, limit) {
   if (!total) {
     total = {key:entry.key, label:entry.label, detail:entry.detail, actor:entry.actor, members:entry.members, hunt:segment.hunt, ended:segment.ended,
       ms:0, xp:0, rankXp:0, totalDamage:0, sentryDamage:0, sentryMs:0, confirmedSentryMs:0,
-      sources:new Map(), capMs:0, capArea:0, sentryCapMs:0, sentryCapArea:0};
+      companions:new Map(), sources:new Map(), capMs:0, capArea:0, sentryCapMs:0, sentryCapArea:0};
     board.set(entry.key, total);
   }
   const ms = Math.min(limit - total.ms, segment.ms);
@@ -84,6 +80,9 @@ function addHuntPowerReading(board, entry, segment, limit) {
   // Only segment totals are archived. Prorate the oldest segment when the window cuts through it.
   const fraction = segment.ms ? ms / segment.ms : 1;
   const add = (accumulated, value) => accumulated !== null && Number.isFinite(value) ? accumulated + fraction * value : null;
+  if (entry.actor && segment.partyMs > 0) {
+    addCompanions(total.companions, segment.party, entry.actor, segment.partyMs, ms / segment.partyMs);
+  }
   total.ms += ms;
   total.xp = add(total.xp, segment.xp);
   total.rankXp = add(total.rankXp, segment.rankXp);
@@ -142,7 +141,7 @@ function huntPowerHistory(hunts, scope, metric, weighted, includeCharms) {
       const score = huntScore(entry, metric, weighted);
       if (!Number.isFinite(score)) continue;
       if (!combos.has(entry.key)) combos.set(entry.key, []);
-      combos.get(entry.key).push({hunt:entry.hunt, ended:entry.ended, score});
+      combos.get(entry.key).push({hunt:entry.hunt, ended:entry.ended, score, companions:entry.companions});
     }
   }
   for (const results of combos.values()) {
@@ -244,7 +243,9 @@ function setupHuntPowerRankings() {
           linkHuntReport(lineupElement(reports, 'a', 'rankHuntLink', dates.format(source.ended)), source.hunt, entry.actor);
         }
       }
-      renderHuntParty(card, entry, lineupProfiles, undefined, {compact:true, celebrate:rank === 1});
+      const cast = entry.actor ? lineupElement(card, 'div', 'recruitWithParty') : card;
+      renderHuntParty(cast, entry, lineupProfiles, undefined, {compact:true, celebrate:rank === 1});
+      if (entry.actor) renderCompanions(cast, entry.companions);
       const results = history.get(entry.key) || [];
       if (results.length) {
         const summary = lineupElement(card, 'div', 'comboResults');
@@ -262,9 +263,11 @@ function setupHuntPowerRankings() {
             remaining.start = 6;
           }
           const row = lineupElement(remaining || list, 'li', '');
-          const resultLink = lineupElement(row, 'a', 'rankHuntLink', dates.format(result.ended));
+          const layout = entry.actor ? lineupElement(row, 'div', 'recruitResultRow') : row;
+          const resultLink = lineupElement(layout, 'a', 'rankHuntLink', dates.format(result.ended));
           linkHuntReport(resultLink, result.hunt, entry.actor);
           lineupElement(resultLink, 'strong', '', boardValue(metric, result.score));
+          if (entry.actor) renderCompanions(layout, result.companions);
         }
       }
       if (entry.key === focused) link.focus({preventScroll:true});

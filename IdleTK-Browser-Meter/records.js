@@ -4,21 +4,24 @@ const minimumRecruitPowerMs=60000;
 function collectRecruitPowerHunt(rows){
   const records=new Map(),players=new Set();
   let date=Infinity;
-  for(const r of rows){
-    if(r.source!=='Capture')continue;
-    const player=r.player||r.xpProgress?.player;
-    if(player)players.add(player);
-    if(r.role==='Player'&&r.actor)players.add(r.actor);
-    const start=r.started??r.date;
-    if(Number.isFinite(start))date=Math.min(date,start);
-    if(!evidenceActor(r))continue;
-    const ms=archiveDamageMs(r);
-    if(!(ms>0)||!Number.isFinite(r.damage))continue;
-    const key=JSON.stringify([r.actor,r.weapon,r.kit,r.room,r.cave,r.size,stableMana(r)]);
-    if(!records.has(key))records.set(key,{name:r.actor,weapon:r.weapon,room:r.room,cave:r.cave,
-      roomName:r.roomName,ms:0,damage:0});
-    const t=records.get(key);
-    t.ms+=ms;t.damage+=r.damage;
+  for(const segment of capturedPartySegments(rows).values()){
+    const party=partyReadings(segment);
+    for(const r of segment){
+      const player=r.player||r.xpProgress?.player;
+      if(player)players.add(player);
+      if(r.role==='Player'&&r.actor)players.add(r.actor);
+      const start=r.started??r.date;
+      if(Number.isFinite(start))date=Math.min(date,start);
+      if(!evidenceActor(r))continue;
+      const ms=archiveDamageMs(r);
+      if(!(ms>0)||!Number.isFinite(r.damage))continue;
+      const key=JSON.stringify([r.actor,r.weapon,r.kit,r.room,r.cave,r.size,stableMana(r)]);
+      if(!records.has(key))records.set(key,{name:r.actor,weapon:r.weapon,room:r.room,cave:r.cave,
+        roomName:r.roomName,companions:new Map(),ms:0,damage:0});
+      const t=records.get(key);
+      addCompanions(t.companions,party,r.actor,r.duration,ms/r.duration);
+      t.ms+=ms;t.damage+=r.damage;
+    }
   }
   return {records:[...records.values()],players,date:Number.isFinite(date)?date:null};
 }
@@ -80,7 +83,9 @@ function renderRecruitPowerRankings(hunts){
         moreList.start=6;
       }
       const item=lineupElement(moreList||list,'li','');
-      const link=lineupElement(item,'a','recordHuntLink',format(r.dps)+' · '+caveLabel(r.room,r.cave,r.roomName));
+      const layout=lineupElement(item,'div','recruitResultRow');
+      renderCompanions(layout,r.companions);
+      const link=lineupElement(layout,'a','recordHuntLink',format(r.dps)+' · '+caveLabel(r.room,r.cave,r.roomName));
       linkHuntReport(link,r.hunt,r.name);
       if(r.date!=null){
         const date=new Date(r.date);

@@ -15,6 +15,15 @@
 .huntPowerStatus:empty { display: none; }
 .huntPowerCards { display: grid; gap: 12px; }
 #huntPowerCards { grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr)); }
+.recruitWithParty,.recruitResultRow {display:grid;grid-template-columns:minmax(5em,auto) minmax(0,1fr);gap:8px;align-items:start}
+.recruitWithParty > .huntParty {margin:0}
+.recruitResultRow > a {grid-column:1;grid-row:1;max-width:11em;overflow-wrap:anywhere}
+.resultCompanions {grid-column:2;grid-row:1;display:flex;flex-wrap:wrap;gap:5px 8px;min-width:0;font-size:11px;text-align:left}
+.resultCompanion {display:flex;align-items:center;gap:3px;max-width:100%;overflow-wrap:anywhere}
+.companionPortrait {zoom:.25;flex:none}
+.resultCompanion span,.resultCompanion strong {display:block;line-height:1.25}
+.recruitResultRow {padding-block:4px}
+#recruitPowerTable .recruitResultRow {min-width:16rem}
 .huntPowerCards .rankCave { overflow-wrap: anywhere; }
 .huntPowerCards .rankHuntLink { white-space: normal; }
 .huntPowerSample { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; color: #e5c9a1; font-size: 12px; }

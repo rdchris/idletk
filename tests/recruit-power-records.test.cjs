@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs'),vm=require('node:vm');
 
 const env=vm.createContext({});
-for(const file of ['database','performance','evidence-pickers','tier-catalog','hunt-rank-roster','records']){
+for(const file of ['database','performance','evidence-pickers','tier-catalog','hunt-rank-roster','hunt-companions','records']){
   vm.runInContext(fs.readFileSync('IdleTK-Browser-Meter/'+file+'.js','utf8'),env);
 }
 const row=(actor,damage,extra={})=>({
