@@ -172,6 +172,7 @@ function renderTimers() {
   if ($('liveView').hidden || $('crafterTimers').hasAttribute('data-panel-minimized')) return;
   const list=$('crafterJobs'), empty=$('crafterEmpty');
   renderHuntingEncounter();
+  setText($('huntEnemyXp'),xp);
   empty.hidden=!!jobs?.length;
   if (!empty.hidden) setText(empty,!ready?'Connect to IdleTK to see your character’s crafting and digging jobs.':
     !jobs?'Waiting for the game to report your character’s jobs.':'No crafting or digging jobs for this character.');

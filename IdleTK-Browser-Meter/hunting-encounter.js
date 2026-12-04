@@ -134,8 +134,11 @@ function renderIdleParty() {
 function renderHuntingParty(hunting) {
   const formation=$('huntingTimerParty');
   const members=partyEmotePortraits(hunting);
-  const columns=Math.max(1,Math.min(5,members.length));
   const encounter=$('huntingEncounter');
+  // Leave room for the enemy and reminder column before wrapping the party.
+  const enemyWidth=parseFloat(getComputedStyle(encounter).getPropertyValue('--enemy-column'))||116;
+  const available=encounter.clientWidth-14-enemyWidth-(hunting?26:0);
+  const columns=Math.max(1,Math.min(5,members.length,Math.floor(available/100)));
   encounter.style.setProperty('--party-columns',columns);
   encounter.style.setProperty('--ground-row',2+2*Math.floor(Math.max(0,members.length-1)/columns));
   for (const [index,{name,item,source}] of members.entries()) {

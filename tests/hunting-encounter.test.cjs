@@ -103,7 +103,7 @@ test('the timer shows three idle members with bored poses and assigns stable, di
     huntingTimerBossPlaceholder:{},
     huntingTimerBossName:{},
     huntingTimerCave:{},
-    huntingEncounter:{style:{setProperty(){}},toggleAttribute:(name,set)=>attributes.set(name,set)}
+    huntingEncounter:{clientWidth:600,style:{setProperty(){}},toggleAttribute:(name,set)=>attributes.set(name,set)}
   };
   let bossArt=null;
   const requests=[],party=[
@@ -124,6 +124,7 @@ test('the timer shows three idle members with bored poses and assigns stable, di
       getAttribute(name){return this[name]},
       remove:()=>children.pop()
     })},
+    getComputedStyle:()=>({getPropertyValue:()=>''}),
     displayedParty:()=>party,
     performance:{now:()=>0},readRosterArt(){},validCaveArt:()=>true,
     withGameScene:async (reader,wanted)=>{
