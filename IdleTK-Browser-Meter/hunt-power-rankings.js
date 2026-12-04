@@ -252,12 +252,18 @@ function setupHuntPowerRankings() {
         const average = results.reduce((sum, result) => sum + result.score, 0) / results.length;
         lineupElement(summary, 'strong', '', 'Average ' + label + ' · ' + boardValue(metric, average));
         lineupElement(summary, 'span', '', 'Across ' + results.length + (results.length === 1 ? ' hunt' : ' hunts'));
-        const list = lineupElement(summary, 'ol', '');
+        let resultBody = summary;
+        if (scope === 'groups') {
+          resultBody = lineupElement(summary, 'details', 'groupHuntHistory');
+          lineupElement(resultBody, 'summary', '', 'Top hunts (' + Math.min(5, results.length) + ')');
+          resultBody.open = root.clientWidth >= 640;
+        }
+        const list = lineupElement(resultBody, 'ol', '');
         list.setAttribute('aria-label', 'Top hunt results by ' + label);
         let remaining;
         for (const [index, result] of results.entries()) {
           if (index === 5) {
-            const more = lineupElement(summary, 'details', '');
+            const more = lineupElement(resultBody, 'details', '');
             lineupElement(more, 'summary', '', 'Other hunts in average (' + (results.length - 5) + ')');
             remaining = lineupElement(more, 'ol', '');
             remaining.start = 6;
@@ -269,7 +275,7 @@ function setupHuntPowerRankings() {
           lineupElement(resultLink, 'strong', '', boardValue(metric, result.score));
           if (entry.actor) renderCompanions(layout, result.companions);
           const hunt = samples.get(result.hunt);
-          renderBestHuntBreakdown(row, result.hunt, hunt.context, hunt.revision, i === 0 && index === 0);
+          renderBestHuntBreakdown(row, result.hunt, hunt.context, hunt.revision, scope !== 'groups' && i === 0 && index === 0);
         }
       }
       if (entry.key === focused) link.focus({preventScroll:true});

@@ -389,3 +389,34 @@
 .bestHuntMembers {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr));gap:6px;padding:6px}
 .bestHuntMembers p {grid-column:1/-1;margin:0}
 .bestHuntMember {display:grid;align-content:start;font-size:12px;overflow-wrap:anywhere;border-inline-start:2px solid var(--theme-trim,#977349);padding-inline-start:6px}
+
+#groupPowerCards {container-type:inline-size}
+#groupPowerCards .comboResults {
+  min-width:0;padding:8px 12px;background:var(--theme-well,#30251d);color:var(--theme-text,#f5e3c8);
+  font:12px/1.4 system-ui,sans-serif;border-color:var(--theme-trim,#80583b);
+}
+#groupPowerCards .groupHuntHistory,#groupPowerCards .groupHuntHistory details {
+  margin:3px 0 0;padding:0;background:transparent;box-shadow:none;border:0;color:inherit;
+}
+#groupPowerCards .groupHuntHistory summary {
+  padding:2px 0;background:transparent;color:var(--theme-label,#dbc7aa);font:inherit;cursor:pointer;
+}
+#groupPowerCards .groupHuntHistory ol {margin:2px 0;padding-inline-start:1.6em}
+#groupPowerCards .groupHuntHistory li {padding:2px 0;border-top:1px solid var(--theme-trim,#604937)}
+#groupPowerCards .groupHuntHistory .rankHuntLink {
+  display:flex;justify-content:space-between;gap:5px;align-items:center;min-height:24px;
+  padding:0;color:var(--theme-text,#f5e3c8);font-size:12px;
+}
+#groupPowerCards .groupHuntHistory .rankHuntLink strong {margin:0;font-size:12px}
+#groupPowerCards .groupHuntHistory .bestHuntBreakdown {margin:0}
+#groupPowerCards .groupHuntHistory .bestHuntBreakdown summary {font-size:11px}
+@container (min-width:640px) {
+  #groupPowerCards .huntRankCard:has(.comboResults) {
+    display:grid;grid-template-columns:minmax(0,1fr) clamp(13rem,29%,21rem);
+    grid-template-rows:auto 1fr;align-content:start;
+  }
+  #groupPowerCards .rankHeadline,#groupPowerCards .huntParty {grid-column:1}
+  #groupPowerCards .comboResults {
+    grid-column:2;grid-row:1 / 3;border-top:0;border-inline-start:1px solid var(--theme-trim,#80583b);border-radius:0 4px 4px 0;
+  }
+}
