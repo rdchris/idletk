@@ -1,0 +1,75 @@
+const assert = require('node:assert/strict');
+const {readFileSync} = require('node:fs');
+const path = require('node:path');
+const test = require('node:test');
+const vm = require('node:vm');
+
+function loadMeter() {
+  const context = vm.createContext({
+    crypto, structuredClone, live: {people: new Map()}, roomNames: new Map(), sentryMaps: new Map(),
+    currentCaveTitle: () => 'Dragon 6', caveLabel: (_room, cave) => cave,
+    catalogSentryRoom: () => false,
+    $: () => ({addEventListener() {}}), setInterval() {},
+    MutationObserver: class {observe() {}}
+  });
+  for (const file of ['database', 'hunt-summary', 'journal', 'shared-store', 'role-ratings', 'tier-model', 'evidence-pickers',
+    'weapon-history', 'weapon-mana', 'weapon-timers', 'weapon-records']) {
+    vm.runInContext(readFileSync(path.join(__dirname, '../IdleTK-Browser-Meter', file+'.js'), 'utf8'), context);
+  }
+  return context;
+}
+
+test('cooldown samples survive checkpoints and pool by slot and wielder', () => {
+  const meter = loadMeter();
+  const reading = vm.runInContext(`
+    context='ordinary|';activeCave='dragon';poetName='Sonia';busy=true;
+    benchActor('Sonia').role='Player';
+    const totals=new Map();
+    const weapons=[
+      {owner:'Sonia',slot:'Main hand',rest:200},
+      {owner:'Sonia',slot:'Bag 1',rest:400},
+      {owner:'Sonia',slot:'Bag 2',rest:100},
+      {owner:'Alpha',slot:'Recruit',rest:300},
+      {owner:'Beta',slot:'Recruit',rest:0},
+      {owner:'Sonia',slot:'Bag',rest:500,passive:true}
+    ].map(row=>({key:'flameblade',item:'flameblade',...row}));
+    const first=observeWeaponRest(totals,null,{now:0,rows:weapons});
+    const second=observeWeaponRest(totals,first,{now:500,rows:weapons.map(row=>({...row,rest:0}))});
+    const older=segmentRecords(500);
+    const third=observeWeaponRest(totals,second,{now:1000,rows:weapons});
+    observeWeaponRest(totals,third,{now:5000,rows:weapons});
+    const latest=segmentRecords(5000);
+    const merged=latest.map((row,index)=>mergeRunCheckpoint(row,older[index],true));
+    const shared=latest.map((row,index)=>sharedRun({...row,weaponRest:undefined},older[index]));
+    const saved=collectWeaponRecords([summarizeWeaponRecordHunt(merged)]);
+    const olderGroups=collectWeaponRecords([summarizeWeaponRecordHunt(shared)]);
+    const breakdown=groups=>Object.fromEntries(groups.map(group=>[group.slot,[group.restMs,group.restObservedMs,weaponRestPercent(group)]]));
+    rotateSegment(5000);
+    context='newroom|';
+    benchActor('Sonia');
+    ({current:breakdown(saved),previous:breakdown(olderGroups),
+      newSegment:segmentRecords(5500)[0].weaponRest});
+  `, meter);
+  assert.deepEqual(JSON.parse(JSON.stringify(reading.current)), {
+    main: [200, 1000, 20], bag: [400, 1000, 40], recruit: [300, 2000, 15]
+  });
+  assert.deepEqual(JSON.parse(JSON.stringify(reading.previous)), {
+    main: [200, 500, 40], bag: [400, 500, 80], recruit: [300, 1000, 30]
+  });
+  assert.equal(reading.newSegment, undefined);
+});
+
+test('unsampled hunts do not dilute cooldown percentage or turn missing readings into zero', () => {
+  const meter = loadMeter();
+  const result = vm.runInContext(`
+    const original={id:'old|Alpha',hunt:'old',segment:'old',source:'Capture',duration:1200000,
+      room:'ordinary|',cave:'Dragon 6',actor:'Alpha',role:'Warrior',weapon:'flameblade'};
+    const sampled={...original,id:'new|Alpha',hunt:'new',segment:'new',cave:'Rat 3',
+      weaponRest:[{family:'flameblade',slot:'recruit',items:['flameblade'],restMs:0,observedMs:500}]};
+    const records=[summarizeWeaponRecordHunt([original]),summarizeWeaponRecordHunt([sampled])];
+    ({all:weaponRestPercent(collectWeaponRecords(records)[0]),
+      older:weaponRestPercent(collectWeaponRecords(records,'Dragon 6')[0])});
+  `, meter);
+  assert.equal(result.all, 0);
+  assert.equal(result.older, null);
+});

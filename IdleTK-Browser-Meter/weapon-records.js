@@ -76,6 +76,15 @@ function uptimePercent(reading,kind){
   return time?.observedMs>0?100*time.activeMs/time.observedMs:null;
 }
 
+function weaponRestPercent(reading){
+  return reading.restObservedMs>0?100*reading.restMs/reading.restObservedMs:null;
+}
+
+function addWeaponRest(reading,restMs,observedMs){
+  reading.restMs=(reading.restMs??0)+restMs;
+  reading.restObservedMs=(reading.restObservedMs??0)+observedMs;
+}
+
 const genericWeaponDebuffs={
   'Weapon armor break':['winter_scepter','cursed_staff','corrupted_staff','chung_ryong_scale','fates_blade','staff_of_elements'],
   'Blade curse':['tainted_blade','cursed_blade','corrupted_blade','forsaken_blade'],
@@ -151,6 +160,7 @@ function segmentEffectTimes(segment,kind){
 
 function addWeaponReading(total,reading){
   for(const [kind,time] of Object.entries(reading.uptime||{}))addEffectTime(total,kind,time);
+  if(reading.restObservedMs>0)addWeaponRest(total,reading.restMs,reading.restObservedMs);
   for(const field of ['direct','support','partial','natural','forced','countMs','timedProcs','forcedMs','timedForced']){
     total[field]+=reading[field];
   }
@@ -219,6 +229,17 @@ function summarizeWeaponRecordHunt(rows){
     caves.add(cave);
     segment.debuffs=fullestDebuffCheckpoint(segment.debuffs,row.mobDebuffs);
     segment.buffs=fullestDebuffCheckpoint(segment.buffs,row.weaponBuffs);
+    for(const timer of Array.isArray(row.weaponRest)?row.weaponRest:[]){
+      if(!timer)continue;
+      const {family,slot,items,restMs,observedMs}=timer;
+      if(typeof family!=='string'||!family||!['main','bag','recruit'].includes(slot)||!Number.isFinite(observedMs)||observedMs<=0||
+        !Number.isFinite(restMs)||restMs<0||restMs>observedMs)continue;
+      const key=JSON.stringify(['rest',cave,family,slot]);
+      if(!lines.has(key))lines.set(key,{cave,family,slot,timerOnly:true,items:[],...emptyWeaponReading()});
+      const reading=lines.get(key);
+      for(const item of Array.isArray(items)?items:[])if(typeof item==='string'&&!reading.items.includes(item))reading.items.push(item);
+      addWeaponRest(reading,restMs,observedMs);
+    }
     for(const [family,slots] of Object.entries(row.defensiveSlots||{})){
       if(!Array.isArray(slots))continue;
       if(!segment.sources.has(family))segment.sources.set(family,new Map());

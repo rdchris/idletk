@@ -111,7 +111,7 @@ function huntWeaponReadings(rows,analysis,equipped,ms,restTotals) {
 // Count only cooldown time confirmed by the earlier deadline. A new roll
 // between polls starts contributing at its first observed resting frame.
 function observeWeaponRest(totals,previous,frame) {
-  const slots=new Map(),families=new Map();
+  const slots=new Map(),families=new Map(),archive=new Map();
   const dt=previous&&frame.now-previous.now;
   for(const row of frame.rows){
     if(row.passive||!Number.isFinite(row.rest))continue;
@@ -122,12 +122,21 @@ function observeWeaponRest(totals,previous,frame) {
     const rest=Math.min(dt,previous.slots.get(id));
     families.set(key,Math.max(families.get(key)||0,rest));
     if(!totals.has(key))totals.set(key,{owner:row.owner,family,restMs:0,observedMs:0});
+    const slot=row.slot==='Main hand'?'main':row.slot==='Recruit'?'recruit':'bag';
+    const itemFamily=historyWeaponKey(row.item);
+    const archiveKey=JSON.stringify([row.owner,itemFamily||family,slot]);
+    if(!archive.has(archiveKey))archive.set(archiveKey,{owner:row.owner,family:itemFamily||family,slot,items:new Set(),restMs:0,observedMs:dt});
+    const reading=archive.get(archiveKey);
+    if(itemFamily)reading.items.add(row.item);
+    // Copies in the same slot group share a clock. Keep the union of their rests.
+    reading.restMs=Math.max(reading.restMs,rest);
   }
   for(const [key,rest] of families){
     const reading=totals.get(key);
     reading.restMs+=rest;
     reading.observedMs+=dt;
   }
+  for(const reading of archive.values())recordWeaponRest(reading);
   return {now:frame.now,slots};
 }
 
@@ -180,16 +189,16 @@ function bindWeaponTimers() {
       if(visible())display(null);
       return;
     }
-    const token=generation,epoch=roomEpoch,hunt=huntId,room=context,capture=live;
-    const sameCapture=()=>ready&&activeCave&&generation===token&&roomEpoch===epoch&&huntId===hunt&&context===room&&live===capture;
+    const token=generation,epoch=roomEpoch,segment=segmentId,room=context,capture=live;
+    const sameCapture=()=>ready&&activeCave&&generation===token&&roomEpoch===epoch&&segmentId===segment&&context===room&&live===capture;
     busy=true;
     try {
       const expression='(()=>{const t=globalThis['+JSON.stringify(tag)+'];return ('+readWeaponTimers.toString()+')(t?.scene?.(),t?.weaponInfo,'+(visible()?'t?.debuffs':'null')+')})()';
       const reply=await cmd('Runtime.evaluate',{expression,returnByValue:true});
       const frame=reply.result?.value;
-      if(sameCapture()&&frame?.room===room&&Array.isArray(frame.rows)){
-        const prior=previous?.capture===capture&&previous.epoch===epoch&&previous.room===room&&previous.token===token&&previous.hunt===hunt?previous:null;
-        previous={...observeWeaponRest(capture.weaponRest??=new Map(),prior,frame),capture,epoch,room,token,hunt};
+      if(sameCapture()&&frame?.room===room&&Number.isFinite(frame.now)&&Array.isArray(frame.rows)){
+        const prior=previous?.capture===capture&&previous.segment===segment&&previous.epoch===epoch&&previous.token===token?previous:null;
+        previous={...observeWeaponRest(capture.weaponRest??=new Map(),prior,frame),capture,segment,epoch,token};
         if(visible())display(frame.rows);
       }else{
         previous=null;

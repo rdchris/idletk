@@ -329,6 +329,17 @@ function freezeStats(stats,time){
 }
 function journalSummary(){return Object.fromEntries([...huntAnalysis].map(([k,v])=>[k,freezeStats(v,elapsed())]))}
 function benchActor(name){if(!bench.has(name)&&bench.size<96)bench.set(name,{stats:createStats(),role:'',weapon:'',kit:'',damage:0,hits:0});return bench.get(name)}
+function recordWeaponRest({owner,family,slot,items,restMs,observedMs}){
+  const actor=benchActor(owner);
+  if(!actor)return;
+  const readings=actor.weaponRest??=new Map(),key=JSON.stringify([family,slot]);
+  if(!readings.has(key))readings.set(key,{family,slot,items:new Set(),restMs:0,observedMs:0});
+  const reading=readings.get(key);
+  for(const item of items)reading.items.add(item);
+  reading.restMs+=restMs;
+  reading.observedMs+=observedMs;
+  revision++;
+}
 function recordBuff(caster,key,damage,cast=false,healing=0,effective=damage===0?0:null){
   if(!caster||!key?.startsWith('skill:'))return;
   for(const stats of [benchActor(caster)?.stats,actorStats(huntAnalysis,caster)].filter(Boolean)){
@@ -425,6 +436,7 @@ function segmentRecords(time){
     effectiveSupportDamage:b.effectiveSupportDamage??(b.supportDamage?null:0),effectiveRawDamage:b.effectiveRawDamage??(b.rawDamage?null:0),
     id:segmentId+'|'+actor,hunt:huntId,actor,player:poetName||undefined,weapon:b.weapon||'Unknown weapon',kit:b.kit,role:b.role,
     portrait:live.people.get(actor)?.portrait||undefined,bagReading:b.bagReading,...(b.defensiveSlots&&{defensiveSlots:b.defensiveSlots}),
+    ...(b.weaponRest&&{weaponRest:[...b.weaponRest.values()].map(reading=>({...reading,items:[...reading.items]}))}),
     room:context==='|'?'':context,roomName:roomNames.get(context.split('|')[0])||'',lineup,size:partySize,duration,sentryRoom,sentryMs,supportDamage:b.supportDamage||0,damage:b.damage,rawDamage:b.rawDamage||0,hits:b.hits,
     control:loadoutSignature,heldControl,maxVita:heldVita,kills:segmentKills,ambers:segmentAmbers,amberTypes:{...segmentAmberTypes},lootDrops,rawGold:segmentRawGold,gatheredGold:segmentGatheredGold,combatMs:combatAt(time),activeProc:b.activeProc,weaponCheck:b.weaponCheck,segment:segmentId,offsetMs:began,cave:currentCaveTitle()||null,xp:segmentXp,charmXp:segmentCharmXp,started,mana:manaSummary(time),other:sentryRoom?Object.values(b.other||{}):undefined,stats:sentryRoom?freezeStats(b.stats,time):b.stats,date:Date.now(),source:'Capture',lfg:6
   }));

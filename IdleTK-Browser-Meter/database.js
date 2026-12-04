@@ -132,6 +132,12 @@ function fullestDebuffCheckpoint(preferred,other){
   const before=preferred?.observedMs??0,after=other?.observedMs??0;
   return after>before||after===before&&other?.slotMs&&!preferred?.slotMs?other:preferred;
 }
+function fullestWeaponRestCheckpoint(preferred,other){
+  if(!Array.isArray(other))return preferred;
+  if(!Array.isArray(preferred))return other;
+  const observed=readings=>readings.reduce((sum,reading)=>sum+(reading?.observedMs||0),0);
+  return observed(other)>observed(preferred)?other:preferred;
+}
 function sameIntervalWeaponStats(kept,other){
   return kept.weaponStats??(!kept.stats&&kept.sentryRoom!==true&&kept.duration===other.duration?
     other.weaponStats??weaponCheckpointStats(other.stats,other.damage):undefined);
@@ -154,12 +160,14 @@ function mergeRunCheckpoint(old,row,restoring){
   const targetingNote=kept.targetingNote??other.targetingNote,targetRules=kept.targetRules??other.targetRules;
   const mobDebuffs=fullestDebuffCheckpoint(kept.mobDebuffs,other.mobDebuffs);
   const weaponBuffs=fullestDebuffCheckpoint(kept.weaponBuffs,other.weaponBuffs);
+  const weaponRest=fullestWeaponRestCheckpoint(kept.weaponRest,other.weaponRest);
   const weaponStats=sameIntervalWeaponStats(kept,other);
-  if(kept===old&&targetingNote===old.targetingNote&&targetRules===old.targetRules&&mobDebuffs===old.mobDebuffs&&weaponBuffs===old.weaponBuffs&&weaponStats===old.weaponStats&&(!row.finished||old.finished)&&(!row.huntComplete||old.huntComplete)&&
+  if(kept===old&&targetingNote===old.targetingNote&&targetRules===old.targetRules&&mobDebuffs===old.mobDebuffs&&weaponBuffs===old.weaponBuffs&&weaponRest===old.weaponRest&&weaponStats===old.weaponStats&&(!row.finished||old.finished)&&(!row.huntComplete||old.huntComplete)&&
     (!cappedHuntXp(row)||cappedHuntXp(old))&&(!row.xpCap||old.xpCap)&&(!row.trial||old.trial)&&(!row.endXpBar||old.endXpBar)&&(!isPalaceRun(row)||isPalaceRun(old)))return old;
   return {...kept,finished:old.finished||row.finished,huntComplete:old.huntComplete||row.huntComplete,
     ...(mobDebuffs&&{mobDebuffs}),
     ...(weaponBuffs&&{weaponBuffs}),
+    ...(weaponRest&&{weaponRest}),
     ...(weaponStats&&{weaponStats}),
     ...(targetingNote&&{targetingNote}),...(targetRules&&{targetRules}),
     ...((kept.trial||other.trial)&&{trial:(row.huntComplete&&row.trial)||(old.huntComplete&&old.trial)||kept.trial||other.trial}),
