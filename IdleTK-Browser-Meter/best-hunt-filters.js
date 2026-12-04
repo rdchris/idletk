@@ -8,14 +8,14 @@ function setupBestHuntFilters(onChange) {
   let contexts = [], fallback = null, reference = null;
 
   function options(select, any, choices, field, label = value => value) {
-    const current = select.selectedIndex < 0 ? 'latest' : select.value;
+    const current = select.value;
     const value = reference?.[field];
     const source = reference && reference !== fallback ? 'Latest live' : 'Last recorded';
     const latest = value ? source + ' · ' + label(value) : 'Latest live · ' + any.toLowerCase();
     // Keep the manual choice available if the latest capture or archive contents change.
     const previous = select.selectedOptions[0];
     if (current !== 'latest' && current !== '' && !choices.has(current) && previous) choices.set(current, previous.textContent);
-    const entries = [['latest', latest], ['', any], ...choices];
+    const entries = [['', any], ['latest', latest], ...choices];
     if (select.options.length === entries.length && entries.every(([key, text], index) =>
       select.options[index].value === key && select.options[index].textContent === text)) return;
     select.replaceChildren(...entries.map(([key, text]) => new Option(text, key)));
@@ -86,15 +86,17 @@ function setupBestHuntFilters(onChange) {
     onChange();
   }
   $('bestHuntFilters').addEventListener('change', change);
-  $('bestHuntReset').onclick = () => {
-    cave.value = party.value = 'latest';
+  function reset(scope) {
+    cave.value = party.value = scope;
     for (const {mode, target, tolerance} of stats) {
       mode.value = 'any';
       target.value = '';
       tolerance.value = '10';
     }
     change();
-  };
+  }
+  $('bestHuntReset').onclick = () => reset('');
+  $('bestHuntUseLatest').onclick = () => reset('latest');
   window.addEventListener('storage', event => {
     if (event.key !== bestHuntReferenceKey) return;
     updateReference();

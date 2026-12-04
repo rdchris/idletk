@@ -2,13 +2,74 @@
 
 The Chrome extension records combat from an open IdleTK game tab and displays a live party damage ledger, hunt history, and weapon tier lists. This repository also includes the macOS meter app and packaged ZIPs.
 
-## Load the meter in Chrome
+## Install Poet companion in Chrome
 
-1. Open `chrome://extensions` and enable **Developer mode**.
-2. Click **Load unpacked** and select `IdleTK-Browser-Meter/`, the folder containing `manifest.json`. If you downloaded the extension ZIP, extract it first.
-3. Open your game tab at `https://play.idletk.com`, click **Poet companion** in Chrome’s Extensions menu, then click **Connect to IdleTK** in the meter window. The **Live** indicator confirms capture has started.
+1. In the [IdleTK repository](https://github.com/rdchris/idletk), sign in with an account that has read access. Open [IdleTK-Browser-Meter.zip](IdleTK-Browser-Meter.zip) and download the raw file. If you already have a clone, use its `IdleTK-Browser-Meter` folder or extract the packaged ZIP.
+2. Extract the ZIP to a permanent location. Find the `IdleTK-Browser-Meter` folder containing `manifest.json` and keep its path for future updates.
+3. In the Chrome profile you use for IdleTK, open `chrome://extensions`, turn on **Developer mode**, choose **Load unpacked**, and select that folder. Confirm the **Poet companion** card appears. You can pin it from Chrome’s **Extensions** menu.
+4. Open [IdleTK](https://play.idletk.com) in that profile and sign in. With the game tab active, open **Poet companion** and choose **Connect to IdleTK**. Chrome displays a debugger banner by default. The meter shows **Live** once it starts recording.
+5. When you finish a hunt, use **Disconnect** and wait for the final archive save before closing the meter. Click **Poet companion** from a non-game tab to open **Archived Hunts**. The archive is available with the game closed.
+
+For a manual update, disconnect, finish saving, and export a backup. Replace the extension files in the existing unpacked folder, then click **Reload** on the extension card. Keep the same Chrome profile and folder to retain access to your archive. If you need to move folders or change profiles, export from the old copy and restore in the new copy before removing the old one.
+
+The [Chrome extension guide](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world#load-unpacked) covers Developer mode and loading an unpacked folder.
 
 See the [meter guide](IdleTK-Browser-Meter/README.txt) for debugger permissions, hunt controls, and damage attribution.
+
+### Install the standalone macOS meter
+
+The repository also includes a screen-based meter for Apple silicon Macs running macOS 14 or later. Download and extract [IdleTK-Meter.zip](IdleTK-Meter.zip), move `IdleTK-Meter.app` to Applications, and open it with the game window visible. If macOS asks for permission, enable **IdleTK Meter** under **System Settings → Privacy & Security → Screen & System Audio Recording**, then reopen the app. Refresh the window list, select the game window, drag a box around the scrolling combat log, and click **Start**. Best Hunts and the archive workflows below are part of the Chrome extension.
+
+## Choose where to store hunt data
+
+### Keep it local
+
+Capture works in your Chrome profile with sync off. If you previously connected private sync, open **Settings → Backups & Sync** and turn it off. Your existing captures stay in the profile. Previously uploaded copies stay in their repository.
+
+In **Settings → Backups & Sync → Local backup**, choose **Export backup** and save the `.ndjson` file in a local folder you control. To recover the archive or move to another installation, open the same settings, choose **Restore backup**, select the `.ndjson` file, and wait for the restored-record count. The restore merges records by ID. Export periodically if you want a copy outside Chrome, and export from every profile that holds captures you want to keep.
+
+### Store backups in your own private GitHub repository
+
+1. [Create a GitHub repository](https://github.com/new) under your account. Choose **Private**, give it a name such as `idletk-hunts`, and initialize it with a README. Confirm the destination shows a **Private** badge before uploading. [GitHub repository setup](https://docs.github.com/en/repositories/creating-and-managing-repositories/creating-a-new-repository)
+2. Export an **Archive backup** as above. It contains recorded party rows and character profiles. Compress the `.ndjson` as ZIP or gzip if it is large.
+3. In your private repository, use **Add file → Upload files** to upload the backup, then commit it. Use a date in the filename if you want to keep several snapshots. Repeat when you want to back up new hunts.
+4. To recover your data, download the backup from that repository, extract the `.ndjson` if compressed, and select it under **Restore backup**. Check **Archived Hunts** after the restore.
+
+### Set up or run backups with an AI agent
+
+Give the agent this README, the desired mode (local or private GitHub), and the Chrome profile to use. The agent can follow the same installation, export, and restore steps through Chrome. For local mode, give it a local output folder. For GitHub mode, give it the exact personal archive repository and authorize the upload. The agent should verify that the archive opened in the intended profile and report the saved file or verified commit. Enter any sign-in or token prompts yourself through Chrome or GitHub.
+
+Once you have an exported `.ndjson`, a human or agent with authenticated Git and GitHub CLI can use the following Bash commands for the GitHub option. Substitute your account and the path to the exported file. Run the create command once for a new repository.
+
+```bash
+archive_repo='YOUR-GITHUB-USERNAME/idletk-hunts'
+backup_file='/absolute/path/to/IdleTK-character-archive.ndjson'
+gh repo create "$archive_repo" --private --add-readme
+```
+
+From a folder where you want a local clone, run the following. The verified visibility check must succeed before copying the backup. Run subsequent backups from inside the existing clone and use a unique filename if storing multiple on the same day.
+
+```bash
+(
+  set -e
+  test "$(gh repo view "$archive_repo" --json visibility --jq .visibility)" = PRIVATE
+  gh repo clone "$archive_repo" idletk-hunt-backups
+  cd idletk-hunt-backups
+  snapshot="idleTK-hunts-$(date -u +%Y%m%dT%H%M%SZ).ndjson.gz"
+  gzip -c "$backup_file" > "$snapshot"
+  git add -- "$snapshot"
+  git commit -m "Back up IdleTK hunts" -- "$snapshot"
+  git push origin HEAD
+  branch="$(git branch --show-current)"
+  test "$(git ls-remote origin "refs/heads/$branch" | cut -f1)" = "$(git rev-parse HEAD)"
+)
+```
+
+Keep private backups in their own repository. The automatic extension updater uses the code repository, and the legacy `hunt-data` branch in that repository is outside this backup workflow.
+
+## Best Hunts starts empty
+
+Open **Hunts → Best Hunts** and choose **Clear filters** to show all caves and party types. Use **Use latest live hunt** when you want to compare against your current setup. **Best Hunts → Hunts** requires a completed hunt outside Tiger Palace with at least 15 minutes of capture and 10 minutes of confirmed Sentry Room time. The selected ranking also needs its corresponding measurement. Other captures remain visible in **Archived Hunts**. If that archive is empty too, check that you opened the original Chrome profile and extension folder, or restore an archive backup.
 
 ## Hide the live recording banner on Windows
 
@@ -29,7 +90,7 @@ The switch hides debugger banners for all extensions in that Chrome session. To 
 
 Use the launcher each time you start a Chrome session for banner-free recording. It hides debugger banners for all extensions in that session. To restore the banners, quit Chrome with **Command-Q** and reopen **Google Chrome** from Applications.
 
-## Sync Sonia’s hunt archive across PCs
+## Automatic sync for Sonia’s existing private archive
 
 1. Sign in to GitHub as `rdchris` and [open the fine-grained token form](https://github.com/settings/personal-access-tokens/new?name=IdleTK+Sonia+hunt+sync&target_name=rdchris&contents=write&administration=read). Under **Repository access**, choose **Only select repositories** and select **idletk-sonia-hunts**.
 2. Verify **Contents → Read and write** and **Administration → Read-only**. Administration read access lets the meter confirm there are no pending invitations or deploy keys. GitHub adds **Metadata → Read-only** automatically. Generate the token. [GitHub token setup](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens)

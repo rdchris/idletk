@@ -8,11 +8,12 @@ Poet companion • Chrome
    The game tab can stay open throughout. By default, Chrome displays its debugging banner while attached.
 5. Live returns to the meter and shows the cave being tracked. The Hunts frame also has Recent Hunts, Archived Hunts, and Best Hunts. Open Hunt Data for Weapons Data and Cave Data, and XP & Standings for Your XP History and Top 100. Use Settings in the meter or standalone archive to set the default view, choose a theme, or open Backups & Sync. Hunt elapsed, beside Full XP in, measures observed time in the current cave across room changes. Connecting partway through a hunt starts timing from connection.
 
-Best Hunts opens with the latest live cave and party type, or the last recorded hunt when no live
-setup has been seen. The cave, party, and stat filters apply across all four Best Hunts views.
+Best Hunts opens with all caves and party types. Use latest live hunt selects the live cave and
+party type, or the last recorded setup if the meter has no live reference. The cave, party, and
+stat filters apply across all four Best Hunts views.
 Max mana and max vita start at Any. Choose a percentage around the latest equipped value or set
 a custom target and tolerance. A stat filter uses the observed range and requires at least 95%
-coverage of the hunt. Use latest live hunt restores the starting filters.
+coverage of the hunt. Clear filters restores the starting filters.
 
 Simple is the default view across the meter and archive. Under View in the header, choose Detailed
 to see every breakdown, or use Details on a panel to expand just that panel. View shows Mixed while

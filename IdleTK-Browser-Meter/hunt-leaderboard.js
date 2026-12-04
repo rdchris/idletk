@@ -267,7 +267,8 @@ function renderHuntRanks(){
   $('rankDirection').textContent=direction;
   $('rankStatus').textContent=eligible.length?rows.length+' of '+eligible.length+' qualifying hunts':
     qualifying.length?'No completed hunts have the measurements for this ranking.':
-    rankedHunts.length?'No ranked hunts match these filters. Try a wider range or another cave or party type.':
+    rankedHunts.some(h=>meetsPartyRankMinimum(partyRankClock(h,metric)))?
+      'No ranked hunts match these filters. Clear filters to see eligible hunts.':
     'No completed hunts at least 15 minutes with at least 10 minutes of confirmed Sentry time.';
 }
 let characterRankVersion=0;
