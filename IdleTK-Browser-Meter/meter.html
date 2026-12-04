@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Poet companion</title><link rel="icon" type="image/png" sizes="16x16" href="icons/charm-window-16.png"><link rel="icon" type="image/png" sizes="32x32" href="icons/charm-window-32.png"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="ledger.css"><link rel="stylesheet" href="compact-combat.css"><link rel="stylesheet" href="panel-views.css"><script defer src="app-version.js"></script></head>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Poet companion</title><link rel="icon" type="image/png" sizes="16x16" href="icons/charm-window-16.png"><link rel="icon" type="image/png" sizes="32x32" href="icons/charm-window-32.png"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="ledger.css"><link rel="stylesheet" href="compact-combat.css"><link rel="stylesheet" href="panel-views.css"><link rel="stylesheet" href="themes.css"><script src="themes.js"></script><script defer src="app-version.js"></script></head>
 <body class="meter"><a class="skip" href="#main">Skip to dashboard</a><header><img src="icons/charm-header.png" width="40" height="40" alt=""><div class="mastTitle"><h1>Poet companion <small class="appVersion" id="appVersion" title="Extension version"></small></h1><div id="status" role="status" data-live="false">Not recording</div>
 <div class="calculationControls" role="group" aria-labelledby="meterCalculationsLabel">
 <span id="meterCalculationsLabel" class="meterGroupLabel">Calculations</span>
@@ -21,6 +21,10 @@
 <button type="button" id="archiveRefresh" aria-label="Refresh archive" disabled>Refresh archive</button>
 <button type="button" id="disconnect" hidden disabled>Disconnect</button>
 </div></div>
+<label class="themePicker" hidden>
+  <span>Theme</span>
+  <span class="themePickerControl"><select data-theme-picker><option value="default">Current (default)</option></select></span>
+</label>
 </header>
 <div class="meterToolbar"><nav class="libraryBar" aria-label="Poet companion views"></nav></div>
 <div id="liveView">

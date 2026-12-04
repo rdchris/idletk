@@ -1,0 +1,316 @@
+/* The existing appearance remains the default when the document has no theme. */
+.themePicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  color: var(--theme-label, #f0cda0);
+  font: 600 11px/1.4 system-ui, sans-serif;
+}
+.themePicker[hidden] { display: none; }
+.themePickerControl { position: relative; min-width: 0; }
+.themePicker select {
+  width: 11.75rem;
+  min-height: 32px;
+  padding: 4px 7px;
+  border: 1px solid var(--theme-trim, #8e6649);
+  border-radius: var(--theme-radius, 5px);
+  background: var(--theme-control, #39281e);
+  color: var(--theme-text, #f4dfbe);
+  color-scheme: dark;
+  font: 600 12px/1.2 system-ui, sans-serif;
+}
+.themePicker select:focus-visible {
+  outline: 2px solid var(--theme-highlight, #ffe0a7);
+  outline-offset: 2px;
+}
+@media (pointer: coarse) {
+  .themePicker select { min-height: 44px; }
+}
+@media (min-width: 1100px) and (max-width: 1290px) {
+  .meter > header { gap: 7px; padding-inline: 10px; }
+  .meter > header .mastTitle { flex-basis: 210px; }
+}
+@media print {
+  .themePicker { display: none; }
+}
+
+:root[data-poet-theme] {
+  --theme-text: #faf4e8;
+  --theme-radius: 5px;
+  --theme-shadow: inset 0 1px color-mix(in srgb, var(--theme-trim) 55%, transparent);
+  --theme-stage: color-mix(in srgb, var(--theme-base) 60%, #0e1013);
+  --theme-well: color-mix(in srgb, var(--theme-base) 73%, #0e1013);
+  --theme-control: color-mix(in srgb, var(--theme-base) 85%, var(--theme-trim));
+  --theme-hover: color-mix(in srgb, var(--theme-base) 72%, var(--theme-trim));
+  --theme-active: color-mix(in srgb, var(--theme-base) 76%, var(--theme-highlight));
+  --theme-label: color-mix(in srgb, var(--theme-text) 68%, var(--theme-highlight));
+  --theme-paper-rule: color-mix(in srgb, var(--theme-sheet) 63%, var(--theme-trim));
+  --theme-paper-heading: color-mix(in srgb, var(--theme-sheet) 81%, var(--theme-trim));
+  --theme-ink: color-mix(in srgb, var(--theme-base) 73%, #141212);
+  --theme-link: color-mix(in srgb, var(--theme-base) 80%, var(--theme-trim));
+  --theme-gradient: linear-gradient(115deg, var(--theme-control), var(--theme-base) 76%);
+  --theme-frame: var(--theme-gradient);
+  --bronze: var(--theme-trim);
+  --amber: var(--theme-highlight);
+  --accent: var(--theme-link);
+  --ink: var(--theme-ink);
+  --paper: var(--theme-sheet);
+  --paper-face: var(--theme-sheet);
+  --rule: var(--theme-paper-rule);
+  --hud: var(--theme-well);
+  --hud-line: var(--theme-trim);
+}
+
+:root[data-poet-theme="classic-walnut"] {
+  --theme-base: #35271d;
+  --theme-sheet: #e8d6af;
+  --theme-trim: #98794c;
+  --theme-highlight: #f1c67b;
+  --theme-radius: 2px;
+  --theme-frame: repeating-linear-gradient(0deg, var(--theme-base) 0 3px, var(--theme-control) 3px 4px);
+  --theme-shadow: inset 1px 1px #a98c64, inset -2px -2px #1b140e;
+}
+:root[data-poet-theme="bronze-parchment"] {
+  --theme-base: #502e23;
+  --theme-sheet: #f3dfb3;
+  --theme-trim: #b17c53;
+  --theme-highlight: #ffd691;
+  --theme-radius: 7px;
+  --theme-shadow: inset 0 2px #bd9069, inset 0 4px #40271e;
+}
+:root[data-poet-theme="kugnae-vermilion"] {
+  --theme-base: #652628;
+  --theme-sheet: #f7e4c4;
+  --theme-trim: #bb8a52;
+  --theme-highlight: #f9d693;
+  --theme-radius: 2px;
+  --theme-shadow: inset 0 2px #c0915c, inset 0 4px #592122, inset 0 5px #976637;
+}
+:root[data-poet-theme="buya-celadon"] {
+  --theme-base: #224a43;
+  --theme-sheet: #deeee4;
+  --theme-trim: #7da99a;
+  --theme-highlight: #bae9ce;
+  --theme-radius: 7px;
+}
+:root[data-poet-theme="nagnang-iron"] {
+  --theme-base: #2b3035;
+  --theme-sheet: #e4e4e2;
+  --theme-trim: #87909a;
+  --theme-highlight: #ffb497;
+  --theme-radius: 2px;
+  --theme-shadow: inset 0 2px #687179, inset 0 -2px #14171b;
+}
+:root[data-poet-theme="vale-moss"] {
+  --theme-base: #354028;
+  --theme-sheet: #e9ecd5;
+  --theme-trim: #8a9a6a;
+  --theme-highlight: #d8e9a3;
+  --theme-frame: repeating-linear-gradient(4deg, var(--theme-base) 0 4px, var(--theme-control) 4px 5px);
+}
+:root[data-poet-theme="moonlit-shrine"] {
+  --theme-base: #30284b;
+  --theme-sheet: #eae4f3;
+  --theme-trim: #978abd;
+  --theme-highlight: #e1ceff;
+  --theme-frame: radial-gradient(ellipse at 80% 0, var(--theme-hover), var(--theme-base) 70%);
+}
+:root[data-poet-theme="poets-ink"] {
+  --theme-base: #2d2b29;
+  --theme-sheet: #f2eee3;
+  --theme-trim: #a0927b;
+  --theme-highlight: #ffd3c7;
+  --theme-radius: 2px;
+  --theme-active: #793b34;
+  --theme-link: #803c34;
+  --theme-stage: #d8d2c6;
+  --theme-frame: var(--theme-base);
+}
+:root[data-poet-theme="harvest-market"] {
+  --theme-base: #50333c;
+  --theme-sheet: #f4dfb8;
+  --theme-trim: #bc8951;
+  --theme-highlight: #ffd179;
+  --theme-frame: repeating-linear-gradient(90deg, #d7a353 0 9px, #a96a46 9px 18px) top / 100% 3px no-repeat, var(--theme-gradient);
+  --theme-shadow: none;
+}
+:root[data-poet-theme="winter-courtyard"] {
+  --theme-base: #304658;
+  --theme-sheet: #e6f0f5;
+  --theme-trim: #8aaaba;
+  --theme-highlight: #cbf1ff;
+  --theme-shadow: inset 0 1px #b7ced9, inset 0 3px #304658, inset 0 4px #607f92;
+}
+:root[data-poet-theme="seaside-harbor"] {
+  --theme-base: #1e434c;
+  --theme-sheet: #e1efed;
+  --theme-trim: #80adad;
+  --theme-highlight: #ffcd94;
+  --theme-radius: 3px;
+  --theme-frame: linear-gradient(115deg, #254d59, #172f39);
+}
+:root[data-poet-theme="sun-temple"] {
+  --theme-base: #554017;
+  --theme-sheet: #fff0c8;
+  --theme-trim: #bd9e59;
+  --theme-highlight: #ffe08b;
+  --theme-shadow: inset 0 2px #bd9e59, inset 0 4px #493815, inset 0 5px #a2823e;
+  --theme-radius: 2px;
+}
+:root[data-poet-theme="peach-blossom"] {
+  --theme-base: #563349;
+  --theme-sheet: #fae8e7;
+  --theme-trim: #b9879b;
+  --theme-highlight: #ffd0dc;
+  --theme-radius: 8px;
+  --theme-stage: #d8bbc3;
+}
+:root[data-poet-theme="white-tiger"] {
+  --theme-base: #232b36;
+  --theme-sheet: #f1f0e9;
+  --theme-trim: #a0a9b4;
+  --theme-highlight: #f8e8b7;
+  --theme-frame: linear-gradient(115deg, #303a48, #191e27 62%);
+  --theme-radius: 2px;
+}
+:root[data-poet-theme="storm-gate"] {
+  --theme-base: #25345b;
+  --theme-sheet: #e7ebf8;
+  --theme-trim: #889dce;
+  --theme-highlight: #ffe393;
+  --theme-frame: linear-gradient(112deg, #3d4c7b, #25345b 60%, #202748);
+  --theme-radius: 2px;
+}
+
+[data-poet-theme] .themePickerControl::before {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 4px;
+  width: 24px;
+  content: "";
+  background: var(--theme-art) center / 24px 24px no-repeat;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+[data-poet-theme] .themePicker select { padding-inline-start: 30px; }
+
+/* Keep the live display dark and archive records light, as in the classic client. */
+:root[data-poet-theme]:has(.meter, .archive) { background: var(--theme-stage); }
+[data-poet-theme] body:is(.meter, .archive) { background: var(--theme-stage); }
+[data-poet-theme] body:is(.meter, .archive) > header {
+  border-color: var(--theme-trim);
+  border-radius: var(--theme-radius) var(--theme-radius) 0 0;
+  background: var(--theme-frame);
+  box-shadow: var(--theme-shadow);
+}
+[data-poet-theme] :is(.meter, .archive) > header h1 { color: var(--theme-text); }
+[data-poet-theme] :is(.meterToolbar, #archiveNav) {
+  border-color: var(--theme-trim);
+  border-radius: 0 0 var(--theme-radius) var(--theme-radius);
+  background: var(--theme-base);
+}
+[data-poet-theme] .meterToolbar .navigationGroup {
+  border-color: var(--theme-trim);
+  border-radius: var(--theme-radius);
+  background: var(--theme-gradient);
+  box-shadow: inset 0 0 0 2px var(--theme-well);
+}
+[data-poet-theme] .meterToolbar .navigationGroup:has([aria-current=page]) { border-color: var(--theme-highlight); }
+[data-poet-theme] .navigationGroup > span,
+[data-poet-theme] :is(.meterGroupLabel, .displayModesLabel) { color: var(--theme-label); }
+[data-poet-theme] .meterToolbar .navigationGroup > span { border-color: var(--theme-trim); }
+[data-poet-theme] :is(.meter .libraryBar, #archiveNav) [data-view] { color: var(--theme-text); }
+[data-poet-theme] :is(.meter .libraryBar, #archiveNav) [data-view]:hover { background: var(--theme-hover); }
+[data-poet-theme] :is(.meter .libraryBar, #archiveNav) [aria-current=page],
+[data-poet-theme] .meterToolbar .liveNavigation:has([aria-current=page]) {
+  border-color: transparent;
+  background: var(--theme-active);
+  color: var(--theme-text);
+  box-shadow: inset 0 0 0 1px var(--theme-highlight);
+}
+[data-poet-theme] :is(.meter .libraryBar, #archiveNav) [aria-current=page]:hover { background: var(--theme-hover); }
+[data-poet-theme] .meterToolbar .liveNavigation [aria-current=page]:not(:hover) { background: transparent; box-shadow: none; }
+[data-poet-theme] :is(.meterToolbar, #archiveNav, .displayModes) :focus-visible {
+  outline-color: var(--theme-highlight);
+}
+
+[data-poet-theme] .meter .calculationControls { border-color: var(--theme-trim); }
+[data-poet-theme] .displayModes { background: var(--theme-well); border-color: var(--theme-trim); }
+[data-poet-theme] :is(.displayModes button, .panelViewMode, .dashboardPanelActions button, .minimizedPanels button,
+  #meterBackups, #archiveRefresh, #disconnect, #refresh, #idleArchive, #widgetSettings button) {
+  background: var(--theme-control);
+  color: var(--theme-text);
+  border-color: var(--theme-trim);
+}
+[data-poet-theme] .meter .calculationControls .overkillSwitch:hover,
+[data-poet-theme] :is(.displayModes button, .panelViewMode, .dashboardPanelActions button, .minimizedPanels button,
+  #meterBackups, #archiveRefresh, #disconnect, #refresh, #idleArchive, #widgetSettings button):hover {
+  background: var(--theme-hover);
+  color: var(--theme-text);
+}
+[data-poet-theme] :is(.displayModes button[aria-pressed=true], #connect.needsConnection) {
+  background: var(--theme-highlight);
+  border-color: var(--theme-trim);
+  color: var(--theme-ink);
+}
+[data-poet-theme] #connect.needsConnection:hover { background: var(--theme-label); color: var(--theme-ink); }
+[data-poet-theme] #meterBackups[aria-current=page] {
+  background: var(--theme-active);
+  color: var(--theme-text);
+  box-shadow: inset 0 0 0 1px var(--theme-highlight);
+}
+[data-poet-theme] :is(.dashboardPanelActions button, .minimizedPanels button, #idleArchive, #widgetSettings button):focus-visible {
+  outline-color: var(--theme-highlight);
+}
+[data-poet-theme] .overkillSwitch input:checked + .overkillTrack { background: var(--theme-highlight); border-color: var(--theme-highlight); }
+[data-poet-theme] .overkillSwitch input:checked + .overkillTrack::before { background: var(--theme-ink); }
+
+[data-poet-theme] :is(.minimizedPanels, .huntSection, .huntingEncounter, .crafterTimers li, .timerSummaryReadings > div, .reportMetrics > div) {
+  background: var(--theme-well);
+  color: var(--theme-text);
+  border-color: var(--theme-trim);
+}
+[data-poet-theme] :is(.crafterTimers, #meterIdle, #meterMetrics > section, .overviewRecords, #widgetSettings) {
+  border-color: var(--theme-trim);
+  border-radius: var(--theme-radius);
+  background: var(--theme-gradient);
+  color: var(--theme-text);
+}
+[data-poet-theme] :is(.timerSummaryGroup h3, .dashboardSectionHeader > h2, #huntingTimerBossName, #meterIdleTitle) { color: var(--theme-highlight); }
+[data-poet-theme] :is(.timerSummaryReadings dt, .timerSummary .timerSummaryEmpty, .metrics span, .huntReadings span, #meterIdle p) { color: var(--theme-label); }
+[data-poet-theme] #meterMetrics .metrics strong { color: var(--theme-text); }
+[data-poet-theme] .meter footer .metricGuide { color: var(--theme-text); }
+[data-poet-theme]:is([data-poet-theme="poets-ink"], [data-poet-theme="peach-blossom"]) .meter footer .metricGuide { color: var(--theme-ink); }
+
+[data-poet-theme] :is(.archive main > *, .meter main > *) :where(.panelhead),
+[data-poet-theme] :is(.archive main > section > h2, .archive main > section > .damageTitle, .archive main > details > summary, .wrBanner, .wrDialogHead, #combatBreakdown > .panelhead) {
+  border-color: var(--theme-trim);
+  background: var(--theme-gradient);
+  color: var(--theme-text);
+}
+[data-poet-theme] .tablewrap table thead th {
+  background: var(--theme-paper-heading);
+  border-color: var(--theme-paper-rule);
+  color: var(--theme-ink);
+}
+[data-poet-theme] .tablewrap table td { border-color: var(--theme-paper-rule); }
+[data-poet-theme] .tablewrap tbody tr.selected {
+  background: var(--theme-paper-heading);
+  box-shadow: inset 3px 0 var(--theme-link);
+}
+[data-poet-theme] .archive :is(.archiveFilters, .tierControls, .duel, #entry) :is(select, input:not([type=checkbox])) {
+  background: color-mix(in srgb, var(--theme-sheet) 45%, white);
+  color: var(--theme-ink);
+  border-color: var(--theme-trim);
+}
+
+.studyToolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.studyToolbar .themePicker { color: var(--theme-ink, #422d1b); }
+:root[data-poet-theme]:has(.weaponStudy) { background: var(--theme-sheet); color: var(--theme-ink); }
+[data-poet-theme] .weaponStudy {
+  --line: var(--theme-paper-rule);
+  --brown: var(--theme-link);
+}
+[data-poet-theme] .weaponStudy :is(h1, h2) { color: var(--theme-ink); }
+[data-poet-theme] .weaponStudy :is(thead th, tbody tr:hover) { background: var(--theme-paper-heading); }
