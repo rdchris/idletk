@@ -17,6 +17,25 @@ test('target priority changes survive compact evidence and stale local or shared
   assert.equal(env.huntTargetingText(readings),'Targeting · Boss → Nearest  /  Highest Vita → Boss → Nearest');
 });
 
+test('finalizing or syncing the same segment preserves both damage totals in either display mode',()=>{
+  const env=loadArchive();
+  for(const sentryRoom of [true,false]){
+    const measured=env.sentryArchiveRun({id:'s|A',hunt:'h',source:'Capture',segment:'s',actor:'A',
+      date:1,duration:5000,archiveSentryOnly:true,sentryRoom,damage:120,standardDamage:120,
+      effectiveDamage:75,effectiveStandardDamage:75});
+    const final={...measured,date:2,huntComplete:true,effectiveDamage:sentryRoom?null:0,effectiveStandardDamage:null};
+    for(const merge of [env.mergeRunCheckpoint,env.sharedRun]){
+      for(const [a,b] of [[measured,final],[final,measured]]){
+        const row=env.compactEvidenceRow(merge(a,b));
+        assert.equal(row.huntComplete,true);
+        assert.equal(env.displayRun(row,false).standardDamage,120);
+        assert.equal(env.displayRun(row,true).standardDamage,75);
+        assert.equal(env.displayRun(row,true).damage,sentryRoom?75:0);
+      }
+    }
+  }
+});
+
 function loadArchive() {
   const roomNames = new Map();
   const sentryMaps = new Map([['ordinary', false], ['sentry', true]]);

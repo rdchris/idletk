@@ -146,6 +146,11 @@ function sameIntervalWeaponStats(kept,other){
 // For the same checkpoint, prefer the copy that still contains its target-health measurements.
 function richerDamageCheckpoint(a,b){
   if(a.duration!==b.duration||a.damage!==b.damage||a.standardDamage!==b.standardDamage||a.hits!==b.hits)return null;
+  // Ordinary-room damage is retained in standardDamage even when the Sentry total is zero.
+  for(const field of ['standardDamage','damage']){
+    const aKnown=effectiveValue(a,field)!==null,bKnown=effectiveValue(b,field)!==null;
+    if(aKnown!==bKnown)return aKnown?a:b;
+  }
   const aHealth=Object.hasOwn(a,'effectiveDamage'),bHealth=Object.hasOwn(b,'effectiveDamage');
   return aHealth===bHealth?null:aHealth?a:b;
 }
