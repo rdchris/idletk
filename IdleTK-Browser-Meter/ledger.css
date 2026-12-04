@@ -1025,7 +1025,8 @@ body.hidePortraits #combatBreakdown :is(#partyFaces,.shareLegend .shareArt) {vis
   position:relative;display:flex;justify-content:center;align-items:flex-end;
   min-width:0;gap:1px;
 }
-.huntingEncounter[data-in-cave] .timerParty {margin-top:-6px}
+.huntingEncounter[data-in-cave] :is(.timerMemberPortrait,.timerBoss) {margin-top:-12px}
+.timerPartyHeader,.timerBossCaption {position:relative;z-index:1}
 .timerParty .timerMemberPortrait,.crafterTimers li img {
   display:block;width:auto;max-width:224px;
   object-fit:contain;image-rendering:pixelated;flex:none;
@@ -1045,15 +1046,24 @@ body.hidePortraits #combatBreakdown :is(#partyFaces,.shareLegend .shareArt) {vis
     calc(100% - 2px) calc(100% - 2px),calc(100% - 2px) 100%,2px 100%,2px calc(100% - 2px),0 calc(100% - 2px),0 2px,2px 2px);
 }
 .craftingJobs {display:grid;min-width:0}
-.crafterTimers ul {display:flex;flex-wrap:wrap;gap:6px;min-width:0;margin:0;padding:0;list-style:none}
+.crafterTimers ul {
+  display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);
+  align-content:start;gap:4px;min-width:0;margin:0;padding:0;list-style:none
+}
+.crafterTimers ul:has(>li:nth-child(7)) {grid-auto-flow:row;grid-template-columns:repeat(6,minmax(0,1fr))}
+@media(min-width:850px) {
+  .timerPanels:has(#crafterJobs>li:nth-child(4)) {
+    grid-template-columns:minmax(0,max(55%,min(65%,575px))) minmax(0,1fr)
+  }
+}
 .crafterTimers ul:empty {display:none}
 .crafterTimers p {max-width:220px;align-self:center;margin:6px;color:#e0ceb0}
 .crafterTimers li {
-  flex:1 1 122px;box-sizing:border-box;max-width:min(100%,240px);
+  box-sizing:border-box;padding-inline:clamp(2px,.4vw,6px);
   grid-template-rows:1fr auto auto;grid-template-columns:minmax(0,1fr);
 }
-.crafterTimers li img {grid-row:2;height:88px;max-width:100%;align-self:end;justify-self:center;object-position:center bottom}
-.crafterTimers li div {display:grid;align-content:start;gap:2px;padding-bottom:4px;overflow-wrap:anywhere}
+.crafterTimers li img {grid-row:2;margin-top:-5px;height:88px;max-width:100%;align-self:end;justify-self:center;object-position:center bottom}
+.crafterTimers li div {display:grid;align-content:start;position:relative;z-index:1;gap:2px;overflow-wrap:anywhere}
 .crafterTimers li small {color:#ffe5bb;font:600 15px/1.2 var(--title)}
 .crafterTimers li strong,.crafterTimers li span {color:#dbc7a8;font:12px/1.25 system-ui,sans-serif}
 .crafterTimers li span:empty {display:none}
@@ -1061,15 +1071,13 @@ body.hidePortraits #combatBreakdown :is(#partyFaces,.shareLegend .shareArt) {vis
   min-height:44px;box-sizing:border-box;padding-top:4px;
   border-top:1px solid #73563c;color:var(--amber);font:600 13px/1.4 var(--display);
 }
-.crafterTimers li b {grid-row:3;display:grid;align-items:center}
+.crafterTimers li b {grid-row:3;display:grid;align-items:center;overflow-wrap:anywhere}
 .crafterTimers li b.jobReady {color:#b8e7ab}
-/* Size the digging card from its longest status in the same font as the timer. */
-.crafterTimers li.minerJob {flex-basis:auto;grid-template-columns:minmax(min-content,1fr)}
-.minerJob::before {content:"Ready to collect" / "";white-space:nowrap;visibility:hidden;height:0;grid-area:1 / 1;font:600 13px/1.4 var(--display)}
-.crafterTimers li.minerJob div {grid-area:1 / 1}
 @media(max-width:849px) {
   .timerPanels {grid-template-columns:minmax(0,1fr)}
-  .crafterTimers li:not(.minerJob) {flex-basis:min(122px,30%)}
+  .craftingJobs {overflow-x:auto}
+  .crafterTimers ul {grid-auto-columns:minmax(76px,1fr)}
+  .crafterTimers ul:has(>li:nth-child(7)) {grid-template-columns:repeat(6,minmax(76px,1fr))}
 }
 /* Scale the encounter to its own card so four portraits fit beside the boss. */
 @container (max-width:580px) {
@@ -1078,8 +1086,6 @@ body.hidePortraits #combatBreakdown :is(#partyFaces,.shareLegend .shareArt) {vis
 @media(max-width:1180px) {
   .crafterTimers li img {height:60px}
   .huntReadings,.crafterTimers li b {min-height:30px}
-  .crafterTimers ul {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,98px),1fr))}
-  .crafterTimers li.minerJob {grid-template-columns:minmax(0,1fr)}
   .crafterTimers li b {overflow-wrap:anywhere}
 }
 .archivePartyStage > .partyDamageCaption {margin:.4rem auto 0;padding:2px 6px;border-radius:3px;background:#251c15ed;text-align:center}
