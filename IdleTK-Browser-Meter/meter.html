@@ -22,7 +22,7 @@
     <div id="timerSummaryHunt" class="timerSummaryGroup" hidden>
       <h3><img id="timerSummaryBoss" class="viewGameIcon modeHeadingIcon" src="weapon-icons/war_axe.png" alt="">Hunting <span id="timerSummaryCave"></span></h3>
       <div class="simpleHuntClock"><dl class="timerSummaryReadings">
-        <div><dt>Full XP in</dt><dd id="timerSummaryXp">—</dd></div>
+        <div><dt>Full XP in</dt><dd id="timerSummaryXp">—</dd><dd><progress id="summaryXpProgress" class="timerProgress" hidden></progress></dd></div>
         <div id="timerSummaryElapsed" hidden><dt>Hunt elapsed</dt><dd id="timerSummaryHuntTime">—</dd></div>
       </dl><div class="timerSkills" role="group" aria-label="Auto spells"><h3>Auto spells</h3><div class="timerFlags" hidden></div></div></div>
     </div>
@@ -31,7 +31,7 @@
       <ul id="timerSummaryJobs" class="timerSummaryReadings" role="list" aria-label="Crafting and digging timers"></ul>
       <p id="timerSummaryEmpty" class="timerSummaryEmpty"></p>
     </div>
-    <template id="timerSummaryJob"><li><div><b><img alt="" hidden><span></span></b><strong></strong></div><span></span></li></template>
+    <template id="timerSummaryJob"><li><div><b><img alt="" hidden><span></span></b><strong></strong></div><span></span><progress class="timerProgress"></progress></li></template>
   </div>
   <div id="detailedTimers" class="timerPanels">
     <div class="huntingTimer">
@@ -58,7 +58,7 @@
             </div>
           </div>
           <div class="huntEnemyReadings">
-            <div class="huntXpReading"><span>Full XP in</span><strong id="huntEnemyXp">Awaiting XP bar</strong></div>
+            <div class="huntXpReading"><span>Full XP in</span><strong id="huntEnemyXp">Awaiting XP bar</strong><progress id="huntXpProgress" class="timerProgress" hidden></progress></div>
           </div>
         </div>
       </figure>

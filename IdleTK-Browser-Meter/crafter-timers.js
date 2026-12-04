@@ -26,8 +26,8 @@ function readCrafterJobs(scene, orderTime, paceFor, now=Date.now()) {
     const fallback=humanize(job.recipeId) || profession;
     return scene._craftBatchLabel?.({profKey:job.profKey,recipeId:job.recipeId},{displayName:fallback}) || fallback;
   }
-  function add(worker,sprite,task,detail,status,remaining=null) {
-    jobs.push({worker,sprite,task,detail,status,remaining:Number.isFinite(remaining)?Math.max(0,remaining):null});
+  function add(worker,sprite,task,detail,status,remaining=null,progress=null,durationMs=null) {
+    jobs.push({worker,sprite,task,detail,status,progress,durationMs,remaining:Number.isFinite(remaining)?Math.max(0,remaining):null});
   }
   for (const [key,order] of Object.entries(player.craftOrders || {})) {
     if (!order) continue;
@@ -40,7 +40,7 @@ function readCrafterJobs(scene, orderTime, paceFor, now=Date.now()) {
     const atBench=scene._craftOrderWorking===key;
     const status=left===0 ? 'Ready to collect' : atBench ? 'Working at bench' : 'In progress';
     const remaining=left>0 && !atBench ? orderTime?.(player,order,now) : null;
-    add(worker,sprite,task,detail,status,remaining);
+    add(worker,sprite,task,detail,status,remaining,total>0 && left!==null ? (total-left)/total : null);
   }
   const batch=player.craftBatch;
   if (batch && batch.remaining>0) {
@@ -56,8 +56,11 @@ function readCrafterJobs(scene, orderTime, paceFor, now=Date.now()) {
     } else if (!batch.apprentice && pace?.perBeat>0 && pace.beatMs>0) {
       remaining=legs.reduce((sum,leg)=>sum+Math.ceil(leg.remaining/pace.perBeat),0)*pace.beatMs;
     }
+    const done=count(batch.done);
+    const elapsedMs=Number.isFinite(batch.startedAt) ? Math.max(0,now-batch.startedAt) : null;
+    const estimatedDuration=elapsedMs!==null && remaining>0 ? elapsedMs+remaining : null;
     add(batch.apprentice ? 'Apprentice at '+host+'’s' : host,sprite,recipeLabel(batch,profession,legs.length>1),
-      quantity.format(left)+' left','In progress',remaining);
+      quantity.format(left)+' left','In progress',remaining,done!==null ? done/(done+left) : null,done===null ? estimatedDuration : null);
   }
   if (player.apprenticeReport) {
     const report=player.apprenticeReport;
@@ -67,7 +70,7 @@ function readCrafterJobs(scene, orderTime, paceFor, now=Date.now()) {
   if (anvil) {
     const waiting=anvil.queue?.[anvil.i]?.where==='vault' && scene._smithVaultReach?.()===false;
     add(anvil.prep ? 'Beard Smith' : 'Anvil apprentice','beard-smith',anvil.stopName ? 'Refine to '+anvil.stopName : 'Refine weapons',
-      quantity.format(anvil.done??0)+' of '+quantity.format(anvil.total)+' weapons at grade',waiting ? 'Waiting for vault' : 'No fixed ETA');
+      quantity.format(anvil.done??0)+' of '+quantity.format(anvil.total)+' weapons at grade',waiting ? 'Waiting for vault' : 'No fixed ETA',null,anvil.total>0 ? (anvil.done??0)/anvil.total : null);
   }
   if (player.anvilReport) {
     add('Beard Smith','beard-smith','Refining report','At the anvil','Report ready');
@@ -80,7 +83,7 @@ function readCrafterJobs(scene, orderTime, paceFor, now=Date.now()) {
     const task=hire.depth ? humanize(hire.depth)+' mine' : 'Mining';
     add(hire.depth==='earth' ? 'Earth Miner' : 'Thane’s digger','thane',task,paused ? 'Paused while you dig' : left===0 ? 'Collect from Thane' : '',
       left===0 ? 'Ready to collect' : paused ? 'Paused' : 'In progress',
-      left===null || left===0 ? null : paused ? left : Math.max(0,left-sinceTick));
+      left===null || left===0 ? null : paused ? left : Math.max(0,left-sinceTick),null,hire.hours>0 ? hire.hours*3600000 : null);
   }
   return {at:now,jobs};
 }
@@ -128,6 +131,19 @@ function crafterJobTimer(job) {
   return job.remaining>0 ? crafterCountdown(job.remaining) : 'Finishing…';
 }
 
+function showTimerProgress(bar,value,label) {
+  bar.setAttribute('aria-label',label);
+  if (Number.isFinite(value)) bar.value=Math.min(1,Math.max(0,value));
+  else bar.removeAttribute('value');
+  bar.title=Number.isFinite(value) ? label+' · '+Math.round(bar.value*100)+'%' : label+' · Progress unavailable';
+}
+
+function crafterProgress(job) {
+  if (job.complete) return 1;
+  if (job.durationMs>0 && Number.isFinite(job.remaining)) return 1-job.remaining/job.durationMs;
+  return job.progress;
+}
+
 function renderTimerSummary(rows,xp,jobs) {
   $('timerSummaryConnection').hidden=ready;
   $('timerSummaryHunt').hidden=!ready;
@@ -146,7 +162,8 @@ function renderTimerSummary(rows,xp,jobs) {
   if (!empty.hidden) setText(empty,jobs?'No crafting or digging jobs':'Waiting for jobs');
   for (const [index,item] of rows.entries()) {
     const row=list.children[index] || list.appendChild($('timerSummaryJob').content.firstElementChild.cloneNode(true));
-    const [reading,task]=row.children;
+    const [reading,task,bar]=row.children;
+    showTimerProgress(bar,crafterProgress(item),item.worker+' progress');
     const [worker,timer]=reading.children;
     const [image,name]=worker.children;
     image.hidden=!item.sprite;
@@ -173,6 +190,12 @@ function renderTimers() {
   const list=$('crafterJobs'), empty=$('crafterEmpty');
   renderHuntingEncounter();
   setText($('huntEnemyXp'),xp);
+  const bar=reading?.xpBar;
+  for (const id of ['huntXpProgress','summaryXpProgress']) {
+    const element=$(id);
+    element.hidden=!(bar?.size>0 && Number.isFinite(bar.remaining));
+    if (!element.hidden) showTimerProgress(element,1-bar.remaining/bar.size,'XP bar fill');
+  }
   empty.hidden=!!jobs?.length;
   if (!empty.hidden) setText(empty,!ready?'Connect to IdleTK to see your character’s crafting and digging jobs.':
     !jobs?'Waiting for the game to report your character’s jobs.':'No crafting or digging jobs for this character.');
@@ -184,10 +207,13 @@ function renderTimers() {
       const image=document.createElement('img'), labels=document.createElement('div');
       image.alt='';
       labels.append(document.createElement('small'),document.createElement('strong'),document.createElement('span'));
-      row.append(labels,image,document.createElement('b'));
+      const progress=document.createElement('progress');
+      progress.className='timerProgress';
+      row.append(labels,image,document.createElement('b'),progress);
       list.append(row);
     }
-    const [labels,image,timer]=row.children;
+    const [labels,image,timer,progress]=row.children;
+    showTimerProgress(progress,crafterProgress(item),item.worker+' progress');
     row.classList.toggle('minerJob',item.sprite==='thane');
     image.hidden=!item.sprite;
     if (item.sprite) {

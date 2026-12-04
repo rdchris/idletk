@@ -1392,3 +1392,11 @@ body>header img {width:28px;height:28px}
 .archiveDamageChart .archiveShareButton strong {margin-inline-start:auto}
 .archiveDamageChart small {grid-column:1/-1}
 @media(max-width:480px){.archiveDamageChart {grid-template-columns:minmax(0,1fr)}.archiveDamageChart canvas {max-width:220px;justify-self:center}}
+
+.crafterTimers .timerProgress {display:block;appearance:none;width:100%;min-width:0;height:4px;margin:2px auto 0;border:0;border-radius:2px;overflow:hidden;color:var(--amber)}
+.crafterTimers .timerProgress[hidden] {display:none}
+.timerProgress::-webkit-progress-bar {background:color-mix(in srgb,currentColor 18%,transparent)}
+.timerProgress::-webkit-progress-value {background:currentColor}
+.timerProgress:indeterminate {opacity:.55;background:repeating-linear-gradient(120deg,transparent 0 3px,currentColor 3px 4px)}
+.jobReady + .timerProgress,[data-ready] > .timerProgress {color:var(--green,#b8e7ab)}
+.huntXpReading .timerProgress {width:64px;max-width:100%}
