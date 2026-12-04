@@ -155,10 +155,10 @@ h2,summary {font-family:var(--title)}
 #meterMetrics .primaryMetric {border-color:#ad8050;background:linear-gradient(145deg,#422b1c,#2b1e15)}
 #meterMetrics .metrics {grid-template-columns:repeat(2,minmax(0,1fr));flex:1}
 #meterMetrics [data-metric-display]:not([data-metric-display=both]) .metrics {grid-template-columns:minmax(0,1fr)}
-[data-metric-display=with] .metrics > :has(#xpPerHourWithoutCharms),
-[data-metric-display=without] .metrics > :has(#xpPerHour),
-[data-metric-display=remaining] .metrics > :has(#xpFullTime),
-[data-metric-display=full] .metrics > :has(#xpRemaining) {display:none}
+[data-metric-display=with] :is(.metrics > :has(#xpPerHourWithoutCharms),[data-overview-record=xpPerHourWithoutCharms]),
+[data-metric-display=without] :is(.metrics > :has(#xpPerHour),[data-overview-record=xpPerHour]),
+[data-metric-display=remaining] :is(.metrics > :has(#xpFullTime),[data-overview-record=xpFullTime]),
+[data-metric-display=full] :is(.metrics > :has(#xpRemaining),[data-overview-record=xpRemaining]) {display:none}
 #meterMetrics .metrics span {white-space:normal}
 #meterMetrics .metrics strong {overflow-wrap:anywhere;white-space:normal}
 .meterGroups :is(h2,h3) {
@@ -927,13 +927,20 @@ body.hidePortraits #combatBreakdown :is(#partyFaces,#partyShareLegend .shareArt)
   .idleParty {width:max-content;max-width:100%}
   .archive>header>button {margin-inline-start:0}
 }
-.partyDamageTotal {
-  display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;margin:0;padding:6px 12px;
-  border-top:1px solid #8b603d;color:#efdab6;font-size:12px;
+.overviewRecords {padding:7px 12px 9px;border-top:1px solid #8b603d;color:#efdab6;font:12px/1.35 system-ui,sans-serif}
+.overviewRecords h4 {margin:0 0 4px;color:var(--amber);font-size:12px;font-weight:650}
+.overviewRecords dl {display:grid;gap:4px;margin:0}
+.overviewRecords dl > div,.partyDamageTotal {
+  display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:1px 8px;
 }
-.partyDamageTotal strong {color:#ffe2a8;font:700 13px var(--display);font-variant-numeric:tabular-nums}
+.overviewRecords dd {display:flex;align-items:baseline;flex-wrap:wrap;gap:0 6px;margin:0}
+.overviewRecords strong {color:#ffe2a8;font-weight:700;font-variant-numeric:tabular-nums}
+.overviewRecords small {color:#dbc7a8;font-size:11px}
+.overviewRecords small[data-surpassed] {color:#bfe9a8}
+.partyDamageTotal {margin:0 0 7px}
 @media(max-width:540px){
-  .partyDamageTotal {padding-inline:8px}
+  .overviewRecords {padding-inline:8px}
+  .overviewRecords dl > div {display:grid}
 }
 .partyDamageCaption small {display:block;font-size:.8rem}
 

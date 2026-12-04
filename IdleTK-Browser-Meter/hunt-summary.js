@@ -437,7 +437,8 @@ function summarizeHunt({id,targetReadings,members,models,segments,rooms,roomKeys
   const sentryDpsPerMana=sentryDps!==null&&sentryCap!==null?sentryDps*1e6/sentryCap:null;
   const damageMs=sentryOnly?confirmedSentryMs:ms;
   const standardDps=standardComplete&&ms>0?standardDamage*1000/ms:null;
-  return {...huntLootTotals(segments.values()),targeting:huntTargetingText(targetReadings),mobDebuffs:debuffs.observedMs?debuffs:null,endXpBar,xpCapped,xpSample,standardDps,sentry,sentryOnly,damageMs,sentryDamage,sentryDps,sentryDpsPerMana,sentryCap,confirmedSentryMs,sentryMs,sentryPct:sentryPercent(sentryMs,ms),excluded,ended,models,damage,dps:damageMs?damage*1000/damageMs:null,complete,actors,supportByActor,cave:[...caves].join(', '),cap,id,date,roomKeys:[...roomKeys].join(' '),rooms:[...rooms].join(', '),members,incompleteMembers,xp,ms,rankXp,rankRate:killXpPerHour(rankXp,xpSample.ms),rate:killXpPerHour(xp,xpSample.ms),low,high,avg:coverage?area/coverage:null};
+  const totalDamage=standardComplete?standardDamage:null;
+  return {...huntLootTotals(segments.values()),targeting:huntTargetingText(targetReadings),mobDebuffs:debuffs.observedMs?debuffs:null,endXpBar,xpCapped,xpSample,standardDps,totalDamage,sentry,sentryOnly,damageMs,sentryDamage,sentryDps,sentryDpsPerMana,sentryCap,confirmedSentryMs,sentryMs,sentryPct:sentryPercent(sentryMs,ms),excluded,ended,models,damage,dps:damageMs?damage*1000/damageMs:null,complete,actors,supportByActor,cave:[...caves].join(', '),cap,id,date,roomKeys:[...roomKeys].join(' '),rooms:[...rooms].join(', '),members,incompleteMembers,xp,ms,rankXp,rankRate:killXpPerHour(rankXp,xpSample.ms),rate:killXpPerHour(xp,xpSample.ms),low,high,avg:coverage?area/coverage:null};
 }
 const cachedHuntSummaries=new Map();
 async function visitHuntSummaries(visit,capturedOnly=false,options={}){

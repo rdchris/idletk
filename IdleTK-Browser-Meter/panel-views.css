@@ -23,11 +23,11 @@
 /* An explicitly selected XP reading remains visible in either mode. */
 #meterMetrics [data-simple][data-metric-display="both"] .metrics {grid-template-columns:minmax(0,1fr)}
 #meterMetrics [data-simple][data-metric-display="both"] .metrics > :has(#xpPerHourWithoutCharms,#xpFullTime) {display:none}
+#meterMetrics [data-view-mode="detailed"] .metrics {flex:none}
 #meterMetrics > [data-simple] h3 {padding-block-start:7px}
 #meterMetrics > [data-simple] .metrics > div {padding-block:5px 7px}
 #meterMetrics > section {--panel-control-space:86px}
 #meterMetrics > [data-widget-settings] {--panel-control-space:114px}
-#meterMetrics h3 .viewGameIcon {width:15px;height:15px}
 .timerSummaryReadings b img,.compactIdentity img {width:18px;height:18px;object-fit:contain;image-rendering:pixelated;vertical-align:middle;margin-inline-end:4px}
 .compactIdentity {display:flex;align-items:center;min-width:0;gap:4px}
 .meter.hidePortraits .compactIdentity img {display:none}

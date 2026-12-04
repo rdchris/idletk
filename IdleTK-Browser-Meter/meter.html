@@ -95,32 +95,61 @@
 <div id="huntDashboard" hidden>
 <div class="meterGroups" id="meterMetrics">
   <section id="damagePanel" data-widget-damage class="primaryMetric" aria-labelledby="damageHeading" data-dashboard-panel="Party damage" data-restore-label="Damage" data-compact-label="Dmg">
-    <h3 id="damageHeading"><img class="viewGameIcon modeHeadingIcon" src="weapon-icons/war_axe.png" alt="">Party damage</h3>
+    <h3 id="damageHeading">Party damage</h3>
     <div class="metrics">
       <div title="Party damage across all rooms divided by captured hunt time, including idle time"><span>Total DPS</span><strong id="totalDps">—</strong></div>
       <div title="Party damage in confirmed Sentry Rooms divided by captured time in those rooms"><span id="dpsLabel">Sentry DPS</span><strong id="dps">—</strong></div>
     </div>
-    <p class="partyDamageTotal" data-view-detail>Total damage <strong id="partyDamage">—</strong></p>
+    <div class="overviewRecords" data-view-detail>
+      <p class="partyDamageTotal">Total damage <strong id="partyDamage">—</strong></p>
+      <h4>All-time best</h4>
+      <dl>
+        <div data-overview-record="totalDps"><dt>Total DPS</dt><dd><strong>—</strong><small></small></dd></div>
+        <div data-overview-record="dps"><dt>Sentry DPS</dt><dd><strong>—</strong><small></small></dd></div>
+        <div data-overview-record="partyDamage"><dt>Total damage</dt><dd><strong>—</strong><small></small></dd></div>
+      </dl>
+    </div>
   </section>
   <section id="xpRatePanel" aria-labelledby="xpRateHeading" data-dashboard-panel="XP per hour" data-restore-label="XP/hr" data-compact-label="XP/h">
-    <h3 id="xpRateHeading"><img class="viewGameIcon modeHeadingIcon" src="icons/charm-header.png" alt="">XP per hour</h3>
+    <h3 id="xpRateHeading">XP per hour</h3>
     <div class="metrics">
       <div title="Total kill XP per hour of captured hunt time"><span>With charms</span><strong id="xpPerHour">—</strong></div>
       <div title="Kill XP per captured hour after subtracting the recorded charm bonus. A dash means the rate is unavailable."><span>Without charms</span><strong id="xpPerHourWithoutCharms">—</strong></div>
     </div>
+    <div class="overviewRecords" data-view-detail>
+      <h4>All-time best</h4>
+      <dl>
+        <div data-overview-record="xpPerHour"><dt>With charms</dt><dd><strong>—</strong><small></small></dd></div>
+        <div data-overview-record="xpPerHourWithoutCharms"><dt>Without charms</dt><dd><strong>—</strong><small></small></dd></div>
+      </dl>
+    </div>
   </section>
   <section id="xpBarPanel" aria-labelledby="xpBarHeading" data-dashboard-panel="XP bar estimates" data-restore-label="XP bar" data-compact-label="Bar">
-    <h3 id="xpBarHeading"><img class="viewGameIcon modeHeadingIcon" src="icons/charm-header.png" alt="">XP bar estimates</h3>
+    <h3 id="xpBarHeading">XP bar estimates</h3>
     <div class="metrics">
       <div title="Estimated time from current XP to a full bar at this hunt’s pace"><span>Time remaining</span><strong id="xpRemaining">—</strong></div>
       <div title="Estimated time from empty to full at this hunt’s pace"><span>Empty to full</span><strong id="xpFullTime">—</strong></div>
     </div>
+    <div class="overviewRecords" data-view-detail title="Your current XP bar at the fastest archived XP/hour with charms">
+      <h4>At best XP pace</h4>
+      <dl>
+        <div data-overview-record="xpRemaining"><dt>Time remaining</dt><dd><strong>—</strong><small></small></dd></div>
+        <div data-overview-record="xpFullTime"><dt>Empty to full</dt><dd><strong>—</strong><small></small></dd></div>
+      </dl>
+    </div>
   </section>
   <section id="huntTimePanel" aria-labelledby="huntTimeHeading" data-dashboard-panel="Hunt time" data-compact-label="Time">
-    <h3 id="huntTimeHeading"><img class="viewGameIcon modeHeadingIcon" src="icons/compass.png" alt="">Hunt time</h3>
+    <h3 id="huntTimeHeading">Hunt time</h3>
     <div class="metrics">
       <div><span>Capture time</span><strong id="elapsed">00:00</strong></div>
       <div title="Time spent in Sentry Rooms divided by total captured hunt time, including idle time"><span>In Sentry Rooms</span><strong id="sentryShare">—</strong></div>
+    </div>
+    <div class="overviewRecords" data-view-detail>
+      <h4>All-time best</h4>
+      <dl>
+        <div data-overview-record="elapsed"><dt>Capture time</dt><dd><strong>—</strong><small></small></dd></div>
+        <div data-overview-record="sentryShare"><dt>In Sentry Rooms</dt><dd><strong>—</strong><small></small></dd></div>
+      </dl>
     </div>
   </section>
 </div>
@@ -299,4 +328,4 @@
   <form method="dialog" class="widgetSettingsActions"><button>Done</button></form>
 </dialog>
 <iframe id="archiveView" title="Hunt archive and leaderboards" hidden></iframe>
-<script src="display-number.js"></script><script src="mob-debuffs.js"></script><script src="support.js"></script><script src="client-builds.js"></script><script src="model.js"></script><script src="hunt-insights.js"></script><script src="power-board.js"></script><script src="power-board-store.js"></script><script src="meter.js"></script><script src="power-board-capture.js"></script><aside id="formulaTip" role="tooltip" hidden></aside><script src="weapon-data.js"></script><script src="formulas.js"></script><script src="table-sort.js"></script><script src="portrait-view.js"></script><script src="cave-catalog.js"></script><script src="cave-labels.js"></script><script src="database.js"></script><script src="hunt-summary.js"></script><script src="previous-hunt.js"></script><script src="hunt-lineups.js"></script><script src="hunt-simulator.js"></script><script src="simulator-check.js"></script><script src="performance.js"></script><script src="tier-catalog.js"></script><script src="hunt-rank-roster.js"></script><script src="damage-views.js"></script><script src="held-model.js"></script><script src="role-ratings.js"></script><script src="tier-model.js"></script><script src="poet-dps.js"></script><script src="tier-cycle.js"></script><script src="xp-progress.js"></script><script src="journal.js"></script><script src="supply-thresholds.js"></script><script src="exp-charms.js"></script><script src="cave-art.js"></script><script src="loadout-trials.js"></script><script src="hunt-capture.js"></script><script src="share-chart.js"></script><script src="roster-share.js"></script><script src="portraits.js"></script><script src="hunting-encounter.js"></script><script src="effect-sprites.js"></script><script src="research.js"></script><script src="ledger-navigation.js"></script><script src="crafter-timers.js"></script><script src="weapon-history.js"></script><script src="weapon-timers.js"></script><script src="panel-views.js"></script><script src="meter-views.js"></script></body></html>
+<script src="display-number.js"></script><script src="mob-debuffs.js"></script><script src="support.js"></script><script src="client-builds.js"></script><script src="model.js"></script><script src="hunt-insights.js"></script><script src="power-board.js"></script><script src="power-board-store.js"></script><script src="meter.js"></script><script src="power-board-capture.js"></script><aside id="formulaTip" role="tooltip" hidden></aside><script src="weapon-data.js"></script><script src="formulas.js"></script><script src="table-sort.js"></script><script src="portrait-view.js"></script><script src="cave-catalog.js"></script><script src="cave-labels.js"></script><script src="database.js"></script><script src="hunt-summary.js"></script><script src="previous-hunt.js"></script><script src="hunt-lineups.js"></script><script src="hunt-simulator.js"></script><script src="simulator-check.js"></script><script src="performance.js"></script><script src="tier-catalog.js"></script><script src="hunt-rank-roster.js"></script><script src="damage-views.js"></script><script src="held-model.js"></script><script src="role-ratings.js"></script><script src="tier-model.js"></script><script src="poet-dps.js"></script><script src="tier-cycle.js"></script><script src="xp-progress.js"></script><script src="journal.js"></script><script src="supply-thresholds.js"></script><script src="exp-charms.js"></script><script src="cave-art.js"></script><script src="loadout-trials.js"></script><script src="hunt-capture.js"></script><script src="share-chart.js"></script><script src="roster-share.js"></script><script src="portraits.js"></script><script src="hunting-encounter.js"></script><script src="effect-sprites.js"></script><script src="research.js"></script><script src="overview-records.js"></script><script src="ledger-navigation.js"></script><script src="crafter-timers.js"></script><script src="weapon-history.js"></script><script src="weapon-timers.js"></script><script src="panel-views.js"></script><script src="meter-views.js"></script></body></html>
