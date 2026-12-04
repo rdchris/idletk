@@ -21,6 +21,17 @@ const ledgerSections = {
   ]
 };
 
+const ledgerPageIcons = {
+  live: 'icons/menu-pulse.png',
+  'recent-hunts': 'icons/menu-clock.png',
+  history: 'icons/menu-scroll.png',
+  'group-power-rankings': 'icons/menu-trophy.png',
+  'weapon-records': 'weapon-icons/do.png',
+  'cave-rankings': 'icons/menu-cave.png',
+  'power-board': 'icons/power-board.jpg',
+  settings: 'icons/menu-gear.png'
+};
+
 const meterGroupIcons = {
   Hunts: 'weapon-icons/war_axe.png',
   'Hunt Data': 'icons/leaderboard-board.png',
@@ -55,14 +66,14 @@ function createLedgerNavigation(nav, {meter = false, openView, settingsShortcut,
       bars.className = 'navigationXpIcon';
       bars.setAttribute('aria-hidden', 'true');
       item.prepend(bars);
-    }
-    if (id === 'power-board') {
-      const board = document.createElement('img');
-      board.src = 'icons/power-board.jpg';
-      board.alt = '';
-      board.width = 18;
-      board.height = 16;
-      item.prepend(board);
+    } else {
+      const icon = document.createElement('img');
+      icon.className = 'navigationIcon';
+      icon.src = ledgerPageIcons[id];
+      icon.alt = '';
+      icon.width = id === 'power-board' ? 18 : 16;
+      icon.height = 16;
+      item.prepend(icon);
     }
     views.set(id, {item});
     return item;
@@ -104,10 +115,6 @@ function createLedgerNavigation(nav, {meter = false, openView, settingsShortcut,
   }
   nav.prepend(directory);
   const settingsItem = pageItem('settings', 'Settings');
-  const gear = document.createElement('span');
-  gear.setAttribute('aria-hidden', 'true');
-  gear.textContent = '⚙';
-  settingsItem.prepend(gear);
   settingsItem.classList.add('settingsButton');
   settingsItem.setAttribute('aria-controls', meter ? 'archiveView' : 'settings');
   settingsShortcut.append(settingsItem);
