@@ -272,7 +272,7 @@ window.addEventListener('message',event=>{
 
 function updateHuntClock(){
   renderTimers();
-  if(ready&&activeCave==='')status('Connected · waiting for the next cave');
+  if(ready&&activeCave==='')status('Awaiting hunt');
   else if(ready&&context){
     const cave=caveLabel(context,currentCaveTitle(),roomNames.get(context.split('|')[0]));
     status('Tracking '+cave.replace(/([A-Za-z])(\d+)$/,'$1 $2'));
