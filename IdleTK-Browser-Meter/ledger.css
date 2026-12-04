@@ -1313,4 +1313,5 @@ body>header img {width:28px;height:28px}
 .timerFlagTip {position:absolute;bottom:calc(100% + 4px);left:0;width:max-content;max-width:min(220px,65vw);border:1px solid #977349;border-radius:4px;background:#281e18;color:#ffebcc;padding:5px 8px;font:12px/1.35 system-ui;text-align:left;pointer-events:none}
 #timerSkillChoices {display:flex;gap:5px 12px;flex-wrap:wrap}
 #timerSkillChoices label {white-space:nowrap}
-.timerFlag:is(:hover,:focus-visible)>.timerFlagTip[hidden] {display:block;color:#ffebcc}
+.timerFlagTip {display:none}
+.timerFlag:is(:hover,:focus-visible)>.timerFlagTip {display:block;color:#ffebcc}

@@ -39,7 +39,7 @@ function updateTimerReminders(reading){
       icon.setAttribute('role','img');
       icon.setAttribute('aria-label',label);
       const tip=document.createElement('span');
-      tip.className='timerFlagTip';tip.textContent=label;tip.hidden=true;
+      tip.className='timerFlagTip';tip.textContent=label;
       tip.setAttribute('aria-hidden','true');
       icon.append(tip);
       if(type.startsWith('totem'))icon.style.setProperty('--totem-offset',(-frame*28-3)+'px');
