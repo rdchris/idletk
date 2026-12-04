@@ -227,7 +227,10 @@ function readHuntState(weaponInfo,xpBarFor,charmBalanceFor,mealSupplyFor,trialGe
   for(const member of roster)if(member.weaponCheck)delete member.weaponCheck.trialRecruit;
   const skills=p.knownSpells?.has && scene._autocastState ? [...scene._autocastState]
     .filter(([id,state])=>p.knownSpells.has(id)&&state?.unlocked&&typeof state.enabled==='boolean')
-    .map(([id,state])=>({id,auto:state.enabled})) : null;
+    .map(([id,state])=>{
+      const effectId=scene._spellDefs?.get(id)?.cast?.effectId;
+      return {id,auto:state.enabled,effectId:Number.isInteger(effectId)?effectId:null};
+    }) : null;
   const totem=p.threadPerks?.auto_ultimate>0 && typeof p.wakingTotemOff==='boolean' ?
     {on:!p.wakingTotemOff,role:p.baseClass} : null;
   return {timerReminders:{skills,totem},targetRules,trialGear,partyMode,trialRemaining:scene.sentryTimeRemaining,...inventoryFoods(),mealSupply:mealSupplyFor?.(p),roster,bags,bagsKnown,bagInventory,bagItems,control,heldControl,targetFrame,rawWill:p._preCapStats?.will,maxVita:p.maxHp,expCharms:charmBalanceFor?.(p),xpBar:xpBarFor?.(p),name:p.name,level:p.level,ascension:p.ascensionCount,current:p.mana,max:p.maxMana,stamp:scene._sentryRoomTick?scene._sentryDeadlineWall||0:0,

@@ -59,8 +59,8 @@ function readEffectSprites(_weaponInfo,sources){
   }
   const sprites=new Map(),results=[];
   for(const source of sources){
-    const spell=typeof source==='string'?(scene._spellDefs?.get(source)??spells.find(def=>def.identifier===source)):null;
-    const id=spell?.cast?.effectId??source;
+    const id=typeof source==='string'?(scene._spellDefs?.get(source)?.cast?.effectId??
+      spells.find(def=>def.identifier===source)?.cast?.effectId):source;
     if(!Number.isInteger(id)||id<0)continue;
     if(!sprites.has(id)){
       try{sprites.set(id,sprite(id))}catch{sprites.set(id,null)}

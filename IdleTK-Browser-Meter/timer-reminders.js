@@ -1,7 +1,8 @@
 const timerTotemKey='timer-show-waking-totem';
 const timerIgnoreKey='timer-ignored-skills';
 const timerCatalogKey='timer-known-skills';
-const timerSpellIcons=new Map([['tornado_poet','icons/spell-tornado.png'],['inspire_poet','icons/spell-inspire.png'],['hyun_moo_spite_poet','icons/spell-spite.png']]);
+// Unmodified client atlas frames: effect-113_8, effect-164_3 and effect-93_6.
+const timerCastFrames=new Map([[113,'icons/spell-tornado.png'],[164,'icons/spell-inspire.png'],[93,'icons/spell-spite.png']]);
 
 function timerSkillIds(key){
   try{
@@ -26,13 +27,14 @@ function updateTimerReminders(reading){
   const frame={mage:0,rogue:1,poet:2,warrior:3}[totem?.role];
   const flags=[];
   if(totem&&Number.isInteger(frame))flags.push({id:'totem',type:'totem'+(totem.on?'':' crossed'),label:'Waking Totem '+(totem.on?'on':'off')});
-  for(const {id} of manual){
+  for(const {id,effectId} of manual){
     const name=timerSkillName(id);
-    const image=effectSpriteFor(id,requests);
-    flags.push({id,type:'manualSpell',label:name+' · Auto off',image,name});
+    const liveFrame=effectSpriteFor(effectId??id,requests);
+    const image=liveFrame||timerCastFrames.get(effectId);
+    flags.push({id,type:'manualSpell',label:name+' · Auto off',image,name,effectId,live:!!liveFrame});
   }
   requestEffectSprites(requests);
-  const state=JSON.stringify([frame,flags.map(({id,type,label,image})=>[id,type,label,Boolean(image)])]);
+  const state=JSON.stringify([frame,flags.map(({id,type,label,effectId,live})=>[id,type,label,effectId,live])]);
   for(const rail of document.querySelectorAll('.timerFlags')){
     if(rail.dataset.state===state)continue;
     rail.dataset.state=state;
@@ -47,11 +49,11 @@ function updateTimerReminders(reading){
       icon.setAttribute('role','img');
       icon.setAttribute('aria-label',label);
       if(type==='manualSpell'){
-        const source=image||timerSpellIcons.get(id);
-        if(source){
-          const art=document.createElement('img');art.alt='';art.src=source;icon.append(art);
+        if(image){
+          const art=document.createElement('img');art.alt='';art.src=image;icon.append(art);
         }else{
-          icon.textContent=name.split(' ').map(word=>word[0]).join('').slice(0,2);
+          icon.classList.add('spellNameOnly');
+          icon.textContent=name;
         }
       }else icon.style.setProperty('--totem-offset',(-frame*28-3)+'px');
       const tip=document.createElement('span');
