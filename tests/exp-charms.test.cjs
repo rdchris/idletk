@@ -59,6 +59,22 @@ test('a partial active token, mixed bag stacks, locked spares and Minor charms a
   assert.equal(ctx.readExpCharms({level:99}),null);
 });
 
+test('live XP charm bonus uses the client fractions for charged, unpaused charms',()=>{
+  const tracker={};
+  const rules={XP_GLOBAL_SCALE:.25,XP_CHARM_RETAIL_FRACTION:.875,EXP_CHARM_CRAFTED_FRACTIONS:[.375,.4125,.45,.5]};
+  const binding=ctx.xpCharmBonusBinding('Math.round((rules.XP_CHARM_RETAIL_FRACTION/rules.XP_GLOBAL_SCALE-1)*100)');
+  vm.runInNewContext(binding,{tracker,rules});
+  const bonus=changes=>tracker.xpCharmBonusFor({...player,...changes});
+  assert.deepEqual([0,1,2,3].map(rung=>bonus({activeExpCharm:{remainingExp:1,rung}})),[50,65,80,100]);
+  assert.equal(bonus({level:98,expCharmRemaining:1}),250);
+  assert.equal(bonus({level:98,expCharmRemaining:0}),null);
+  assert.equal(bonus({expCharmPaused:true,activeExpCharm:{remainingExp:1,rung:3}}),null);
+  assert.equal(bonus({activeExpCharm:{remainingExp:0,rung:3}}),null);
+  assert.equal(bonus({activeExpCharm:{remainingExp:1,rung:4}}),null);
+  assert.equal(bonus({activeExpCharm:null}),null);
+  assert.equal(ctx.xpCharmBonusBinding('unknown client build'),'');
+});
+
 test('actual charge loss establishes the bag ETA independently of restocks, pauses and full bars',()=>{
   const meter={},initial={...ctx.readExpCharms(player),total:6000,remaining:2000};
   const read=(t,changes={},full=false)=>{

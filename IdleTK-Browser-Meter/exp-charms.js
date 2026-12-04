@@ -25,6 +25,22 @@ function readExpCharms(player){
   return {id,remaining,count,matchingSpares,total,paused:!!player.expCharmPaused,crafted};
 }
 
+// Use the same XP fractions as the client's charm tooltips.
+function xpCharmBonusBinding(source){
+  const rules=/([\w$]+)\.XP_CHARM_RETAIL_FRACTION\/\1\.XP_GLOBAL_SCALE/.exec(source)?.[1];
+  return rules?'tracker.xpCharmBonusFor=player=>{try{return ('+readXpCharmBonus.toString()+')(player,'+rules+')}catch{return null}};':'';
+}
+
+function readXpCharmBonus(player,rules){
+  if(player.expCharmPaused||!(player.level>=1))return null;
+  const charm=player.activeExpCharm;
+  const crafted=player.level>=99;
+  if(!((crafted?charm?.remainingExp:player.expCharmRemaining)>0))return null;
+  const fraction=crafted?rules.EXP_CHARM_CRAFTED_FRACTIONS?.[charm.rung]:rules.XP_CHARM_RETAIL_FRACTION;
+  const bonus=Math.round((fraction/rules.XP_GLOBAL_SCALE-1)*100);
+  return Number.isFinite(bonus)&&bonus>0?bonus:null;
+}
+
 // Measure actual charge spent. Changes to spare inventory never enter the rate.
 function observeCharmBalance(meter,balance,time,full){
   const previous=meter.previous;

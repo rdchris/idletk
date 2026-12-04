@@ -1394,7 +1394,28 @@ body>header img {width:28px;height:28px}
 .timerProgress::-webkit-progress-value {background:currentColor}
 .timerProgress:indeterminate {opacity:.55;background:repeating-linear-gradient(120deg,transparent 0 3px,currentColor 3px 4px)}
 .jobReady + .timerProgress,[data-ready] > .timerProgress {color:var(--green,#b8e7ab)}
-.huntXpReading .timerProgress {width:64px;max-width:100%}
+.xpTimerTrack {min-width:0;padding-top:3px}
+:is(.huntXpReading,.timerSummaryReadings) .xpCharmBonus {
+  display:inline-block;margin-inline-start:4px;padding:1px 5px;border:1px solid #ae562d;border-radius:4px;
+  background:#4d261b;color:#ffd388;font:700 11px/1.2 system-ui,sans-serif;white-space:nowrap
+}
+:is(.huntXpReading,.timerSummaryReadings) .xpCharmBonus[hidden] {display:none}
+.xpTimerTrack[data-xp-charm] {position:relative}
+.xpTimerTrack[data-xp-charm] .timerProgress {color:#ff9c52;box-shadow:0 0 6px #d9562d}
+.xpTimerTrack[data-xp-charm] .timerProgress::-webkit-progress-value {
+  background:linear-gradient(90deg,#ed5f32,#ffc46e,#ff8b42)
+}
+.xpTimerTrack[data-xp-charm]::before {
+  content:"";position:absolute;inset:auto 0 3px;height:8px;pointer-events:none;
+  background:linear-gradient(to top,#eb582c,#ff993f 65%,#ffd782);
+  mask:conic-gradient(from 154deg at 48% 0,#000 0 49deg,#0000 50deg) 0 100% / 19px 100% repeat-x,
+       conic-gradient(from 148deg at 56% 0,#000 0 56deg,#0000 57deg) 9px 100% / 15px 65% repeat-x;
+  transform-origin:bottom;animation:xpCharmFlicker .65s ease-in-out infinite alternate
+}
+@keyframes xpCharmFlicker {from {transform:scaleY(.7);opacity:.7}}
+@media(prefers-reduced-motion:reduce) {
+  .xpTimerTrack[data-xp-charm]::before {animation:none}
+}
 
 /* Place the celebration at the progress track without moving the timer content. */
 [data-completion-alerts] :is([data-ready],[data-timer-complete]) {position:relative;--timer-glow:var(--amber,#ffd187)}
@@ -1439,5 +1460,5 @@ body>header img {width:28px;height:28px}
 .timerWeaponSlot img {width:24px;height:19px}
 .huntEnemyReadings {grid-column:1/-1;grid-row:4;padding:4px 0 0}
 .huntXpReading {width:100%;grid-template-columns:1fr auto;align-items:center;justify-items:start;gap:3px}
-.huntXpReading .timerProgress {grid-column:1/-1;width:100%}
+.huntXpReading .xpTimerTrack {grid-column:1/-1;width:100%}
 .huntingEncounter:not([data-in-cave]) .huntFormation {grid-template-columns:repeat(var(--party-columns,1),max-content) minmax(0,1fr)}

@@ -22,7 +22,7 @@
     <div id="timerSummaryHunt" class="timerSummaryGroup" hidden>
       <h3><img id="timerSummaryBoss" class="viewGameIcon modeHeadingIcon" src="weapon-icons/war_axe.png" alt="">Hunting <span id="timerSummaryCave"></span></h3>
       <div class="simpleHuntClock"><dl class="timerSummaryReadings">
-        <div><dt>Full XP in</dt><dd id="timerSummaryXp">—</dd><dd><progress id="summaryXpProgress" class="timerProgress" hidden></progress></dd></div>
+        <div><dt>Full XP in <span id="summaryXpCharm" class="xpCharmBonus" hidden></span></dt><dd id="timerSummaryXp">—</dd><dd class="xpTimerTrack"><progress id="summaryXpProgress" class="timerProgress" hidden></progress></dd></div>
         <div id="timerSummaryElapsed" hidden><dt>Hunt elapsed</dt><dd id="timerSummaryHuntTime">—</dd></div>
       </dl><div class="timerSkills" role="group" aria-label="Auto spells"><h3>Auto spells</h3><div class="timerFlags" hidden></div></div></div>
     </div>
@@ -58,7 +58,7 @@
             </div>
           </div>
           <div class="huntEnemyReadings">
-            <div class="huntXpReading"><span>Full XP in</span><strong id="huntEnemyXp">Awaiting XP bar</strong><progress id="huntXpProgress" class="timerProgress" hidden></progress></div>
+            <div class="huntXpReading"><span>Full XP in <span id="huntXpCharm" class="xpCharmBonus" hidden></span></span><strong id="huntEnemyXp">Awaiting XP bar</strong><div class="xpTimerTrack"><progress id="huntXpProgress" class="timerProgress" hidden></progress></div></div>
           </div>
         </div>
       </figure>

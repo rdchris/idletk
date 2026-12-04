@@ -192,11 +192,17 @@ function renderTimers() {
   renderHuntingEncounter();
   setText($('huntEnemyXp'),xp);
   const bar=reading?.xpBar;
-  for (const id of ['huntXpProgress','summaryXpProgress']) {
-    const element=$(id);
-    element.hidden=!(bar?.size>0 && Number.isFinite(bar.remaining));
+  const hasProgress=bar?.size>0 && Number.isFinite(bar.remaining);
+  const bonus=reading?.charmBonus;
+  const charmActive=hasProgress && bar.remaining>0 && !!activeCave && reading.cave===activeCave && Number.isFinite(bonus) && bonus>0;
+  for (const [progressId,bonusId] of [['huntXpProgress','huntXpCharm'],['summaryXpProgress','summaryXpCharm']]) {
+    const element=$(progressId),label=$(bonusId);
+    element.hidden=!hasProgress;
     element.parentElement.toggleAttribute('data-timer-complete',!element.hidden && bar.remaining===0);
-    if (!element.hidden) showTimerProgress(element,1-bar.remaining/bar.size,'XP bar fill');
+    element.parentElement.toggleAttribute('data-xp-charm',charmActive);
+    label.hidden=!charmActive;
+    setText(label,charmActive?'+'+bonus+'% charm XP':'');
+    if (hasProgress) showTimerProgress(element,1-bar.remaining/bar.size,'XP bar fill');
   }
   empty.hidden=!!jobs?.length;
   if (!empty.hidden) setText(empty,!ready?'Connect to IdleTK to see your character’s crafting and digging jobs.':
