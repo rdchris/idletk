@@ -143,7 +143,7 @@ $('idleArchive').addEventListener('click',event=>{
   else archiveFrame.addEventListener('load',focusArchive,{once:true});
 });
 const meterNavigation=createLedgerNavigation(libraryBar,{
-  meter:true,openView:selectView,actions:document.querySelector('.meterActionButtons')
+  meter:true,openView:selectView,actions:document.querySelector('.meterActionButtons'),liveStatus:$('status')
 });
 const minimizedPreference='ledger-minimized-panels',minimizedRow=$('minimizedPanels');
 let minimizedPanels=new Set();
@@ -292,7 +292,10 @@ window.addEventListener('message',event=>{
 function updateHuntClock(){
   renderTimers();
   if(ready&&activeCave==='')status('Connected · waiting for the next cave');
-  else if(ready&&context)status('Live · '+caveLabel(context,currentCaveTitle(),roomNames.get(context.split('|')[0])));
+  else if(ready&&context){
+    const cave=caveLabel(context,currentCaveTitle(),roomNames.get(context.split('|')[0]));
+    status('Tracking '+cave.replace(/([A-Za-z])(\d+)$/,'$1 $2'));
+  }
   const clock=$('huntClock');
   const running=Boolean(ready&&activeCave);
   clock.parentElement.hidden=!running;

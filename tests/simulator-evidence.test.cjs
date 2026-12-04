@@ -34,10 +34,15 @@ test('the meter and archive expose captured hunt evidence and keep simulations o
   const pages=Object.values(groups).flat(),ids=pages.map(([id])=>id);
   assert.equal(new Set(ids).size,ids.length,'Each page belongs to one navigation section');
   for(const id of ['buffs','compare-builds','explorer','characters','records'])assert.ok(!ids.includes(id));
-  assert.deepEqual(Object.keys(groups),['Leaderboards','Hunts','Power boards']);
-  assert.deepEqual(Array.from(groups.Leaderboards,([id])=>id),['group-power-rankings','weapon-records','cave-rankings']);
-  assert.deepEqual(Array.from(groups['Power boards'], entry=>Array.from(entry)),[
-    ['xp-progress','personal XP progress'],['power-board','Power board tracker'],['backups','Backups & sync']
+  assert.deepEqual(Object.keys(groups),['Hunts','Hunt Data','XP & Standings']);
+  assert.deepEqual(Array.from(groups.Hunts, entry=>Array.from(entry)),[
+    ['recent-hunts','Recent Hunts'],['history','Archived Hunts'],['group-power-rankings','Best Hunts']
+  ]);
+  assert.deepEqual(Array.from(groups['Hunt Data'], entry=>Array.from(entry)),[
+    ['weapon-records','Weapons Data'],['cave-rankings','Cave Data']
+  ]);
+  assert.deepEqual(Array.from(groups['XP & Standings'], entry=>Array.from(entry)),[
+    ['xp-progress','Your XP History'],['power-board','Top 100'],['backups','Backups & sync']
   ]);
   const modes=vm.runInNewContext(source('ledger-navigation.js')+';huntBoardModes');
   for(const [id] of [...pages,...modes])assert.ok(archive.includes('id="'+id+'"'),id);

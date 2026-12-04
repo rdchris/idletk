@@ -6,14 +6,14 @@ Poet companion • Chrome
 3. In your existing play.idletk.com game tab, open the Extensions menu and click Poet companion.
 4. In the separate meter window, click Connect to IdleTK. Chrome requires debugger permission when loading the extension.
    The game tab can stay open throughout. By default, Chrome displays its debugging banner while attached.
-5. Live Dashboard returns to the meter. Direct links group hunt pages under Hunts and hunt, weapon, and cave rankings under Leaderboards. Open Power boards for personal XP progress and Power board tracker. Backups & sync is under Actions in the meter and Power boards in the standalone archive. Hunt elapsed, beside Full XP in, measures observed time in the current cave across room changes. Connecting partway through a hunt starts timing from connection.
+5. Live returns to the meter and shows the cave being tracked. The Hunts frame also has Recent Hunts, Archived Hunts, and Best Hunts. Open Hunt Data for Weapons Data and Cave Data, and XP & Standings for Your XP History and Top 100. Backups & sync is under Actions in the meter and XP & Standings in the standalone archive. Hunt elapsed, beside Full XP in, measures observed time in the current cave across room changes. Connecting partway through a hunt starts timing from connection.
 
 Simple is the default view across the meter and archive. Under View in the header, choose Detailed
 to see every breakdown, or use Details on a panel to expand just that panel. View shows Mixed while
 any panel uses its own view. Choose Simple or Detailed to apply that view everywhere.
 Each Chrome profile saves its layout and panel choices. Existing explicit panel choices carry forward.
 
-Live Dashboard panels start visible. Use the minus button on a panel to minimize it. Click its name in the row at the top to restore it. Your layout is saved in this Chrome profile. In Timers, the hunt clocks appear below the labeled party and cave boss. To the right, the job closest to finishing comes first, followed by jobs ready to collect and the remaining work in order of time left.
+Live panels start visible. Use the minus button on a panel to minimize it. Click its name in the row at the top to restore it. Your layout is saved in this Chrome profile. In Timers, the hunt clocks appear below the labeled party and cave boss. To the right, the job closest to finishing comes first, followed by jobs ready to collect and the remaining work in order of time left.
 
 6. Select a character in Combat breakdown to see their damage and support for the current hunt. Click Disconnect or close the meter to stop.
    Disconnect to checkpoint your measurements before closing.
@@ -34,7 +34,7 @@ The live meter and the hunt cards in Recent hunts and Hunt archive show XP/hour 
 Both divide kill XP by the same captured time. The second rate subtracts only the recorded charm bonus.
 A dash means the rate is unavailable. A recorded zero bonus gives the same rate in both readings.
 
-XP progress records kill XP per hour and time-weighted max mana at level 99. Use the daily totals
+Your XP History records kill XP per hour and time-weighted max mana at level 99. Use the daily totals
 to see how your pace changes, and the cave comparison to see the same measures by cave tier.
 The charts show daily XP/hour, with dots on recorded dates and dashed lines across gaps.
 Use the cave filter to focus the chart and table on one cave.

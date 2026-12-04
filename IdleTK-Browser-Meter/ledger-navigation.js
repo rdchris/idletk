@@ -6,29 +6,29 @@ const huntBoardModes = [
 ];
 
 const ledgerSections = {
-  Leaderboards: [
-    ['group-power-rankings', 'hunts'],
-    ['weapon-records', 'Legendary weapons data'],
-    ['cave-rankings', 'Caves']
-  ],
   Hunts: [
-    ['recent-hunts', 'Recent'],
-    ['history', 'Archive']
+    ['recent-hunts', 'Recent Hunts'],
+    ['history', 'Archived Hunts'],
+    ['group-power-rankings', 'Best Hunts']
   ],
-  'Power boards': [
-    ['xp-progress', 'personal XP progress'],
-    ['power-board', 'Power board tracker'],
+  'Hunt Data': [
+    ['weapon-records', 'Weapons Data'],
+    ['cave-rankings', 'Cave Data']
+  ],
+  'XP & Standings': [
+    ['xp-progress', 'Your XP History'],
+    ['power-board', 'Top 100'],
     ['backups', 'Backups & sync']
   ]
 };
 
 const meterGroupIcons = {
-  Leaderboards: 'icons/leaderboard-board.png',
   Hunts: 'weapon-icons/war_axe.png',
-  'Power boards': 'icons/compass.png'
+  'Hunt Data': 'icons/leaderboard-board.png',
+  'XP & Standings': 'icons/compass.png'
 };
 
-function createLedgerNavigation(nav, {meter = false, openView, actions}) {
+function createLedgerNavigation(nav, {meter = false, openView, actions, liveStatus}) {
   const views = new Map();
   let current;
 
@@ -47,16 +47,30 @@ function createLedgerNavigation(nav, {meter = false, openView, actions}) {
     }
     item.dataset.view = id;
     item.textContent = label;
+    if (id === 'xp-progress') {
+      const bars = document.createElement('span');
+      bars.className = 'navigationXpIcon';
+      bars.setAttribute('aria-hidden', 'true');
+      item.prepend(bars);
+    }
+    if (id === 'power-board') {
+      const board = document.createElement('img');
+      board.src = 'icons/power-board.jpg';
+      board.alt = '';
+      board.width = 18;
+      board.height = 16;
+      item.prepend(board);
+    }
     views.set(id, {item});
     return item;
   }
 
   const directory = document.createElement('div');
   directory.className = 'navigationDirectory';
-  const sections = meter ? {Dashboard: [['live', 'Live Dashboard']], ...ledgerSections} : ledgerSections;
+  const sections = meter ? {...ledgerSections, Hunts: [['live', 'Live'], ...ledgerSections.Hunts]} : ledgerSections;
   for (const [title, pages] of Object.entries(sections)) {
     const group = document.createElement('div'), heading = document.createElement('span'), list = document.createElement('ul');
-    const key = title.toLowerCase().replaceAll(' ', '-');
+    const key = title.toLowerCase().replace(' & ', ' ').replaceAll(' ', '-');
     group.className = 'navigationGroup';
     group.dataset.group = key;
     group.setAttribute('role', 'group');
@@ -81,6 +95,11 @@ function createLedgerNavigation(nav, {meter = false, openView, actions}) {
       }
       const entry = document.createElement('li');
       entry.append(item);
+      if (id === 'live' && liveStatus) {
+        entry.className = 'liveNavigation';
+        item.setAttribute('aria-describedby', liveStatus.id);
+        entry.append(liveStatus);
+      }
       list.append(entry);
     }
     group.append(heading, list);

@@ -64,7 +64,7 @@ function openArchivePage(){
     (document.activeElement===archiveReportBack||$('huntDetails').contains(document.activeElement)||document.activeElement===$('archiveTitle'));
   $('history').toggleAttribute('data-report',report);
   archiveReportBack.hidden=!report;
-  $('archiveTitle').textContent=report?'Hunt report':'Hunt archive';
+  $('archiveTitle').textContent=report?'Hunt report':'Archived Hunts';
   if(!report&&wasReport){
     $('huntDetails').hidden=true;
     archiveHuntDetail=null;
