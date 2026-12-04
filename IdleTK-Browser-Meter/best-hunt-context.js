@@ -18,7 +18,7 @@ function bestHuntPool(value) {
 function bestHuntContext(segments, mode) {
   const caves = new Set(), parties = new Set();
   const ranges = {mana:{ms:0, low:Infinity, high:-Infinity}, vita:{ms:0, low:Infinity, high:-Infinity}};
-  let ms = 0, latest = null;
+  let ms = 0, sentry = 0, latest = null;
   function measure(range, low, high, covered) {
     if (!bestHuntPool(low) || !bestHuntPool(high) || high < low || !(covered > 0)) return;
     range.low = Math.min(range.low, low);
@@ -37,12 +37,15 @@ function bestHuntContext(segments, mode) {
     }
     if (!(duration > 0)) continue;
     ms += duration;
+    sentry = Number.isFinite(sentry) && Number.isFinite(segment.sentryMs) ? sentry + segment.sentryMs : null;
     caves.add(cave);
     parties.add(party);
     measure(ranges.mana, mana?.capMin, mana?.capMax, Math.min(duration, mana?.ms));
     measure(ranges.vita, maxVita, maxVita, duration);
   }
   return {
+    caveNames:[...caves].map(name => name || 'Unknown cave'), duration:ms,
+    sentryPct:ms && sentry !== null ? 100 * sentry / ms : null,
     cave:caves.size === 1 ? [...caves][0] : '',
     party:parties.size === 1 ? [...parties][0] : '',
     mana:ms > 0 && ranges.mana.ms >= ms * .95 ? ranges.mana : null,
@@ -59,7 +62,7 @@ function bestHuntCaptureContext(rows, mode) {
     const previous = segments.get(key);
     if (!previous || row.duration >= previous.duration) segments.set(key, row);
   }
-  return bestHuntContext(segments.values(), mode);
+  return bestHuntContext([...segments.values()].map(row => ({...row, sentryMs:recordedSentryMs(row)})), mode);
 }
 
 function matchesBestHunt(context, filters) {

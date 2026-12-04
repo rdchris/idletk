@@ -138,7 +138,7 @@ async function loadHuntRanks(){
       if(existing)member.portrait=existing;
       else portraits.set(member.portrait,member.portrait);
     }
-    all.push({...entry,roster,context});
+    all.push({...entry,roster,context,revision:meta?.revision});
   },true);
   if(version!==rankVersion)return;
   await loadLineupProfiles(all.map(h=>h.roster),fallbacks);
@@ -192,6 +192,7 @@ function rankHuntCard(h,rank,metric,weighted,includeCharms){
   fact('Max vita',vita ? (vita.low===vita.high ? huntNumber(vita.low) : huntNumber(vita.low)+'–'+huntNumber(vita.high)) : 'Insufficient coverage');
   card.append(head,meta);
   renderHuntParty(card,{members:h.roster},rankProfiles,'Sentry DPS',{bagBelowWeapon:true});
+  if(h.context)renderBestHuntBreakdown(card,h.id,h.context,h.revision,rank===1);
   return card;
 }
 

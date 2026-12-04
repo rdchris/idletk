@@ -382,3 +382,10 @@
   #archiveXpTable .archiveXpRate { font-size:15px; }
   .archiveHistoryScores { padding:8px; }
 }
+
+.bestHuntBreakdown {margin:6px 0;padding:0;color:inherit;background:transparent;border:0;box-shadow:none}
+.bestHuntBreakdown > summary {cursor:pointer;font:600 12px/1.4 system-ui;padding:4px;color:inherit;background:transparent}
+.bestHuntBreakdown > summary img {width:26px;height:26px;object-fit:contain;image-rendering:pixelated;vertical-align:middle;margin-inline-end:6px}
+.bestHuntMembers {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr));gap:6px;padding:6px}
+.bestHuntMembers p {grid-column:1/-1;margin:0}
+.bestHuntMember {display:grid;align-content:start;font-size:12px;overflow-wrap:anywhere;border-inline-start:2px solid var(--theme-trim,#977349);padding-inline-start:6px}

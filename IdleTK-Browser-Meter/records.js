@@ -85,6 +85,8 @@ function renderRecruitPowerRankings(hunts){
       const item=lineupElement(moreList||list,'li','');
       const layout=lineupElement(item,'div','recruitResultRow');
       renderCompanions(layout,r.companions);
+      const hunt=hunts.get(r.hunt);
+      renderBestHuntBreakdown(item,r.hunt,hunt.context,hunt.revision,i===0&&index===0);
       const link=lineupElement(layout,'a','recordHuntLink',format(r.dps)+' · '+caveLabel(r.room,r.cave,r.roomName));
       linkHuntReport(link,r.hunt,r.name);
       if(r.date!=null){

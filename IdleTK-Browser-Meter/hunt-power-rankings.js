@@ -268,6 +268,8 @@ function setupHuntPowerRankings() {
           linkHuntReport(resultLink, result.hunt, entry.actor);
           lineupElement(resultLink, 'strong', '', boardValue(metric, result.score));
           if (entry.actor) renderCompanions(layout, result.companions);
+          const hunt = samples.get(result.hunt);
+          renderBestHuntBreakdown(row, result.hunt, hunt.context, hunt.revision, i === 0 && index === 0);
         }
       }
       if (entry.key === focused) link.focus({preventScroll:true});

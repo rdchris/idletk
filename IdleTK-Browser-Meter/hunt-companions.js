@@ -65,3 +65,86 @@ function renderCompanions(parent, totals) {
     lineupElement(text, 'span', '', rate(member.damageSum, member.time) + ' total DPS');
   }
 }
+
+// Use original checkpoints for weapon counts, including archived non-Sentry weapon readings.
+function bestHuntMemberMetrics(rows) {
+  const members = new Map();
+  for (const segment of capturedPartySegments(rows).values()) {
+    const duration = Math.max(...segment.map(r => r.duration));
+    for (const reading of partyReadings(segment.map(archiveEvidenceRun))) {
+      let member = members.get(reading.name);
+      if (!member) {
+        member = {name:reading.name, damage:0, sentryDamage:0, ms:0, sentryMs:0, weapons:new Map()};
+        members.set(reading.name, member);
+      }
+      const complete = reading.duration === duration;
+      member.ms += duration;
+      if (duration <= 0) continue;
+      member.damage = complete && Number.isFinite(member.damage) && Number.isFinite(reading.totalDamage)
+        ? member.damage + reading.totalDamage : null;
+      if (complete && Number.isFinite(reading.sentryMs)) {
+        member.sentryMs += reading.sentryMs;
+        if (reading.sentryMs > 0) member.sentryDamage = Number.isFinite(member.sentryDamage) && Number.isFinite(reading.damage)
+          ? member.sentryDamage + reading.damage : null;
+      } else member.sentryDamage = null;
+    }
+  }
+  for (const line of summarizeWeaponRecordHunt(rows).lines) {
+    const member = members.get(line.actor);
+    if (!member || !['main','recruit','bag'].includes(line.slot)) continue;
+    const labels = line.items.map(item => rankWeapon(item).label);
+    const name = (labels.join(' / ') || weaponHistoryName(line.family)) + (line.slot === 'bag' ? ' (bag)' : '');
+    const weapon = member.weapons.get(name) || {ms:0, procs:0};
+    weapon.ms += line.countMs;
+    weapon.procs += line.timedProcs;
+    member.weapons.set(name, weapon);
+  }
+  return [...members.values()];
+}
+
+const bestHuntBreakdowns = new Map();
+function renderBestHuntBreakdown(parent, id, context, revision, expanded = false) {
+  const details = lineupElement(parent, 'details', 'bestHuntBreakdown');
+  const cave = context.caveNames.join(' / ') || 'Unknown cave';
+  const summary = lineupElement(details, 'summary', '', cave + ' · ' + formatSentryPercent(context.sentryPct) + ' Sentry · Party metrics');
+  const body = lineupElement(details, 'div', 'bestHuntMembers');
+  let loaded = false;
+  details.ontoggle = async () => {
+    if (!details.open || loaded) return;
+    loaded = true;
+    body.textContent = 'Reading hunt…';
+    const key = JSON.stringify([id, revision, hideOverkill]);
+    try {
+      if (!bestHuntBreakdowns.has(key)) {
+        if (bestHuntBreakdowns.size >= 64) bestHuntBreakdowns.delete(bestHuntBreakdowns.keys().next().value);
+        bestHuntBreakdowns.set(key, rawWeaponHunt(id).then(bestHuntMemberMetrics));
+      }
+      const members = await bestHuntBreakdowns.get(key);
+      body.replaceChildren();
+      lineupElement(body, 'p', '', 'Full hunt · ' + formatSentryDuration(context.duration) + ' captured');
+      for (const m of members) {
+        const row = lineupElement(body, 'div', 'bestHuntMember');
+        linkHuntReport(lineupElement(row, 'a', 'metricReportLink', m.name), id, m.name);
+        const rate = (value, ms) => Number.isFinite(value) && ms > 0 ? meterNumber(value * 1000 / ms) : '—';
+        lineupElement(row, 'span', '', rate(m.sentryDamage,m.sentryMs) + ' Sentry DPS · ' + rate(m.damage,m.ms) + ' total DPS');
+        lineupElement(row, 'span', '', meterNumber(m.damage) + ' contributed damage');
+        if (!m.weapons.size) lineupElement(row, 'span', '', 'Weapon PPM unrecorded');
+        for (const [weapon, sample] of m.weapons)
+          lineupElement(row, 'span', '', weapon + ' · ' + (sample.ms ? meterNumber(sample.procs * 60000 / sample.ms) : '—') + ' PPM');
+      }
+      if (!members.length) lineupElement(body,'p','','No party readings recorded.');
+      if (context.cave) {
+        const art = (await loadCaveArt([context.cave])).get(context.cave);
+        if (art?.monster) {
+          const img = document.createElement('img');
+          img.alt=''; img.src=art.monster; summary.prepend(img);
+        }
+      }
+    } catch {
+      bestHuntBreakdowns.delete(key);
+      body.textContent = 'Could not load this hunt. Close and reopen to retry.';
+      loaded = false;
+    }
+  };
+  details.open = expanded;
+}
