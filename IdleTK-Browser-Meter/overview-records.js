@@ -13,7 +13,7 @@ async function readOverviewRecords(effective){
     if(!hunt.complete||hunt.excluded||!(hunt.ms>0))return;
     // Use the full capture clock shown on the live cards, including time at the XP cap.
     const readings={
-      totalDps:hunt.standardDps,dps:hunt.sentryDps,partyDamage:hunt.totalDamage,
+      totalDps:hunt.standardDps,dps:hunt.sentryDps,
       xpPerHour:killXpPerHour(huntExperience(segments.values()),hunt.ms),
       xpPerHourWithoutCharms:killXpPerHour(huntExperience(segments.values(),true),hunt.ms),
       elapsed:hunt.ms,sentryShare:hunt.sentryPct
@@ -51,7 +51,7 @@ function overviewRecordComparison(key,current,best){
 }
 
 function renderOverviewRecords(current,xpBar,effective){
-  const rows=document.querySelectorAll('#meterMetrics > :not([data-simple],[data-panel-minimized]) [data-overview-record]');
+  const rows=document.querySelectorAll('#meterMetrics > :not([data-simple],[data-panel-minimized]) [data-overview-record], #damagePanel:not([data-panel-minimized]) [data-overview-record]');
   if(!rows.length)return;
   if(!overviewRecordsByBasis.has(effective)){
     const entry={};
@@ -76,5 +76,13 @@ function renderOverviewRecords(current,xpBar,effective){
     if(record.title!==title)record.title=title;
     setText(delta,comparison.text);
     delta.toggleAttribute('data-surpassed',Boolean(comparison.surpassed));
+    if(key==='totalDps'||key==='dps'){
+      const live=document.getElementById(key);
+      for(const element of [delta,live]){
+        element.toggleAttribute('data-ahead',comparison.surpassed===true);
+        element.toggleAttribute('data-behind',comparison.surpassed===false);
+      }
+      if(comparison.text)live.title=current[key].toLocaleString()+' · '+comparison.text+' vs. all-time best';
+    }
   }
 }

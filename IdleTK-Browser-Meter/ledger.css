@@ -956,14 +956,15 @@ body.hidePortraits #combatBreakdown :is(#partyFaces,#partyShareLegend .shareArt)
 .overviewRecords {padding:7px 12px 9px;border-top:1px solid #8b603d;color:#efdab6;font:12px/1.35 system-ui,sans-serif}
 .overviewRecords h4 {margin:0 0 4px;color:var(--amber);font-size:12px;font-weight:650}
 .overviewRecords dl {display:grid;gap:4px;margin:0}
-.overviewRecords dl > div,.partyDamageTotal {
+.overviewRecords dl > div {
   display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:1px 8px;
 }
 .overviewRecords dd {display:flex;align-items:baseline;flex-wrap:wrap;gap:0 6px;margin:0}
 .overviewRecords strong {color:#ffe2a8;font-weight:700;font-variant-numeric:tabular-nums}
 .overviewRecords small {color:#dbc7a8;font-size:11px}
 .overviewRecords small[data-surpassed] {color:#bfe9a8}
-.partyDamageTotal {margin:0 0 7px}
+#meterMetrics #damagePanel [data-ahead] {color:#a5e8b4}
+#meterMetrics #damagePanel [data-behind] {color:#ffada7}
 @media(max-width:540px){
   .overviewRecords {padding-inline:8px}
   .overviewRecords dl > div {display:grid}
