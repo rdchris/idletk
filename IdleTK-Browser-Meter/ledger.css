@@ -142,6 +142,19 @@ h2,summary {font-family:var(--title)}
   background:#36251b;color:#f4dfbe;font:600 15px/1 system-ui,sans-serif;
 }
 .dashboardPanelActions button:focus-visible {outline:2px solid #ffe0a7;outline-offset:1px}
+.choiceButtons {display:flex;flex-wrap:wrap;align-items:center;gap:4px;min-width:0;max-width:100%}
+.choiceButtons > button {
+  min-height:28px;padding:4px 8px;overflow-wrap:anywhere;
+  border:1px solid var(--theme-trim,#8e6649);border-radius:4px;
+  background:var(--theme-control,#39281e);color:var(--theme-text,#f4dfbe);font:600 12px/1.2 system-ui,sans-serif;
+}
+.choiceButtons > button:hover {background:var(--theme-hover,#543b2b)}
+.choiceButtons > button:focus-visible {outline:2px solid var(--theme-highlight,#ffe0a7);outline-offset:1px}
+.choiceButtons > button[aria-pressed=true],
+#widgetSettings .choiceButtons > button[aria-pressed=true] {
+  background:var(--theme-highlight,#edd09a);color:var(--theme-ink,#302115);
+}
+.dashboardPanelActions .choiceButtons > button {width:auto;height:auto;min-height:28px;padding-inline:7px}
 @media(min-width:1000px) and (min-height:740px){
   .dashboardPanelActions button {scroll-margin-block-start:calc(var(--ledger-nav-height,0px) + 8px)}
 }
@@ -392,9 +405,8 @@ body.hidePortraits #combatBreakdown img.portrait {display:none}
 #combatTabs button:hover:not(:disabled) {background:#4b311f}
 #combatTabs button[aria-selected=true] {color:#302115;background:#edd09a}
 .combatBar :focus-visible {outline:2px solid #9edcff;outline-offset:-2px}
-#scopeControl,.sourceFilter {display:flex;align-items:center;gap:7px;font-size:13px;font-weight:600}
-#scopeControl {margin-left:auto;min-width:0}
-#combatScope {max-width:min(14rem,60vw)}
+#scopeControl,.sourceFilter {display:flex;align-items:center;flex-wrap:wrap;gap:7px;font-size:13px;font-weight:600}
+#scopeControl {margin-left:auto;min-width:0;max-width:100%}
 #combatBreakdown [role=tabpanel] {min-width:0;padding:10px 12px}
 #combatBreakdown h3 {margin:3px 0 8px;color:#432d1a;font:700 15px var(--display)}
 .rosterBody,.skillScopeBody {display:flex;align-items:flex-start;gap:12px}
@@ -914,7 +926,7 @@ body.hidePortraits #combatBreakdown :is(#partyFaces,.shareLegend .shareArt) {vis
   display:flex;align-items:center;gap:6px;min-height:28px;
 }
 #widgetSettings input[type=checkbox] {accent-color:#eec488}
-#widgetSettings :is(button,select) {
+#widgetSettings button {
   min-height:34px;padding:4px 8px;border:1px solid #a57c55;border-radius:4px;background:#39281e;color:#ffe5bb;
 }
 #widgetSettings button:hover {background:#543b2b}

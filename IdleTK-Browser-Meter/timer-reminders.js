@@ -19,20 +19,20 @@ function bindHuntCompletionSettings(){
   const effect=document.getElementById('timerCompletionEffect');
   const dreamweaver=document.getElementById('showTimerDreamweaver');
   if(!effect||!dreamweaver)return;
-  for(const [value,label] of timerCompletionEffects)effect.add(new Option(label,value));
+  effect.replaceChildren(...[...timerCompletionEffects].map(([value,label])=>choiceButton(value,label)));
   function sync(){
     const saved=readHuntCompletionPreferences();
-    effect.value=saved.effect;
+    pressChoice(effect,saved.effect);
     dreamweaver.checked=saved.dreamweaver;
   }
   function apply(){
     sync();
     if(typeof renderTimers==='function')renderTimers();
   }
-  effect.onchange=()=>{
-    localStorage.setItem(timerCompletionEffectKey,effect.value);
+  bindChoiceButtons(effect,value=>{
+    localStorage.setItem(timerCompletionEffectKey,value);
     apply();
-  };
+  });
   dreamweaver.onchange=()=>{
     localStorage.setItem(timerDreamweaverKey,String(dreamweaver.checked));
     apply();

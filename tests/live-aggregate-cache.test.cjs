@@ -14,24 +14,34 @@ function meter() {
   const context = vm.createContext({
     $: id => {
       if (!controls.has(id)) controls.set(id, {
-        value: '', options: [], setAttribute() {}, closest() {}, width: 640,
+        children: [], setAttribute() {}, closest() {}, addEventListener() {}, contains() { return false; }, width: 640,
         getContext: () => canvasContext,
         getBoundingClientRect: () => ({left: 10, top: 20, width: 160, height: 160}),
-        replaceChildren(...options) { this.options = options; }
+        replaceChildren(...children) { this.children = children; },
+        querySelector() { return this.children.find(child => child.getAttribute('aria-pressed') === 'true'); }
       });
       return controls.get(id);
     },
     localStorage: {getItem: () => null},
     window: {addEventListener() {}},
-    document: {hidden: true, addEventListener() {}},
+    document: {
+      hidden: true,
+      addEventListener() {},
+      createElement() {
+        const attributes = new Map();
+        return {
+          setAttribute: (key, value) => attributes.set(key, value),
+          getAttribute: key => attributes.get(key)
+        };
+      }
+    },
     performance: {now: () => now},
-    Option: class { constructor(_, value) { this.value = value; } },
     setInterval() {}, mountDamageViews() {}, sortableTable() {},
     context: '', currentCaveTitle: () => 'Dragon 6', huntKills: 0, huntXp: 0, huntCharmXp: 0, huntAmbers: 0, huntAmberTypes: {}, huntRawGold: 0, huntGatheredGold: 0,
     liveSentryMs: time => time, sentryPartyTotals: time => ({damage:0,ms:time})
   });
   for (const file of ['display-number.js', 'database.js', 'tier-catalog.js', 'damage-views.js',
-    'share-chart.js', 'roster-share.js', 'research.js']) {
+    'share-chart.js', 'roster-share.js', 'choice-buttons.js', 'research.js']) {
     if (file === 'research.js') vm.runInContext('mountDamageViews = () => {}', context);
     vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'IdleTK-Browser-Meter', file), 'utf8'), context);
   }
@@ -256,11 +266,11 @@ test('detail panes retain member scope across live rankings and reset when a pan
     const members=[{name:'Sonia'},{name:'Kardov'}];
     function hideFormula(){}
     combatPanel='skillPanel';selected='Kardov';syncCombatPanels(members);
-    const originalOptions=$('combatScope').options;
+    const originalButtons=$('combatScope').children;
     combatPanel='graph';syncCombatPanels([...members].reverse());
   `);
-  assert.equal(ui.run("$('combatScope').options===originalOptions"),true);
-  assert.equal(ui.run("$('combatScope').value"),'Kardov');
+  assert.equal(ui.run("$('combatScope').children===originalButtons"),true);
+  assert.equal(ui.run("pressedChoice($('combatScope'))"),'Kardov');
   assert.equal(ui.run("tabs.filter(tab=>tab.tabIndex===0).length"),1);
   assert.equal(ui.run("$('graph').hidden||!$('skillPanel').hidden"),false);
   ui.run("combatPanel='sourcesPanel';syncCombatPanels(members)");

@@ -254,7 +254,7 @@
   background: var(--theme-hover);
   color: var(--theme-text);
 }
-[data-poet-theme] :is(.displayModes button[aria-pressed=true], #connect.needsConnection) {
+[data-poet-theme] :is(.displayModes button[aria-pressed=true], .choiceButtons > button[aria-pressed=true], #connect.needsConnection) {
   background: var(--theme-highlight);
   border-color: var(--theme-trim);
   color: var(--theme-ink);

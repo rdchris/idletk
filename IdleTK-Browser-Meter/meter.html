@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Poet companion</title><link rel="icon" type="image/png" sizes="16x16" href="icons/charm-window-16.png"><link rel="icon" type="image/png" sizes="32x32" href="icons/charm-window-32.png"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="ledger.css"><link rel="stylesheet" href="compact-combat.css"><link rel="stylesheet" href="panel-views.css"><link rel="stylesheet" href="themes.css"><link rel="stylesheet" href="midnight.css"><link rel="stylesheet" href="timer-bars.css"><script src="timer-reminders.js"></script><script src="themes.js"></script><script defer src="app-version.js"></script></head>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Poet companion</title><link rel="icon" type="image/png" sizes="16x16" href="icons/charm-window-16.png"><link rel="icon" type="image/png" sizes="32x32" href="icons/charm-window-32.png"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="ledger.css"><link rel="stylesheet" href="compact-combat.css"><link rel="stylesheet" href="panel-views.css"><link rel="stylesheet" href="themes.css"><link rel="stylesheet" href="midnight.css"><link rel="stylesheet" href="timer-bars.css"><script src="choice-buttons.js"></script><script src="timer-reminders.js"></script><script src="themes.js"></script><script defer src="app-version.js"></script></head>
 <body class="meter"><a class="skip" href="#main">Skip to dashboard</a><header><img src="icons/charm-header.png" width="40" height="40" alt=""><div class="mastTitle"><h1>Poet companion <small class="appVersion" id="appVersion" title="Extension version"></small></h1><span id="status" role="status" data-live="false">Not recording</span>
 </div>
 <div id="meterControls" role="group" aria-label="Connection controls">
@@ -262,7 +262,12 @@
       <button type="button" role="tab" id="tab-graph" aria-controls="graph" aria-selected="false" tabindex="-1">Timeline</button>
       <button type="button" role="tab" id="tab-statsPanel" aria-controls="statsPanel" aria-selected="false" tabindex="-1">Stats</button>
     </div>
-    <label id="scopeControl" hidden>Details for <select id="combatScope"><option value="">Entire party</option></select></label>
+    <div id="scopeControl" hidden>
+      <span id="combatScopeLabel">Details for</span>
+      <div id="combatScope" class="choiceButtons" role="group" aria-labelledby="combatScopeLabel">
+        <button type="button" value="" aria-pressed="true">Entire party</button>
+      </div>
+    </div>
   </div>
   <div id="combatSummary">
     <div class="combatHeadline"><span>Party DPS</span><strong id="compactDps">—</strong>
@@ -307,7 +312,13 @@
     </div>
   </div>
   <div id="sourcesPanel" role="tabpanel" aria-labelledby="tab-sourcesPanel" hidden>
-    <label class="sourceFilter">Damage source <select id="sourceKind"><option value="weapon">Weapons</option><option value="skill">Named skills</option></select></label>
+    <div class="sourceFilter">
+      <span id="sourceKindLabel">Damage source</span>
+      <div id="sourceKind" class="choiceButtons" role="group" aria-labelledby="sourceKindLabel">
+        <button type="button" value="weapon" aria-pressed="true">Weapons</button>
+        <button type="button" value="skill" aria-pressed="false">Named skills</button>
+      </div>
+    </div>
     <div class="damageViews" id="damageViews"></div>
   </div>
   <div id="graph" role="tabpanel" aria-labelledby="tab-graph" hidden>
@@ -341,32 +352,44 @@
     <p id="widgetOverkillHelp">When off, damage is capped at the target’s remaining HP.</p>
   </div>
   <div data-settings-for="crafterTimers" hidden>
-    <label>Full XP bar effect <select id="timerCompletionEffect"></select></label>
+    <span id="timerCompletionEffectLabel">Full XP bar effect</span>
+    <div id="timerCompletionEffect" class="choiceButtons" role="group" aria-labelledby="timerCompletionEffectLabel"></div>
     <label><input type="checkbox" id="showTimerDreamweaver" checked> Show Dreamweaver at full XP</label>
-    <label>Hunt XP charm effect <select id="timerCharmStyle"><option value="gold">Gold glints</option><option value="fire">Forge flame</option><option value="embers">Embers</option><option value="lightning">Lightning</option><option value="water">Water</option><option value="frost">Frost</option></select></label>
+    <span id="timerCharmStyleLabel">Hunt XP charm effect</span>
+    <div id="timerCharmStyle" class="choiceButtons" role="group" aria-labelledby="timerCharmStyleLabel">
+      <button type="button" value="gold" aria-pressed="true">Gold glints</button>
+      <button type="button" value="fire" aria-pressed="false">Forge flame</button>
+      <button type="button" value="embers" aria-pressed="false">Embers</button>
+      <button type="button" value="lightning" aria-pressed="false">Lightning</button>
+      <button type="button" value="water" aria-pressed="false">Water</button>
+      <button type="button" value="frost" aria-pressed="false">Frost</button>
+    </div>
     <label><input id="showHuntingPreview" type="checkbox" checked> Show party and cave preview</label>
     <label><input id="showCrafterBackdrops" type="checkbox" checked> Show crafting and digging backdrops when there’s room</label>
   </div>
   <div data-settings-for="xpRatePanel" hidden>
-    <label for="xpRateDisplay">Rates to show</label>
-    <select id="xpRateDisplay">
-      <option value="both">Both rates</option>
-      <option value="with">With charms</option>
-      <option value="without">Without charms</option>
-    </select>
+    <span id="xpRateDisplayLabel">Rates to show</span>
+    <div id="xpRateDisplay" class="choiceButtons" role="group" aria-labelledby="xpRateDisplayLabel">
+      <button type="button" value="both" aria-pressed="true">Both rates</button>
+      <button type="button" value="with" aria-pressed="false">With charms</button>
+      <button type="button" value="without" aria-pressed="false">Without charms</button>
+    </div>
   </div>
   <div data-settings-for="xpBarPanel" hidden>
-    <label for="xpBarDisplay">Estimates to show</label>
-    <select id="xpBarDisplay">
-      <option value="both">Both estimates</option>
-      <option value="remaining">Time remaining</option>
-      <option value="full">Empty to full</option>
-    </select>
+    <span id="xpBarDisplayLabel">Estimates to show</span>
+    <div id="xpBarDisplay" class="choiceButtons" role="group" aria-labelledby="xpBarDisplayLabel">
+      <button type="button" value="both" aria-pressed="true">Both estimates</button>
+      <button type="button" value="remaining" aria-pressed="false">Time remaining</button>
+      <button type="button" value="full" aria-pressed="false">Empty to full</button>
+    </div>
   </div>
   <div data-settings-for="combatPanel" hidden>
     <label id="portraitControl"><input type="checkbox" id="showPortraits" checked> Show party portraits on the dashboard</label>
-    <label for="rosterUnit">Roster table units</label>
-    <select id="rosterUnit"><option value="dps">Damage per second</option><option value="damage">Damage totals</option></select>
+    <span id="rosterUnitLabel">Roster table units</span>
+    <div id="rosterUnit" class="choiceButtons" role="group" aria-labelledby="rosterUnitLabel">
+      <button type="button" value="dps" aria-pressed="true">Damage per second</button>
+      <button type="button" value="damage" aria-pressed="false">Damage totals</button>
+    </div>
   </div>
   <div id="uptimeEffectOptions" data-settings-for="uptimePanel" hidden>
     <p>Choose the effects to show in Live Hunt.</p>

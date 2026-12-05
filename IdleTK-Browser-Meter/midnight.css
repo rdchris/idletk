@@ -12,16 +12,7 @@
 .arcSkill>span {font-size:12px;white-space:nowrap}
 .arcSkill.autoOff {background:#442816;color:#fff2dc;border-color:#de9853}
 .arcSkill.autoOff>span {color:#ffce88;font-weight:700}
-/* Keep the dropdown in the meter window while Chrome handles selection and focus. */
-@supports (appearance:base-select) {
-  .dashboardSelect,.dashboardSelect::picker(select) {appearance:base-select}
-  .dashboardSelect::picker(select) {
-    border:1px solid var(--theme-trim,#8e6649);border-radius:4px;
-    background:var(--theme-control,#39281e);color:var(--theme-text,#f4dfbe);font:inherit;
-  }
-  .dashboardSelect option {padding:4px 8px}
-  .dashboardSelect option:is(:hover,:focus-visible) {background-color:var(--theme-hover,#543b2b)}
-}
+#legendaryPanel .dashboardPanelActions {flex-wrap:wrap;justify-content:flex-end;max-width:100%}
 #detailedTimers {display:grid;grid-auto-flow:row;grid-template-columns:minmax(0,1.65fr) minmax(205px,1fr);grid-auto-columns:auto;align-items:start;overflow:visible}
 #detailedTimers .craftingJobs {display:block;min-width:0}
 #detailedTimers #crafterJobs {display:grid;grid-template-columns:minmax(0,1fr);grid-auto-flow:row;gap:3px}
@@ -179,10 +170,10 @@
 #legendaryPanel[data-view-mode="minimal"] #simpleWeapons {flex-wrap:wrap;gap:2px 8px;padding:0}
 #legendaryPanel[data-view-mode="minimal"] .arcWeapon {max-width:100%;overflow-wrap:anywhere}
 @media(max-width:560px){
-  #legendaryPanel[data-view-mode="minimal"] {grid-template-columns:minmax(0,1fr) auto}
+  #legendaryPanel[data-view-mode="minimal"] {grid-template-columns:minmax(0,1fr)}
+  #legendaryPanel[data-view-mode="minimal"] > .dashboardSectionHeader {display:flex}
   #legendaryPanel[data-view-mode="minimal"] h2 {white-space:normal}
-  #legendaryPanel[data-view-mode="minimal"] .dashboardPanelActions {grid-area:1/2}
-  #legendaryPanel[data-view-mode="minimal"] .loadoutStrip {grid-area:2/1/3/-1}
+  #legendaryPanel[data-view-mode="minimal"] .loadoutStrip {grid-area:auto}
 }
 #crafterTimers .dashboardSectionHeader {flex-wrap:wrap;gap:4px}
 

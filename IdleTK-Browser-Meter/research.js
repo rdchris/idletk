@@ -287,8 +287,8 @@ combatTabs.onkeydown=event=>{
   event.preventDefault();
   const tab=tabs[next[event.key]];tab.focus();tab.click();
 };
-$('combatScope').onchange=()=>{setCombatScope($('combatScope').value);draw(true);showCombatStart()};
-$('sourceKind').onchange=()=>draw(true);
+bindChoiceButtons($('combatScope'),name=>{setCombatScope(name);draw(true);showCombatStart()});
+bindChoiceButtons($('sourceKind'),()=>draw(true));
 document.addEventListener('toggle',({target})=>{
   if(target.open&&target.matches('#memberBreakdowns > details,#combatBuffs'))draw(true);
 },true);
@@ -310,9 +310,12 @@ function syncCombatPanels(party){
   const key=JSON.stringify(names);
   if(picker.dataset.members!==key){
     picker.dataset.members=key;
-    picker.replaceChildren(new Option('Entire party',''),...names.map(name=>new Option(name,name)));
+    const focused=picker.contains(document.activeElement)?document.activeElement.value:undefined;
+    const choices=[choiceButton('','Entire party'),...names.map(name=>choiceButton(name,name))];
+    picker.replaceChildren(...choices);
+    if(focused!==undefined)(choices.find(button=>button.value===focused)||choices[0]).focus({preventScroll:true});
   }
-  if(picker.value!==selected)picker.value=selected;
+  if(pressedChoice(picker)!==selected)pressChoice(picker,selected);
 }
 function chooseSkill(name){skillFilter=skillFilter===name?'':name;updated=true;draw(true)}
 // Keep controls and portraits mounted while values change during capture.
@@ -368,7 +371,7 @@ function rankTable(body,entries,{prefix,total,ms,meta,selectedName,action,side,c
     if(!party)button.setAttribute('aria-pressed',String(name===selectedName));
     const percent=Number.isFinite(total)&&Number.isFinite(item.damage)?(total>0?100*item.damage/total:0):null;
     if(party){
-      const totals=$('rosterUnit').value==='damage',offset=totals?3:0;
+      const totals=pressedChoice($('rosterUnit'))==='damage',offset=totals?3:0;
       damageMetrics(item.damage,item.supportDamage,ms).slice(offset,offset+3).forEach((value,i)=>setNumber(tr.cells[i+1],value));
     }else{
       setNumber(tr.cells[1],rate(item.damage,ms));setNumber(tr.cells[2],item.damage);setNumber(tr.cells[4],item.hits);
@@ -515,7 +518,7 @@ function drawSkills(hunt,side,view,member,scopeDamage,skills){
   if(focusRegion&&focusLabel&&document.activeElement!==focused){const next=[...$(focusRegion).querySelectorAll('button')].find(b=>b.textContent===focusLabel);next?.focus({preventScroll:true})}
 }
 
-const drawSources=mountDamageViews($('damageViews'),()=>draw(true),displayValue,{activeKind:()=>$('sourceKind').value});
+const drawSources=mountDamageViews($('damageViews'),()=>draw(true),displayValue,{activeKind:()=>pressedChoice($('sourceKind'))});
 function meterBarEstimates(xpBar,perHour){
   const estimate=amount=>perHour>0&&Number.isFinite(amount)?Math.ceil(amount*3600/perHour)*1000:null;
   return {xpRemaining:xpBar?.remaining===0?0:estimate(xpBar?.remaining),xpFullTime:estimate(xpBar?.size)};

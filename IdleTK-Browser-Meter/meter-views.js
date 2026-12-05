@@ -6,15 +6,22 @@ function bindWidgetPreference(id,key,initial,apply){
   const input=$(id),checkbox=input.type==='checkbox';
   function sync(){
     const saved=localStorage.getItem(key);
-    if(checkbox)input.checked=saved===null?initial:saved==='true';
-    else input.value=saved&&[...input.options].some(option=>option.value===saved)?saved:initial;
-    apply?.(checkbox?input.checked:input.value);
+    if(checkbox){
+      input.checked=saved===null?initial:saved==='true';
+      apply?.(input.checked);
+    }else{
+      const value=[...input.children].some(button=>button.value===saved)?saved:initial;
+      pressChoice(input,value);
+      apply?.(value);
+    }
   }
-  input.addEventListener('change',()=>{
-    localStorage.setItem(key,checkbox?String(input.checked):input.value);
+  function change(value){
+    localStorage.setItem(key,String(value));
     sync();
     redrawMeterPreferences();
-  });
+  }
+  if(checkbox)input.addEventListener('change',()=>change(input.checked));
+  else bindChoiceButtons(input,change);
   window.addEventListener('storage',event=>{
     if(event.key!==key&&event.key!==null)return;
     sync();

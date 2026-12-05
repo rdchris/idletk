@@ -55,7 +55,7 @@ function syncPanelButton(button) {
   const detailed = keys.every(key => effectivePanelView(key) === 'detailed');
   if (panel?.id === 'legendaryPanel') {
     const mode = effectivePanelView(panel.id);
-    button.value = mode;
+    pressChoice(button, mode);
     const changed = panel.dataset.viewMode !== mode;
     panel.dataset.viewMode = mode;
     panel.toggleAttribute('data-simple', !detailed);
@@ -78,19 +78,21 @@ function syncPanelButton(button) {
 
 function bindPanelView(panel, label, {button, controls, keys = [panel?.id]} = {}) {
   if (panel?.id === 'legendaryPanel') {
-    const select = document.createElement('select');
-    select.className = 'panelViewMode dashboardSelect';
-    select.setAttribute('aria-label', label + ' view');
-    select.setAttribute('aria-controls', panel.id);
-    select.setAttribute('data-view-toggle', '');
+    const modes = document.createElement('div');
+    modes.className = 'choiceButtons';
+    modes.setAttribute('role', 'group');
+    modes.setAttribute('aria-label', label + ' view');
+    modes.setAttribute('data-view-toggle', '');
     panel.setAttribute('data-view-panel', '');
     for (const [mode, name] of [['simple','Normal'], ['detailed','Detailed'], ['minimal','Minimal']]) {
-      select.add(new Option(name, mode));
+      const choice = choiceButton(mode, name);
+      choice.setAttribute('aria-controls', panel.id);
+      modes.append(choice);
     }
-    panelViewBindings.set(select, {panel, label, keys});
-    syncPanelButton(select);
-    select.addEventListener('change', () => setPanelView(keys, select.value));
-    return select;
+    panelViewBindings.set(modes, {panel, label, keys});
+    syncPanelButton(modes);
+    bindChoiceButtons(modes, mode => setPanelView(keys, mode));
+    return modes;
   }
   if (!button) button = document.createElement('button');
   button.type = 'button';
