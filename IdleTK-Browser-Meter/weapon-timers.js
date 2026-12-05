@@ -97,7 +97,9 @@ function weaponTimerCard(row) {
   const body=rankElement('div','weaponTimerBody');
   body.append(rankElement('small','',row.owner+' · '+row.slot),rankElement('strong','',weapon.label));
   body.append(rankElement('span'),rankElement('b','weaponTimerStatus'));
-  card.append(sprite,body);
+  const face=rankElement('img','loadoutFace');
+  face.alt='';
+  card.append(face,sprite,body);
   return card;
 }
 
@@ -197,15 +199,27 @@ function partyWeaponSummary(party,rows){
   return [...summary,...slots];
 }
 
-function loadoutWeaponLine({owner,slot,label,hasTimer,icon}){
+function loadoutWeaponLine({owner,slot,label,hasTimer,icon},member){
   const line=rankElement('span','arcWeapon');
   line.toggleAttribute('data-has-timer',!!hasTimer);
   line.title=owner+' · '+slot+' · '+label;
-  if(!hasTimer&&icon){
-    const image=document.createElement('img');
-    image.alt='';image.src='weapon-icons/'+icon+'.png';line.append(image);
+  if(!hasTimer&&(icon||member)){
+    const art=member?rankElement('span','loadoutWeaponIcons'):line;
+    if(member){
+      const portrait=rankElement('img','loadoutFace');
+      portrait.alt='';
+      updateLoadoutFace(portrait,owner,member);
+      art.append(portrait);
+    }
+    if(icon){
+      const image=document.createElement('img');
+      image.alt='';image.src='weapon-icons/'+icon+'.png';art.append(image);
+    }
+    if(member)line.append(art);
   }
-  line.append(rankElement('b','',owner+' · '+(slot.startsWith('Bag')?slot+' · ':'')),document.createTextNode(label));
+  const description=member?rankElement('span','loadoutWeaponLabel'):line;
+  description.append(rankElement('b','',owner+' · '+(slot.startsWith('Bag')?slot+' · ':'')),document.createTextNode(label));
+  if(member)line.append(description);
   return line;
 }
 
@@ -218,17 +232,23 @@ function minimalLoadoutMembers(party,weapons){
   return [...members.values()];
 }
 
+function updateLoadoutFace(portrait,name,member={}){
+  const fallback=rosterClassIcon(name,member);
+  const source=member.face||fallback;
+  if(portrait.dataset.source===source&&portrait.dataset.fallback===fallback)return;
+  portrait.dataset.source=source;
+  portrait.dataset.fallback=fallback;
+  portrait.onerror=member.face?()=>{portrait.onerror=null;portrait.src=fallback}:null;
+  portrait.src=source;
+}
+
 function minimalLoadoutMember(member){
-  const {name,face,weapons}=member;
+  const {name,weapons}=member;
   const line=rankElement('span','loadoutMember');
   line.title=[name,...weapons.map(({slot,label})=>slot+' · '+label)].join(' · ');
   const portrait=rankElement('img','loadoutFace');
   portrait.alt=name;
-  const fallback=rosterClassIcon(name,member);
-  if(face){
-    portrait.onerror=()=>{portrait.onerror=null;portrait.src=fallback};
-  }
-  portrait.src=face||fallback;
+  updateLoadoutFace(portrait,name,member);
   line.append(portrait,rankElement('span','loadoutMemberName',name));
   for(const {item,icon,slot,label} of weapons){
     const equipped=rankElement('span','loadoutWeapon');
@@ -274,12 +294,16 @@ function bindWeaponTimers() {
     }
     const party=displayedParty();
     const loadout=partyWeaponSummary(party,rows||[]);
-    const minimal=widget.dataset.viewMode==='minimal';
+    const mode=widget.dataset.viewMode;
+    const minimal=mode==='minimal',normal=mode==='simple';
+    const members=normal?new Map(party.map(member=>[member.name,member])):null;
     const entries=minimal?minimalLoadoutMembers(party,loadout):loadout;
-    const key=JSON.stringify([minimal,entries,note]);
+    const faces=normal?party.map(({name,role,face})=>[name,role,face]):null;
+    const key=JSON.stringify([mode,entries,faces,note]);
     if(key!==lastLoadout){
       lastLoadout=key;
-      simple.replaceChildren(...entries.map(minimal?minimalLoadoutMember:loadoutWeaponLine));
+      simple.replaceChildren(...entries.map(minimal?minimalLoadoutMember:
+        weapon=>loadoutWeaponLine(weapon,normal?(members.get(weapon.owner)||{}):null)));
       if(!entries.length)simple.textContent=note||'Waiting for party loadout.';
     }
     setText(message,note);
@@ -292,6 +316,7 @@ function bindWeaponTimers() {
         card={element:weaponTimerCard(row)};
         cards.set(key,card);list.append(card.element);
       }
+      if(normal)updateLoadoutFace(card.element.firstElementChild,row.owner,members.get(row.owner));
       updateWeaponTimerCard(card.element,row,confirmWeaponTimer(card,row,now));
       seen.add(key);
     }

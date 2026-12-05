@@ -165,8 +165,10 @@
 
 /* Share the available row between all equipped weapons, including ordinary gear. */
 #legendaryPanel[data-view-mode="simple"] .loadoutStrip {
-  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,126px),1fr));gap:3px;margin-top:2px
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,148px),1fr));gap:3px;margin-top:2px
 }
+#legendaryPanel:not([data-view-mode="simple"]) .weaponTimer > .loadoutFace,
+#legendaryPanel .weaponTimer > .loadoutFace:not([src]) {display:none}
 #legendaryPanel[data-view-mode="simple"] :is(#simpleWeapons,#weaponTimerList) {display:contents}
 #legendaryPanel[data-view-mode="simple"] .weaponTimer {min-width:0;gap:4px;padding:3px}
 #legendaryPanel[data-view-mode="simple"] .weaponTimerArt {flex-basis:28px;height:28px}
@@ -177,15 +179,18 @@
   font-size:11px;line-height:14px;min-height:14px
 }
 #legendaryPanel[data-view-mode="simple"] .arcWeapon {
-  min-width:0;gap:3px;padding:3px;border:1px solid var(--theme-trim,#72563b);border-radius:4px;overflow-wrap:anywhere
+  min-width:0;flex-wrap:nowrap;gap:3px;padding:3px;border:1px solid var(--theme-trim,#72563b);border-radius:4px;overflow-wrap:anywhere
 }
 .loadoutMember {
   display:inline-flex;align-items:center;flex-wrap:wrap;gap:3px;max-width:100%;padding:2px 4px;
   border:1px solid var(--theme-trim,#72563b);border-radius:4px;
 }
-.loadoutFace {margin-inline-end:2px}
+.loadoutWeaponIcons {display:inline-flex;align-items:center;gap:3px;flex:none}
+.loadoutWeaponLabel {min-width:0}
+.loadoutMember .loadoutFace {margin-inline-end:2px}
+.loadoutFace {width:28px;height:28px;flex:none;object-fit:contain;image-rendering:pixelated}
 .loadoutMemberName,.loadoutWeapon img:not([hidden]) + .loadoutWeaponName {display:none}
-.hidePortraits .loadoutFace {display:none}
+.hidePortraits :is(.loadoutFace,.loadoutWeaponIcons:has(.loadoutFace:only-child)) {display:none}
 .hidePortraits .loadoutMemberName {display:inline}
 .loadoutWeapon {display:inline-flex;align-items:center;min-width:0}
 #crafterTimers .dashboardSectionHeader {flex-wrap:wrap;gap:4px}
