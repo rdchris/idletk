@@ -2,6 +2,10 @@
 const bestHuntReferenceKey = 'idletk-best-hunt-reference';
 
 function bestHuntCave(room, title) {
+  const tier = /^([a-z]+)[\s_-]*(\d+)$/i.exec(String(title ?? '').trim());
+  if (tier && Object.hasOwn(legacyCaveNames, tier[1].toLowerCase())) {
+    title = legacyCaveNames[tier[1].toLowerCase()] + ' ' + tier[2];
+  }
   const cave = exactRoomCave(room, title);
   return cave?.trim().replace(/([a-z])[\s_-]*(\d+)$/i, '$1 $2') ?? '';
 }

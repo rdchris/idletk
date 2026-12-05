@@ -59,14 +59,15 @@ test('the latest live hunt uses equipped max stats, and archives can recover its
   assert.equal(model.bestHuntContext([segment({size:9})]).latest.party, 'clan');
 });
 
-test('Best Hunts opens unfiltered even when the latest setup has no ranked cave', () => {
+test('Best Hunts defaults to Dragon 6 and keeps manual cave choices during archive refreshes', () => {
   const ids = new Map();
   function element(id) {
     if (!ids.has(id)) {
       ids.set(id, {
         value: id.endsWith('RangeMode') ? 'any' : '', options: [],
         get selectedOptions() { return this.options.filter(option => option.value === this.value); },
-        replaceChildren(...options) { this.options = options; }, addEventListener() {}
+        replaceChildren(...options) { this.options = options; },
+        addEventListener(type, listener) { this[type] = listener; }
       });
     }
     return ids.get(id);
@@ -76,16 +77,31 @@ test('Best Hunts opens unfiltered even when the latest setup has no ranked cave'
     bestHuntReferenceKey:'reference', bestHuntPool:Number.isFinite, matchesBestHunt:model.matchesBestHunt,
     Option:function (textContent,value){Object.assign(this,{textContent,value});}});
   vm.runInContext(fs.readFileSync('IdleTK-Browser-Meter/best-hunt-filters.js','utf8'),controls);
-  const filters = controls.setupBestHuntFilters(()=>{});
+  let changed;
+  const filters = controls.setupBestHuntFilters(()=>{ changed = filters.read().cave; });
+  const cave = element('bestHuntCave');
   const older = model.bestHuntContext([segment()]);
-  filters.setRecords([older]);
-  assert.equal(element('bestHuntCave').selectedOptions[0].textContent,'All caves');
+  const other = model.bestHuntContext([segment({cave:'Dragon 5'})]);
+  assert.equal(cave.selectedOptions[0].textContent,'Dragon 6');
+  filters.setRecords([other]);
+  assert.equal(filters.read().cave,'dragon 6');
+  filters.setRecords([older, other]);
   assert.equal(element('bestHuntParty').selectedOptions[0].textContent,'All party types');
   assert.ok(model.matchesBestHunt(older,filters.read()));
+  assert.equal(model.matchesBestHunt(other,filters.read()),false);
+  cave.value = 'dragon 5';
+  element('bestHuntFilters').change();
+  assert.equal(changed,'dragon 5');
+  assert.ok(model.matchesBestHunt(other,filters.read()));
+  filters.setRecords([older, other]);
+  assert.equal(filters.read().cave,'dragon 5');
   element('bestHuntUseLatest').onclick();
   assert.equal(filters.read().cave,'dragon 5');
   assert.equal(filters.read().party,'1');
   assert.equal(model.matchesBestHunt(older,filters.read()),false);
   element('bestHuntReset').onclick();
+  filters.setRecords([older, other]);
+  assert.equal(cave.selectedOptions[0].textContent,'All caves');
   assert.ok(model.matchesBestHunt(older,filters.read()));
+  assert.ok(model.matchesBestHunt(other,filters.read()));
 });

@@ -32,6 +32,7 @@ bestHuntFilters=setupBestHuntFilters(()=>{
   if(!$('hunt-leaderboard').hidden){
     rankLimit=30;
     renderHuntRanks();
+    refreshCharacterRanks().catch(fail);
   }
   huntPowerRankings.render();
   if(!$('recruit-power-rankings').hidden)renderRecruitPowerRankings(recruitPowerHunts);

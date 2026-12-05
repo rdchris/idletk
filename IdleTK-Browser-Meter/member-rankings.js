@@ -47,10 +47,10 @@ function renderMemberSituations(situations) {
   return panel;
 }
 
-function recentCharacterRates(rows){
+function recentCharacterRates(rows,cave){
   const characters=new Map();
   for(const row of rows){
-    if(!isDragonSix(row.cave)&&!/^(?:hill[ _]+ogres|hamecho)[ _]*6$/i.test(String(row.cave||'').trim()))continue;
+    if(cave&&bestHuntCave(row.room,row.cave).toLowerCase()!==cave)continue;
     if(!row.actor||row.sentryDamageUnavailable||!Number.isFinite(row.damage)||row.damage<0)continue;
     if(row.role!=='Player'&&row.actor.toLowerCase()!=='sonia'&&
         !row.lineup?.split(' / ').includes(row.actor)&&!Object.hasOwn(buildSlots,String(row.role||'').toLowerCase()))continue;
@@ -65,12 +65,12 @@ function recentCharacterRates(rows){
   return new Map([...characters].map(([actor,{ms,damage}])=>[actor,damage*1000/ms]));
 }
 
-async function recentCharacterRanks(){
+async function recentCharacterRanks(cave){
   const hunts=[];
   await visitCompactEvidenceHunts((records,{id})=>{
     const rows=records.filter(row=>row.source==='Capture'&&row.hunt);
     if(!leaderboardCapture(rows).eligible||!rows.some(row=>row.huntComplete)||rows.some(isPalaceRun))return;
-    const rates=recentCharacterRates(rows);
+    const rates=recentCharacterRates(rows,cave);
     if(rates.size)hunts.push({id,end:rows.reduce((end,r)=>Math.max(end,r.date||r.started||0),0),rates});
   });
   const characters=new Map();

@@ -21,9 +21,9 @@ test('rank each Sentry lineup on one shared clock and distinguish missing suppor
     [['Sonia',1,null,null],['A',2,2,1],['B',2,1,2],['C',null,null,null]]);
 });
 
-test('top characters average each of their latest ten Sentry hunt rates across both caves',async()=>{
+test('top characters average each of their latest ten Sentry hunt rates in the selected caves',async()=>{
   const ctx=vm.createContext({});
-  for(const file of ['database','hunt-simulator','hunt-summary','member-rankings']){
+  for(const file of ['database','hunt-simulator','hunt-summary','cave-catalog','cave-labels','previous-hunt','best-hunt-context','member-rankings']){
     vm.runInContext(fs.readFileSync('IdleTK-Browser-Meter/'+file+'.js','utf8'),ctx);
   }
   const sonia={actor:'Sonia',role:'Player'},staff={actor:'Staff',role:'mage'},leaf={actor:'Leaf',role:'mage'};
@@ -46,12 +46,19 @@ test('top characters average each of their latest ten Sentry hunt rates across b
   groups.push(capture(16,[leaf],{dps:600}));
   for(let i=0;i<10;i++)groups.push(capture(17+i,[{actor:'Low'+i,weapon:'sword',role:'warrior'}],{dps:2*i}));
   ctx.visitCompactEvidenceHunts=compactArchive(()=>groups.flat());
+  const dragon=Array.from(await ctx.recentCharacterRanks('dragon 6'));
+  assert.equal(dragon[0].actor,'Staff');
+  assert.equal(dragon[0].hunts,6);
+  assert.equal(dragon[0].dps,5300/6);
+  const hill=Array.from(await ctx.recentCharacterRanks('hill ogres 6'));
+  assert.equal(hill.length,2);
+  assert.equal(hill[0].hunts,5);
+  assert.equal(hill[0].dps,58);
   const top=Array.from(await ctx.recentCharacterRanks());
   assert.equal(top.length,10);
-  assert.equal(top[0].actor,'Leaf');
-  assert.equal(top[0].hunts,1);
-  assert.equal(top[1].actor,'Staff');
-  assert.equal(top[1].hunts,10);
-  assert.equal(top[1].dps,59);
+  assert.equal(top[0].actor,'Staff');
+  assert.equal(top[0].hunts,10);
+  assert.equal(top[0].dps,2557);
+  assert.equal(top[1].actor,'Leaf');
   assert.ok(top.every((row,i)=>i===0||top[i-1].dps>=row.dps));
 });

@@ -149,6 +149,7 @@ async function loadHuntRanks(){
   if($('hunt-leaderboard').hidden)return;
   bestHuntFilters?.setRecords(contexts);
   renderHuntRanks();
+  refreshCharacterRanks().catch(fail);
 }
 
 function boardValue(metric,score){
@@ -270,14 +271,14 @@ let characterRankVersion=0;
 async function refreshCharacterRanks(){
   const version=++characterRankVersion;
   if($('hunt-leaderboard').hidden||!$('recentCharacterRanks').open)return;
-  const rows=await recentCharacterRanks();
+  const rows=await recentCharacterRanks(bestHuntFilters.read().cave);
   if(version!==characterRankVersion)return;
   const profiles=new Map();
   await loadLineupProfiles([rows.map(r=>({name:r.actor}))],profiles);
   if(version!==characterRankVersion)return;
   const root=$('recentCharacterTable');
   root.replaceChildren();
-  if(!rows.length){root.textContent='No completed Dragon 6 or Hill Ogres 6 hunts with measured Sentry DPS.';return}
+  if(!rows.length){root.textContent='No completed hunts with measured Sentry DPS for the selected caves.';return}
   metricTable(root,['Rank','Character','Avg. Sentry DPS','Hunts'],rows.map((r,i)=>[
     i+1,r.actor,leaderboardScore(r.dps),r.hunts
   ]),{skip:[0,1,2,3]});
@@ -290,7 +291,6 @@ async function refreshCharacterRanks(){
 $('recentCharacterRanks').ontoggle=()=>refreshCharacterRanks().catch(fail);
 function refreshHuntRanks(){
   if(!$('hunt-leaderboard').hidden)loadHuntRanks().catch(fail);
-  refreshCharacterRanks().catch(fail);
 }
 $('rankIncludeCharms').onchange=()=>{rankLimit=30;if(!$('hunt-leaderboard').hidden)renderHuntRanks()};
 $('refresh').addEventListener('click',refreshHuntRanks);
