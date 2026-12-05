@@ -137,9 +137,38 @@ const buildAa4feNames={
   T_:'tp', R1:'Ty', qL:'CP', ld:'jd', F0:'bu', XR:'qI', s8:'HP', Zz:'AQ', LNe:'oBe', jde:'Fme',
   gl:'Dl', i7t:'E6t', Oe:'Ie', dt:'dt', wn:'Sn', D1:'Oy'
 };
-const currentClientBuild='aa4fe554f42e';
+const build00c2Names={
+  ...buildAa4feNames, kk:'Qx', Dw:'c2', y_:'ep', ou:'l0', YDe:'zFe', cV:'fZ', Pm:'vb', Ude:'Fbe',
+  Fr:'_i', Bm:'Ab', n7:'nT', ts:'Pt', Ft:'Kt', ro:'So', yh:'Gh', E1:'Ny', RDe:'Ube', Ede:'kbe',
+  Lvt:'M6t', Pvt:'R6t', ZS:'qA', VL:'nH', EDe:'RFe', Bz:'$Q', BNe:'FKe', KNe:'WKe', Ade:'ybe',
+  Sde:'gbe', QNe:'JKe', qNe:'ZKe', Nvt:'T6t', Ovt:'A6t', pf:'Uf', Ho:'zo', C_:'up', Bo:'Vo', B1:'jy',
+  h7:'lT', T1:'Oy', A1:'Cy', X7:'qT', D1:'Wy', kr:'Gr', J$e:'Aqe', p7:'uT', m8:'AH', Dn:'In',
+  g2:'V2', r7:'iT', j0:'Au', H1:'Gy', j4:'u6', l7:'q2', k2:'Z2', Um:'Lb', h4:'MI', T2:'nx',
+  l0e:'ige', MV:'EZ', EV:'TZ', bV:'f6', y0e:'bge', H_:'yp', xa:'La', Y0:'Tu', H7t:'DOt', z1:'Jy',
+  bSt:'fCt', FDe:'WFe', KDe:'FFe', IL:'KP', R1:'Ly', qL:'oH', ld:'Xd', F0:'ku', XR:'h6', Zz:'eZ',
+  LNe:'HKe', jde:'Kbe', gl:'Pl', i7t:'nOt', os:'ls', s8:'fH', zm:'Hb', T_:'lp'
+};
+const build7314Names={
+  ...buildAa4feNames, kk:'uv', Dw:'A2', y_:'op', ou:'d0', YDe:'JWe', cV:'GZ', Pm:'Cb', Ude:'Rge',
+  Fr:'pi', Bm:'Nb', n7:'wT', ts:'Pt', en:'Fs', pt:'pt', ro:'Ao', yh:'zh', E1:'Uy', RDe:'HH',
+  Ede:'hge', Lvt:'dOt', Pvt:'uOt', ZS:'dT', VL:'MH', EDe:'LWe', Bz:'gZ', BNe:'YFe', KNe:'zFe',
+  Ade:'lge', Sde:'rge', QNe:'oWe', qNe:'aWe', Nvt:'hOt', Ovt:'cOt', pf:'qf', Ho:'Xo', C_:'gp',
+  Bo:'qo', B1:'i3', h7:'AT', T1:'jy', A1:'Gy', X7:'u5', D1:'n3', kr:'Ur', J$e:'CQe', p7:'IT',
+  m8:'qH', Dn:'Cn', g2:'cx', r7:'vT', j0:'Mu', H1:'o3', j4:'O6', l7:'fx', k2:'ux', Um:'Gb', h4:'zI',
+  T2:'gx', l0e:'zge', MV:'oJ', EV:'aJ', bV:'I6', y0e:'a1e', H_:'Ap', xa:'La', Y0:'Eu', H7t:'yDt',
+  z1:'p3', bSt:'qOt', Ms:'As', FDe:'zWe', KDe:'YWe', IL:'cH', R1:'Qy', qL:'RH', ld:'Jd', F0:'vu',
+  XR:'R6', Zz:'CZ', LNe:'GFe', jde:'Ege', gl:'Pl', i7t:'$Nt', Oe:'Ce', dt:'_t', os:'$t', ke:'ke',
+  s8:'LH', zm:'Ub', T_:'up'
+};
+const currentClientBuild='7314107697b7';
 const clientProfiles=new Map([
-  [currentClientBuild,mappedProfile(buildAa4feNames,{
+  [currentClientBuild,mappedProfile(build7314Names,{
+    ...buildBd557SiteNames,'physical-estimate':{I:'E',M:'I',T:'M'},'amber-drops':{O:'P',I:'D'}
+  },{...build9f6SiteOverrides,player:{prefix:'recordDamage(e,t){let s=pDe(this,e,this.scene?.time?.now??0);s>0&&this.applyHeal(s),'}})],
+  ['00c2d493a42c',mappedProfile(build00c2Names,{
+    ...buildBd557SiteNames,'physical-estimate':{I:'M',M:'I',T:'E'},'amber-drops':{I:'M'}
+  },build9f6SiteOverrides)],
+  ['aa4fe554f42e',mappedProfile(buildAa4feNames,{
     ...buildBd557SiteNames,'physical-estimate':{I:'R',M:'I',T:'E'}
   },build9f6SiteOverrides)],
   ['bd557f63090e',mappedProfile(buildBd557Names,buildBd557SiteNames,build9f6SiteOverrides)],
