@@ -90,6 +90,7 @@ function widgetConfigureButton(panel,label){
     $('widgetDamageOptions').hidden=!usesDamage;
     for(const [widget,group] of widgetOptionGroups)group.hidden=widget!==id;
     if(id==='consumablesPanel')refreshSupplyThresholdFields();
+    if(id==='uptimePanel')renderLiveUptime(elapsed(),true);
     syncWidgetOverkill();
     widgetSettingsDialog.showModal();
   };
@@ -123,6 +124,7 @@ const meterNavigation=createLedgerNavigation(libraryBar,{
 let settingsOpenedFromLive=false;
 const minimizedPreference='ledger-minimized-panels',minimizedRow=$('minimizedPanels');
 let minimizedPanels=new Set();
+const emptyDashboardPanels=new Set();
 $('huntViewControl').append(bindPanelView(null,'Hunt Results',{controls:'meterMetrics',keys:overviewViewKeys}));
 window.addEventListener('storage',event=>{
   if(event.key?.startsWith('ledger-tracked-')||event.key===null)redrawMeterPreferences();
@@ -159,8 +161,17 @@ const panelControls=[...document.querySelectorAll('[data-dashboard-panel]')].map
   if(!actions.parentElement)header.append(actions);
   minimizedRow.append(restore);
   minimize.onclick=()=>setDashboardPanelMinimized(panel.id,true,restore);
-  restore.onclick=()=>setDashboardPanelMinimized(panel.id,false,minimize);
-  return {panel,restore};
+  restore.onclick=()=>{
+    if(configure&&emptyDashboardPanels.has(panel.id)){
+      if(minimizedPanels.has(panel.id))setDashboardPanelMinimized(panel.id,false);
+      configure.click();
+    }else setDashboardPanelMinimized(panel.id,false,minimize);
+  };
+  return {panel,restore,configure};
+});
+widgetSettingsDialog.addEventListener('close',()=>{
+  const controls=panelControls.find(({panel})=>panel.id===configuredWidget);
+  if(controls)(controls.restore.hidden?controls.configure:controls.restore)?.focus({preventScroll:true});
 });
 function readMinimizedPanels(){
   try{
@@ -175,14 +186,28 @@ function fitMinimizedRow(){
 }
 function updateDashboardPanels(){
   let hasMinimized=false;
-  for(const {panel,restore} of panelControls){
-    const minimized=minimizedPanels.has(panel.id);
+  let focus;
+  for(const {panel,restore,configure} of panelControls){
+    const empty=emptyDashboardPanels.has(panel.id);
+    const minimized=empty||minimizedPanels.has(panel.id);
+    if(minimized&&panel.contains(document.activeElement))focus=restore;
+    if(!minimized&&document.activeElement===restore)focus=configure;
     panel.toggleAttribute('data-panel-minimized',minimized);
     restore.hidden=!minimized;
+    restore.title=(empty?'Configure ':'Restore ')+panel.dataset.dashboardPanel;
+    restore.setAttribute('aria-label',restore.title);
+    restore.setAttribute('aria-controls',empty?widgetSettingsDialog.id:panel.id);
+    if(empty)restore.setAttribute('aria-haspopup','dialog');else restore.removeAttribute('aria-haspopup');
     hasMinimized||=minimized;
   }
   minimizedRow.hidden=$('liveView').hidden||!hasMinimized;
   fitMinimizedRow();
+  focus?.focus({preventScroll:true});
+}
+function setDashboardPanelEmpty(id,empty){
+  if(emptyDashboardPanels.has(id)===empty)return;
+  if(empty)emptyDashboardPanels.add(id);else emptyDashboardPanels.delete(id);
+  updateDashboardPanels();
 }
 function setDashboardPanelMinimized(id,minimized,focus){
   readMinimizedPanels();
@@ -191,7 +216,7 @@ function setDashboardPanelMinimized(id,minimized,focus){
   updateDashboardPanels();
   renderTimers();
   draw(true);
-  focus.focus();
+  focus?.focus();
 }
 window.addEventListener('storage',event=>{
   if(event.key!==minimizedPreference&&event.key!==null)return;

@@ -53,8 +53,11 @@ function updateTimerReminders(reading){
       localStorage.setItem(timerIgnoreKey,JSON.stringify([...hidden]));
     }));
   }
+  setDashboardPanelEmpty('autoSkillsPanel',!controls.length);
   rail.replaceChildren(...controls);
-  if(!controls.length)rail.textContent=skills?'No auto skills need attention.':'Waiting for skill readings.';
+  document.getElementById('autoSkillStatus').textContent=controls.length?
+    'Watched skills appear in Auto skills while auto casting is off.':
+    skills?'No watched auto skills need attention.':'Waiting for skill readings.';
   const restore=document.getElementById('restoreAutoSkills');
   restore.hidden=!ignored.size && watchTotem;
   restore.onclick=()=>{

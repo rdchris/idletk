@@ -20,14 +20,14 @@ to see every breakdown, or use Details on a panel to expand just that panel. Vie
 any panel uses its own view. Choose Simple or Detailed to apply that view everywhere.
 Each Chrome profile saves its layout and panel choices. Existing explicit panel choices carry forward.
 
-Live panels start visible. Use the minus button on a panel to minimize it. Click its name in the row at the top to restore it. Your layout is saved in this Chrome profile. In Timers, the hunt clocks appear below the labeled party and cave boss. To the right, the job closest to finishing comes first, followed by jobs ready to collect and the remaining work in order of time left.
+Use the minus button on a Live Hunt panel to minimize it. Click its name in the row at the top to restore it. Your layout is saved in this Chrome profile. Auto skills moves to that row when no watched skill needs attention. Click Auto skills there to view its status or restore hidden alerts. In Timers, the hunt clocks appear below the labeled party and cave boss. To the right, the job closest to finishing comes first, followed by jobs ready to collect and the remaining work in order of time left.
 
 6. Select a character in Combat breakdown to see their damage and support for the current hunt. Click Disconnect or close the meter to stop.
    Disconnect to checkpoint your measurements before closing.
 
-In Live Hunt, expand Buff and debuff uptime above the roster to see effects on the party and on living enemies.
-Percentages use sampled time in the current hunt across room and loadout changes. Overlapping effects count once
-in each group total. Active marks effects still present at the latest reading.
+In Live Hunt, use the Buff and debuff uptime gear to choose which observed effects to display. With no effects
+selected, click Uptime in the top row to choose them. Each percentage uses sampled time in the current hunt
+across room and loadout changes. In Detailed view, Active marks effects still present at the latest reading.
 
 Reloading the extension at chrome://extensions refreshes open meter and archive windows in place.
 Each returns to its selected section. Live capture stops on reload. To keep the latest measurements,

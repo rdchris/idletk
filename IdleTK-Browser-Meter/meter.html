@@ -94,7 +94,6 @@
 <section id="autoSkillsPanel" class="arcPanel" data-dashboard-panel="Auto skills" data-compact-label="Auto" aria-labelledby="autoSkillsTitle">
   <div class="dashboardSectionHeader"><h2 id="autoSkillsTitle">Auto skills</h2></div>
   <div id="autoSkillReadings" class="arcSkills"></div>
-  <button type="button" id="restoreAutoSkills" hidden>Show hidden skills</button>
 </section>
 <section class="huntSection" aria-labelledby="huntHeading">
 <div class="dashboardSectionHeader">
@@ -203,9 +202,9 @@
   <summary>Buff and debuff uptime <span id="uptimeSummary" class="panelReadings"></span></summary>
   <div class="uptimeGroups">
     <section aria-labelledby="buffUptimeHeading"><h3 id="buffUptimeHeading">Party buffs</h3>
-      <p id="buffCoverage"></p><ul id="buffUptimeList"></ul></section>
+      <ul id="buffUptimeList"></ul></section>
     <section aria-labelledby="debuffUptimeHeading"><h3 id="debuffUptimeHeading">Enemy debuffs</h3>
-      <p id="debuffCoverage"></p><ul id="debuffUptimeList"></ul></section>
+      <ul id="debuffUptimeList"></ul></section>
   </div>
 </details>
 </div>
@@ -322,6 +321,19 @@
     <label id="portraitControl"><input type="checkbox" id="showPortraits" checked> Show party portraits on the dashboard</label>
     <label for="rosterUnit">Roster table units</label>
     <select id="rosterUnit"><option value="dps">Damage per second</option><option value="damage">Damage totals</option></select>
+  </div>
+  <div id="uptimeEffectOptions" data-settings-for="uptimePanel" hidden>
+    <p>Choose the effects to show in Live Hunt.</p>
+    <div role="group" aria-labelledby="buffChoiceHeading">
+      <h3 id="buffChoiceHeading">Party buffs</h3><div id="buffUptimeChoices"></div>
+    </div>
+    <div role="group" aria-labelledby="debuffChoiceHeading">
+      <h3 id="debuffChoiceHeading">Enemy debuffs</h3><div id="debuffUptimeChoices"></div>
+    </div>
+  </div>
+  <div data-settings-for="autoSkillsPanel" hidden>
+    <p id="autoSkillStatus"></p>
+    <button type="button" id="restoreAutoSkills" hidden>Show hidden skills</button>
   </div>
   <form id="supplyOptions" data-settings-for="consumablesPanel" hidden>
     <h3>Supply thresholds</h3>

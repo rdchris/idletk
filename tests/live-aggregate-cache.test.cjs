@@ -106,6 +106,36 @@ test('live widgets can read both damage modes from the same snapshot', () => {
   assert.equal(ui.run("damageView(hunt.rows,'Outgoing',false).skillsFor('Sonia')[0].damage"),200);
 });
 
+test('live uptime shows only chosen effects and minimizes when the last one is removed', () => {
+  const ui=meter();
+  ui.run(`
+    const tracked={buff:new Map(),debuff:new Map()};
+    const panelState=new Map(), details=new Map(), choices=new Map();
+    trackedReadings=kind=>tracked[kind];
+    setDashboardPanelEmpty=(id,empty)=>panelState.set(id,empty);
+    drawEffectGroup=(kind,clock,ends,now,sprites,selection)=>details.set(kind,[...selection.keys()]);
+    drawEffectChoices=(kind,clock)=>choices.set(kind,Object.keys(clock.effects));
+    requestEffectSprites=()=>{};
+    const huntBuffUptime={effects:{wisdom_of_the_ages:2500,otherBuff:5000},observedMs:10000,anyMs:7500};
+    const huntDebuffUptime={effects:{otherDebuff:5000},observedMs:10000,anyMs:5000};
+    const previousDebuffFrame=null, ready=false;
+    $('uptimePanel').hasAttribute=attribute=>attribute==='data-panel-minimized'&&panelState.get('uptimePanel');
+    $('liveUptime').open=true;
+    renderLiveUptime(10000,true);
+  `);
+  const reading=()=>Array.from(ui.run("[panelState.get('uptimePanel'),$('simpleUptime').textContent,$('uptimeSummary').textContent]"));
+  assert.deepEqual(reading(),[true,'','']);
+  assert.deepEqual(Array.from(ui.run("choices.get('buff')")),['wisdom_of_the_ages','otherBuff']);
+
+  ui.run("tracked.buff.set('wisdom_of_the_ages','Enlightened'); renderLiveUptime(10000)");
+  assert.deepEqual(reading(),[false,'Buff · Enlightened 25%','Buff · Enlightened 25%']);
+  assert.deepEqual(Array.from(ui.run("details.get('buff')")),['wisdom_of_the_ages']);
+  assert.deepEqual(Array.from(ui.run("details.get('debuff')")),[]);
+
+  ui.run('tracked.buff.clear(); renderLiveUptime(10000)');
+  assert.deepEqual(reading(),[true,'','']);
+});
+
 test('damage pie slices extend to the center and report the selected share', () => {
   const ui = meter();
   ui.run(`

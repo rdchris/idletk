@@ -137,3 +137,34 @@ test('auto skills retain confirmed settings through scene gaps and reset on reco
   ctx.observeAutoSkills(null,2);
   assert.equal(value(),undefined);
 });
+
+test('auto skills reappear when a watched skill needs attention and minimize when it clears',()=>{
+  const rail={dataset:{},replaceChildren(...children){this.children=children}};
+  const restore={},status={},storage=new Map();
+  const states=[];
+  const ctx=vm.createContext({
+    document:{
+      addEventListener(){},
+      getElementById:id=>({autoSkillReadings:rail,autoSkillStatus:status,restoreAutoSkills:restore})[id],
+      createElement:()=>({setAttribute(){},append(...children){this.children=children}})
+    },
+    localStorage:{getItem:key=>storage.get(key)??null,setItem:(key,value)=>storage.set(key,value)},
+    setDashboardPanelEmpty:(id,empty)=>states.push([id,empty])
+  });
+  vm.runInContext(readFileSync(path.join(__dirname,'../IdleTK-Browser-Meter/timer-reminders.js'),'utf8'),ctx);
+  ctx.updateTimerReminders({skills:[{id:'heal',auto:true}]});
+  assert.deepEqual(rail.children,[]);
+  assert.deepEqual(states.at(-1),['autoSkillsPanel',true]);
+
+  ctx.updateTimerReminders({skills:[{id:'heal',auto:false}]});
+  assert.equal(rail.children[0].children[0].textContent,'Heal');
+  assert.deepEqual(states.at(-1),['autoSkillsPanel',false]);
+  rail.children[0].children[2].onclick();
+  assert.deepEqual(states.at(-1),['autoSkillsPanel',true]);
+  assert.equal(restore.hidden,false);
+  restore.onclick();
+  assert.deepEqual(states.at(-1),['autoSkillsPanel',false]);
+
+  ctx.updateTimerReminders({skills:[{id:'heal',auto:true}]});
+  assert.deepEqual(states.at(-1),['autoSkillsPanel',true]);
+});

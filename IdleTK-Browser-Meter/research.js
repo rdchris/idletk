@@ -127,20 +127,36 @@ function liveEffectName(key){
   if(key==='wisdom_of_the_ages')return 'Enlightened';
   return Object.hasOwn(weaponData,key)?weaponData[key].label:readableItem(key);
 }
-function drawEffectGroup(kind,clock,ends,now,spriteRequests,tracked){
-  const list=$(kind+'UptimeList'),sampled=clock.observedMs;
+function compareLiveEffects(a,b){
+  return liveEffectName(a).localeCompare(liveEffectName(b))||a.localeCompare(b);
+}
+function drawEffectChoices(kind,clock,ends,now,tracked){
+  const list=$(kind+'UptimeChoices');
   const active=Object.keys(ends||{}).filter(key=>ends[key]>now);
-  const keys=[...new Set([...Object.keys(clock.effects),...active,...tracked.keys()])].sort((a,b)=>liveEffectName(a).localeCompare(liveEffectName(b))||a.localeCompare(b));
-  const coverage=sampled?effectDuration(clock.anyMs)+' active / '+effectDuration(sampled)+' sampled':
-    ready?'Waiting for timed samples.':'No timed samples recorded.';
-  setText($(kind+'Coverage'),coverage+(sampled&&!keys.length?' · No '+(kind==='buff'?'buffs':'debuffs')+' observed.':''));
+  const keys=[...new Set([...Object.keys(clock.effects),...active,...tracked.keys()])].sort(compareLiveEffects);
   const signature=JSON.stringify(keys);
   if(list.dataset.effects!==signature){
     const focused=list.contains(document.activeElement)?document.activeElement.dataset.trackKey:undefined;
+    list.dataset.effects=signature;
+    list.replaceChildren(...keys.map(key=>{
+      const label=document.createElement('label'),name=liveEffectName(key);
+      label.append(trackingCheckbox(kind,key,name,'uptime'),name);
+      return label;
+    }));
+    if(!keys.length)list.textContent=kind==='buff'?'No party buffs observed yet.':'No enemy debuffs observed yet.';
+    restoreTrackingFocus(list,focused,$('widgetSettings').querySelector('.widgetSettingsActions button'));
+  }
+  keys.forEach((key,index)=>{list.children[index].firstElementChild.checked=tracked.has(key)});
+}
+function drawEffectGroup(kind,clock,ends,now,spriteRequests,tracked){
+  const list=$(kind+'UptimeList'),sampled=clock.observedMs;
+  const keys=[...tracked.keys()].sort(compareLiveEffects);
+  list.parentElement.hidden=!keys.length;
+  const signature=JSON.stringify(keys);
+  if(list.dataset.effects!==signature){
     list.dataset.effects=signature;list.replaceChildren();
     for(const key of keys){
       const row=lineupElement(list,'li'),label=lineupElement(row,'span','effectLabel');
-      label.append(trackingCheckbox(kind,key,liveEffectName(key),'uptime'));
       const sprite=lineupElement(label,'img','effectSprite');
       sprite.alt='';sprite.hidden=true;
       const name=lineupElement(label,'span','',liveEffectName(key));
@@ -149,35 +165,39 @@ function drawEffectGroup(kind,clock,ends,now,spriteRequests,tracked){
       badge.title='Active at the latest sample';
       lineupElement(row,'small');lineupElement(row,'strong');
     }
-    restoreTrackingFocus(list,focused,$('liveUptime').firstElementChild);
   }
   keys.forEach((key,index)=>{
     const [label,time,share]=list.children[index].children,ms=clock.effects[key]||0;
-    const [checkbox,sprite,name]=label.children;
-    checkbox.checked=tracked.has(key);
+    const [sprite,name]=label.children;
     renderEffectSprite(sprite,kind,key,spriteRequests);
-    name.lastElementChild.hidden=!active.includes(key);
+    name.lastElementChild.hidden=!(ends?.[key]>now);
     setText(time,sampled?effectDuration(ms):'—');setText(share,effectShare(ms,sampled));
   });
 }
-function renderLiveUptime(time){
+function renderLiveUptime(time,choosing=$('widgetSettings').open&&!$('uptimeEffectOptions').hidden){
   const buffs=trackedReadings('buff'),debuffs=trackedReadings('debuff');
+  setDashboardPanelEmpty('uptimePanel',!buffs.size&&!debuffs.size);
   const readings=[];
   for(const [kind,tracked,clock] of [['Buff',buffs,huntBuffUptime],['Debuff',debuffs,huntDebuffUptime]]){
     for(const key of tracked.keys()){
       readings.push(kind+' · '+liveEffectName(key)+' '+effectShare(clock.effects[key]||0,clock.observedMs));
     }
   }
-  const overall='Buffs '+effectShare(huntBuffUptime.anyMs,huntBuffUptime.observedMs)+
-    ' · Debuffs '+effectShare(huntDebuffUptime.anyMs,huntDebuffUptime.observedMs);
   const tracked=readings.join('  |  ');
-  setText($('simpleUptime'),tracked||overall);
-  setText($('uptimeSummary'),tracked||((huntBuffUptime.observedMs||huntDebuffUptime.observedMs)?overall:''));
-  if(!$('liveUptime').open||$('uptimePanel').hasAttribute('data-simple'))return;
+  setText($('simpleUptime'),tracked);
+  setText($('uptimeSummary'),tracked);
+  const panel=$('uptimePanel');
+  const detailed=$('liveUptime').open&&!panel.hasAttribute('data-simple')&&!panel.hasAttribute('data-panel-minimized');
+  if(!choosing&&!detailed)return;
   const frame=previousDebuffFrame;
   const age=frame?time-frame.time:Infinity;
   const fresh=ready&&activeCave&&frame?.room===context&&frame.epoch===roomEpoch&&age>=0&&age<=1500;
   const now=fresh?frame.now+age:Infinity;
+  if(choosing){
+    drawEffectChoices('buff',huntBuffUptime,frame?.partyBuffEnds,now,buffs);
+    drawEffectChoices('debuff',huntDebuffUptime,frame?.ends,now,debuffs);
+  }
+  if(!detailed)return;
   const spriteRequests=new Set();
   drawEffectGroup('buff',huntBuffUptime,frame?.partyBuffEnds,now,spriteRequests,buffs);
   drawEffectGroup('debuff',huntDebuffUptime,frame?.ends,now,spriteRequests,debuffs);
@@ -541,6 +561,7 @@ function draw(force=false){
   const supplies=waiting?(live.idleSupplies?.generation===generation?live.idleSupplies:{}):live;
   renderExpCharms(supplies.charmMeter,time,supplies.manaFoods,supplies.mealSupply,supplies.vitaFoods,
     waiting?null:live.vitaFoodUsed,tracksVitaFood);
+  renderLiveUptime(time);
   if(idle){
     setText($('meterIdleTitle'),ready?'Waiting for your next hunt':'Ready for your next hunt');
     setText($('meterIdleMessage'),ready?'Enter a cave in IdleTK to start tracking this hunt.':'Connect to IdleTK to track party damage, XP and loot.');
@@ -550,7 +571,6 @@ function draw(force=false){
   const hunt=snapshot(false),side='Outgoing';
   const partyEffective=widgetExcludesOverkill('damagePanel');
   const {totalDamage,dps}=liveDamageReadings(hunt,partyEffective);
-  renderLiveUptime(hunt.elapsed);
   const readings=renderMeterMetrics($,{totalDamage,sentryDps:dps,xp:hunt.xp,charmXp:hunt.charmXp,xpBar:hunt.xpBar,
     ms:hunt.elapsed,sentryMs:snapshotSentryMs(hunt)});
   renderOverviewRecords(readings,hunt.xpBar,partyEffective);
