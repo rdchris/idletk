@@ -8,9 +8,12 @@ overviewArchiveEvents.onmessage=({data})=>{
 };
 
 async function readOverviewRecords(effective){
-  const best={};
+  const best={}, caveSamples=new Map();
   await visitHuntSummaries((hunt,segments)=>{
     if(!hunt.complete||hunt.excluded||!(hunt.ms>0))return;
+    const cave=summaryComparisonCave(hunt,segments);
+    if(cave&&!caveSamples.has(cave))caveSamples.set(cave,{});
+    const samples=caveSamples.get(cave);
     // Use the full capture clock shown on the live cards, including time at the XP cap.
     const readings={
       totalDps:hunt.standardDps,dps:hunt.sentryDps,
@@ -19,10 +22,16 @@ async function readOverviewRecords(effective){
       elapsed:hunt.ms,sentryShare:hunt.sentryPct
     };
     for(const [key,value] of Object.entries(readings)){
-      if(Number.isFinite(value)&&value>(best[key]??-Infinity))best[key]=value;
+      if(!Number.isFinite(value))continue;
+      if(value>(best[key]??-Infinity))best[key]=value;
+      if(samples)(samples[key]??=[]).push(value);
     }
   },true,{effective,includeExcluded:false});
-  return best;
+  const caveMedians=new Map();
+  for(const [cave,samples] of caveSamples){
+    caveMedians.set(cave,Object.fromEntries(Object.entries(samples).map(([key,values])=>[key,median(values)])));
+  }
+  return {best,caveMedians};
 }
 
 const overviewTimeReadings=new Set(['elapsed','xpRemaining','xpFullTime']);
@@ -50,7 +59,7 @@ function overviewRecordComparison(key,current,best){
   return {text:formatted+(surpassed?' higher':' lower'),surpassed};
 }
 
-function renderOverviewRecords(current,xpBar,effective){
+function renderOverviewRecords(current,xpBar,effective,cave){
   const rows=document.querySelectorAll('#meterMetrics > :not([data-simple],[data-panel-minimized]) [data-overview-record], #damagePanel:not([data-panel-minimized]) [data-overview-record]');
   if(!rows.length)return;
   if(!overviewRecordsByBasis.has(effective)){
@@ -65,22 +74,27 @@ function renderOverviewRecords(current,xpBar,effective){
     });
   }
   const {records,failed}=overviewRecordsByBasis.get(effective);
-  const best={...records};
+  const best={...records?.best}, typical={...records?.caveMedians.get(cave)};
   if(best.xpPerHour>0)Object.assign(best,meterBarEstimates(xpBar,best.xpPerHour));
+  if(typical.xpPerHour>0)Object.assign(typical,meterBarEstimates(xpBar,typical.xpPerHour));
+  const archiveStatus=failed?'Could not read hunt archive':records?'No comparable archived reading':'Reading hunt archive';
   for(const row of rows){
-    const key=row.dataset.overviewRecord,value=best[key],comparison=overviewRecordComparison(key,current[key],value);
+    const key=row.dataset.overviewRecord,isMedian=row.hasAttribute('data-cave-median');
+    const value=(isMedian?typical:best)[key];
     const [record,delta]=row.lastElementChild.children;
     setText(record,overviewRecordValue(key,value));
-    const title=Number.isFinite(value)?'Best from completed hunts in your archive':
-      failed?'Could not read hunt archive':records?'No comparable archived reading':'Reading hunt archive';
+    const title=Number.isFinite(value)?(isMedian?'Median of completed hunts in '+cave:'Best from completed hunts in your archive'):
+      isMedian&&!cave?'Cave unavailable':archiveStatus;
     if(record.title!==title)record.title=title;
+    if(isMedian)continue;
+    const comparison=overviewRecordComparison(key,current[key],value);
     setText(delta,comparison.text);
     delta.toggleAttribute('data-surpassed',Boolean(comparison.surpassed));
     if(key==='totalDps'||key==='dps'){
       const live=document.getElementById(key);
       for(const element of [delta,live]){
         element.toggleAttribute('data-ahead',comparison.surpassed===true);
-        element.toggleAttribute('data-behind',comparison.surpassed===false);
+        element.toggleAttribute('data-behind',key==='dps'&&comparison.surpassed===false);
       }
       if(comparison.text)live.title=current[key].toLocaleString()+' · '+comparison.text+' vs. all-time best';
     }

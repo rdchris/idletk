@@ -21,6 +21,11 @@ function comparisonCave(report){
   return names.size===1?[...names][0]:null;
 }
 
+function summaryComparisonCave(hunt,segments){
+  const roomYields=Array.from(segments.values(),s=>({key:s.room,cave:s.cave,ms:s.duration,damage:s.hasDamage}));
+  return comparisonCave({completed:hunt.complete,excluded:hunt.excluded,duration:hunt.ms,started:0,roomYields});
+}
+
 function keepTopHunts(list,run,limit,compare){
   list.push(run);
   list.sort(compare);
@@ -57,8 +62,7 @@ async function withPreviousHunt(report,{completionScreen=false}={}){
     const compare=fullComparison&&meetsHuntMinimum(h.ms);
     const rankEligible=qualifiesLeaderboardDuration(h.ms,h.xpCapped);
     if(!rankEligible&&!compare&&!completionScreen)return;
-    const roomYields=Array.from(segments.values(),s=>({key:s.room,cave:s.cave,ms:s.duration,damage:s.hasDamage}));
-    const exact=comparisonCave({completed:true,duration:h.ms,started:0,roomYields});
+    const exact=summaryComparisonCave(h,segments);
     const run={id:h.id,manaRange:h.manaRange,ended:h.ended,cave:exact||h.cave,confirmedSentryMs:h.confirmedSentryMs,sentryMs:h.sentryMs,sentryPct:h.sentryPct,xpRate:h.rankRate,totalXpRate:h.rate,
       roster:isCurrent?current.members:rankedHuntRoster(h)};
     if(!isCurrent&&(completionScreen||compare)&&cave&&exact===cave&&h.ended<=report.started){

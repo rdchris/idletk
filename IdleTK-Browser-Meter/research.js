@@ -573,7 +573,7 @@ function draw(force=false){
   const {totalDamage,dps}=liveDamageReadings(hunt,partyEffective);
   const readings=renderMeterMetrics($,{totalDamage,sentryDps:dps,xp:hunt.xp,charmXp:hunt.charmXp,xpBar:hunt.xpBar,
     ms:hunt.elapsed,sentryMs:snapshotSentryMs(hunt)});
-  renderOverviewRecords(readings,hunt.xpBar,partyEffective);
+  renderOverviewRecords(readings,hunt.xpBar,partyEffective,exactRoomCave(hunt.room,hunt.cave));
   renderHuntLoot($('liveLoot'),hunt);
   const combatEffective=widgetExcludesOverkill('combatPanel');
   const view=damageView(hunt.rows,side,combatEffective),{total}=view;
