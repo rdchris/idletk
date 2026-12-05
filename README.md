@@ -112,7 +112,7 @@ To install directly from the meter on macOS, register the helper once from a rel
 python3 tools/extension-update-host.py "$HOME/Documents/ChatGPT/idletk/IdleTK-Browser-Meter"
 ```
 
-If the folder has no installation baseline, add `--previous-release /path/to/last-installed.zip` using the published ZIP that matches the current version. After setup, **Update** installs any newer version, saves the current capture, reloads Poet companion, reconnects to IdleTK, and returns focus to the game. Capture resumes as a new session. **Download ZIP** is available for manual installs. On macOS, `tools/install-extension.py` can install the downloaded ZIP into the existing folder and merge local edits.
+If the folder has no installation baseline, add `--previous-release /path/to/last-installed.zip` using the published ZIP that matches the current version. After setup, **Update** installs any newer version, saves the current capture, reloads Poet companion, reconnects to IdleTK, and returns focus to the game. Capture resumes as a new session. On Windows, the scheduled updater below installs new builds into the existing folder. Once it installs a build, click **Update** in the meter to save and reconnect, or click **Reload** in Chrome after disconnecting. For manual installs on either platform, choose **Download ZIP** and use the ZIP installer below.
 
 ## Download Chrome extension updates automatically on macOS
 
@@ -141,13 +141,15 @@ For a dedicated install checkout in a different location, run the PowerShell ins
 
 The installer checks for an update immediately, then registers a Windows Task Scheduler job named **IdleTK extension updates (...)**. The job checks every five minutes while you're signed in, with PowerShell hidden. Git needs background read access to the private repository to pick up updates from GitHub. Follow the task in **Task Scheduler Library** to see its last run or disable it.
 
-The job updates files in the installed checkout. After disconnecting from a hunt, click **Reload** on the extension card in `chrome://extensions` to apply the update.
+The job stages the release, checks the files named in its manifest, and updates the checkout Chrome already uses. After disconnecting from a hunt, click **Reload** on the extension card in `chrome://extensions` to apply the update.
 
 ## Package the Chrome extension
 
 Run `python3 tools/package-extension.py` from the project folder to regenerate `IdleTK-Browser-Meter.zip` from the unpacked extension. Run `python3 tools/package-extension.py --check` to verify the ZIP’s version, file list, and contents against the source.
 
-For Chrome's existing unpacked folder on Chris's Mac, the release workflow installs the verified ZIP in the directory Chrome already has access to. The installer checks that the merged files include the resources named in the manifest and uses the previous published ZIP to retain local changes. Its first run takes that ZIP via `--previous-release`. Once a release is installed, click **Reload** on Poet companion in `chrome://extensions`.
+For a manual ZIP update on macOS or Windows, run `tools/install-extension.py` with the downloaded ZIP and the existing unpacked folder from `chrome://extensions`. Use `python3` on macOS or `py -3` on Windows. On the first run, pass the ZIP matching the installed version with `--previous-release`. The installer checks the resources named in the manifest and uses the previous published ZIP to retain local changes. On Windows, automatic merging of overlapping changes uses Git for Windows. You can also pass your own conflict resolutions with `--resolutions`.
+
+Once the verified ZIP is installed, disconnect the meter and click **Reload** on Poet companion in `chrome://extensions`. Keep the folder and Chrome profile you already use for IdleTK.
 
 ## Enable automatic commits and pushes on macOS
 

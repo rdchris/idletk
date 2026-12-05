@@ -49,6 +49,92 @@ function Get-Release($repo, $branch) {
         HasIcons=[bool]($manifest.icons -and $manifest.action.default_icon)
     }
 }
+function Test-ExtensionFiles($folder, [version]$expectedVersion) {
+    $manifest = Get-Content -LiteralPath (Join-Path $folder 'manifest.json') -Encoding UTF8 -Raw | ConvertFrom-Json
+    if ($manifest.manifest_version -ne 3 -or [version]$manifest.version -ne $expectedVersion) {
+        throw "The extension manifest in $folder does not match version $expectedVersion."
+    }
+    $resources = @($manifest.icons.PSObject.Properties.Value)
+    $actionIcons = $manifest.action.default_icon
+    if ($actionIcons -is [string]) { $resources += $actionIcons }
+    else { $resources += @($actionIcons.PSObject.Properties.Value) }
+    $resources += $manifest.background.service_worker
+    foreach ($resource in $resources) {
+        if ($resource -and !(Test-Path -LiteralPath (Join-Path $folder $resource) -PathType Leaf)) {
+            throw "The extension is missing a manifest resource: $resource"
+        }
+    }
+}
+function Install-Release($release, $current, [bool]$fastForward) {
+    $extension = 'IdleTK-Browser-Meter'
+    $manifestPath = "$extension/manifest.json"
+    $staging = Join-Path $installed ('.idletk-release-' + [guid]::NewGuid())
+    $scratch = Join-Path $staging 'archive.zip'
+    $candidate = Join-Path $staging 'release'
+    $rollback = Join-Path $staging 'previous'
+    $applied = [Collections.Generic.List[object]]::new()
+    $indexStaged = $false
+    $canRemoveStaging = $true
+    try {
+        $null = [IO.Directory]::CreateDirectory($rollback)
+        $null = Invoke-MeterGit $installed @('archive','--format=zip',"--output=$scratch",$release.Commit,'--',$extension)
+        Add-Type -AssemblyName System.IO.Compression.FileSystem
+        [IO.Compression.ZipFile]::ExtractToDirectory($scratch, $candidate)
+        Test-ExtensionFiles (Join-Path $candidate $extension) $release.Version
+
+        $changes = foreach ($line in (Invoke-MeterGit $installed @('-c','core.quotePath=false','diff','--name-status','--no-renames',$current,$release.Commit,'--',$extension))) {
+            if ($line -notmatch '^([AMD])\t(IdleTK-Browser-Meter/.+)$') { throw "Unsupported extension update path: $line" }
+            $operation = $Matches[1]
+            $path = $Matches[2]
+            $target = Join-Path $installed $path
+            if ($operation -eq 'A' -and (Test-Path -LiteralPath $target)) { throw "A local file occupies $target. Preserving it." }
+            [pscustomobject]@{ Path=$path; Target=$target; Operation=$operation }
+        }
+        # Put additions and replacements in place before exposing the new manifest.
+        $publishOrder = @{ A=0; M=1; D=3 }
+        $canRemoveStaging = $false
+        foreach ($change in ($changes | Sort-Object { if ($_.Path -eq $manifestPath) { 2 } else { $publishOrder[$_.Operation] } })) {
+            $replacement = Join-Path $candidate $change.Path
+            $change | Add-Member -NotePropertyName Backup -NotePropertyValue (Join-Path $rollback $applied.Count)
+            switch ($change.Operation) {
+                'A' {
+                    $null = [IO.Directory]::CreateDirectory((Split-Path $change.Target -Parent))
+                    [IO.File]::Move($replacement, $change.Target)
+                }
+                'M' { [IO.File]::Replace($replacement, $change.Target, $change.Backup) }
+                'D' { [IO.File]::Move($change.Target, $change.Backup) }
+            }
+            $applied.Add($change)
+        }
+
+        # Seed the index with the files already installed so Git leaves them in place.
+        $null = Invoke-MeterGit $installed @('restore',"--source=$($release.Commit)",'--staged','--',$extension)
+        $indexStaged = $true
+        if ($fastForward) {
+            Invoke-MeterGit $installed @('merge','--ff-only','--no-overwrite-ignore',$release.Commit)
+        } else {
+            # Keep main intact when a local packaged build is ahead of GitHub.
+            Invoke-MeterGit $installed @('update-ref',"refs/idletk/installed/$($release.Commit)",$release.Commit)
+            Invoke-MeterGit $installed @('switch','--no-overwrite-ignore','--detach',$release.Commit)
+        }
+        $canRemoveStaging = $true
+    } catch {
+        for ($index = $applied.Count - 1; $index -ge 0; $index--) {
+            $change = $applied[$index]
+            switch ($change.Operation) {
+                'A' { [IO.File]::Delete($change.Target) }
+                'M' { [IO.File]::Replace($change.Backup, $change.Target, (Join-Path $staging 'discard')) }
+                'D' { [IO.File]::Move($change.Backup, $change.Target) }
+            }
+        }
+        if ($indexStaged) { $null = Invoke-MeterGit $installed @('restore',"--source=$current",'--staged','--',$extension) }
+        $canRemoveStaging = $true
+        throw
+    } finally {
+        if ($canRemoveStaging -and (Test-Path -LiteralPath $staging)) { Remove-Item -LiteralPath $staging -Recurse -Force }
+        if (!$canRemoveStaging) { Write-Warning "The release backup remains at $staging." }
+    }
+}
 foreach ($repo in $source,$installed) {
     if (!(Test-Path -LiteralPath (Join-Path $repo 'IdleTK-Browser-Meter\manifest.json'))) { throw "Missing extension in $repo." }
     $origin = Invoke-MeterGit $repo @('remote','get-url','origin')
@@ -56,8 +142,7 @@ foreach ($repo in $source,$installed) {
 }
 
 # An installation and a scheduled check may start together. The lock releases on process exit.
-$gitDir = Invoke-MeterGit $installed @('rev-parse','--absolute-git-dir')
-$lockFile = Join-Path $gitDir 'idletk-release.lock'
+$lockFile = Join-Path $installed '.IdleTK-Browser-Meter-install.lock'
 $lock = [IO.File]::Open($lockFile, 'OpenOrCreate', 'ReadWrite', 'None')
 try {
     $branch = Invoke-MeterGit $installed @('branch','--show-current')
@@ -91,15 +176,10 @@ try {
                 $null = Invoke-MeterGit $installed @('bundle','unbundle',$bundle)
             } finally { if (Test-Path -LiteralPath $bundle) { Remove-Item -LiteralPath $bundle } }
         }
-        if ($branch -eq 'main' -and $release.Commit -eq $remote.Commit) {
-            Invoke-MeterGit $installed @('merge','--ff-only','--no-overwrite-ignore',$release.Commit)
-        } else {
-            # Keep main intact when a local packaged build is ahead of GitHub.
-            Invoke-MeterGit $installed @('update-ref',"refs/idletk/installed/$($release.Commit)",$release.Commit)
-            Invoke-MeterGit $installed @('switch','--no-overwrite-ignore','--detach',$release.Commit)
-        }
+        Install-Release $release $current ($branch -eq 'main' -and $release.Commit -eq $remote.Commit)
     }
     if ((Invoke-MeterGit $installed @('rev-parse','HEAD')) -ne $release.Commit) { throw 'The installed revision could not be verified.' }
+    Test-ExtensionFiles (Join-Path $installed 'IdleTK-Browser-Meter') $release.Version
     Write-Output "Chrome's existing extension folder is on version $($release.Version)."
 } finally { $lock.Dispose() }
 

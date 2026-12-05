@@ -1,12 +1,12 @@
 """Install a published Chrome extension ZIP into an existing unpacked folder."""
 
 import argparse
-import fcntl
 import json
 import os
 from pathlib import Path, PurePosixPath
 import shutil
 import subprocess
+import sys
 from tempfile import TemporaryDirectory
 from zipfile import BadZipFile, ZipFile
 
@@ -14,6 +14,18 @@ from zipfile import BadZipFile, ZipFile
 PACKAGE_ROOT = "IdleTK-Browser-Meter"
 BASELINE = ".idletk-installed-release.zip"
 MANIFEST = Path("manifest.json")
+
+
+def lock_installation(lock):
+    if sys.platform == "win32":
+        import msvcrt
+
+        lock.seek(0)
+        msvcrt.locking(lock.fileno(), msvcrt.LK_LOCK, 1)
+    else:
+        import fcntl
+
+        fcntl.flock(lock, fcntl.LOCK_EX)
 
 
 def release_files(package):
@@ -26,6 +38,7 @@ def release_files(package):
                 or entry.parts[0] != PACKAGE_ROOT
                 or any(part.startswith(".") for part in entry.parts)
                 or "\\" in item.filename
+                or ":" in item.filename
                 or item.is_dir()
             ):
                 raise ValueError(f"Unexpected release entry: {item.filename}")
@@ -52,10 +65,17 @@ def merge_file(name, local, previous, release, staging, resolutions):
         inputs = [staging / label for label in ("local", "previous", "release")]
         for path, content in zip(inputs, (local, previous, release)):
             path.write_bytes(content)
-        merge = subprocess.run(["diff3", "-m", *inputs], capture_output=True)
+        if sys.platform == "win32":
+            git = shutil.which("git")
+            if git is None:
+                raise ValueError(f"Use Git for Windows or supply --resolutions to merge {name}.")
+            command = [git, "merge-file", "-p"]
+        else:
+            command = ["diff3", "-m"]
+        merge = subprocess.run([*command, *inputs], capture_output=True)
         if merge.returncode == 0:
             return merge.stdout
-        if merge.returncode > 1:
+        if merge.stderr or (sys.platform != "win32" and merge.returncode > 1):
             raise ValueError(f"Could not merge {name}: {merge.stderr.decode(errors='replace').strip()}")
     raise ValueError(f"Resolve the local and published edits to {name} before installing.")
 
@@ -114,19 +134,19 @@ def publish_release(folder, candidate, staging, changed):
         if path.exists():
             saved = backup / name
             saved.parent.mkdir(parents=True, exist_ok=True)
-            os.link(path, saved)
+            shutil.copy2(path, saved)
 
     applied = []
     try:
         for name in ordered:
             path = folder / name
             replacement = candidate / name
-            applied.append(name)
             if replacement.is_file():
                 path.parent.mkdir(parents=True, exist_ok=True)
                 replacement.replace(path)
             else:
                 path.unlink()
+            applied.append(name)
     except (OSError, KeyboardInterrupt):
         for name in reversed(applied):
             path = folder / name
@@ -180,10 +200,10 @@ def main():
     parser.add_argument("--resolutions", type=Path, help="Resolved conflict files, relative to this directory.")
     args = parser.parse_args()
     try:
-        folder = args.folder.absolute()
-        with (folder.parent / f".{folder.name}-install.lock").open("a") as lock:
-            fcntl.flock(lock, fcntl.LOCK_EX)
-            install(args.package.resolve(strict=True), folder.resolve(strict=True), args.previous_release, args.resolutions)
+        folder = args.folder.resolve(strict=True)
+        with (folder.parent / f".{folder.name}-install.lock").open("a+b") as lock:
+            lock_installation(lock)
+            install(args.package.resolve(strict=True), folder, args.previous_release, args.resolutions)
     except (BadZipFile, KeyError, OSError, ValueError) as error:
         parser.exit(1, f"{error}\n")
 
