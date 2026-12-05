@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Poet companion</title><link rel="icon" type="image/png" sizes="16x16" href="icons/charm-window-16.png"><link rel="icon" type="image/png" sizes="32x32" href="icons/charm-window-32.png"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="ledger.css"><link rel="stylesheet" href="compact-combat.css"><link rel="stylesheet" href="panel-views.css"><link rel="stylesheet" href="themes.css"><script src="timer-reminders.js"></script><script src="themes.js"></script><script defer src="app-version.js"></script></head>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Poet companion</title><link rel="icon" type="image/png" sizes="16x16" href="icons/charm-window-16.png"><link rel="icon" type="image/png" sizes="32x32" href="icons/charm-window-32.png"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="ledger.css"><link rel="stylesheet" href="compact-combat.css"><link rel="stylesheet" href="panel-views.css"><link rel="stylesheet" href="themes.css"><link rel="stylesheet" href="midnight.css"><script src="timer-reminders.js"></script><script src="themes.js"></script><script defer src="app-version.js"></script></head>
 <body class="meter"><a class="skip" href="#main">Skip to dashboard</a><header><img src="icons/charm-header.png" width="40" height="40" alt=""><div class="mastTitle"><h1>Poet companion <small class="appVersion" id="appVersion" title="Extension version"></small></h1><span id="status" role="status" data-live="false">Not recording</span>
 </div>
 <div id="meterControls" role="group" aria-label="Connection controls">
@@ -15,12 +15,12 @@
 <main id="main" tabindex="-1">
 <section id="crafterTimers" class="crafterTimers" data-dashboard-panel="Timers" data-compact-label="Tmr" aria-labelledby="crafterLabel">
   <div class="dashboardSectionHeader">
-    <h2 id="crafterLabel">Timers</h2>
+    <h2 id="crafterLabel">Timers</h2><label class="arcBars">Bars <select id="timerBarStyle"><option value="styled">Stylized</option><option value="plain">Plain</option></select></label>
   </div>
   <div id="simpleTimers" class="simpleReading timerSummary">
     <p id="timerSummaryConnection" class="timerSummaryEmpty">Connect to IdleTK to see hunt and crafting timers.</p>
     <div id="timerSummaryHunt" class="timerSummaryGroup" hidden>
-      <h3><img id="timerSummaryBoss" class="viewGameIcon modeHeadingIcon" src="weapon-icons/war_axe.png" alt="">Hunting <span id="timerSummaryCave"></span></h3>
+      <h3>Hunting <span id="timerSummaryCave"></span></h3>
       <div class="simpleHuntClock"><dl class="timerSummaryReadings">
         <div class="timerSummaryXpReading">
           <dt>Full XP in</dt><dd id="timerSummaryXp">—</dd>
@@ -28,10 +28,10 @@
           <dd class="xpTimerTrack"><progress id="summaryXpProgress" class="timerProgress" hidden></progress></dd>
         </div>
         <div id="timerSummaryElapsed" hidden><dt>Hunt elapsed</dt><dd id="timerSummaryHuntTime">—</dd></div>
-      </dl><div class="timerSkills" role="group" aria-label="Auto spells"><h3>Auto spells</h3><div class="timerFlags" hidden></div></div></div>
+      </dl></div>
     </div>
     <div id="timerSummaryCraft" class="timerSummaryGroup" hidden>
-      <h3><img class="viewGameIcon modeHeadingIcon" src="crafter-sprites/beard-smith.png" alt="">Crafters</h3>
+      <h3>Crafters</h3>
       <ul id="timerSummaryJobs" class="timerSummaryReadings" role="list" aria-label="Crafting and digging timers"></ul>
       <p id="timerSummaryEmpty" class="timerSummaryEmpty"></p>
     </div>
@@ -43,7 +43,6 @@
         <div class="huntFormation">
           <div class="timerLineup">
             <div class="timerPartyHeader">
-              <div class="timerSkills" role="group" aria-label="Auto spells"><h3>Auto spells</h3><div class="timerFlags" hidden></div></div>
               <h3 id="huntingPartyHeading">Hunting party</h3>
             </div>
             <div id="huntingTimerParty" class="timerParty" role="group" aria-label="Party"></div>
@@ -78,6 +77,22 @@
       <ul role="list" id="crafterJobs" aria-label="Main character’s crafting and digging timers"></ul>
     </div>
   </div>
+</section>
+<section id="legendaryPanel" class="arcPanel" data-widget-damage data-dashboard-panel="Hunt loadout" data-compact-label="Gear" aria-labelledby="loadoutTitle">
+  <div class="dashboardSectionHeader"><h2 id="loadoutTitle">Hunt loadout</h2></div>
+  <div id="simpleWeapons" class="arcWeapons" aria-label="Party weapons and legendary cooldowns"></div>
+  <details id="weaponTimers" data-view-open class="weaponTimers">
+  <summary>Legendary weapon details</summary>
+  <div class="tablewrap"><table aria-label="Legendary weapon hunt totals"><thead><tr><th>Weapon</th><th>Owner</th><th>Total damage</th><th>Direct</th><th>Est. support</th><th>DPS</th><th>Natural procs</th><th>Forced procs</th><th>PPM</th><th>Time resting</th><th>Rest %</th></tr></thead><tbody id="weaponHuntStats"></tbody></table></div>
+  <p>PPM counts natural and forced procs per minute of captured hunt time. DPS uses the same clock. Rest % is the share of observed equipped time with a cooldown running. Overlapping cooldowns for matching copies count once. Total damage includes direct damage and estimated support credit.</p>
+  <p id="weaponTimerMessage">Connect to IdleTK to see your weapons.</p>
+  <ul id="weaponTimerList" aria-label="Live legendary weapon timers"></ul>
+</details>
+</section>
+<section id="autoSkillsPanel" class="arcPanel" data-dashboard-panel="Auto skills" data-compact-label="Auto" aria-labelledby="autoSkillsTitle">
+  <div class="dashboardSectionHeader"><h2 id="autoSkillsTitle">Auto skills</h2></div>
+  <div id="autoSkillReadings" class="arcSkills"></div>
+  <button type="button" id="restoreAutoSkills" hidden>Show hidden skills</button>
 </section>
 <section class="huntSection" aria-labelledby="huntHeading">
 <div class="dashboardSectionHeader">
@@ -154,11 +169,11 @@
 </div>
 <div class="huntSupplies">
 <div id="lootPanel" class="dashboardDisclosure" data-dashboard-panel="Loot" hidden>
-<div class="simpleReading"><b><img src="icons/amber.png" alt=""> Loot</b><span id="simpleLoot"></span></div>
+<div class="simpleReading"><b>Loot</b><span id="simpleLoot"></span></div>
 <details id="liveLoot" data-view-open class="huntLoot"><summary>Loot <span id="lootSummary" class="panelReadings"></span></summary></details>
 </div>
 <div id="consumablesPanel" class="dashboardDisclosure" data-dashboard-panel="Consumables" data-compact-label="Bag">
-<div class="simpleReading"><b><img src="icons/relic-pouch.png" alt=""> Consumables</b><span id="simpleSupplies"><span class="simpleSupply"><img id="simpleMealIcons" alt="" hidden><span id="simpleMeal"></span></span> <span class="simpleSupply"><img id="simpleExpIcons" alt="" hidden><span id="simpleExp"></span></span> <span class="simpleSupply"><span id="simpleManaIcons"></span><span id="simpleMana"></span></span> <span class="simpleSupply"><span id="simpleVitaIcons"></span><span id="simpleVita"></span></span></span></div>
+<div class="simpleReading"><b>Consumables</b><span id="simpleSupplies"><span class="simpleSupply"><img id="simpleMealIcons" alt="" hidden><span id="simpleMeal"></span></span> <span class="simpleSupply"><img id="simpleExpIcons" alt="" hidden><span id="simpleExp"></span></span> <span class="simpleSupply"><span id="simpleManaIcons"></span><span id="simpleMana"></span></span> <span class="simpleSupply"><span id="simpleVitaIcons"></span><span id="simpleVita"></span></span></span></div>
 <details id="charmForecast" data-view-open class="charmForecast" open>
   <summary>Consumables <span class="supplyAlert" id="supplySummary"></span></summary>
   <div id="supplyReadings" class="huntCategoryGrid supplyGrid" hidden>
@@ -181,7 +196,7 @@
 </div>
 <div id="huntDetails" hidden>
 <div id="uptimePanel" class="dashboardDisclosure" data-dashboard-panel="Buff and debuff uptime" data-restore-label="Uptime" data-compact-label="Up">
-<div class="simpleReading"><b><img src="weapon-icons/spectral_leaf.png" alt=""> Uptime</b><span id="simpleUptime"></span></div>
+<div class="simpleReading"><b>Uptime</b><span id="simpleUptime"></span></div>
 <details id="liveUptime" data-view-open class="huntUptime">
   <summary>Buff and debuff uptime <span id="uptimeSummary" class="panelReadings"></span></summary>
   <div class="uptimeGroups">
@@ -192,20 +207,10 @@
   </div>
 </details>
 </div>
-<div id="legendaryPanel" class="dashboardDisclosure" data-widget-damage data-dashboard-panel="Legendary weapons" data-compact-label="Wpn">
-<div class="simpleReading"><b>Legendary weapons</b><span id="simpleWeapons"></span></div>
-<details id="weaponTimers" data-view-open class="weaponTimers">
-  <summary>Legendary weapons</summary>
-  <div class="tablewrap"><table aria-label="Legendary weapon hunt totals"><thead><tr><th>Weapon</th><th>Owner</th><th>Total damage</th><th>Direct</th><th>Est. support</th><th>DPS</th><th>Natural procs</th><th>Forced procs</th><th>PPM</th><th>Time resting</th><th>Rest %</th></tr></thead><tbody id="weaponHuntStats"></tbody></table></div>
-  <p>PPM counts natural and forced procs per minute of captured hunt time. DPS uses the same clock. Rest % is the share of observed equipped time with a cooldown running. Overlapping cooldowns for matching copies count once. Total damage includes direct damage and estimated support credit.</p>
-  <p id="weaponTimerMessage">Connect to IdleTK to see your weapons.</p>
-  <ul id="weaponTimerList" aria-label="Live legendary weapon timers"></ul>
-</details>
-</div>
 <div id="combatPanel" data-widget-damage data-dashboard-panel="Combat breakdown" data-restore-label="Combat" data-compact-label="Fight">
 <section id="combatBreakdown" class="combatPanels" aria-labelledby="combatTitle">
   <div class="combatBar">
-    <h3 id="combatTitle"><img class="viewGameIcon modeHeadingIcon" src="weapon-icons/war_axe.png" alt="">Combat breakdown</h3>
+    <h3 id="combatTitle">Combat breakdown</h3>
     <div class="dashboardPanelActions">
       <button type="button" id="combatDisclosure" class="panelViewMode" aria-controls="combatTabs partyPanel skillPanel sourcesPanel graph statsPanel combatSummary">Details</button>
     </div>
@@ -291,6 +296,7 @@
     <p id="widgetOverkillHelp">When off, damage is capped at the target’s remaining HP.</p>
   </div>
   <div data-settings-for="crafterTimers" hidden>
+    <label>Hunt XP charm effect <select id="timerCharmStyle"><option value="gold">Gold glints</option><option value="fire">Forge flame</option><option value="embers">Embers</option><option value="lightning">Lightning</option><option value="water">Water</option><option value="frost">Frost</option></select></label>
     <label><input id="showHuntingPreview" type="checkbox" checked> Show party and cave preview</label>
     <label><input id="showCrafterBackdrops" type="checkbox" checked> Show crafting and digging backdrops when there’s room</label>
   </div>

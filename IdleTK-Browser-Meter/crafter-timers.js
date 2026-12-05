@@ -150,9 +150,6 @@ function renderTimerSummary(rows,xp,jobs) {
   $('timerSummaryCraft').hidden=!ready;
   if (!ready) return;
   setText($('timerSummaryXp'),xp);
-  const boss=$('huntingTimerBoss'),preview=$('timerSummaryBoss');
-  const sprite=boss.hidden||$('crafterTimers').hasAttribute('data-hide-preview')?'weapon-icons/war_axe.png':boss.getAttribute('src');
-  if(preview.getAttribute('src')!==sprite)preview.src=sprite;
   setText($('timerSummaryCave'),activeCave?($('huntingTimerCave').textContent||$('huntingTimerBossName').textContent):'');
   $('timerSummaryElapsed').hidden=!activeCave;
   if (activeCave) setText($('timerSummaryHuntTime'),duration(elapsed()));
@@ -162,6 +159,7 @@ function renderTimerSummary(rows,xp,jobs) {
   if (!empty.hidden) setText(empty,jobs?'No crafting or digging jobs':'Waiting for jobs');
   for (const [index,item] of rows.entries()) {
     const row=list.children[index] || list.appendChild($('timerSummaryJob').content.firstElementChild.cloneNode(true));
+    row.dataset.crafterSprite=item.sprite || "";
     const [reading,task,bar]=row.children;
     showTimerProgress(bar,crafterProgress(item),item.worker+' progress');
     const [worker,timer]=reading.children;

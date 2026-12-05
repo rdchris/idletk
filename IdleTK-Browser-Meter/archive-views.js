@@ -1,4 +1,4 @@
-function mountArchivePanelView(panel, {heading, label, icon = panel.dataset.archiveView, keys} = {}) {
+function mountArchivePanelView(panel, {heading, label, keys} = {}) {
   const title = heading || document.getElementById(panel.getAttribute('aria-labelledby'));
   const actions = document.createElement('div');
   actions.className = 'archivePanelActions';
@@ -7,16 +7,7 @@ function mountArchivePanelView(panel, {heading, label, icon = panel.dataset.arch
   if(title.closest('.wrDialogHead'))title.closest('.wrDialogHead').querySelector('form').before(actions);
   else if(title.parentElement.classList.contains('huntReportIdentity'))title.parentElement.append(actions);
   else title.before(actions);
-  if (icon) title.prepend(panelViewIcon(icon, 'modeHeadingIcon'));
   return button;
-}
-
-function panelViewIcon(src, className = '') {
-  const image = document.createElement('img');
-  image.className = ('viewGameIcon ' + className).trim();
-  image.src = src;
-  image.alt = '';
-  return image;
 }
 
 for (const panel of document.querySelectorAll('[data-archive-view]')) {

@@ -73,3 +73,12 @@ test('unsampled hunts do not dilute cooldown percentage or turn missing readings
   assert.equal(result.all, 0);
   assert.equal(result.older, null);
 });
+
+test('compact loadout keeps ordinary weapons and separate cooldowns for duplicate relics', () => {
+  const meter=loadMeter();
+  meter.rankWeapon=item=>({name:item,label:item});
+  const party=[{name:'Sonia',item:'staff',bagReading:'["leaf","leaf"]'},{name:'Ally',item:'spear'}];
+  const slots=[1200,3500].map((rest,i)=>({owner:'Sonia',slot:'Bag '+(i+1),item:'leaf',rest,active:0,charges:null}));
+  const result=Array.from(meter.partyWeaponSummary(party,slots),r=>[r.owner,r.label,r.status]);
+  assert.deepEqual(result,[['Sonia','staff',''],['Sonia','leaf','Resting · 2s'],['Sonia','leaf','Resting · 4s'],['Ally','spear','']]);
+});

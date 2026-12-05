@@ -2,8 +2,6 @@ const timerTotemKey='timer-show-waking-totem';
 const timerAlertsKey='timer-completion-alerts';
 const timerIgnoreKey='timer-ignored-skills';
 const timerCatalogKey='timer-known-skills';
-// Unmodified client atlas frames: effect-113_8, effect-164_3 and effect-93_6.
-const timerCastFrames=new Map([[113,'icons/spell-tornado.png'],[164,'icons/spell-inspire.png'],[93,'icons/spell-spite.png']]);
 
 function timerSkillIds(key){
   try{
@@ -22,48 +20,41 @@ function updateTimerReminders(reading){
     if(localStorage.getItem(timerCatalogKey)!==catalog)localStorage.setItem(timerCatalogKey,catalog);
   }
   const ignored=new Set(timerSkillIds(timerIgnoreKey));
-  const manual=(skills||[]).filter(s=>!s.auto&&!ignored.has(s.id)).sort((a,b)=>a.id.localeCompare(b.id));
-  const requests=new Set();
+  const rail=document.getElementById('autoSkillReadings');
+  if(!rail)return;
   const totem=localStorage.getItem(timerTotemKey)==='false'?null:reading?.totem;
-  const frame={mage:0,rogue:1,poet:2,warrior:3}[totem?.role];
-  const flags=[];
-  if(totem&&Number.isInteger(frame))flags.push({id:'totem',type:'totem'+(totem.on?'':' crossed'),label:'Waking Totem '+(totem.on?'on':'off')});
-  for(const {id,effectId} of manual){
-    const name=timerSkillName(id);
-    const liveFrame=effectSpriteFor(effectId??id,requests);
-    const image=liveFrame||timerCastFrames.get(effectId);
-    flags.push({id,type:'manualSpell',label:name+' · Auto off',image,name,effectId,live:!!liveFrame});
-  }
-  requestEffectSprites(requests);
-  const state=JSON.stringify([frame,flags.map(({id,type,label,effectId,live})=>[id,type,label,effectId,live])]);
-  for(const rail of document.querySelectorAll('.timerFlags')){
-    if(rail.dataset.state===state)continue;
-    rail.dataset.state=state;
-    rail.hidden=!flags.length;
-    const focused=rail.contains(document.activeElement)?document.activeElement.dataset.flag:null;
-    rail.replaceChildren();
-    for(const {id,type,label,image,name} of flags){
-      const icon=document.createElement('span');
-      icon.className='timerFlag '+type;
-      icon.dataset.flag=id;
-      icon.tabIndex=0;
-      icon.setAttribute('role','img');
-      icon.setAttribute('aria-label',label);
-      if(type==='manualSpell'){
-        if(image){
-          const art=document.createElement('img');art.alt='';art.src=image;icon.append(art);
-        }else{
-          icon.classList.add('spellNameOnly');
-          icon.textContent=name;
-        }
-      }else icon.style.setProperty('--totem-offset',(-frame*28-3)+'px');
-      const tip=document.createElement('span');
-      tip.className='timerFlagTip';tip.textContent=label;
-      tip.setAttribute('aria-hidden','true');
-      icon.append(tip);
-      rail.append(icon);
-      if(focused===id)icon.focus({preventScroll:true});
+  const state=JSON.stringify([skills,totem?.on,[...ignored],timerSkillIds('timer-reviewed-skills')]);
+  if(rail.dataset.state===state)return;
+  rail.dataset.state=state;
+  const reviewed=new Set(timerSkillIds('timer-reviewed-skills'));
+  const controls=[];
+  if(totem)controls.push(skillChip('Waking Totem',totem.on));
+  for(const {id,auto} of skills||[]){
+    if(!auto&&ignored.has(id))continue;
+    const chip=skillChip(timerSkillName(id),auto);
+    {
+      chip.classList.toggle('unreviewed',!reviewed.has(id));
+      if(!reviewed.has(id))chip.append(action('Acknowledge',()=>{
+        reviewed.add(id);localStorage.setItem('timer-reviewed-skills',JSON.stringify([...reviewed]));
+      }));
+      if(!auto)chip.append(action('Hide',()=>{
+        ignored.add(id);localStorage.setItem(timerIgnoreKey,JSON.stringify([...ignored]));
+      }));
     }
+    controls.push(chip);
+  }
+  rail.replaceChildren(...controls);
+  if(!controls.length)rail.textContent=skills?'No visible auto skills.':'Waiting for skill readings.';
+  const restore=document.getElementById('restoreAutoSkills');
+  restore.hidden=!ignored.size;
+  restore.onclick=()=>{localStorage.setItem(timerIgnoreKey,'[]');updateTimerReminders(reading)};
+  function skillChip(name,on){
+    const chip=document.createElement('span');chip.className='arcSkill';
+    chip.textContent=name+' · Auto '+(on?'on':'off');return chip;
+  }
+  function action(label,callback){
+    const button=document.createElement('button');button.type='button';button.textContent=label;
+    button.onclick=()=>{callback();updateTimerReminders(reading)};return button;
   }
 }
 

@@ -111,7 +111,7 @@ function partyEmotePortraits(hunting) {
     const emote=emotes.get(person.name);
     const image=emote.image || (!hunting && person.boredPortrait);
     const label=image ? emote.emote[0]+emote.emote.slice(1).toLowerCase() : '';
-    return {name:person.name,item:person.item,bagItems:recordedBagItems(person,true),label,source:image || person.portrait};
+    return {name:person.name,label,source:image || person.portrait};
   }).filter(member=>member.source);
 }
 
@@ -134,51 +134,18 @@ function renderIdleParty() {
 function renderHuntingParty(hunting) {
   const formation=$('huntingTimerParty');
   const members=partyEmotePortraits(hunting);
-  const encounter=$('huntingEncounter');
-  const reference=formation.firstElementChild?.firstElementChild;
-  const boss=$('huntingTimerBoss');
-  const nativeWidth=Number(boss.dataset.frameWidth)||boss.naturalWidth;
-  const height=parseFloat(getComputedStyle(encounter).getPropertyValue('--party-sprite-height'))||144;
-  const enemyWidth=hunting && reference?.naturalHeight && nativeWidth
-    ? Math.round(nativeWidth*height/reference.naturalHeight) : 100;
-  encounter.style.setProperty('--enemy-art-width',enemyWidth+'px');
-  encounter.style.setProperty('--enemy-track',Math.max(90,enemyWidth)+'px');
-  encounter.style.setProperty('--party-columns',Math.max(1,members.length));
-  for (const [index,{name,item,bagItems,source}] of members.entries()) {
+  for (const [index,{name,source}] of members.entries()) {
     let member=formation.children[index];
     if (!member) {
       member=document.createElement('div');
       const portrait=document.createElement('img');
       portrait.className='timerMemberPortrait';
-      member.append(portrait,document.createElement('div'));
+      member.append(portrait);
       formation.append(member);
     }
-    const [image,equipment]=member.children;
-    member.style.setProperty('--member-column',index+1);
+    const [image]=member.children;
     image.alt=name;
     if (image.getAttribute('src')!==source) image.src=source;
-    const items=[item||'',...(bagItems||[])];
-    const key=JSON.stringify([name,items]);
-    if (equipment.dataset.loadout!==key) {
-      equipment.dataset.loadout=key;
-      equipment.className='timerEquipment';
-      equipment.replaceChildren();
-      for (const [slot,id] of items.entries()) {
-        const weapon=id ? rankWeapon(id) : null;
-        const tile=rankElement('span','timerWeaponSlot');
-        tile.title=name+' · '+(slot?'Bag':'Held')+' · '+(weapon?.label||'Weapon unknown');
-        tile.setAttribute('role','img');
-        tile.setAttribute('aria-label',tile.title);
-        if (weapon?.icon) {
-          const icon=document.createElement('img');
-          icon.src='weapon-icons/'+weapon.icon+'.png';
-          icon.alt='';
-          tile.append(icon);
-        } else tile.append(rankElement('span','',weapon?.name||'—'));
-        if (weapon?.rank) tile.append(rankElement('small','',weapon.rank));
-        equipment.append(tile);
-      }
-    }
   }
   while (formation.children.length>members.length) formation.lastElementChild.remove();
   const names=members.map(({name,label})=>label ? name+' ('+label+')' : name).join(', ');

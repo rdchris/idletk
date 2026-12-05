@@ -1,0 +1,80 @@
+/* Timer, equipment and auto-skill widgets have independent dashboard controls. */
+.arcPanel {margin:6px 0;padding:5px 8px;border:1px solid var(--theme-trim,#73543a);border-radius:5px;background:var(--theme-panel,#2d2119)}
+.arcPanel .dashboardSectionHeader {margin:0}
+.arcPanel[data-simple]>details {display:none}
+.arcWeapons,.arcSkills,.arcWeapon,.arcSkill {display:flex;align-items:center;flex-wrap:wrap;gap:3px 6px}
+.arcWeapons,.arcSkills {gap:4px 12px;padding:3px 0}
+.arcWeapon small {color:var(--amber);font-variant-numeric:tabular-nums}
+.arcSkill button,#restoreAutoSkills {height:auto;padding:1px 5px;font-size:11px}
+#autoSkillsPanel[data-simple] .arcSkill button:not(:last-child){display:none}
+@media(prefers-reduced-motion:no-preference){.arcSkill.unreviewed{animation:arcSkillPulse 2.8s ease-in-out infinite}}
+@keyframes arcSkillPulse {50%{background:#5c452e}}
+.arcBars {display:flex;gap:4px;align-items:center;font-size:12px}
+#detailedTimers {display:grid;grid-auto-flow:row;grid-template-columns:minmax(0,1.65fr) minmax(205px,1fr);grid-auto-columns:auto;align-items:start;overflow:visible}
+#detailedTimers .craftingJobs {display:block;min-width:0}
+#detailedTimers #crafterJobs {display:grid;grid-template-columns:minmax(0,1fr);grid-auto-flow:row;gap:3px}
+#detailedTimers #crafterJobs li {padding:2px 5px 2px 0;display:grid;grid-template: auto auto / 80px minmax(0,1fr) auto;gap:1px 5px;align-items:center;text-align:left;container-type:normal}
+#crafterJobs li .crafterPortrait {grid-area:1/1/3/2;align-self:center;margin:0;width:80px;height:42px}
+#crafterJobs li .crafterPortrait img {width:auto;height:36px;max-width:70px;align-self:end;justify-self:center;margin:0}
+#crafterTimers:not([data-hide-crafter-backdrops]) #crafterJobs [data-crafter-sprite]:not([data-crafter-sprite=""]) .crafterPortrait::before {content:"";width:80px;height:80px}
+#crafterJobs li div {grid-area:1/2;min-width:0}
+#crafterJobs li div :is(strong,span,small){font-size:11px;line-height:1.2}
+#crafterJobs li>b {grid-area:1/3;text-align:right;font-size:12px}
+#crafterJobs li>progress {grid-area:2/2/3/4;width:100%}
+#detailedTimers .huntingEncounter {padding:0;overflow:hidden}
+#huntingEncounter .huntFormation {container-type:inline-size;display:grid;grid-template: auto auto / minmax(0,1.35fr) auto minmax(0,1fr);justify-content:stretch;align-items:end;background:linear-gradient(115deg,#263d44 0 49%,#b48e5e 49.3%,#493032 49.9%,#38272c)}
+#huntingEncounter .timerLineup,#huntingEncounter .timerEnemy {display:flex;flex-direction:column-reverse;align-items:center;text-align:center;min-width:0;max-width:none}
+#huntingEncounter .timerPartyHeader {display:block;padding-bottom:3px}
+#huntingEncounter #huntingPartyHeading,#huntingTimerBossName {font:bold italic clamp(13px,3.2cqi,21px)/1.15 Georgia,serif;color:#ffe2ad}
+#huntingEncounter .timerBossCaption {max-width:none;text-align:center}
+#huntingEncounter .timerParty {display:flex;align-items:end;justify-content:center;gap:0}
+#huntingEncounter .timerParty>div {display:block;flex:none}
+#huntingEncounter .timerParty>div+div {margin-left:clamp(-28px,-4cqi,-9px)}
+#huntingEncounter .timerMemberPortrait {width:clamp(32px,12cqi,80px);height:clamp(53px,21cqi,134px);max-width:none;object-fit:contain;margin:0}
+#huntingEncounter .timerEquipment,#huntingEncounter .huntFormation::after {display:none}
+#huntingEncounter .timerOpponent {display:contents}
+#huntingEncounter .timerEnemy {grid-area:1/3}
+#huntingEncounter .timerBoss {display:grid;place-items:end center;width:100%;height:clamp(56px,19cqi,124px);min-height:0;margin:0}
+#huntingEncounter .timerBoss img {width:auto;height:100%;max-width:100%;object-fit:contain}
+#huntingEncounter .timerVersus {grid-area:1/2;align-self:center;width:auto;height:auto;margin:0;clip-path:none;background:none;color:#ffd479;font:italic 900 clamp(24px,7cqi,52px)/1 Impact,sans-serif;text-shadow:2px 3px #984c28}
+#huntingEncounter .huntEnemyReadings {grid-area:2/1/3/-1;padding:4px 7px;background:var(--theme-panel,#30231a)}
+#huntingEncounter .huntXpText {justify-content:center}
+#huntingEncounter:not([data-in-cave]) .timerOpponent,#huntingEncounter:not([data-has-party]) .timerParty,#crafterTimers[data-hide-preview] #huntingEncounter :is(.timerParty,.timerBoss,.timerVersus),.hidePortraits #huntingEncounter .timerParty {display:none}
+#crafterTimers {container-type:inline-size}
+@container(max-width:570px){#detailedTimers{grid-template-columns:minmax(0,1fr)}}
+#timerSummaryJobs {grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr))}
+#timerSummaryJobs b img {display:none}
+#crafterTimers[data-bars="styled"] [data-crafter-sprite="thane"] {--job-fill:repeating-linear-gradient(125deg,#74665c 0 6px,#c2ad82 6px 8px,#898c90 8px 12px)}
+#crafterTimers[data-bars="styled"] [data-crafter-sprite="min"] {--job-fill:repeating-linear-gradient(65deg,#934829 0 6px,#db7735 6px 9px,#ffc15d 9px 11px)}
+#crafterTimers[data-bars="styled"] [data-crafter-sprite="gruff"] {--job-fill:repeating-linear-gradient(95deg,#d2874c 0 9px,#ffd18a 9px 10px,#79462e 10px 12px)}
+#crafterTimers[data-bars="styled"] [data-crafter-sprite="sel"] {--job-fill:repeating-linear-gradient(125deg,#666aa1 0 6px,#a5c9db 6px 9px)}
+#crafterTimers[data-bars="styled"] [data-crafter-sprite="beard-smith"] {--job-fill:repeating-linear-gradient(90deg,#ad9b85 0 9px,#61564b 9px 11px)}
+#crafterTimers[data-bars="styled"] [data-crafter-sprite] progress::-webkit-progress-value {background:var(--job-fill,#cba66f)}
+#crafterTimers[data-bars="plain"] .xpTimerTrack::before,#crafterTimers[data-bars="plain"] .xpTimerTrack::after {display:none}
+#crafterTimers[data-bars="plain"] .timerProgress::-webkit-progress-value{background:#d7ad76;animation:none}
+#crafterTimers[data-charm-style="fire"]{--charm-fill:repeating-linear-gradient(65deg,#e56420 0 6px,#ffd26a 6px 10px)}
+#crafterTimers[data-charm-style="embers"]{--charm-fill:radial-gradient(circle at 4px 2px,#ffd27c 1px,#b76337 3px)}
+#crafterTimers[data-charm-style="water"]{--charm-fill:repeating-linear-gradient(155deg,#408eaa 0 5px,#a3e3e5 6px 9px)}
+#crafterTimers[data-charm-style="lightning"]{--charm-fill:repeating-linear-gradient(130deg,#7766b4 0 5px,#e3dcff 5px 7px)}
+#crafterTimers[data-charm-style="frost"]{--charm-fill:repeating-linear-gradient(55deg,#82afce 0 7px,#d9ffff 7px 10px)}
+#crafterTimers[data-bars="styled"] [data-xp-charm] progress::-webkit-progress-value{background:var(--charm-fill,linear-gradient(90deg,#d39b5e,#ffe5a3));background-size:24px 100%}
+@media(prefers-reduced-motion:no-preference){#crafterTimers[data-bars="styled"] [data-xp-charm] progress::-webkit-progress-value{animation:arcCharm 1.8s linear infinite}}
+@keyframes arcCharm {to{background-position:24px 0}}
+#huntingEncounter .timerLineup {align-items:center;align-self:end}
+#huntingEncounter .timerPartyHeader {align-self:center}
+#huntingEncounter .timerBoss {display:flex;justify-content:center;align-items:end;flex:none;overflow:hidden}
+#huntingEncounter .timerBoss img {display:block;height:clamp(56px,19cqi,124px);max-height:100%;min-height:0}
+#huntingEncounter .timerBoss img[hidden] {display:none}
+#huntingEncounter .timerBossCaption {position:static;align-self:center}
+#huntingEncounter .huntXpTime {width:100%;justify-content:center}
+#crafterTimers:not([data-charm-style="fire"]) .xpTimerTrack[data-xp-charm]::before {content:none}
+#crafterTimers[data-bars="plain"] .xpTimerTrack[data-xp-charm] progress {box-shadow:none}
+#legendaryPanel.arcPanel[data-simple] {padding:5px 8px}
+#crafterTimers .dashboardSectionHeader {flex-wrap:wrap;gap:4px}
+
+#crafterTimers[data-bars="styled"] [data-crafter-sprite="thane"] {--job-fill:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2216%22%20height%3D%227%22%20shape-rendering%3D%22crispEdges%22%3E%3Crect%20width%3D%2216%22%20height%3D%227%22%20fill%3D%22%2361534b%22%2F%3E%3Cpath%20d%3D%22M1%206V4h2V2h4v1h2v3z%22%20fill%3D%22%23a6b7be%22%2F%3E%3Cpath%20d%3D%22M3%203h2v2H3z%22%20fill%3D%22%23e9c987%22%2F%3E%3C%2Fsvg%3E")}
+
+#crafterTimers[data-bars="styled"] [data-crafter-sprite="min"] {--job-fill:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2216%22%20height%3D%227%22%20shape-rendering%3D%22crispEdges%22%3E%3Crect%20width%3D%2216%22%20height%3D%227%22%20fill%3D%22%23814328%22%2F%3E%3Cpath%20d%3D%22M2%205V3h1V2h5v1h2v2H8v1H4V5z%22%20fill%3D%22%23d17a34%22%2F%3E%3Cpath%20d%3D%22M10%203h3v1h-3z%22%20fill%3D%22%23ffd278%22%2F%3E%3C%2Fsvg%3E")}
+
+#crafterTimers[data-bars="styled"] [data-crafter-sprite="gruff"] {--job-fill:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2216%22%20height%3D%227%22%20shape-rendering%3D%22crispEdges%22%3E%3Crect%20width%3D%2216%22%20height%3D%227%22%20fill%3D%22%23703e2b%22%2F%3E%3Cpath%20d%3D%22M1%206l2-4h8l2%204z%22%20fill%3D%22%23db8e53%22%2F%3E%3Cpath%20d%3D%22M4%202h6v1H4z%22%20fill%3D%22%23ffcd8e%22%2F%3E%3C%2Fsvg%3E")}
+#crafterTimers[data-bars="styled"] [data-crafter-sprite] .timerProgress {height:7px}

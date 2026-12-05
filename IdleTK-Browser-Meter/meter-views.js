@@ -127,6 +127,8 @@ $('huntViewControl').append(bindPanelView(null,'Hunt Overview',{controls:'meterM
 window.addEventListener('storage',event=>{
   if(event.key?.startsWith('ledger-tracked-')||event.key===null)redrawMeterPreferences();
 });
+bindWidgetPreference('timerBarStyle','ledger-timer-bars','styled',value=>$('crafterTimers').dataset.bars=value);
+bindWidgetPreference('timerCharmStyle','ledger-timer-charm-style','gold',value=>$('crafterTimers').dataset.charmStyle=value);
 const panelControls=[...document.querySelectorAll('[data-dashboard-panel]')].map(panel=>{
   const label=panel.dataset.dashboardPanel;
   const header=panel.querySelector(':scope > .dashboardSectionHeader, .combatBar')||panel;

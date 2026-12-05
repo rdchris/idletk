@@ -147,8 +147,7 @@ test('the timer shows three idle members with bored poses and assigns stable, di
   await new Promise(resolve=>setImmediate(resolve));
   render(posed,'Sonia (Bored), Recruit (Bored), Third (Bored)',false);
   assert.equal(requests.length,1);
-  assert.deepEqual(children[0].children[1].children.map(slot=>slot.title),[
-    'Sonia · Held · dark_staff','Sonia · Bag · winter_scepter']);
+  assert.equal(children[0].children.length,1,'the matchup only contains the portrait');
   context.activeCave='dragon';
   context.context='dragon|room';
   render(standing,names,true);

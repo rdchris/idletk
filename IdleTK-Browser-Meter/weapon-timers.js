@@ -53,7 +53,7 @@ function readWeaponTimers(scene,weaponInfo,debuffs) {
   return {now,room,rows};
 }
 
-function weaponTimerCard(row) {
+function weaponTimerStatus(row) {
   const seconds=ms=>Math.ceil(ms/1000)+'s';
   const resting=row.rest>0;
   const waiting=row.lowVita||row.needsMana||(row.charges!==null&&row.charges<7);
@@ -61,6 +61,13 @@ function weaponTimerCard(row) {
   const status=row.passive?'Passive effect':row.active>0?'In effect · '+seconds(row.active):
     resting?'Resting · '+seconds(row.rest):row.lowVita?'Needs 25% vita':row.needsMana?'Needs mana':
     waiting?'Charging':row.rest===null?'Timer unavailable':'Ready to roll';
+  return {state,status};
+}
+
+function weaponTimerCard(row) {
+  const {state,status}=weaponTimerStatus(row);
+  const seconds=ms=>Math.ceil(ms/1000)+'s';
+  const resting=row.rest>0;
   const weapon=rankWeapon(row.item), family=rankWeapon(row.key);
   const card=rankElement('li','weaponTimer');
   card.dataset.state=state;
@@ -140,12 +147,32 @@ function observeWeaponRest(totals,previous,frame) {
   return {now:frame.now,slots};
 }
 
+function partyWeaponSummary(party,rows){
+  const slots=rows.map(row=>{
+    const rest=row.active>0&&row.rest>0?' · Rest '+Math.ceil(row.rest/1000)+'s':'';
+    return {...row,label:rankWeapon(row.item).label,status:weaponTimerStatus(row).status+rest};
+  });
+  const summary=[];
+  for(const member of party){
+    const items=[member.item,...(recordedBagItems(member,true)||[])];
+    items.forEach((item,index)=>{
+      if(!item)return;
+      const match=slots.findIndex(row=>row.owner===member.name&&row.slot.startsWith('Bag')===Boolean(index)&&
+        (row.item===item||rankWeapon(item).name===rankWeapon(row.item).name));
+      summary.push(match>=0?slots.splice(match,1)[0]:{
+        owner:member.name,slot:index?'Bag '+index:'Held',label:rankWeapon(item).label,status:''
+      });
+    });
+  }
+  return [...summary,...slots].map(({owner,slot,label,status})=>({owner,slot,label,status}));
+}
+
 function bindWeaponTimers() {
   const panel=$('weaponTimers'),list=$('weaponTimerList'),message=$('weaponTimerMessage');
   const widget=$('legendaryPanel'),body=$('weaponHuntStats'),simple=$('simpleWeapons');
-  let busy=false,last='',lastStats='',previous=null;
+  let busy=false,last='',lastStats='',lastLoadout='',previous=null;
   function visible() {
-    return !document.hidden&&!widget.closest('[hidden],[data-panel-minimized]')&&(panel.open||widget.hasAttribute('data-simple'));
+    return !document.hidden&&!widget.closest('[hidden],[data-panel-minimized]');
   }
   function display(rows) {
     const note=!ready?'Connect to IdleTK to see your weapons.':!rows?'Waiting for the game scene.':!rows.length?'No active legendary weapons.':'';
@@ -165,19 +192,18 @@ function bindWeaponTimers() {
         for (const value of values) tr.insertCell().textContent=value;
         return tr;
       }));
-      simple.replaceChildren(...readings.map((reading,index)=>{
-        const [label,owner,total,,,,,,ppm]=lines[index];
-        const item=rankElement('span','simpleWeapon');
-        const icon=rankWeapon(reading.family).icon;
-        if(icon){
-          const image=rankElement('img');
-          image.src='weapon-icons/'+icon+'.png';image.alt='';
-          item.append(image);
-        }
-        item.append(label+' · '+owner+' · '+total+' damage'+(ppm==='—'?'':' · '+ppm+' PPM'));
-        return item;
+    }
+    const loadout=partyWeaponSummary(displayedParty(),rows||[]);
+    const key=JSON.stringify([loadout,note]);
+    if(key!==lastLoadout){
+      lastLoadout=key;
+      simple.replaceChildren(...loadout.map(({owner,slot,label,status})=>{
+        const line=rankElement('span','arcWeapon');
+        line.append(rankElement('b','',owner),document.createTextNode(' · '+(slot.startsWith('Bag')?slot+' · ':'')+label));
+        if(status)line.append(rankElement('small','',status));
+        return line;
       }));
-      if(!readings.length)simple.textContent=note;
+      if(!loadout.length)simple.textContent=note||'Waiting for party loadout.';
     }
     if (signature===last) return;
     last=signature;message.textContent=note;message.hidden=!note;list.replaceChildren(...(rows||[]).map(weaponTimerCard));
