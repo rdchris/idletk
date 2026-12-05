@@ -101,12 +101,16 @@
 #legendaryPanel[data-simple] :is(#simpleWeapons,#weaponTimerList) {
   display:flex;flex:none;align-items:center;flex-wrap:nowrap;gap:5px;margin:0;padding:0;white-space:nowrap
 }
-#legendaryPanel[data-simple] :is(#weaponTimerList:empty,#weaponTimerMessage,[data-has-timer]),
-#legendaryPanel[data-simple] #simpleWeapons:has(.arcWeapon):not(:has(.arcWeapon:not([data-has-timer]))) {display:none}
+#legendaryPanel[data-simple] :is(#weaponTimerList:empty,#weaponTimerMessage),
+#legendaryPanel[data-view-mode="simple"] [data-has-timer],
+#legendaryPanel[data-view-mode="simple"] #simpleWeapons:has(.arcWeapon):not(:has(.arcWeapon:not([data-has-timer]))),
+#legendaryPanel[data-view-mode="minimal"] :is(#weaponTimerList,.arcWeapon b,.arcWeapon img) {display:none}
+#legendaryPanel .arcWeapon img {width:28px;height:28px;object-fit:contain;image-rendering:pixelated}
+#legendaryPanel[data-view-mode="minimal"] .arcWeapon+.arcWeapon::before {content:"·";margin-inline-end:4px}
+#legendaryPanel[data-view-mode="simple"] .weaponTimerArt {flex-basis:34px;height:34px}
+#legendaryPanel[data-view-mode="simple"] .weaponTimerArt img {width:32px;height:32px}
 #legendaryPanel[data-simple] .arcWeapon {flex-wrap:nowrap;gap:2px}
 #legendaryPanel[data-simple] .weaponTimer {flex:none;gap:3px;padding:1px 4px}
-#legendaryPanel[data-simple] .weaponTimerArt {flex-basis:22px;width:22px;height:22px}
-#legendaryPanel[data-simple] .weaponTimerArt img {width:20px;height:20px}
 #legendaryPanel[data-simple] .weaponTimerBody {display:flex;align-items:center;gap:4px}
 #legendaryPanel[data-simple] .weaponTimerBody strong {font:600 12px/1.2 system-ui,sans-serif}
 #legendaryPanel[data-simple] .weaponTimerBody>span {display:none}

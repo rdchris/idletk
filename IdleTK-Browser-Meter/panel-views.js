@@ -8,7 +8,8 @@ function readPanelViews() {
     const saved = JSON.parse(localStorage.getItem(panelViewPreference));
     if (saved?.base === 'simple' || saved?.base === 'detailed') {
       const overrides = Object.fromEntries(Object.entries(saved.overrides ?? {})
-        .filter(([, mode]) => (mode === 'simple' || mode === 'detailed') && mode !== saved.base));
+        .filter(([key, mode]) => mode !== saved.base && (mode === 'simple' || mode === 'detailed' ||
+          (key === 'legendaryPanel' && mode === 'minimal'))));
       return {base: saved.base, overrides};
     }
   } catch {}
@@ -52,6 +53,15 @@ function savePanelViews(next) {
 function syncPanelButton(button) {
   const {panel, label, keys} = panelViewBindings.get(button);
   const detailed = keys.every(key => effectivePanelView(key) === 'detailed');
+  if (panel?.id === 'legendaryPanel') {
+    const mode = effectivePanelView(panel.id);
+    button.value = mode;
+    const changed = panel.dataset.viewMode !== mode;
+    panel.dataset.viewMode = mode;
+    panel.toggleAttribute('data-simple', !detailed);
+    if (changed && detailed) panel.querySelector('#weaponTimers').open = true;
+    return;
+  }
   button.textContent = detailed ? 'Less' : 'Details';
   button.setAttribute('aria-label', (detailed ? 'Show summary for ' : 'Show details for ') + label);
   button.setAttribute('aria-expanded', String(detailed));
@@ -67,6 +77,21 @@ function syncPanelButton(button) {
 }
 
 function bindPanelView(panel, label, {button, controls, keys = [panel?.id]} = {}) {
+  if (panel?.id === 'legendaryPanel') {
+    const select = document.createElement('select');
+    select.className = 'panelViewMode';
+    select.setAttribute('aria-label', label + ' view');
+    select.setAttribute('aria-controls', panel.id);
+    select.setAttribute('data-view-toggle', '');
+    panel.setAttribute('data-view-panel', '');
+    for (const [mode, name] of [['simple','Normal'], ['detailed','Detailed'], ['minimal','Minimal']]) {
+      select.add(new Option(name, mode));
+    }
+    panelViewBindings.set(select, {panel, label, keys});
+    syncPanelButton(select);
+    select.addEventListener('change', () => setPanelView(keys, select.value));
+    return select;
+  }
   if (!button) button = document.createElement('button');
   button.type = 'button';
   button.classList.add('panelViewMode');

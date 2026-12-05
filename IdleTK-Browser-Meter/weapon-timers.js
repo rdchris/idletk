@@ -164,11 +164,11 @@ function partyWeaponSummary(party,rows){
       const match=slots.findIndex(row=>row.owner===member.name&&row.slot.startsWith('Bag')===Boolean(index)&&
         (row.item===item||rankWeapon(item).name===rankWeapon(row.item).name));
       summary.push(match>=0?slots.splice(match,1)[0]:{
-        owner:member.name,slot:index?'Bag '+index:'Held',label:rankWeapon(item).label
+        owner:member.name,slot:index?'Bag '+index:'Held',label:rankWeapon(item).label,summaryItem:item
       });
     });
   }
-  return [...summary,...slots].map(({owner,slot,label,item})=>({owner,slot,label,hasTimer:!!item}));
+  return [...summary,...slots].map(({owner,slot,label,item,summaryItem})=>({owner,slot,label,hasTimer:!!item,summaryItem}));
 }
 
 function bindWeaponTimers() {
@@ -203,10 +203,18 @@ function bindWeaponTimers() {
     const key=JSON.stringify([loadout,note]);
     if(key!==lastLoadout){
       lastLoadout=key;
-      simple.replaceChildren(...loadout.map(({owner,slot,label,hasTimer})=>{
+      simple.replaceChildren(...loadout.map(({owner,slot,label,hasTimer,summaryItem})=>{
         const line=rankElement('span','arcWeapon');
         line.toggleAttribute('data-has-timer',hasTimer);
-        line.append(rankElement('b','',owner),document.createTextNode(' · '+(slot.startsWith('Bag')?slot+' · ':'')+label));
+        line.title=owner+' · '+slot+' · '+label;
+        if(summaryItem){
+          const icon=rankWeapon(summaryItem).icon;
+          if(icon){
+            const image=document.createElement('img');
+            image.alt='';image.src='weapon-icons/'+icon+'.png';line.append(image);
+          }
+        }
+        line.append(rankElement('b','',owner+' · '+(slot.startsWith('Bag')?slot+' · ':'')),document.createTextNode(label));
         return line;
       }));
       if(!loadout.length)simple.textContent=note||'Waiting for party loadout.';
