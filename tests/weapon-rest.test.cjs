@@ -83,6 +83,43 @@ test('loadout summary keeps ordinary weapons and distinct relic slots without co
   assert.deepEqual(result,[['Sonia','staff','Held',false],['Sonia','leaf','Bag 1',false],['Sonia','leaf','Bag 2',false],['Ally','spear','Held',false]]);
 });
 
+test('loadout cards ignore momentary states and keep counting once a status is confirmed', () => {
+  const meter=loadMeter(), history={};
+  const read=(at,fields={})=>meter.confirmWeaponTimer(history,{rest:0,active:0,charges:null,...fields},at);
+
+  assert.equal(read(0),null);
+  assert.equal(read(500),null);
+  assert.equal(read(1000).label,'Ready to roll');
+  assert.equal(read(1250,{active:400}).label,'Ready to roll');
+  assert.equal(read(1500).label,'Ready to roll');
+
+  assert.equal(read(2000,{rest:5000}).label,'Ready to roll');
+  assert.equal(read(2500,{active:700}).label,'Ready to roll');
+  assert.equal(read(3000,{rest:4000}).label,'Ready to roll');
+  assert.equal(read(3500,{active:700}),null);
+  assert.equal(read(4000,{rest:3000}),null);
+  assert.equal(read(4500,{rest:2500}),null);
+  assert.equal(read(5000,{rest:2000}).label,'Resting');
+  assert.equal(read(5500,{rest:1500}).remaining,1500);
+});
+
+test('a slot waiting on its new game timer cannot show a confirmed ready state', () => {
+  const meter=loadMeter();
+  const slot={key:'previous',cfg:{key:'flameblade'},readyAt:0};
+  const scene={player:{name:'Sonia',alive:true,_procSlots:[slot]},time:{now:700},sys:{isActive:()=>true}};
+  const row=()=>meter.readWeaponTimers(scene,()=>({item:'flameblade'})).rows[0];
+  const history={};
+  assert.equal(row().rest,null);
+  assert.equal(meter.confirmWeaponTimer(history,row(),0),null);
+  assert.equal(meter.confirmWeaponTimer(history,row(),2000),null);
+  assert.equal(meter.confirmWeaponTimer(history,row(),2500),null);
+  assert.equal(meter.confirmWeaponTimer(history,row(),3000).label,'Timer unavailable');
+  slot.key=slot.cfg.key;
+  assert.equal(meter.confirmWeaponTimer(history,row(),3500).label,'Timer unavailable');
+  assert.equal(meter.confirmWeaponTimer(history,row(),4000).label,'Timer unavailable');
+  assert.equal(meter.confirmWeaponTimer(history,row(),4500).label,'Ready to roll');
+});
+
 test('auto skills retain confirmed settings through scene gaps and reset on reconnect',()=>{
   const ctx=vm.createContext({document:{addEventListener(){}}});
   vm.runInContext(readFileSync(path.join(__dirname,'../IdleTK-Browser-Meter/timer-reminders.js'),'utf8'),ctx);

@@ -21,7 +21,7 @@ function readWeaponTimers(scene,weaponInfo,debuffs) {
       const current=state.key===state.cfg.key;
       const relic=i && bag[i-1]?.wproc.key===state.cfg.key ? bag[i-1] : null;
       add(player,i?'Bag '+i:'Main hand',state.cfg,i?relic?.def?.identifier:held?.item,
-        current?state.readyAt:0,current?state:null);
+        current?state.readyAt:null,current?state:null);
     }
     if (player._curseBlade && held?.key && !rows.some(row=>row.slot==='Main hand')) {
       add(player,'Main hand',held,held.item,0,null);
@@ -54,14 +54,34 @@ function readWeaponTimers(scene,weaponInfo,debuffs) {
 }
 
 function weaponTimerStatus(row) {
-  const seconds=ms=>Math.ceil(ms/1000)+'s';
-  const resting=row.rest>0;
-  const waiting=row.lowVita||row.needsMana||(row.charges!==null&&row.charges<7);
-  const state=row.passive||row.active>0?'active':resting?'rest':waiting||row.rest===null?'waiting':'ready';
-  const status=row.passive?'Passive effect':row.active>0?'In effect · '+seconds(row.active):
-    resting?'Resting · '+seconds(row.rest):row.lowVita?'Needs 25% vita':row.needsMana?'Needs mana':
-    waiting?'Charging':row.rest===null?'Timer unavailable':'Ready to roll';
-  return {state,status};
+  if(row.passive)return {state:'active',label:'Passive effect'};
+  if(row.active>0)return {state:'active',label:'In effect',remaining:row.active};
+  if(row.rest>0)return {state:'rest',label:'Resting',remaining:row.rest};
+  if(row.lowVita)return {state:'waiting',label:'Needs 25% vita'};
+  if(row.needsMana)return {state:'waiting',label:'Needs mana'};
+  if(row.rest===null)return {state:'waiting',label:'Timer unavailable'};
+  if(row.charges!==null&&row.charges<7)return {state:'waiting',label:'Charging'};
+  return {state:'ready',label:'Ready to roll'};
+}
+
+// Confirm a new status across polls. Keep updating the countdown while its
+// status agrees, and use a neutral reading if the samples keep disagreeing.
+function confirmWeaponTimer(history,row,now){
+  const reading=weaponTimerStatus(row);
+  if(history.confirmed&&now-history.confirmedAt>=2000)history.confirmed=null;
+  if(history.confirmed?.label===reading.label){
+    history.pending=null;
+  }else{
+    if(history.pending?.label!==reading.label||now-history.pending.lastAt>1500){
+      history.pending={label:reading.label,since:now};
+    }
+    history.pending.lastAt=now;
+    if(now-history.pending.since<750)return history.confirmed??null;
+  }
+  history.confirmed={...reading,row};
+  history.confirmedAt=now;
+  history.pending=null;
+  return history.confirmed;
 }
 
 function weaponTimerCard(row) {
@@ -78,20 +98,21 @@ function weaponTimerCard(row) {
   body.append(rankElement('small','',row.owner+' · '+row.slot),rankElement('strong','',weapon.label));
   body.append(rankElement('span'),rankElement('b','weaponTimerStatus'));
   card.append(sprite,body);
-  updateWeaponTimerCard(card,row);
   return card;
 }
 
-function updateWeaponTimerCard(card,row){
-  const {state,status}=weaponTimerStatus(row);
+function updateWeaponTimerCard(card,row,reading){
+  const state=reading?.state??'waiting', label=reading?.label??'Checking timer…';
+  const status=reading?.remaining>0?label+' · '+Math.ceil(reading.remaining/1000)+'s':label;
   const detail=[row.label];
-  if(row.charges!==null)detail.push(row.charges+'/8 charges');
-  if(row.active>0&&row.rest>0)detail.push('Rest '+Math.ceil(row.rest/1000)+'s');
+  const confirmed=reading?.row;
+  if(confirmed&&confirmed.charges!==null)detail.push(confirmed.charges+'/8 charges');
+  if(confirmed?.active>0&&confirmed.rest>0)detail.push('Rest '+Math.ceil(confirmed.rest/1000)+'s');
   const body=card.lastElementChild;
-  card.dataset.state=state;
+  if(card.dataset.state!==state)card.dataset.state=state;
   setText(body.children[2],detail.filter(Boolean).join(' · '));
   setText(body.children[3],status);
-  body.children[2].title=body.children[2].textContent;
+  if(body.children[2].title!==body.children[2].textContent)body.children[2].title=body.children[2].textContent;
 }
 
 // Group by wielder and effect family. Multiple slots can share the same credited hits.
@@ -174,15 +195,14 @@ function partyWeaponSummary(party,rows){
 function bindWeaponTimers() {
   const panel=$('weaponTimers'),list=$('weaponTimerList'),message=$('weaponTimerMessage');
   const widget=$('legendaryPanel'),body=$('weaponHuntStats'),simple=$('simpleWeapons');
-  let busy=false,last='',lastStats='',lastLoadout='',previous=null;
+  let busy=false,lastStats='',lastLoadout='',previous=null;
   let displayGeneration,lastSeen=0,acceptedSlots=null,pendingSlots=null;
   const cards=new Map();
   function visible() {
     return !document.hidden&&!widget.closest('[hidden],[data-panel-minimized]');
   }
-  function display(rows) {
+  function display(rows,now) {
     const note=!ready?'Connect to IdleTK to see your weapons.':!rows?'Waiting for the game scene.':!rows.length?'No active legendary weapons.':'';
-    const signature=note+JSON.stringify(rows,(key,value)=>['rest','active'].includes(key)&&value!==null?Math.ceil(value/1000):value);
     const hunt=snapshot(false);
     const damage=damageView(hunt.rows,'Outgoing',widgetExcludesOverkill(widget.id));
     const readings=huntWeaponReadings(damage.rows,huntAnalysis,rows,hunt.elapsed,live.weaponRest);
@@ -219,36 +239,40 @@ function bindWeaponTimers() {
       }));
       if(!loadout.length)simple.textContent=note||'Waiting for party loadout.';
     }
-    if (signature===last) return;
-    last=signature;message.textContent=note;message.hidden=!note;
+    setText(message,note);
+    message.hidden=!note;
     const seen=new Set();
     for(const row of rows||[]){
       const key=JSON.stringify([row.owner,row.slot,row.item,row.key]);
       let card=cards.get(key);
       if(!card){
-        card=weaponTimerCard(row);cards.set(key,card);list.append(card);
-      }else updateWeaponTimerCard(card,row);
+        card={element:weaponTimerCard(row)};
+        cards.set(key,card);list.append(card.element);
+      }
+      updateWeaponTimerCard(card.element,row,confirmWeaponTimer(card,row,now));
       seen.add(key);
     }
-    for(const [key,card] of cards)if(!seen.has(key)){card.remove();cards.delete(key)}
+    for(const [key,card] of cards)if(!seen.has(key)){card.element.remove();cards.delete(key)}
   }
   function unavailable(){
     if(!visible())return;
+    pendingSlots=null;
     if(!cards.size)display(null);
-    else if(Date.now()-lastSeen>4000){
-      for(const card of cards.values()){
-        setText(card.lastElementChild.children[2],'');
-        setText(card.lastElementChild.children[3],'Awaiting reading');
-        card.dataset.state='waiting';
-      }
-      last='';
+    for(const card of cards.values()){
+      card.pending=null;
+      if(performance.now()-lastSeen<=4000)continue;
+      card.confirmed=null;
+      const {element}=card;
+      setText(element.lastElementChild.children[2],'');
+      setText(element.lastElementChild.children[3],'Awaiting reading');
+      if(element.dataset.state!=='waiting')element.dataset.state='waiting';
     }
   }
   async function refresh() {
     if (busy) return;
     if(displayGeneration!==generation){
       displayGeneration=generation;acceptedSlots=pendingSlots=null;
-      lastSeen=0;last='';display(null);
+      lastSeen=0;display(null);
     }
     if (!ready||!activeCave) {
       acceptedSlots=pendingSlots=null;
@@ -268,8 +292,11 @@ function bindWeaponTimers() {
         previous={...observeWeaponRest(capture.weaponRest??=new Map(),prior,frame),capture,segment,epoch,token};
         if(visible()){
           const slots=JSON.stringify(frame.rows.map(r=>[r.owner,r.slot,r.item,r.key]).sort());
+          if(!prior||slots!==acceptedSlots){
+            for(const card of cards.values())card.pending=null;
+          }
           if(acceptedSlots===null||slots===acceptedSlots||slots===pendingSlots){
-            acceptedSlots=slots;pendingSlots=null;lastSeen=Date.now();display(frame.rows);
+            acceptedSlots=slots;pendingSlots=null;lastSeen=performance.now();display(frame.rows,lastSeen);
           }else pendingSlots=slots;
         }
       }else{
