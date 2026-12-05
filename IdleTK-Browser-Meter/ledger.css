@@ -625,7 +625,7 @@ body.hidePortraits #combatBreakdown :is(#partyFaces,.shareLegend .shareArt) {vis
   .paceDifference {margin:0}
 }
 
-/* Hunt rankings use a parchment scorecard, with the measured roster always visible. */
+/* Best Hunts sort and latest hunt controls. */
 .huntRankTools, #rankSort {
   display:flex; align-items:center; flex-wrap:wrap; gap:7px;
 }
@@ -635,53 +635,18 @@ body.hidePortraits #combatBreakdown :is(#partyFaces,.shareLegend .shareArt) {vis
 #rankLatest p {margin:3px 0 0; color:#f9e9c7; font-variant-numeric:tabular-nums}
 #rankSort label {font-weight:600}
 #rankSort :is(select,button) {min-height:30px; padding:4px 8px}
-#rankTable {display:grid; gap:14px; padding:0 14px 14px}
+#rankTable {padding:0 clamp(10px, 2.5vw, 22px) 14px}
 #rankMore {margin:0 14px 14px}
-.huntRankCard {
-  min-width:0; overflow-wrap:anywhere; border:1px solid #976e40; border-radius:5px;
-  background:#fff4d9; box-shadow:0 2px 4px #44301425;
-}
-.rankHeadline {
-  display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:12px; align-items:center;
-  padding:10px 14px; background:#382a20; color:#f9e9c7; border-radius:4px 4px 0 0;
-}
-.rankPlace {
-  min-width:2.6em; text-align:center; padding:6px; color:#f5d89b; background:#513b26;
-  border:1px solid #92754d; border-radius:3px; font:700 15px var(--display);
-}
-.rankCave {margin:0; font:700 17px var(--display); color:#fff0cc}
 .rankHuntLink {
   min-height:26px; padding:2px 0; border:0; background:none; color:#e8cba2;
   font-size:12px; text-align:left; text-decoration:underline; text-underline-offset:3px;
 }
 .rankHuntLink:hover {color:white; background:none}
-.rankPrimary {text-align:right; font-variant-numeric:tabular-nums}
-.rankPrimary span {display:block; font-size:12px; color:#e5c9a1}
-.rankPrimary strong,.rankPrimary > a.metricReportLink {display:block; font:700 clamp(16px,2.3vw,22px) var(--display); color:#fff1ce}
-.rankFacts {
-  display:flex; align-items:baseline; flex-wrap:wrap; gap:5px 20px;
-  margin:0; padding:7px 14px; background:#efdfbb; border-bottom:1px solid #d8c5a1;
-}
-.rankFacts div {display:flex; flex-wrap:wrap; gap:4px 6px; align-items:baseline}
-.rankFacts dt,.rankFacts dd {margin:0; font-size:12px}
-.rankFacts dt {color:#665238}
-.rankFacts dd {font-weight:650; font-variant-numeric:tabular-nums}
-.rankEmpty {color:#66563f;font-style:italic}
-.rankEmpty {margin:12px}
+.rankEmpty {margin:12px;color:#66563f;font-style:italic}
 @media(max-width:580px){
-  #rankTable {padding:0 6px 8px; gap:10px}
-  .rankHeadline {gap:7px; padding:9px}
-  .rankPlace {min-width:2em; padding:4px}
-  .rankCave {font-size:15px}
-  .rankFacts {gap:4px 12px; padding:6px 10px}
   .huntRankTools {margin:8px}
 }
-@media(max-width:380px){
-  .rankHeadline {grid-template-columns:auto minmax(0,1fr)}
-  .rankPrimary {grid-column:2; display:flex; flex-wrap:wrap; gap:6px; align-items:baseline; text-align:left}
-}
 
-.huntRankCard .huntParty {border-radius:0 0 4px 4px}
 .tierReview {margin:1rem 0;padding:1rem;border:1px solid #60513b;border-radius:8px;background:#251f19;color:#f1e8d7}
 .tierReview h3,.tierReview p {margin:0}
 .tierReview h3 {margin-bottom:.5rem}
@@ -709,17 +674,6 @@ body.hidePortraits #combatBreakdown :is(#partyFaces,.shareLegend .shareArt) {vis
   .tierMove p {grid-column:1/-1}
 }
 
-.recruitPowerBody {padding:12px clamp(10px,2vw,22px) 18px}
-.recruitPowerBody a:focus-visible {outline:2px solid #784619;outline-offset:2px}
-.recordHuntLink {color:#4e301a;text-underline-offset:3px;white-space:nowrap}
-.recruitPowerMethod {margin:0 0 12px;line-height:1.45}
-#recruitPowerStatus:empty {margin:0}
-#recruitPowerTable :is(th,td) {text-align:left;white-space:normal}
-#recruitPowerTable td:is(:nth-child(2),:nth-child(3)) {overflow-wrap:anywhere}
-#recruitPowerTable :is(th,td):nth-child(4) {text-align:right;white-space:nowrap}
-#recruitPowerTable td:nth-child(4) {font-weight:700}
-#recruitPowerTable .recordHuntLink {white-space:normal}
-#recruitPowerTable time {display:block;color:#67482c;font-size:12px}
 .simTools {display:flex;gap:5px;flex-wrap:wrap;padding:8px 12px}
 .simTools a {padding:7px 10px;border:1px solid var(--rule);border-radius:4px;color:#634731;background:#fff3db;text-decoration:none}
 .simTools a:hover {border-color:#815d3e;text-decoration:underline;text-underline-offset:3px}

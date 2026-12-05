@@ -12,6 +12,7 @@ Best Hunts opens with Dragon 6 and all party types. Choose another recorded cave
 from the Cave menu. Use latest live hunt selects the live cave and party type, or the last
 recorded setup if the meter has no live reference. The cave, party, and stat filters apply across
 all four Best Hunts views. The Top 10 characters table follows the Cave menu.
+Each ranking has one card per row. Open a card’s details to see its lineup, hunt history, or breakdown.
 Max mana and max vita start at Any. Choose a percentage around the latest equipped value or set
 a custom target and tolerance. A stat filter uses the observed range and requires at least 95%
 coverage of the hunt. Clear filters shows all caves and party types and clears the stat ranges.

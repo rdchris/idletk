@@ -113,6 +113,7 @@ test('overall and mana-weighted leaderboard switches rerank XP totals and rates,
     return elements.get(id);
   };
   const page=vm.createContext({$,tierUpdates:{addEventListener(){}},document:{createElement:()=>({append(){}})}});
+  page.replaceBestHuntCards=(root,cards)=>root.replaceChildren(...cards);
   vm.runInContext(fs.readFileSync('IdleTK-Browser-Meter/hunt-summary.js','utf8'),page);
   vm.runInContext(fs.readFileSync('IdleTK-Browser-Meter/hunt-lineups.js','utf8'),page);
   vm.runInContext(fs.readFileSync('IdleTK-Browser-Meter/hunt-leaderboard.js','utf8'),page);

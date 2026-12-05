@@ -66,6 +66,69 @@ function renderCompanions(parent, totals) {
   }
 }
 
+function bestHuntRankCard(key, rank, title, label, value, report) {
+  const card = rankElement('article', 'huntRankCard');
+  card.dataset.rankEntry = key;
+  if (rank !== null) card.dataset.rank = rank;
+  const head = lineupElement(card, 'div', 'rankHeadline');
+  lineupElement(head, 'span', 'rankPlace', rank === null ? '—' : '#' + rank);
+  const identity = lineupElement(head, 'div', 'rankIdentity');
+  lineupElement(identity, 'h3', 'rankCave', title);
+  const meta = lineupElement(identity, 'div', 'rankCardMeta');
+  const primary = lineupElement(head, 'div', 'rankPrimary');
+  const score = lineupElement(primary, report ? 'a' : 'strong', 'rankScore', value);
+  if (report) {
+    linkHuntReport(score, report.hunt, report.actor);
+    score.dataset.rankAction = 'score';
+  }
+  lineupElement(primary, 'span', '', label);
+  return {card, meta, score};
+}
+
+function addBestHuntCardDetails(card, label, render) {
+  const details = lineupElement(card, 'details', 'rankDetails');
+  const summary = lineupElement(details, 'summary', '', label);
+  summary.dataset.rankAction = 'details';
+  let mounted = false;
+  details.addEventListener('toggle', () => {
+    if (!details.open || mounted) return;
+    mounted = true;
+    render(lineupElement(details, 'div', 'rankDetailsBody'));
+  });
+}
+
+function replaceBestHuntCards(root, cards) {
+  const expanded = new Set([...root.children].filter(card => card.querySelector('.rankDetails[open]'))
+    .map(card => card.dataset.rankEntry));
+  const active = document.activeElement;
+  const focusKey = root.contains(active) ? active.closest('[data-rank-entry]')?.dataset.rankEntry : undefined;
+  root.replaceChildren(...cards);
+  for (const card of cards) {
+    const details = card.querySelector('.rankDetails');
+    if (expanded.has(card.dataset.rankEntry)) details.open = true;
+    if (card.dataset.rankEntry === focusKey) {
+      const target = [...card.querySelectorAll('[data-rank-action]')]
+        .find(element => element.dataset.rankAction === active.dataset.rankAction);
+      (target ?? details.querySelector('summary')).focus({preventScroll:true});
+    }
+  }
+}
+
+function renderBestHuntResults(parent, results, label, render) {
+  lineupElement(parent, 'h4', 'rankResultsHeading', 'Top hunts');
+  let list = lineupElement(parent, 'ol', 'rankResults');
+  list.setAttribute('aria-label', label);
+  for (const [index, result] of results.entries()) {
+    if (index === 5) {
+      const more = lineupElement(parent, 'details', 'rankMoreResults');
+      lineupElement(more, 'summary', '', 'Other hunts in average (' + (results.length - index) + ')');
+      list = lineupElement(more, 'ol', 'rankResults');
+      list.start = index + 1;
+    }
+    render(lineupElement(list, 'li'), result);
+  }
+}
+
 // Use original checkpoints for weapon counts, including archived non-Sentry weapon readings.
 function bestHuntMemberMetrics(rows) {
   const members = new Map();
@@ -103,7 +166,7 @@ function bestHuntMemberMetrics(rows) {
 }
 
 const bestHuntBreakdowns = new Map();
-function renderBestHuntBreakdown(parent, id, context, revision, expanded = false) {
+function renderBestHuntBreakdown(parent, id, context, revision) {
   const details = lineupElement(parent, 'details', 'bestHuntBreakdown');
   const cave = context.caveNames.join(' / ') || 'Unknown cave';
   const summary = lineupElement(details, 'summary', '', cave + ' · ' + formatSentryPercent(context.sentryPct) +
@@ -147,5 +210,4 @@ function renderBestHuntBreakdown(parent, id, context, revision, expanded = false
       loaded = false;
     }
   };
-  details.open = expanded;
 }

@@ -20,7 +20,7 @@ function view(preferences = new Map()) {
         ...(node.querySelectorAll?.(selector)||[])
       ]);
     },
-    addEventListener() {},
+    addEventListener(type, callback) { if(type==='toggle') this.didToggle=callback; },
     hasAttribute(name) { return this[name]!==undefined; },
     setAttribute(name, value) { this[name] = value; },
     focus() { this.focused = true; },
@@ -48,9 +48,10 @@ function view(preferences = new Map()) {
     BroadcastChannel: class { constructor(name) { channels.set(name, this); } }
   });
   for (const name of ['display-number', 'weapon-data','tier-catalog','hunt-rank-roster','portrait-view','database', 'table-sort', 'cave-catalog', 'cave-labels', 'cave-art','previous-hunt','hunt-insights','hunt-summary',
-    'hunt-lineups', 'hunt-archive-ranks', 'hunt-celebration', 'hunt-pair', 'hunt-pair-view', 'hunt-search', 'hunt-history', 'hunt-leaderboard']) {
+    'hunt-lineups', 'hunt-companions', 'hunt-archive-ranks', 'hunt-celebration', 'hunt-pair', 'hunt-pair-view', 'hunt-search', 'hunt-history', 'hunt-leaderboard']) {
     vm.runInContext(fs.readFileSync('IdleTK-Browser-Meter/' + name + '.js', 'utf8'), env);
   }
+  env.replaceBestHuntCards=(root,cards)=>root.replaceChildren(...cards);
   env.memberAvatar=(member,profile,align,bag)=>({portrait:member.portrait||profile?.portrait,align,bag});
   env.loadCaveArt=async caves=>new Map(caves.map(name=>[name,{rooms:[{ground:'data:image/png;base64,terrain'}],monster:'data:image/png;base64,monster'}]));
   function capture(id, date, damage, cap, cave, duration=1000) {
@@ -371,11 +372,16 @@ test('party leaderboard cards retain the absolute XP/hour with charms for every 
   $('huntMetric').value='rate';$('huntBasis').value='raw';$('rankIncludeCharms').checked=true;
   $('rankOrder').value='rank';
   function readings(){
-    const [head,facts]=$('rankTable').children[0].children;
-    return [head.children[2],...facts.children].map(pair=>pair.children.map(el=>el.textContent));
+    const [head,details]=$('rankTable').children[0].children;
+    details.open=true;
+    details.didToggle();
+    const facts=details.children[1].children[0];
+    const [score,label]=head.children[2].children;
+    return [[label.textContent,score.textContent],...facts.children.map(pair=>pair.children.map(el=>el.textContent))];
   }
   const totals=()=>readings().filter(([label])=>label==='Total XP/hour');
   await env.loadHuntRanks();
+  assert.equal($('rankTable').children[0].children[1].children.length,1);
   assert.deepEqual(totals(),[['Total XP/hour','600']]);
   assert.deepEqual(readings()[0],totals()[0]);
   $('huntMetric').value='dps';$('huntMetric').onchange();

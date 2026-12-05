@@ -195,7 +195,6 @@ function setupHuntPowerRankings() {
     const {root, status, scope, empty} = view;
     const {metric, weighted, includeCharms} = readHuntRankSettings();
     const label = boardMetricLabel(metric, weighted, includeCharms);
-    const focused = root.contains(document.activeElement) ? document.activeElement.dataset.powerEntry : null;
     const filters = bestHuntFilters.read();
     const boards = scopedBoards(filters);
     const basis = ['xp','rate'].includes(metric) ? boards.xp : boards.all;
@@ -204,84 +203,66 @@ function setupHuntPowerRankings() {
         a.label.localeCompare(b.label) || (a.detail || '').localeCompare(b.detail || ''));
     const history = huntPowerHistory(boards.hunts, scope, metric, weighted, includeCharms);
     let previous, place;
-    root.replaceChildren();
     const filtered = filters.cave || filters.party || filters.mana || filters.vita;
     status.textContent = rows.length ? rows.length + ' matching ' + (scope === 'groups'
       ? (rows.length === 1 ? 'lineup' : 'lineups') : (rows.length === 1 ? 'recruit and weapon pair' : 'recruit and weapon pairs'))
       : filtered ? 'No rankings match these filters. Try a wider range or another cave or party type.' : empty;
-    for (const [i, entry] of rows.entries()) {
-      if (entry.score !== previous) place = i + 1;
+    const cards = rows.map((entry, index) => {
+      if (entry.score !== previous) place = index + 1;
       previous = entry.score;
       const rank = entry.score === null ? null : place;
-      const card = lineupElement(root, 'article', 'huntRankCard');
-      card.dataset.lastHunted = entry.ended;
-      const head = lineupElement(card, 'div', 'rankHeadline');
-      lineupElement(head, 'span', 'rankPlace', rank === null ? '—' : '#' + rank);
-      const identity = lineupElement(head, 'div', 'rankIdentity');
-      lineupElement(identity, 'h3', 'rankCave', entry.label);
-      const link = lineupElement(identity, 'a', 'rankHuntLink');
-      const at = lineupElement(link, 'time', '', dates.format(entry.ended));
-      at.dateTime = new Date(entry.ended).toISOString();
-      link.setAttribute('aria-label', 'Open the last hunt for ' + entry.label + ' from ' + dates.format(entry.ended));
-      link.dataset.powerEntry = entry.key;
-      linkHuntReport(link, entry.hunt, entry.actor);
-      const lastPartyDps = samples.get(entry.hunt)?.context.partyDps;
-      lineupElement(identity, 'div', 'huntPowerSample', 'Last hunt · Party contributed DPS: ' + meterNumber(lastPartyDps));
-      const time = lineupElement(identity, 'div', 'huntPowerSample', formatSentryDuration(entry.ms) + ' sampled');
-      lineupElement(time, 'small', 'huntPowerStale', 'Over 24h ago');
-      const primary = lineupElement(head, 'div', 'rankPrimary');
-      lineupElement(primary, 'span', '', label);
-      const score = lineupElement(primary, 'strong', '', boardValue(metric, entry.score));
-      if (entry.score !== null && metric !== 'sentryMs') score.title = comparisonNumber.format(entry.score);
       const sources = [...entry.sources.values()].filter(source => metric !== 'dps' || source.sentry);
-      if (entry.score !== null && sources.length === 1) {
-        const report = linkHuntReport(lineupElement(primary, 'a', 'metricReportLink'), sources[0].hunt, entry.actor);
-        report.append(score);
-        report.title = 'Open hunt report · ' + dates.format(sources[0].ended);
-      } else if (entry.score !== null && sources.length) {
-        const reports = lineupElement(primary, 'details', '');
-        lineupElement(reports, 'summary', '', 'Hunts in sample (' + sources.length + ')');
-        for (const source of sources) {
-          linkHuntReport(lineupElement(reports, 'a', 'rankHuntLink', dates.format(source.ended)), source.hunt, entry.actor);
-        }
-      }
-      const cast = entry.actor ? lineupElement(card, 'div', 'recruitWithParty') : card;
-      renderHuntParty(cast, entry, lineupProfiles, undefined, {compact:true, celebrate:rank === 1});
-      if (entry.actor) renderCompanions(cast, entry.companions);
+      const report = entry.score !== null && sources.length === 1 ? {...sources[0], actor:entry.actor} : null;
+      const {card, meta, score} = bestHuntRankCard(entry.key, rank, entry.label, label, boardValue(metric, entry.score), report);
+      card.dataset.lastHunted = entry.ended;
+      if (entry.detail) lineupElement(meta, 'span', 'rankWeaponName', entry.detail);
+      const ended = dates.format(entry.ended);
+      const link = lineupElement(meta, 'a', 'rankHuntLink');
+      const at = lineupElement(link, 'time', '', ended);
+      at.dateTime = new Date(entry.ended).toISOString();
+      link.setAttribute('aria-label', 'Open the last hunt for ' + entry.label + ' from ' + ended);
+      link.dataset.rankAction = 'hunt';
+      linkHuntReport(link, entry.hunt, entry.actor);
+      if (entry.score !== null && metric !== 'sentryMs') score.title = comparisonNumber.format(entry.score);
+      const sample = lineupElement(meta, 'span', 'rankSample', formatSentryDuration(entry.ms) + ' sampled');
+      lineupElement(sample, 'span', 'huntPowerStale', ' · Over 24h ago');
       const results = history.get(entry.key) || [];
-      if (results.length) {
-        const summary = lineupElement(card, 'div', 'comboResults');
-        const average = results.reduce((sum, result) => sum + result.score, 0) / results.length;
-        lineupElement(summary, 'strong', '', 'Average ' + label + ' · ' + boardValue(metric, average));
-        lineupElement(summary, 'span', '', 'Across ' + results.length + (results.length === 1 ? ' hunt' : ' hunts'));
-        let resultBody = summary;
-        if (scope === 'groups') {
-          resultBody = lineupElement(summary, 'details', 'groupHuntHistory');
-          lineupElement(resultBody, 'summary', '', 'Top hunts (' + Math.min(5, results.length) + ')');
-          resultBody.open = root.clientWidth >= 640;
+      addBestHuntCardDetails(card, 'Hunt history and lineup', body => {
+        const lastPartyDps = samples.get(entry.hunt)?.context.partyDps;
+        const readings = lineupElement(body, 'div', 'rankDetailReadings');
+        lineupElement(readings, 'span', '', 'Last hunt party contributed DPS · ' + meterNumber(lastPartyDps));
+        if (results.length) {
+          const average = results.reduce((sum, result) => sum + result.score, 0) / results.length;
+          lineupElement(readings, 'strong', '', 'Average ' + label + ' · ' + boardValue(metric, average));
+          lineupElement(readings, 'span', '', 'Across ' + results.length + (results.length === 1 ? ' hunt' : ' hunts'));
         }
-        const list = lineupElement(resultBody, 'ol', '');
-        list.setAttribute('aria-label', 'Top hunt results by ' + label);
-        let remaining;
-        for (const [index, result] of results.entries()) {
-          if (index === 5) {
-            const more = lineupElement(resultBody, 'details', '');
-            lineupElement(more, 'summary', '', 'Other hunts in average (' + (results.length - 5) + ')');
-            remaining = lineupElement(more, 'ol', '');
-            remaining.start = 6;
+        if (entry.score !== null && sources.length > 1) {
+          const reports = lineupElement(body, 'details', 'rankMoreResults');
+          lineupElement(reports, 'summary', '', 'Hunts in sample (' + sources.length + ')');
+          const list = lineupElement(reports, 'ul', 'rankSampleHunts');
+          for (const source of sources) {
+            const item = lineupElement(list, 'li');
+            linkHuntReport(lineupElement(item, 'a', 'recordHuntLink', dates.format(source.ended)), source.hunt, entry.actor);
           }
-          const row = lineupElement(remaining || list, 'li', '');
-          const layout = entry.actor ? lineupElement(row, 'div', 'recruitResultRow') : row;
-          const resultLink = lineupElement(layout, 'a', 'rankHuntLink', dates.format(result.ended));
-          linkHuntReport(resultLink, result.hunt, entry.actor);
-          lineupElement(resultLink, 'strong', '', boardValue(metric, result.score));
-          if (entry.actor) renderCompanions(layout, result.companions);
-          const hunt = samples.get(result.hunt);
-          renderBestHuntBreakdown(row, result.hunt, hunt.context, hunt.revision, scope !== 'groups' && i === 0 && index === 0);
         }
-      }
-      if (entry.key === focused) link.focus({preventScroll:true});
-    }
+        const cast = entry.actor ? lineupElement(body, 'div', 'recruitWithParty') : body;
+        renderHuntParty(cast, entry, lineupProfiles, undefined, {compact:true, celebrate:rank === 1});
+        if (entry.actor) renderCompanions(cast, entry.companions);
+        if (results.length) {
+          renderBestHuntResults(body, results, 'Top hunts by ' + label, (row, result) => {
+            const layout = lineupElement(row, 'div', 'recruitResultRow');
+            const resultLink = lineupElement(layout, 'a', 'recordHuntLink', dates.format(result.ended));
+            linkHuntReport(resultLink, result.hunt, entry.actor);
+            lineupElement(resultLink, 'strong', '', boardValue(metric, result.score));
+            if (entry.actor) renderCompanions(layout, result.companions);
+            const hunt = samples.get(result.hunt);
+            renderBestHuntBreakdown(row, result.hunt, hunt.context, hunt.revision);
+          });
+        }
+      });
+      return card;
+    });
+    replaceBestHuntCards(root, cards);
     ageRows();
   }
 

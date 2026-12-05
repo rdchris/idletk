@@ -56,47 +56,41 @@ function buildRecruitPowerRankings(hunts){
 }
 
 function renderRecruitPowerRankings(hunts){
-  const filters=bestHuntFilters.read(),root=$('recruitPowerTable');
+  const filters=bestHuntFilters.read(),root=$('recruitPowerCards');
   const eligible=[...hunts].filter(([,hunt])=>hunt.records&&matchesBestHunt(hunt.context,filters));
   const ranked=buildRecruitPowerRankings(eligible);
   const filtered=filters.cave||filters.party||filters.mana||filters.vita;
   $('recruitPowerStatus').textContent=ranked.length?ranked.length+' matching records':
     filtered?'No rankings match these filters. Try a wider range or another cave or party type.':
     'No recruit and weapon combinations have a qualifying DPS reading yet.';
-  root.replaceChildren();
   root.hidden=!ranked.length;
-  if(!ranked.length)return;
-  metricTable(root,['Rank','Recruit','Weapon','Best DPS','Average hunt best','Top hunts'],ranked.map((r,i)=>[
-    i+1,r.name,r.weapon,format(r.dps),format(r.average)+' ('+r.count+(r.count===1?' hunt)':' hunts)'),''
-  ]),{skip:[0,1,2,3,4,5],initial:{col:3,desc:true}});
-  for(const [i,row] of [...root.querySelector('tbody').rows].entries()){
-    const best=ranked[i];
-    row.cells[3].replaceChildren();
-    linkHuntReport(lineupElement(row.cells[3],'a','metricReportLink',format(best.dps)),best.hunt,best.name);
-    const list=lineupElement(row.cells[5],'ol','');
-    let moreList;
-    for(const [index,r] of best.results.entries()){
-      if(index===5){
-        const more=lineupElement(row.cells[5],'details','');
-        lineupElement(more,'summary','','Other hunts in average ('+(best.count-5)+')');
-        moreList=lineupElement(more,'ol','');
-        moreList.start=6;
-      }
-      const item=lineupElement(moreList||list,'li','');
-      const layout=lineupElement(item,'div','recruitResultRow');
-      renderCompanions(layout,r.companions);
-      const hunt=hunts.get(r.hunt);
-      renderBestHuntBreakdown(item,r.hunt,hunt.context,hunt.revision,i===0&&index===0);
-      const link=lineupElement(layout,'a','recordHuntLink',format(r.dps)+' · '+caveLabel(r.room,r.cave,r.roomName));
-      linkHuntReport(link,r.hunt,r.name);
-      if(r.date!=null){
-        const date=new Date(r.date);
-        const time=lineupElement(link,'time','',date.toLocaleDateString(undefined,{dateStyle:'short'}));
-        time.dateTime=date.toISOString();
-        link.title=huntDateFormat.format(date);
-      }
-    }
-  }
+  const cards=ranked.map((best,index)=>{
+    const key=JSON.stringify([best.name,best.weapon]);
+    const {card,meta,score}=bestHuntRankCard(key,index+1,best.name,'Best DPS',format(best.dps),{hunt:best.hunt,actor:best.name});
+    score.title=comparisonNumber.format(best.dps);
+    lineupElement(meta,'span','rankWeaponName',best.weapon);
+    lineupElement(meta,'span','','Average hunt best '+format(best.average));
+    const count=best.count+(best.count===1?' hunt':' hunts');
+    addBestHuntCardDetails(card,'Hunt history · '+count,body=>{
+      renderBestHuntResults(body,best.results,'Top hunts by DPS',(item,r)=>{
+        const layout=lineupElement(item,'div','recruitResultRow');
+        const link=lineupElement(layout,'a','recordHuntLink',caveLabel(r.room,r.cave,r.roomName));
+        linkHuntReport(link,r.hunt,r.name);
+        lineupElement(link,'strong','',format(r.dps));
+        if(r.date!=null){
+          const date=new Date(r.date);
+          const time=lineupElement(link,'time','',date.toLocaleDateString(undefined,{dateStyle:'short'}));
+          time.dateTime=date.toISOString();
+          link.title=huntDateFormat.format(date);
+        }
+        renderCompanions(layout,r.companions);
+        const hunt=hunts.get(r.hunt);
+        renderBestHuntBreakdown(item,r.hunt,hunt.context,hunt.revision);
+      });
+    });
+    return card;
+  });
+  replaceBestHuntCards(root,cards);
 }
 
 async function refreshRecruitPowerRankings(){

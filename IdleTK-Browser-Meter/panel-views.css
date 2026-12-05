@@ -71,10 +71,6 @@
 #recapRuns[data-simple] .archiveBag {display:none}
 #recent-hunts[data-simple] #podiumArt {max-height:72px;overflow:hidden}
 
-:is(#hunt-leaderboard,#group-power-rankings,#hunt-power-rankings)[data-simple] .rankFacts,
-:is(#group-power-rankings,#hunt-power-rankings)[data-simple] .huntPowerSample,
-:is(#hunt-leaderboard,#group-power-rankings,#hunt-power-rankings)[data-simple] .huntMember .huntWeapon span,
-#recruit-power-rankings[data-simple] .recordHuntLink time {display:none}
 :is(#hunt-leaderboard,#group-power-rankings,#hunt-power-rankings)[data-simple] .huntModel .pixelPortrait {
   width:32px;height:32px;object-fit:contain;padding:0!important;
 }

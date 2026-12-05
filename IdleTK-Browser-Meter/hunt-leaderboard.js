@@ -163,39 +163,36 @@ function boardMetricLabel(metric,weighted,includeCharms){
 }
 
 function rankHuntCard(h,rank,metric,weighted,includeCharms){
-  const card=rankElement('article','huntRankCard'),head=rankElement('div','rankHeadline');
-  const title=rankElement('h3','rankCave',h.cave||'Unknown cave');
-  const identity=rankElement('div','rankIdentity');
-  const open=rankElement('button','rankHuntLink',huntDate(h));
+  const title=h.context?.cave||h.cave||'Unknown cave';
+  const score=huntScore(h,metric,weighted);
+  const row=bestHuntRankCard(h.id,rank,title,boardMetricLabel(metric,weighted,includeCharms),boardValue(metric,score),{hunt:h.id});
+  const open=lineupElement(row.meta,'button','rankHuntLink',huntDate(h));
   open.type='button';
-  open.setAttribute('aria-label','Open '+title.textContent+' hunt from '+huntDate(h));
+  open.dataset.rankAction='hunt';
+  open.setAttribute('aria-label','Open '+title+' hunt from '+huntDate(h));
   open.onclick=()=>openArchivedHunt(h.id).catch(fail);
-  identity.append(title,open);
-  const primary=rankElement('div','rankPrimary');
-  const score=huntScore(h,metric,weighted),value=linkHuntReport(rankElement('a','metricReportLink',boardValue(metric,score)),h.id);
-  if(metric!=='sentryMs')value.title=comparisonNumber.format(score);
-  primary.append(rankElement('span','',boardMetricLabel(metric,weighted,includeCharms)),value);
-  head.append(rankElement('span','rankPlace','#'+rank),identity,primary);
-  const meta=rankElement('dl','rankFacts');
-  function fact(label,value){
-    const pair=rankElement('div','');
-    pair.append(rankElement('dt','',label),rankElement('dd','',value));
-    meta.append(pair);
-  }
-  if(weighted||!includeCharms)fact(totalXpRateLabel,leaderboardScore(h.totalXpRate));
-  for(const key of Object.keys(rankMetricNames)){
-    if(key!==metric)fact(boardMetricLabel(key,weighted,includeCharms),boardValue(key,huntScore(h,key,weighted)));
-  }
-  fact('Captured',comparisonDuration(h.ms));
-  if(h.confirmedSentryMs!==h.sentryMs)fact('Sentry time with damage coverage',comparisonDuration(h.confirmedSentryMs));
-  fact('Sentry time %',formatSentryPercent(h.sentryPct));
-  fact('Poet max mana',formatPoetMana(h.context?.manaRange));
-  const vita=h.context?.vita;
-  fact('Max vita',vita ? (vita.low===vita.high ? huntNumber(vita.low) : huntNumber(vita.low)+'–'+huntNumber(vita.high)) : 'Insufficient coverage');
-  card.append(head,meta);
-  renderHuntParty(card,{members:h.roster},rankProfiles,'Sentry DPS',{bagBelowWeapon:true});
-  if(h.context)renderBestHuntBreakdown(card,h.id,h.context,h.revision,rank===1);
-  return card;
+  lineupElement(row.meta,'span','',comparisonDuration(h.ms)+' captured');
+  if(metric!=='sentryMs')row.score.title=comparisonNumber.format(score);
+  addBestHuntCardDetails(row.card,'Hunt details',body=>{
+    const facts=lineupElement(body,'dl','rankFacts');
+    function fact(label,value){
+      const pair=lineupElement(facts,'div');
+      lineupElement(pair,'dt','',label);
+      lineupElement(pair,'dd','',value);
+    }
+    if(weighted||!includeCharms)fact(totalXpRateLabel,leaderboardScore(h.totalXpRate));
+    for(const key of Object.keys(rankMetricNames)){
+      if(key!==metric)fact(boardMetricLabel(key,weighted,includeCharms),boardValue(key,huntScore(h,key,weighted)));
+    }
+    if(h.confirmedSentryMs!==h.sentryMs)fact('Sentry time with damage coverage',comparisonDuration(h.confirmedSentryMs));
+    fact('Sentry time %',formatSentryPercent(h.sentryPct));
+    fact('Poet max mana',formatPoetMana(h.context?.manaRange));
+    const vita=h.context?.vita;
+    fact('Max vita',vita ? (vita.low===vita.high ? huntNumber(vita.low) : huntNumber(vita.low)+'–'+huntNumber(vita.high)) : 'Insufficient coverage');
+    renderHuntParty(body,{members:h.roster},rankProfiles,'Sentry DPS',{bagBelowWeapon:true});
+    if(h.context)renderBestHuntBreakdown(body,h.id,h.context,h.revision);
+  });
+  return row.card;
 }
 
 function latestHuntStanding(h,ranks,metric,matches){
@@ -251,7 +248,7 @@ function renderHuntRanks(){
   const value=h=>order==='rank'?ranks.get(h.id):h[order];
   eligible.sort((a,b)=>compareValues(value(a),value(b),rankDescending)||ranks.get(a.id)-ranks.get(b.id));
   const rows=eligible.slice(0,rankLimit);
-  $('rankTable').replaceChildren(...rows.map(h=>rankHuntCard(h,ranks.get(h.id),metric,weighted,includeCharms)));
+  replaceBestHuntCards($('rankTable'),rows.map(h=>rankHuntCard(h,ranks.get(h.id),metric,weighted,includeCharms)));
   $('rankMore').hidden=rows.length>=eligible.length;
   $('rankSort').hidden=!rows.length;
   let direction=rankDescending?'Descending':'Ascending';
