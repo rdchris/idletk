@@ -3,6 +3,7 @@
 import argparse
 import fcntl
 import json
+import os
 from pathlib import Path, PurePosixPath
 import shutil
 import subprocess
@@ -62,6 +63,7 @@ def merge_file(name, local, previous, release, staging, resolutions):
 def stage_release(folder, staging, previous, release, resolutions):
     candidate = staging / PACKAGE_ROOT
     shutil.copytree(folder, candidate, symlinks=True)
+    changed = []
     for name in sorted(previous.keys() | release.keys()):
         old, new = previous.get(name), release.get(name)
         if old == new:
@@ -79,7 +81,61 @@ def stage_release(folder, staging, previous, release, resolutions):
         else:
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(new)
-    return candidate
+        changed.append(name)
+    return candidate, changed
+
+
+def check_candidate(candidate, release_version):
+    manifest = json.loads((candidate / MANIFEST).read_bytes())
+    if manifest["version"] != release_version:
+        raise ValueError("The merged manifest does not match the published version.")
+
+    resources = list(manifest.get("icons", {}).values())
+    action_icons = manifest.get("action", {}).get("default_icon", {})
+    resources.extend([action_icons] if isinstance(action_icons, str) else action_icons.values())
+    worker = manifest.get("background", {}).get("service_worker")
+    if worker:
+        resources.append(worker)
+    for name in resources:
+        if not (candidate / name).is_file():
+            raise ValueError(f"The merged extension is missing a manifest resource: {name}")
+
+
+def publish_release(folder, candidate, staging, changed):
+    # Keep Chrome's selected directory, including its macOS file-access metadata.
+    # Publish new resources first, then the manifest, then remove unused files.
+    resources = [name for name in changed if name != MANIFEST and (candidate / name).is_file()]
+    resources.sort(key=lambda name: (folder / name).exists())
+    removed = [name for name in changed if not (candidate / name).exists()]
+    ordered = resources + [MANIFEST] + removed + [Path(BASELINE)]
+    backup = staging / "rollback"
+    for name in ordered:
+        path = folder / name
+        if path.exists():
+            saved = backup / name
+            saved.parent.mkdir(parents=True, exist_ok=True)
+            os.link(path, saved)
+
+    applied = []
+    try:
+        for name in ordered:
+            path = folder / name
+            replacement = candidate / name
+            applied.append(name)
+            if replacement.is_file():
+                path.parent.mkdir(parents=True, exist_ok=True)
+                replacement.replace(path)
+            else:
+                path.unlink()
+    except (OSError, KeyboardInterrupt):
+        for name in reversed(applied):
+            path = folder / name
+            saved = backup / name
+            if saved.exists():
+                saved.replace(path)
+            else:
+                path.unlink(missing_ok=True)
+        raise
 
 
 def install(package, folder, previous_package, resolutions):
@@ -97,6 +153,7 @@ def install(package, folder, previous_package, resolutions):
     if version_key(release_version) < version_key(current_version):
         raise ValueError(f"Refusing to replace {current_version} with older release {release_version}.")
     if baseline.is_file() and previous == release:
+        check_candidate(folder, release_version)
         print(f"Poet companion {release_version} is already installed in {folder}")
         return
 
@@ -105,19 +162,12 @@ def install(package, folder, previous_package, resolutions):
         raise ValueError(f"An earlier installation left a backup at {backup}.")
     with TemporaryDirectory(prefix=".idletk-install-", dir=folder.parent) as directory:
         staging = Path(directory)
-        candidate = stage_release(folder, staging, previous, release, resolutions)
-        if version((candidate / MANIFEST).read_bytes()) != release_version:
-            raise ValueError("The merged manifest does not match the published version.")
+        candidate, changed = stage_release(folder, staging, previous, release, resolutions)
+        check_candidate(candidate, release_version)
         candidate_baseline = candidate / BASELINE
         candidate_baseline.unlink(missing_ok=True)
         shutil.copyfile(package, candidate_baseline)
-        folder.rename(backup)
-        try:
-            candidate.rename(folder)
-        except OSError:
-            backup.rename(folder)
-            raise
-        shutil.rmtree(backup)
+        publish_release(folder, candidate, staging, changed)
 
     print(f"Installed Poet companion {release_version} in {folder}")
 

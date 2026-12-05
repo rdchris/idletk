@@ -147,7 +147,7 @@ The job updates files in the installed checkout. After disconnecting from a hunt
 
 Run `python3 tools/package-extension.py` from the project folder to regenerate `IdleTK-Browser-Meter.zip` from the unpacked extension. Run `python3 tools/package-extension.py --check` to verify the ZIP’s version, file list, and contents against the source.
 
-For Chrome's existing unpacked folder on Chris's Mac, the release workflow installs the verified ZIP in place. The installer uses the previous published ZIP to retain local changes. Its first run takes that ZIP via `--previous-release`. Once a release is installed, click **Reload** on Poet companion in `chrome://extensions`.
+For Chrome's existing unpacked folder on Chris's Mac, the release workflow installs the verified ZIP in the directory Chrome already has access to. The installer checks that the merged files include the resources named in the manifest and uses the previous published ZIP to retain local changes. Its first run takes that ZIP via `--previous-release`. Once a release is installed, click **Reload** on Poet companion in `chrome://extensions`.
 
 ## Enable automatic commits and pushes on macOS
 
