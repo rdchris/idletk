@@ -40,6 +40,21 @@
   font: 700 21px Georgia, serif;
 }
 .archiveHuntRows { display: grid; gap: 16px; }
+#dreamweaverReturn:not([hidden]) {
+  display:flex;align-items:center;gap:clamp(8px,2vw,18px);margin-bottom:10px;padding:3px 12px 3px 4px;
+  background:radial-gradient(ellipse at 18% 80%,#3b2a4b,#211c28 75%);
+  border:1px solid #806752;border-radius:5px;color:#f0ddec;
+}
+#dreamweaverReturn strong {font:600 12px/1.3 system-ui;color:#ecd0a4}
+#dreamweaverReturn p {margin:4px 0;font:italic 16px/1.3 Georgia,serif}
+.returnWispsScene {
+  display:block;width:108px;height:78px;image-rendering:pixelated;
+  background:url("celebration/dreamweaver-wisps.png") left top no-repeat;
+}
+@media(prefers-reduced-motion:no-preference){
+  .returnWispsScene {animation:returnWisps 3.2s steps(40,end) 1}
+  @keyframes returnWisps {to{background-position-x:-4320px}}
+}
 .recentPodium {
   --medal: #f4cc72;
   display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px;
