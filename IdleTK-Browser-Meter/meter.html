@@ -21,14 +21,15 @@
     <p id="timerSummaryConnection" class="timerSummaryEmpty">Connect to IdleTK to see hunt and crafting timers.</p>
     <div id="timerSummaryHunt" class="timerSummaryGroup" hidden>
       <h3>Hunting <span id="timerSummaryCave"></span></h3>
-      <div class="simpleHuntClock"><dl class="timerSummaryReadings">
+      <div class="dreamweaverScene" aria-hidden="true"><span class="dreamweaverSprite"></span></div>
+      <dl class="timerSummaryReadings">
         <div class="timerSummaryXpReading">
           <dt>Full XP in</dt><dd id="timerSummaryXp">—</dd>
           <dd id="summaryXpCharm" class="xpCharmBonus" hidden></dd>
           <dd class="xpTimerTrack"><progress id="summaryXpProgress" class="timerProgress" hidden></progress></dd>
         </div>
         <div id="timerSummaryElapsed" hidden><dt>Hunt elapsed</dt><dd id="timerSummaryHuntTime">—</dd></div>
-      </dl><span class="dreamweaverSprite" aria-hidden="true"></span></div>
+      </dl>
     </div>
     <div id="timerSummaryCraft" class="timerSummaryGroup" hidden>
       <h3>Crafters</h3>
@@ -60,7 +61,7 @@
               </div>
             </div>
           </div>
-          <span class="dreamweaverSprite" aria-hidden="true"></span>
+          <div class="dreamweaverScene" aria-hidden="true"><span class="dreamweaverSprite"></span></div>
           <div class="huntEnemyReadings">
             <div class="huntXpReading">
               <div class="huntXpText">
@@ -326,6 +327,8 @@
     <p id="widgetOverkillHelp">When off, damage is capped at the target’s remaining HP.</p>
   </div>
   <div data-settings-for="crafterTimers" hidden>
+    <label>Full XP bar effect <select id="timerCompletionEffect"></select></label>
+    <label><input type="checkbox" id="showTimerDreamweaver" checked> Show Dreamweaver at full XP</label>
     <label>Hunt XP charm effect <select id="timerCharmStyle"><option value="gold">Gold glints</option><option value="fire">Forge flame</option><option value="embers">Embers</option><option value="lightning">Lightning</option><option value="water">Water</option><option value="frost">Frost</option></select></label>
     <label><input id="showHuntingPreview" type="checkbox" checked> Show party and cave preview</label>
     <label><input id="showCrafterBackdrops" type="checkbox" checked> Show crafting and digging backdrops when there’s room</label>

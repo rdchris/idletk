@@ -61,29 +61,87 @@
 #huntingEncounter .huntXpText {justify-content:center}
 #huntingEncounter:not([data-in-cave]) .timerOpponent,#huntingEncounter:not([data-has-party]) .timerParty,#crafterTimers[data-hide-preview] #huntingEncounter :is(.timerParty,.timerBoss,.timerVersus),.hidePortraits #huntingEncounter .timerParty {display:none}
 #crafterTimers {container-type:inline-size}
-#crafterTimers[data-xp-full] {--dreamweaver-width:clamp(80px,28cqi,132px)}
-.dreamweaverSprite {display:none}
-#crafterTimers[data-xp-full] .dreamweaverSprite {
-  display:block;width:var(--dreamweaver-width);aspect-ratio:108 / 78;pointer-events:none;image-rendering:pixelated;
+
+.dreamweaverScene {display:none}
+#crafterTimers[data-dreamweaver] :is(#detailedTimers,#simpleTimers) {grid-template-columns:minmax(0,1fr)}
+#crafterTimers[data-dreamweaver] .dreamweaverScene {
+  position:relative;display:grid;place-items:center;width:100%;min-width:0;aspect-ratio:3 / 2;
+  max-height:min(520px,64svh);container-type:size;overflow:hidden;pointer-events:none;
+  background:radial-gradient(ellipse at 50% 62%,#8a69b2c9 0%,#54337bad 42%,#21122be0 87%);
+}
+#crafterTimers[data-dreamweaver] #huntingEncounter .timerLineup {grid-area:1 / 1}
+#huntingEncounter .dreamweaverScene {
+  grid-area:1 / 1 / 2 / -1;align-self:stretch;z-index:2;backdrop-filter:grayscale(1) brightness(.48);
+}
+#simpleTimers .dreamweaverScene {margin:4px 0 6px;border:1px solid #77608d;border-radius:5px}
+.dreamweaverScene::before {
+  content:"";position:absolute;inset:-12%;opacity:.58;
+  background:radial-gradient(ellipse at 43% 66%,#d8b4ff70,transparent 48%),
+    radial-gradient(ellipse at 76% 29%,#9b60f16e,transparent 42%);
+}
+.dreamweaverSprite {
+  position:relative;width:min(91%,calc(97cqh * 108 / 78));aspect-ratio:108 / 78;image-rendering:pixelated;
   background:url("celebration/dreamweaver-wisps.png") left top / 4000% 100% no-repeat;
+  filter:drop-shadow(0 1px 0 #ddd0ffb0) drop-shadow(0 0 14px #bd93ec99);
 }
-.simpleHuntClock .dreamweaverSprite {--dreamweaver-width:72px;flex:none}
-#crafterTimers[data-xp-full] #huntingEncounter .huntFormation {
-  position:relative;grid-template-rows:minmax(calc(var(--dreamweaver-width) * 78 / 108),auto) auto;
+@media (prefers-reduced-motion:no-preference) {
+  #crafterTimers[data-dreamweaver] .dreamweaverScene::before {animation:dreamweaverGlow 3.2s ease-in-out}
+  #crafterTimers[data-dreamweaver] .dreamweaverSprite {animation:returnWisps 3.2s steps(40,end)}
+  @keyframes dreamweaverGlow {from {opacity:.25;transform:scale(.85)} 55% {opacity:.83;transform:scale(1.08)}}
+  /* A 40-frame strip travels 40 frame widths over a 39-frame positioning range. */
+  @keyframes returnWisps {to {background-position-x:calc(100% * 40 / 39)}}
 }
-#crafterTimers[data-xp-full] #huntingEncounter .huntFormation::before {
-  content:"";position:absolute;grid-area:1 / 1 / 2 / -1;inset:0;z-index:2;pointer-events:none;
-  backdrop-filter:grayscale(1) brightness(.54);
-  background:radial-gradient(ellipse at 57% 55%,#a492c133,transparent 62%);
+
+#crafterTimers:not([data-completion-effect="off"]) .xpTimerTrack[data-timer-complete] {
+  position:relative;padding-top:6px;
 }
-#huntingEncounter .huntFormation > .dreamweaverSprite {
-  position:absolute;grid-area:1 / 2 / 2 / 3;top:50%;left:50%;z-index:3;translate:-50% -50%;
-  filter:drop-shadow(0 1px 0 #d3c4fb66) drop-shadow(0 0 8px #a284d676);
+#crafterTimers:not([data-completion-effect="off"]) [data-timer-complete] > .timerProgress {
+  height:7px;color:#bf91ff;box-shadow:0 0 9px #a576f4bb;
 }
-@media(prefers-reduced-motion:no-preference) {
-  #crafterTimers[data-xp-full] .dreamweaverSprite {animation:returnWisps 3.2s steps(40,end) 1}
-  @keyframes returnWisps {to{background-position-x:calc(-40 * var(--dreamweaver-width))}}
+#crafterTimers:not([data-completion-effect="off"]) [data-timer-complete] > .timerProgress::-webkit-progress-value {
+  background:var(--xp-finish-fill,#ae75fa) left center / var(--xp-finish-step,auto) 100%;
 }
+#crafterTimers[data-completion-effect="pixel-burst"] [data-timer-complete] {
+  --xp-finish-fill:linear-gradient(90deg,#8239d1 0 20%,#b875fa 20% 50%,#edcbff 50% 65%,#a65fea 65%);
+  --xp-finish-step:18px;
+}
+#crafterTimers[data-completion-effect="rune-sweep"] [data-timer-complete] {
+  --xp-finish-fill:repeating-linear-gradient(135deg,#67319f 0 4px,#9660e1 4px 6px,#e2baff 6px 8px,#a16de5 8px 11px);
+}
+#crafterTimers[data-completion-effect="wisp-pulse"] [data-timer-complete] {
+  --xp-finish-fill:linear-gradient(90deg,#6833c3 0 20%,#b483ff 20% 40%,#edd9ff 40% 60%,#b483ff 60% 80%,#6833c3 80%);
+  --xp-finish-step:26px;
+}
+#crafterTimers:not([data-completion-effect="off"]) .xpTimerTrack[data-timer-complete]::after {
+  content:"";display:block;position:absolute;pointer-events:none;
+}
+#crafterTimers[data-completion-effect="pixel-burst"] [data-timer-complete]::after {
+  inset:auto 0 3px;height:9px;opacity:.72;
+  background:linear-gradient(90deg,transparent 0 11px,#f0ceff 11px 14px,transparent 14px) 0 0 / 47px 3px repeat-x,
+    linear-gradient(90deg,transparent 0 27px,#b885ff 27px 31px,transparent 31px) 8px 4px / 59px 3px repeat-x,
+    linear-gradient(90deg,transparent 0 7px,#dbc0ff 7px 9px,transparent 9px) 9px 6px / 31px 2px repeat-x;
+}
+#crafterTimers[data-completion-effect="rune-sweep"] [data-timer-complete]::after {
+  bottom:0;left:41%;width:18%;height:7px;
+  background:repeating-linear-gradient(90deg,transparent 0 2px,#eedbff 2px 4px,transparent 4px 7px);
+  mask-image:linear-gradient(90deg,transparent,#000 30%,#000 70%,transparent);
+}
+#crafterTimers[data-completion-effect="wisp-pulse"] [data-timer-complete]::after {
+  inset:auto 0 0;height:8px;
+  background:linear-gradient(90deg,transparent 0 4px,#fff1ff 4px 7px,transparent 7px) 0 0 / 43px 3px repeat-x,
+    linear-gradient(90deg,transparent 0 24px,#e2b7ff 24px 28px,transparent 28px) 0 4px / 43px 3px repeat-x;
+}
+@media (prefers-reduced-motion:no-preference) {
+  #crafterTimers:not([data-completion-effect="off"]) [data-timer-complete] > .timerProgress {animation:xpCompletionFlash 1.25s steps(5,end) 2}
+  #crafterTimers[data-completion-effect="pixel-burst"] [data-timer-complete]::after {animation:xpPixelBurst 1.4s steps(7,end) 2}
+  #crafterTimers[data-completion-effect="rune-sweep"] [data-timer-complete]::after {animation:xpRuneSweep 1.4s steps(16,end) 2}
+  #crafterTimers[data-completion-effect="wisp-pulse"] [data-timer-complete]::after {animation:xpWispPulse 1.45s steps(8,end) 2}
+  @keyframes xpCompletionFlash {32% {filter:brightness(1.55);box-shadow:0 0 15px #d8a9ff}}
+  @keyframes xpPixelBurst {from {opacity:.98;transform:translateY(3px)} to {opacity:0;transform:translateY(-7px)}}
+  @keyframes xpRuneSweep {from {left:0;opacity:.95} to {left:82%;opacity:.45}}
+  @keyframes xpWispPulse {50% {transform:translateY(-6px);opacity:.42;background-position-x:14px,-14px}}
+}
+
 @container(max-width:570px){#detailedTimers{grid-template-columns:minmax(0,1fr)}}
 #timerSummaryJobs {grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr))}
 #timerSummaryJobs b img {display:none}

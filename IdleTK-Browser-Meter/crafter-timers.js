@@ -184,16 +184,18 @@ function renderTimers() {
   const jobs=reading?.jobs;
   const rows=orderCrafterJobs(jobs || [],Math.max(0,now-(reading?.at ?? now)));
   const xp=huntingTimerValue(reading);
-  if ($('liveView').hidden || $('crafterTimers').hasAttribute('data-panel-minimized')) return;
-  $('crafterTimers').toggleAttribute('data-completion-alerts',localStorage.getItem(timerAlertsKey)!=='false');
+  const timers=$('crafterTimers');
+  if ($('liveView').hidden || timers.hasAttribute('data-panel-minimized')) return;
+  const {effect,dreamweaver}=readHuntCompletionPreferences();
+  if (timers.dataset.completionEffect!==effect) timers.dataset.completionEffect=effect;
   const list=$('crafterJobs'), empty=$('crafterEmpty');
   renderHuntingEncounter();
   setText($('huntEnemyXp'),xp);
   const bar=reading?.xpBar;
   const hasProgress=bar?.size>0 && Number.isFinite(bar.remaining);
   const huntReading=!!activeCave && reading?.cave===activeCave;
-  const xpFull=hasProgress && bar.remaining===0;
-  $('crafterTimers').toggleAttribute('data-xp-full',huntReading && xpFull);
+  const xpFull=huntReading && hasProgress && bar.remaining===0;
+  timers.toggleAttribute('data-dreamweaver',dreamweaver && xpFull);
   const bonus=reading?.charmBonus;
   const charmActive=huntReading && hasProgress && bar.remaining>0 && Number.isFinite(bonus) && bonus>0;
   for (const [progressId,bonusId] of [['huntXpProgress','huntXpCharm'],['summaryXpProgress','summaryXpCharm']]) {

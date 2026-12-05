@@ -1,5 +1,47 @@
 const timerTotemKey='timer-show-waking-totem';
-const timerAlertsKey='timer-completion-alerts';
+const legacyTimerAlertsKey='timer-completion-alerts';
+const timerCompletionEffectKey='timer-completion-effect';
+const timerDreamweaverKey='timer-show-dreamweaver';
+const timerCompletionEffects=new Map([
+  ['pixel-burst','Pixel burst'],['rune-sweep','Rune sweep'],['wisp-pulse','Wisp pulse'],['off','Off']
+]);
+
+function readHuntCompletionPreferences(){
+  const saved=localStorage.getItem(timerCompletionEffectKey);
+  const fallback=localStorage.getItem(legacyTimerAlertsKey)==='false'?'off':'pixel-burst';
+  return {
+    effect:timerCompletionEffects.has(saved)?saved:fallback,
+    dreamweaver:localStorage.getItem(timerDreamweaverKey)!=='false'
+  };
+}
+
+function bindHuntCompletionSettings(){
+  const effect=document.getElementById('timerCompletionEffect');
+  const dreamweaver=document.getElementById('showTimerDreamweaver');
+  if(!effect||!dreamweaver)return;
+  for(const [value,label] of timerCompletionEffects)effect.add(new Option(label,value));
+  function sync(){
+    const saved=readHuntCompletionPreferences();
+    effect.value=saved.effect;
+    dreamweaver.checked=saved.dreamweaver;
+  }
+  function apply(){
+    sync();
+    if(typeof renderTimers==='function')renderTimers();
+  }
+  effect.onchange=()=>{
+    localStorage.setItem(timerCompletionEffectKey,effect.value);
+    apply();
+  };
+  dreamweaver.onchange=()=>{
+    localStorage.setItem(timerDreamweaverKey,String(dreamweaver.checked));
+    apply();
+  };
+  window.addEventListener('storage',event=>{
+    if(!event.key||[legacyTimerAlertsKey,timerCompletionEffectKey,timerDreamweaverKey].includes(event.key))apply();
+  });
+  sync();
+}
 const timerIgnoreKey='timer-ignored-skills';
 const timerCatalogKey='timer-known-skills';
 
@@ -79,12 +121,10 @@ function updateTimerReminders(reading){
 }
 
 document.addEventListener('DOMContentLoaded',()=>{
+  bindHuntCompletionSettings();
   const totem=document.getElementById('showTimerTotem'),choices=document.getElementById('timerSkillChoices');
-  const alerts=document.getElementById('showTimerAlerts');
-  if(!totem||!choices||!alerts)return;
-  alerts.onchange=()=>localStorage.setItem(timerAlertsKey,String(alerts.checked));
+  if(!totem||!choices)return;
   function sync(){
-    alerts.checked=localStorage.getItem(timerAlertsKey)!=='false';
     totem.checked=localStorage.getItem(timerTotemKey)!=='false';
     const ids=timerSkillIds(timerCatalogKey);
     const ignored=new Set(timerSkillIds(timerIgnoreKey));
@@ -103,7 +143,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   });
   totem.onchange=()=>localStorage.setItem(timerTotemKey,String(totem.checked));
   window.addEventListener('storage',event=>{
-    if(!event.key||[timerCatalogKey,timerTotemKey,timerIgnoreKey,timerAlertsKey].includes(event.key))sync();
+    if(!event.key||[timerCatalogKey,timerTotemKey,timerIgnoreKey].includes(event.key))sync();
   });
   sync();
 });
