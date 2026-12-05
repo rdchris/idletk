@@ -82,6 +82,31 @@ test('event timers rank legendary drops and base health before the boss spawns',
   }
 });
 
+test('the hunting timer uses Chizao throughout the tomb before the boss spawns',()=>{
+  const {context,drawn}=reader();
+  const requested=[];
+  const guard={name:'Gate guard',isBoss:true,vita:900,drops:{loot:[{identifier:'relic'}]}};
+  const frame={source:{image:'Chizao atlas'},cutX:4,cutY:8,cutWidth:72,cutHeight:72};
+  let loaded=false;
+  const scene={
+    _mapId:'TK004800',currentZoneKey:()=>'chizao_tomb_zone',
+    cache:{json:{get:()=>({zone:{region:'Event'},mobs:{guard}})}},
+    inventorySystem:{getByIdentifier:()=>({rarityClass:'legendary'})},
+    monsters:[{alive:true,type:{identifier:'guard',isBoss:true}}],
+    textures:{exists:key=>loaded && key==='tomb_chizao',get:()=>({has:()=>true,get:()=>frame})},
+    ensureMobAtlasLoaded:key=>requested.push(key)
+  };
+  assert.equal(context.readHuntingBoss.call(scene),null);
+  assert.deepEqual(requested,['tomb_chizao']);
+  loaded=true;
+  for(const [map,key] of [['TK004800','chizao_tomb_zone'],['TK004879','chizaotomb7_zone']]){
+    scene._mapId=map;
+    scene.currentZoneKey=()=>key;
+    assert.deepEqual({...context.readHuntingBoss.call(scene)},{map,name:'Chizao',frameWidth:72,image});
+  }
+  assert.deepEqual(drawn,[['Chizao atlas',4,8,72,72,0,0,72,72],['Chizao atlas',4,8,72,72,0,0,72,72]]);
+});
+
 test('the hunting timer requests a missing boss atlas once the game loader is free',()=>{
   const {context}=reader();
   const requested=[];

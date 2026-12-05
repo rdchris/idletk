@@ -4,9 +4,14 @@ function readHuntingBoss() {
   const zoneKey=scene.currentZoneKey?.();
   const zone=zoneKey && scene.cache?.json?.get(zoneKey);
   const definitions=Object.entries(zone?.mobs ?? {});
-  const eventZone=zone?.zone?.region==='Event' || /^(?:(?:lost_mines|inner_mines|haunted_house|chizao_tomb|pirate_invasion|bluestone_war|winter_wonderland|thanksgiving_feast)_|(?:lostmines|hauntedhouse|chizaotomb|pirateinvasion|bluestonewar|winterwonderland|thanksgivingfeast)\d)/.test(zoneKey);
+  const chizaoTomb=/^(?:chizao_tomb|chizaotomb\d+)_zone$/.test(zoneKey);
+  const eventZone=zone?.zone?.region==='Event' || /^(?:(?:lost_mines|inner_mines|haunted_house|pirate_invasion|bluestone_war|winter_wonderland|thanksgiving_feast)_|(?:lostmines|hauntedhouse|pirateinvasion|bluestonewar|winterwonderland|thanksgivingfeast)\d)/.test(zoneKey);
   let boss=null, highestLevel=-Infinity;
-  if(eventZone){
+  if(chizaoTomb){
+    // All tomb tiers share Chizao's atlas, and the boss only spawns in the final chamber.
+    const identifier=definitions.find(([id])=>/(?:^|_)tomb_chizao$/.test(id))?.[0] || 'tomb_chizao';
+    boss={identifier,atlasKey:'tomb_chizao',label:'Chizao'};
+  }else if(eventZone){
     const items=scene.cache?.json?.get('items');
     const legendaryIds=new Set(Array.isArray(items)?items.filter(item=>item?.rarityClass==='legendary').map(item=>item.identifier):[]);
     function isLegendary(drop){
