@@ -67,6 +67,7 @@ function weaponTimerStatus(row) {
 function weaponTimerCard(row) {
   const weapon=rankWeapon(row.item), family=rankWeapon(row.key);
   const card=rankElement('li','weaponTimer');
+  card.title=row.owner+' · '+row.slot+' · '+weapon.label;
   const sprite=rankElement('span','weaponTimerArt');
   const icon=weapon.icon||family.icon;
   if (icon) {
@@ -167,7 +168,7 @@ function partyWeaponSummary(party,rows){
       });
     });
   }
-  return [...summary,...slots].map(({owner,slot,label})=>({owner,slot,label}));
+  return [...summary,...slots].map(({owner,slot,label,item})=>({owner,slot,label,hasTimer:!!item}));
 }
 
 function bindWeaponTimers() {
@@ -202,8 +203,9 @@ function bindWeaponTimers() {
     const key=JSON.stringify([loadout,note]);
     if(key!==lastLoadout){
       lastLoadout=key;
-      simple.replaceChildren(...loadout.map(({owner,slot,label})=>{
+      simple.replaceChildren(...loadout.map(({owner,slot,label,hasTimer})=>{
         const line=rankElement('span','arcWeapon');
+        line.toggleAttribute('data-has-timer',hasTimer);
         line.append(rankElement('b','',owner),document.createTextNode(' · '+(slot.startsWith('Bag')?slot+' · ':'')+label));
         return line;
       }));

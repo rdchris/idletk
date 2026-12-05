@@ -80,9 +80,11 @@
 </section>
 <section id="legendaryPanel" class="arcPanel" data-widget-damage data-dashboard-panel="Hunt loadout" data-compact-label="Gear" aria-labelledby="loadoutTitle">
   <div class="dashboardSectionHeader"><h2 id="loadoutTitle">Hunt loadout</h2></div>
+  <div class="loadoutStrip" role="group" aria-label="Equipped weapons and cooldowns">
   <div id="simpleWeapons" class="arcWeapons" aria-label="Party weapons"></div>
   <p id="weaponTimerMessage">Connect to IdleTK to see your weapons.</p>
   <ul id="weaponTimerList" aria-label="Live legendary weapon timers"></ul>
+  </div>
   <details id="weaponTimers" data-view-open class="weaponTimers">
   <summary>Legendary weapon details</summary>
   <div class="tablewrap"><table aria-label="Legendary weapon hunt totals"><thead><tr><th>Weapon</th><th>Owner</th><th>Total damage</th><th>Direct</th><th>Est. support</th><th>DPS</th><th>Natural procs</th><th>Forced procs</th><th>PPM</th><th>Time resting</th><th>Rest %</th></tr></thead><tbody id="weaponHuntStats"></tbody></table></div>
