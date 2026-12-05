@@ -3,7 +3,7 @@ const panelViewPreference = 'ledger-panel-views';
 const overviewViewKeys = ['damagePanel', 'xpRatePanel', 'xpBarPanel', 'huntTimePanel'];
 const dashboardViewKeys = new Set([...overviewViewKeys, 'crafterTimers', 'lootPanel',
   'consumablesPanel', 'uptimePanel', 'legendaryPanel', 'combatPanel', 'autoSkillsPanel']);
-const dashboardViewModes = [['simple', 'Normal'], ['detailed', 'Detailed'], ['minimal', 'Minimal']];
+const dashboardViewModes = [['detailed', 'Detailed'], ['simple', 'Normal'], ['minimal', 'Minimal']];
 const panelViewBindings = new WeakMap();
 
 function defaultPanelView(key, base) {
