@@ -61,17 +61,25 @@
 #huntingEncounter .huntXpText {justify-content:center}
 #huntingEncounter:not([data-in-cave]) .timerOpponent,#huntingEncounter:not([data-has-party]) .timerParty,#crafterTimers[data-hide-preview] #huntingEncounter :is(.timerParty,.timerBoss,.timerVersus),.hidePortraits #huntingEncounter .timerParty {display:none}
 #crafterTimers {container-type:inline-size}
-#crafterTimers[data-xp-full] {--dreamweaver-width:clamp(72px,25cqi,108px)}
+#crafterTimers[data-xp-full] {--dreamweaver-width:clamp(80px,28cqi,132px)}
 .dreamweaverSprite {display:none}
 #crafterTimers[data-xp-full] .dreamweaverSprite {
   display:block;width:var(--dreamweaver-width);aspect-ratio:108 / 78;pointer-events:none;image-rendering:pixelated;
   background:url("celebration/dreamweaver-wisps.png") left top / 4000% 100% no-repeat;
 }
 .simpleHuntClock .dreamweaverSprite {--dreamweaver-width:72px;flex:none}
-#crafterTimers[data-xp-full] #huntingEncounter .timerVersus {
-  display:grid;position:relative;min-height:calc(var(--dreamweaver-width) * 78 / 108);color:transparent;text-shadow:none;
+#crafterTimers[data-xp-full] #huntingEncounter .huntFormation {
+  position:relative;grid-template-rows:minmax(calc(var(--dreamweaver-width) * 78 / 108),auto) auto;
 }
-.timerVersus .dreamweaverSprite {position:absolute;top:50%;left:50%;z-index:2;translate:-50% -50%}
+#crafterTimers[data-xp-full] #huntingEncounter .huntFormation::before {
+  content:"";position:absolute;grid-area:1 / 1 / 2 / -1;inset:0;z-index:2;pointer-events:none;
+  backdrop-filter:grayscale(1) brightness(.54);
+  background:radial-gradient(ellipse at 57% 55%,#a492c133,transparent 62%);
+}
+#huntingEncounter .huntFormation > .dreamweaverSprite {
+  position:absolute;grid-area:1 / 2 / 2 / 3;top:50%;left:50%;z-index:3;translate:-50% -50%;
+  filter:drop-shadow(0 1px 0 #d3c4fb66) drop-shadow(0 0 8px #a284d676);
+}
 @media(prefers-reduced-motion:no-preference) {
   #crafterTimers[data-xp-full] .dreamweaverSprite {animation:returnWisps 3.2s steps(40,end) 1}
   @keyframes returnWisps {to{background-position-x:calc(-40 * var(--dreamweaver-width))}}
