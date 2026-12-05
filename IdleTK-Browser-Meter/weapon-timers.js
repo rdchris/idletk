@@ -65,12 +65,8 @@ function weaponTimerStatus(row) {
 }
 
 function weaponTimerCard(row) {
-  const {state,status}=weaponTimerStatus(row);
-  const seconds=ms=>Math.ceil(ms/1000)+'s';
-  const resting=row.rest>0;
   const weapon=rankWeapon(row.item), family=rankWeapon(row.key);
   const card=rankElement('li','weaponTimer');
-  card.dataset.state=state;
   const sprite=rankElement('span','weaponTimerArt');
   const icon=weapon.icon||family.icon;
   if (icon) {
@@ -79,12 +75,22 @@ function weaponTimerCard(row) {
   } else sprite.append(lootIcon(null,row.item));
   const body=rankElement('div','weaponTimerBody');
   body.append(rankElement('small','',row.owner+' · '+row.slot),rankElement('strong','',weapon.label));
-  const detail=[row.label];
-  if (row.charges!==null) detail.push(row.charges+'/8 charges');
-  if (row.active>0 && resting) detail.push('Rest '+seconds(row.rest));
-  body.append(rankElement('span','',detail.filter(Boolean).join(' · ')),rankElement('b','weaponTimerStatus',status));
+  body.append(rankElement('span'),rankElement('b','weaponTimerStatus'));
   card.append(sprite,body);
+  updateWeaponTimerCard(card,row);
   return card;
+}
+
+function updateWeaponTimerCard(card,row){
+  const {state,status}=weaponTimerStatus(row);
+  const detail=[row.label];
+  if(row.charges!==null)detail.push(row.charges+'/8 charges');
+  if(row.active>0&&row.rest>0)detail.push('Rest '+Math.ceil(row.rest/1000)+'s');
+  const body=card.lastElementChild;
+  card.dataset.state=state;
+  setText(body.children[2],detail.filter(Boolean).join(' · '));
+  setText(body.children[3],status);
+  body.children[2].title=body.children[2].textContent;
 }
 
 // Group by wielder and effect family. Multiple slots can share the same credited hits.
@@ -148,10 +154,7 @@ function observeWeaponRest(totals,previous,frame) {
 }
 
 function partyWeaponSummary(party,rows){
-  const slots=rows.map(row=>{
-    const rest=row.active>0&&row.rest>0?' · Rest '+Math.ceil(row.rest/1000)+'s':'';
-    return {...row,label:rankWeapon(row.item).label,status:weaponTimerStatus(row).status+rest};
-  });
+  const slots=rows.map(row=>({owner:row.owner,slot:row.slot,item:row.item,label:rankWeapon(row.item).label}));
   const summary=[];
   for(const member of party){
     const items=[member.item,...(recordedBagItems(member,true)||[])];
@@ -160,17 +163,19 @@ function partyWeaponSummary(party,rows){
       const match=slots.findIndex(row=>row.owner===member.name&&row.slot.startsWith('Bag')===Boolean(index)&&
         (row.item===item||rankWeapon(item).name===rankWeapon(row.item).name));
       summary.push(match>=0?slots.splice(match,1)[0]:{
-        owner:member.name,slot:index?'Bag '+index:'Held',label:rankWeapon(item).label,status:''
+        owner:member.name,slot:index?'Bag '+index:'Held',label:rankWeapon(item).label
       });
     });
   }
-  return [...summary,...slots].map(({owner,slot,label,status})=>({owner,slot,label,status}));
+  return [...summary,...slots].map(({owner,slot,label})=>({owner,slot,label}));
 }
 
 function bindWeaponTimers() {
   const panel=$('weaponTimers'),list=$('weaponTimerList'),message=$('weaponTimerMessage');
   const widget=$('legendaryPanel'),body=$('weaponHuntStats'),simple=$('simpleWeapons');
   let busy=false,last='',lastStats='',lastLoadout='',previous=null;
+  let displayGeneration,lastSeen=0,acceptedSlots=null,pendingSlots=null;
+  const cards=new Map();
   function visible() {
     return !document.hidden&&!widget.closest('[hidden],[data-panel-minimized]');
   }
@@ -197,20 +202,46 @@ function bindWeaponTimers() {
     const key=JSON.stringify([loadout,note]);
     if(key!==lastLoadout){
       lastLoadout=key;
-      simple.replaceChildren(...loadout.map(({owner,slot,label,status})=>{
+      simple.replaceChildren(...loadout.map(({owner,slot,label})=>{
         const line=rankElement('span','arcWeapon');
         line.append(rankElement('b','',owner),document.createTextNode(' · '+(slot.startsWith('Bag')?slot+' · ':'')+label));
-        if(status)line.append(rankElement('small','',status));
         return line;
       }));
       if(!loadout.length)simple.textContent=note||'Waiting for party loadout.';
     }
     if (signature===last) return;
-    last=signature;message.textContent=note;message.hidden=!note;list.replaceChildren(...(rows||[]).map(weaponTimerCard));
+    last=signature;message.textContent=note;message.hidden=!note;
+    const seen=new Set();
+    for(const row of rows||[]){
+      const key=JSON.stringify([row.owner,row.slot,row.item,row.key]);
+      let card=cards.get(key);
+      if(!card){
+        card=weaponTimerCard(row);cards.set(key,card);list.append(card);
+      }else updateWeaponTimerCard(card,row);
+      seen.add(key);
+    }
+    for(const [key,card] of cards)if(!seen.has(key)){card.remove();cards.delete(key)}
+  }
+  function unavailable(){
+    if(!visible())return;
+    if(!cards.size)display(null);
+    else if(Date.now()-lastSeen>4000){
+      for(const card of cards.values()){
+        setText(card.lastElementChild.children[2],'');
+        setText(card.lastElementChild.children[3],'Awaiting reading');
+        card.dataset.state='waiting';
+      }
+      last='';
+    }
   }
   async function refresh() {
     if (busy) return;
+    if(displayGeneration!==generation){
+      displayGeneration=generation;acceptedSlots=pendingSlots=null;
+      lastSeen=0;last='';display(null);
+    }
     if (!ready||!activeCave) {
+      acceptedSlots=pendingSlots=null;
       previous=null;
       if(visible())display(null);
       return;
@@ -225,12 +256,16 @@ function bindWeaponTimers() {
       if(sameCapture()&&frame?.room===room&&Number.isFinite(frame.now)&&Array.isArray(frame.rows)){
         const prior=previous?.capture===capture&&previous.segment===segment&&previous.epoch===epoch&&previous.token===token?previous:null;
         previous={...observeWeaponRest(capture.weaponRest??=new Map(),prior,frame),capture,segment,epoch,token};
-        if(visible())display(frame.rows);
+        if(visible()){
+          const slots=JSON.stringify(frame.rows.map(r=>[r.owner,r.slot,r.item,r.key]).sort());
+          if(acceptedSlots===null||slots===acceptedSlots||slots===pendingSlots){
+            acceptedSlots=slots;pendingSlots=null;lastSeen=Date.now();display(frame.rows);
+          }else pendingSlots=slots;
+        }
       }else{
-        previous=null;
-        if(visible())display(null);
+        previous=null;unavailable();
       }
-    } catch {previous=null;if(visible())display(null)}
+    } catch {previous=null;unavailable()}
     finally {busy=false}
   }
   panel.addEventListener('toggle',refresh);

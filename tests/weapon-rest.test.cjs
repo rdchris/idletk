@@ -74,11 +74,29 @@ test('unsampled hunts do not dilute cooldown percentage or turn missing readings
   assert.equal(result.older, null);
 });
 
-test('compact loadout keeps ordinary weapons and separate cooldowns for duplicate relics', () => {
+test('loadout summary keeps ordinary weapons and distinct relic slots without countdowns', () => {
   const meter=loadMeter();
   meter.rankWeapon=item=>({name:item,label:item});
   const party=[{name:'Sonia',item:'staff',bagReading:'["leaf","leaf"]'},{name:'Ally',item:'spear'}];
   const slots=[1200,3500].map((rest,i)=>({owner:'Sonia',slot:'Bag '+(i+1),item:'leaf',rest,active:0,charges:null}));
-  const result=Array.from(meter.partyWeaponSummary(party,slots),r=>[r.owner,r.label,r.status]);
-  assert.deepEqual(result,[['Sonia','staff',''],['Sonia','leaf','Resting · 2s'],['Sonia','leaf','Resting · 4s'],['Ally','spear','']]);
+  const result=Array.from(meter.partyWeaponSummary(party,slots),r=>[r.owner,r.label,r.slot,Object.hasOwn(r,"status")]);
+  assert.deepEqual(result,[['Sonia','staff','Held',false],['Sonia','leaf','Bag 1',false],['Sonia','leaf','Bag 2',false],['Ally','spear','Held',false]]);
+});
+
+test('auto skills retain confirmed settings through scene gaps and reset on reconnect',()=>{
+  const ctx=vm.createContext({document:{addEventListener(){}}});
+  vm.runInContext(readFileSync(path.join(__dirname,'../IdleTK-Browser-Meter/timer-reminders.js'),'utf8'),ctx);
+  const value=()=>vm.runInContext('skillSnapshot?.skills[0]?.auto',ctx);
+  const reading=auto=>({skills:[{id:'heal',auto}],totem:null});
+  ctx.observeAutoSkills(reading(true),1);
+  ctx.observeAutoSkills(null,1);
+  ctx.observeAutoSkills(reading(false),1);
+  assert.equal(value(),true);
+  ctx.observeAutoSkills(reading(true),1);
+  ctx.observeAutoSkills(reading(false),1);
+  assert.equal(value(),true);
+  ctx.observeAutoSkills(reading(false),1);
+  assert.equal(value(),false);
+  ctx.observeAutoSkills(null,2);
+  assert.equal(value(),undefined);
 });

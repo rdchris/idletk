@@ -247,9 +247,10 @@ async function pollHunt(){
     const observation=result.result?.value;
     if(token!==generation)return;
     const [character,location,crafters,charmBonus]=observation || [];
-    timerReading=character ? {generation:token,at:crafters?.at ?? Date.now(),jobs:crafters?.jobs,
-      reminders:character.timerReminders,xpBar:character.xpBar,cave:location?.cave,charmBonus} : null;
     if(!observation)return;
+    observeAutoSkills(character?.timerReminders,token);
+    timerReading=character ? {generation:token,at:crafters?.at ?? Date.now(),jobs:crafters?.jobs,
+      xpBar:character.xpBar,cave:location?.cave,charmBonus} : null;
     if(sceneProbeId){
       const id=sceneProbeId;sceneProbeId='';
       await cmd('Debugger.removeBreakpoint',{breakpointId:id}).catch(()=>{});

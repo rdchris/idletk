@@ -13,6 +13,21 @@ function timerSkillName(id){
   return id.replace(/_(poet|rogue|warrior|mage)$/,'').replaceAll('_',' ').replace(/\b\w/g,c=>c.toUpperCase());
 }
 
+// Polls can land between scenes. Confirm a changed skill list on two scene
+// readings, rather than counting timer redraws as additional observations.
+let skillSnapshot=null,pendingSkillState=null,skillSession=null;
+function observeAutoSkills(reading,session){
+  if(session!==skillSession){
+    skillSession=session;skillSnapshot=null;pendingSkillState=null;
+  }
+  if(!Array.isArray(reading?.skills))return;
+  const skills=reading.skills.map(({id,auto})=>({id,auto})).sort((a,b)=>a.id.localeCompare(b.id));
+  const next={skills,totem:reading.totem};
+  const signature=JSON.stringify(next);
+  if(!skillSnapshot||signature===pendingSkillState)skillSnapshot=next;
+  pendingSkillState=signature;
+}
+
 function updateTimerReminders(reading){
   const skills=reading?.skills;
   if(Array.isArray(skills)){
