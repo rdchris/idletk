@@ -552,14 +552,6 @@ function renderRecentComparison(){
   const {latest,recentScopes,leaders}=huntArchive, rows=$('recapRunRows');
   rows.replaceChildren();
   $('recapRuns').hidden=!latest;
-  const summon=$('dreamweaverReturn');
-  summon.hidden=!latest;
-  if(latest && summon.dataset.hunt!==latest.id){
-    summon.dataset.hunt=latest.id;
-    const art=document.createElement('span');
-    art.className='returnWispsScene';
-    $('returnWisps').replaceChildren(art);
-  }
   refreshRecentPair();
   if(!latest){hideRecentPodium();return}
   const metric=$('recentMetric').value,weighted=$('recentBasis').value==='mana';

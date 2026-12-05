@@ -191,12 +191,15 @@ function renderTimers() {
   setText($('huntEnemyXp'),xp);
   const bar=reading?.xpBar;
   const hasProgress=bar?.size>0 && Number.isFinite(bar.remaining);
+  const huntReading=!!activeCave && reading?.cave===activeCave;
+  const xpFull=hasProgress && bar.remaining===0;
+  $('huntingEncounter').toggleAttribute('data-xp-full',huntReading && xpFull);
   const bonus=reading?.charmBonus;
-  const charmActive=hasProgress && bar.remaining>0 && !!activeCave && reading.cave===activeCave && Number.isFinite(bonus) && bonus>0;
+  const charmActive=huntReading && hasProgress && bar.remaining>0 && Number.isFinite(bonus) && bonus>0;
   for (const [progressId,bonusId] of [['huntXpProgress','huntXpCharm'],['summaryXpProgress','summaryXpCharm']]) {
     const element=$(progressId),label=$(bonusId);
     element.hidden=!hasProgress;
-    element.parentElement.toggleAttribute('data-timer-complete',!element.hidden && bar.remaining===0);
+    element.parentElement.toggleAttribute('data-timer-complete',xpFull);
     element.parentElement.toggleAttribute('data-xp-charm',charmActive);
     label.hidden=!charmActive;
     setText(label,charmActive?'+'+bonus+'% charm XP':'');
