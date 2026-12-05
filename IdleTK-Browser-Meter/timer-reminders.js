@@ -37,37 +37,41 @@ function updateTimerReminders(reading){
   const ignored=new Set(timerSkillIds(timerIgnoreKey));
   const rail=document.getElementById('autoSkillReadings');
   if(!rail)return;
-  const totem=localStorage.getItem(timerTotemKey)==='false'?null:reading?.totem;
-  const state=JSON.stringify([skills,totem?.on,[...ignored]]);
+  const watchTotem=localStorage.getItem(timerTotemKey)!=='false';
+  const state=JSON.stringify([skills,reading?.totem?.on,watchTotem,[...ignored]]);
   if(rail.dataset.state===state)return;
   rail.dataset.state=state;
   const controls=[];
-  if(totem)controls.push(skillChip('Waking Totem',totem.on));
+  if(watchTotem && reading?.totem?.on===false){
+    controls.push(offAlert('Waking Totem',()=>localStorage.setItem(timerTotemKey,'false')));
+  }
   for(const {id,auto} of skills||[]){
-    if(!auto&&ignored.has(id))continue;
-    const chip=skillChip(timerSkillName(id),auto);
-    if(auto===false)chip.append(action('Hide',()=>{
-      ignored.add(id);localStorage.setItem(timerIgnoreKey,JSON.stringify([...ignored]));
+    if(auto!==false || ignored.has(id))continue;
+    controls.push(offAlert(timerSkillName(id),()=>{
+      const hidden=new Set(timerSkillIds(timerIgnoreKey));
+      hidden.add(id);
+      localStorage.setItem(timerIgnoreKey,JSON.stringify([...hidden]));
     }));
-    controls.push(chip);
   }
   rail.replaceChildren(...controls);
-  if(!controls.length)rail.textContent=skills?'No visible auto skills.':'Waiting for skill readings.';
+  if(!controls.length)rail.textContent=skills?'No auto skills need attention.':'Waiting for skill readings.';
   const restore=document.getElementById('restoreAutoSkills');
-  restore.hidden=!ignored.size;
-  restore.onclick=()=>{localStorage.setItem(timerIgnoreKey,'[]');updateTimerReminders(reading)};
-  function skillChip(name,on){
-    const chip=document.createElement('span');chip.className='arcSkill';
+  restore.hidden=!ignored.size && watchTotem;
+  restore.onclick=()=>{
+    localStorage.setItem(timerIgnoreKey,'[]');
+    localStorage.setItem(timerTotemKey,'true');
+    updateTimerReminders(reading);
+  };
+  function offAlert(name,hide){
+    const chip=document.createElement('span');chip.className='arcSkill autoOff';
     const label=document.createElement('strong'),status=document.createElement('span');
     label.textContent=name;
-    status.textContent=on?'Auto on':'Auto off';
-    chip.classList.toggle('autoOff',on===false);
-    chip.append(label,status);
+    status.textContent='Auto off';
+    const button=document.createElement('button');button.type='button';button.textContent='Hide';
+    button.setAttribute('aria-label','Hide '+name+' alerts');
+    button.onclick=()=>{hide();updateTimerReminders(reading)};
+    chip.append(label,status,button);
     return chip;
-  }
-  function action(label,callback){
-    const button=document.createElement('button');button.type='button';button.textContent=label;
-    button.onclick=()=>{callback();updateTimerReminders(reading)};return button;
   }
 }
 
