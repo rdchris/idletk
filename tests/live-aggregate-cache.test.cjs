@@ -106,7 +106,7 @@ test('live widgets can read both damage modes from the same snapshot', () => {
   assert.equal(ui.run("damageView(hunt.rows,'Outgoing',false).skillsFor('Sonia')[0].damage"),200);
 });
 
-test('live uptime shows only chosen effects and minimizes when the last one is removed', () => {
+test('live uptime shows chosen effects or an empty selection message', () => {
   const ui=meter();
   ui.run(`
     const tracked={buff:new Map(),debuff:new Map()};
@@ -124,7 +124,7 @@ test('live uptime shows only chosen effects and minimizes when the last one is r
     renderLiveUptime(10000,true);
   `);
   const reading=()=>Array.from(ui.run("[panelState.get('uptimePanel'),$('simpleUptime').textContent,$('uptimeSummary').textContent]"));
-  assert.deepEqual(reading(),[true,'','']);
+  assert.deepEqual(reading(),[true,'No effects selected','No effects selected']);
   assert.deepEqual(Array.from(ui.run("choices.get('buff')")),['wisdom_of_the_ages','otherBuff']);
 
   ui.run("tracked.buff.set('wisdom_of_the_ages','Enlightened'); renderLiveUptime(10000)");
@@ -133,7 +133,7 @@ test('live uptime shows only chosen effects and minimizes when the last one is r
   assert.deepEqual(Array.from(ui.run("details.get('debuff')")),[]);
 
   ui.run('tracked.buff.clear(); renderLiveUptime(10000)');
-  assert.deepEqual(reading(),[true,'','']);
+  assert.deepEqual(reading(),[true,'No effects selected','No effects selected']);
 });
 
 test('damage pie slices extend to the center and report the selected share', () => {

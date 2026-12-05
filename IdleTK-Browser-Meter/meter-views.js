@@ -123,7 +123,7 @@ const meterNavigation=createLedgerNavigation(libraryBar,{
 });
 let settingsOpenedFromLive=false;
 const minimizedPreference='ledger-minimized-panels',minimizedRow=$('minimizedPanels');
-let minimizedPanels=new Set();
+let dashboardPanelPreferences=new Map();
 const emptyDashboardPanels=new Set();
 $('huntViewControl').append(bindPanelView(null,'Hunt Results',{controls:'meterMetrics',keys:overviewViewKeys}));
 window.addEventListener('storage',event=>{
@@ -161,13 +161,8 @@ const panelControls=[...document.querySelectorAll('[data-dashboard-panel]')].map
   if(!actions.parentElement)header.append(actions);
   minimizedRow.append(restore);
   minimize.onclick=()=>setDashboardPanelMinimized(panel.id,true,restore);
-  restore.onclick=()=>{
-    if(configure&&emptyDashboardPanels.has(panel.id)){
-      if(minimizedPanels.has(panel.id))setDashboardPanelMinimized(panel.id,false);
-      configure.click();
-    }else setDashboardPanelMinimized(panel.id,false,minimize);
-  };
-  return {panel,restore,configure};
+  restore.onclick=()=>setDashboardPanelMinimized(panel.id,false,minimize);
+  return {panel,minimize,restore,configure};
 });
 const dashboard=$('main'),dashboardRowSelector=':scope > [data-dashboard-row]';
 const dashboardRowOrderKey='ledger-dashboard-row-order';
@@ -259,10 +254,11 @@ widgetSettingsDialog.addEventListener('close',()=>{
   const controls=panelControls.find(({panel})=>panel.id===configuredWidget);
   if(controls)(controls.restore.hidden?controls.configure:controls.restore)?.focus({preventScroll:true});
 });
-function readMinimizedPanels(){
+function readDashboardPanelPreferences(){
   try{
     const saved=JSON.parse(localStorage.getItem(minimizedPreference));
-    minimizedPanels=new Set(Array.isArray(saved)?saved:[]);
+    // Older releases saved only a list of explicitly minimized panels.
+    dashboardPanelPreferences=new Map(Array.isArray(saved)?saved.map(id=>[id,true]):Object.entries(saved??{}));
   }catch{}
 }
 function fitMinimizedRow(){
@@ -273,17 +269,12 @@ function fitMinimizedRow(){
 function updateDashboardPanels(){
   let hasMinimized=false;
   let focus;
-  for(const {panel,restore,configure} of panelControls){
-    const empty=emptyDashboardPanels.has(panel.id);
-    const minimized=empty||minimizedPanels.has(panel.id);
+  for(const {panel,minimize,restore} of panelControls){
+    const minimized=dashboardPanelPreferences.get(panel.id)??emptyDashboardPanels.has(panel.id);
     if(minimized&&panel.contains(document.activeElement))focus=restore;
-    if(!minimized&&document.activeElement===restore)focus=configure;
+    if(!minimized&&document.activeElement===restore)focus=minimize;
     panel.toggleAttribute('data-panel-minimized',minimized);
     restore.hidden=!minimized;
-    restore.title=(empty?'Configure ':'Restore ')+panel.dataset.dashboardPanel;
-    restore.setAttribute('aria-label',restore.title);
-    restore.setAttribute('aria-controls',empty?widgetSettingsDialog.id:panel.id);
-    if(empty)restore.setAttribute('aria-haspopup','dialog');else restore.removeAttribute('aria-haspopup');
     hasMinimized||=minimized;
   }
   minimizedRow.hidden=$('liveView').hidden||!hasMinimized;
@@ -296,9 +287,9 @@ function setDashboardPanelEmpty(id,empty){
   updateDashboardPanels();
 }
 function setDashboardPanelMinimized(id,minimized,focus){
-  readMinimizedPanels();
-  if(minimized)minimizedPanels.add(id);else minimizedPanels.delete(id);
-  try{localStorage.setItem(minimizedPreference,JSON.stringify([...minimizedPanels]))}catch{}
+  readDashboardPanelPreferences();
+  dashboardPanelPreferences.set(id,minimized);
+  try{localStorage.setItem(minimizedPreference,JSON.stringify(Object.fromEntries(dashboardPanelPreferences)))}catch{}
   updateDashboardPanels();
   renderTimers();
   draw(true);
@@ -306,7 +297,7 @@ function setDashboardPanelMinimized(id,minimized,focus){
 }
 window.addEventListener('storage',event=>{
   if(event.key!==minimizedPreference&&event.key!==null)return;
-  readMinimizedPanels();
+  readDashboardPanelPreferences();
   updateDashboardPanels();
   renderTimers();
   draw(true);
@@ -317,7 +308,7 @@ window.addEventListener('panelviewchange',()=>{
   renderTimers();
   redrawMeterPreferences();
 });
-readMinimizedPanels();
+readDashboardPanelPreferences();
 updateDashboardPanels();
 new ResizeObserver(([entry])=>{
   $('liveView').style.setProperty('--ledger-nav-height',entry.borderBoxSize[0].blockSize+'px');

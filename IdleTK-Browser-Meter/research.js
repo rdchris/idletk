@@ -183,7 +183,7 @@ function renderLiveUptime(time,choosing=$('widgetSettings').open&&!$('uptimeEffe
       readings.push(kind+' · '+liveEffectName(key)+' '+effectShare(clock.effects[key]||0,clock.observedMs));
     }
   }
-  const tracked=readings.join('  |  ');
+  const tracked=readings.join('  |  ')||'No effects selected';
   setText($('simpleUptime'),tracked);
   setText($('uptimeSummary'),tracked);
   const panel=$('uptimePanel');
@@ -556,7 +556,7 @@ function draw(force=false){
   const idle=ready?!activeCave&&!live.rows.size:!hasHunt;
   $('meterIdle').hidden=!idle;
   $('huntDashboard').hidden=idle;
-  $('uptimePanel').hidden=idle;
+  $('uptimePanel').hidden=idle&&dashboardPanelPreferences.get('uptimePanel')!==false;
   $('combatPanel').hidden=idle;
   $('lootPanel').hidden=idle;
   const supplies=waiting?(live.idleSupplies?.generation===generation?live.idleSupplies:{}):live;
