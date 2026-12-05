@@ -402,3 +402,18 @@ test('the cap-reaching kill fixes the XP checkpoint across later kills, room cha
     }
   }
 });
+
+test('Live Hunt navigation is opt-in and fires once per cave entry',()=>{
+  const env=loadArchive(),visits=[];
+  let enabled=false;
+  env.localStorage={getItem:()=>String(enabled)};
+  env.selectView=view=>visits.push(view);
+  env.state={};env.resetLiveHunt=env.startTimer=env.stopTimer=()=>{};
+  vm.runInContext("const caveMaps=new Map([['town',''],['cave','Rat'],['room2','Rat']]);observeBoundary('cave|',0,0)",env);
+  assert.deepEqual(visits,[]);
+  enabled=true;
+  for(const room of ['town|','cave|','cave|','room2|','sentry|cave']){
+    env.observeBoundary(room,0,0);
+  }
+  assert.deepEqual(visits,['live']);
+});

@@ -258,6 +258,8 @@ function selectView(view,huntId){
   if(exact?current!==hash:current.split('/')[0]!=='#'+view)setArchiveRoute(hash);
 }
 function showCompletedHunt(id){
+  // A previous hunt can finish archiving after the next cave has opened.
+  if(ready && activeCave && id!==huntId && localStorage.getItem('ledger-live-on-hunt-start')==='true')return;
   if(!$('liveView').hidden||meterNavigation.current==='recent-hunts'){
     selectView('recent-hunts',id);
     window.scrollTo(0,0);

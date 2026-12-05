@@ -151,7 +151,9 @@ function observeBoundary(room,stamp,time){
     if(activeCave&&activeCave!==cave){rotateSegment(time,true,true);newHuntIdentity();resetLiveHunt();began=0;time=0}
     if(cave===''){if(activeCave!=='')stopTimer();activeCave=cave;return time}
     if(activeCave===''){live.elapsed=0;began=0;time=0;started=Date.now();startTimer()}
+    const enteringHunt=activeCave!==cave;
     activeCave=cave;
+    if(enteringHunt && globalThis.localStorage?.getItem('ledger-live-on-hunt-start')==='true')selectView('live');
   }
   if(context&&room!==context)rotateSegment(time);
   return time;

@@ -30,4 +30,15 @@ if(updateStartView){
   updateStartView.value=localStorage.getItem('ledger-update-start-view')==='remember'?'remember':'live';
   updateStartView.onchange=()=>localStorage.setItem('ledger-update-start-view',updateStartView.value);
 }
+const liveOnHuntStart=document.getElementById('liveOnHuntStart');
+if(liveOnHuntStart){
+  function syncHuntStartSetting(){
+    liveOnHuntStart.checked=localStorage.getItem('ledger-live-on-hunt-start')==='true';
+  }
+  syncHuntStartSetting();
+  liveOnHuntStart.onchange=()=>localStorage.setItem('ledger-live-on-hunt-start',String(liveOnHuntStart.checked));
+  window.addEventListener('storage',event=>{
+    if(!event.key || event.key==='ledger-live-on-hunt-start')syncHuntStartSetting();
+  });
+}
 setupGlobalPanelViews();
