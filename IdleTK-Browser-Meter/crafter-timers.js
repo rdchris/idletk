@@ -193,7 +193,7 @@ function renderTimers() {
   const hasProgress=bar?.size>0 && Number.isFinite(bar.remaining);
   const huntReading=!!activeCave && reading?.cave===activeCave;
   const xpFull=hasProgress && bar.remaining===0;
-  $('huntingEncounter').toggleAttribute('data-xp-full',huntReading && xpFull);
+  $('crafterTimers').toggleAttribute('data-xp-full',huntReading && xpFull);
   const bonus=reading?.charmBonus;
   const charmActive=huntReading && hasProgress && bar.remaining>0 && Number.isFinite(bonus) && bonus>0;
   for (const [progressId,bonusId] of [['huntXpProgress','huntXpCharm'],['summaryXpProgress','summaryXpCharm']]) {
