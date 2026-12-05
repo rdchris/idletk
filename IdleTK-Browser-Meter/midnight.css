@@ -12,14 +12,6 @@
 .arcSkill>span {font-size:12px;white-space:nowrap}
 .arcSkill.autoOff {background:#442816;color:#fff2dc;border-color:#de9853}
 .arcSkill.autoOff>span {color:#ffce88;font-weight:700}
-.arcBars {display:inline-flex;align-items:center;gap:6px;color:var(--theme-label,#dbc7a8);font:600 12px/1.2 system-ui,sans-serif}
-#timerBarStyle {
-  padding:4px 8px;border-radius:4px;
-  border:1px solid var(--theme-trim,#8e6649);color:var(--theme-text,#f4dfbe);
-  background-color:var(--theme-control,#39281e);font:inherit;
-}
-#timerBarStyle:hover {background-color:var(--theme-hover,#543b2b)}
-#timerBarStyle:focus-visible {outline:2px solid var(--amber,#e4bc87);outline-offset:2px}
 /* Keep the dropdown in the meter window while Chrome handles selection and focus. */
 @supports (appearance:base-select) {
   .dashboardSelect,.dashboardSelect::picker(select) {appearance:base-select}
@@ -40,7 +32,7 @@
 #crafterJobs li div {grid-area:1/2;min-width:0}
 #crafterJobs li div :is(strong,span,small){font-size:11px;line-height:1.2}
 #crafterJobs li>b {grid-area:1/3;text-align:right;font-size:12px}
-#crafterJobs li>progress {grid-area:2/2/3/4;width:100%}
+#crafterJobs li>.timerBar {grid-area:2/2/3/4;width:100%}
 #detailedTimers .huntingEncounter {padding:0;overflow:hidden}
 #huntingEncounter .huntFormation {container-type:inline-size;display:grid;grid-template: auto auto / minmax(0,1.35fr) auto minmax(0,1fr);justify-content:stretch;align-items:end;background:linear-gradient(115deg,#263d44 0 49%,#b48e5e 49.3%,#493032 49.9%,#38272c)}
 #huntingEncounter .timerLineup,#huntingEncounter .timerEnemy {display:flex;flex-direction:column-reverse;align-items:center;text-align:center;min-width:0;max-width:none}
@@ -92,13 +84,11 @@
   @keyframes returnWisps {to {background-position-x:calc(100% * 40 / 39)}}
 }
 
-#crafterTimers:not([data-completion-effect="off"]) .xpTimerTrack[data-timer-complete] {
-  position:relative;padding-top:6px;
+#crafterTimers:not([data-completion-effect="off"]) [data-timer-complete] .timerBarTrack {
+  border-color:#bf91ff;box-shadow:0 0 9px #a576f4bb;
 }
-#crafterTimers:not([data-completion-effect="off"]) [data-timer-complete] > .timerProgress {
-  height:7px;color:#bf91ff;box-shadow:0 0 9px #a576f4bb;
-}
-#crafterTimers:not([data-completion-effect="off"]) [data-timer-complete] > .timerProgress::-webkit-progress-value {
+#crafterTimers:not([data-completion-effect="off"]) [data-timer-complete] .timerBarTrack::after {
+  content:"";position:absolute;inset:0;pointer-events:none;opacity:.48;
   background:var(--xp-finish-fill,#ae75fa) left center / var(--xp-finish-step,auto) 100%;
 }
 #crafterTimers[data-completion-effect="pixel-burst"] [data-timer-complete] {
@@ -113,7 +103,7 @@
   --xp-finish-step:26px;
 }
 #crafterTimers:not([data-completion-effect="off"]) .xpTimerTrack[data-timer-complete]::after {
-  content:"";display:block;position:absolute;pointer-events:none;
+  content:"";display:block;position:absolute;pointer-events:none;z-index:1;
 }
 #crafterTimers[data-completion-effect="pixel-burst"] [data-timer-complete]::after {
   inset:auto 0 3px;height:9px;opacity:.72;
@@ -132,7 +122,7 @@
     linear-gradient(90deg,transparent 0 24px,#e2b7ff 24px 28px,transparent 28px) 0 4px / 43px 3px repeat-x;
 }
 @media (prefers-reduced-motion:no-preference) {
-  #crafterTimers:not([data-completion-effect="off"]) [data-timer-complete] > .timerProgress {animation:xpCompletionFlash 1.25s steps(5,end) 2}
+  #crafterTimers:not([data-completion-effect="off"]) [data-timer-complete] .timerBarTrack {animation:xpCompletionFlash 1.25s steps(5,end) 2}
   #crafterTimers[data-completion-effect="pixel-burst"] [data-timer-complete]::after {animation:xpPixelBurst 1.4s steps(7,end) 2}
   #crafterTimers[data-completion-effect="rune-sweep"] [data-timer-complete]::after {animation:xpRuneSweep 1.4s steps(16,end) 2}
   #crafterTimers[data-completion-effect="wisp-pulse"] [data-timer-complete]::after {animation:xpWispPulse 1.45s steps(8,end) 2}
@@ -143,29 +133,8 @@
 }
 
 @container(max-width:570px){#detailedTimers{grid-template-columns:minmax(0,1fr)}}
-#timerSummaryJobs {grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr))}
+#timerSummaryJobs {grid-auto-flow:row;grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr))}
 #timerSummaryJobs b img {display:none}
-#crafterTimers[data-bars="styled"] [data-crafter-sprite="thane"] {--job-fill:repeating-linear-gradient(125deg,#74665c 0 6px,#c2ad82 6px 8px,#898c90 8px 12px)}
-#crafterTimers[data-bars="styled"] [data-crafter-sprite="min"] {--job-fill:repeating-linear-gradient(65deg,#934829 0 6px,#db7735 6px 9px,#ffc15d 9px 11px)}
-#crafterTimers[data-bars="styled"] [data-crafter-sprite="gruff"] {--job-fill:repeating-linear-gradient(95deg,#d2874c 0 9px,#ffd18a 9px 10px,#79462e 10px 12px)}
-#crafterTimers[data-bars="styled"] [data-crafter-sprite="sel"] {--job-fill:repeating-linear-gradient(125deg,#666aa1 0 6px,#a5c9db 6px 9px)}
-#crafterTimers[data-bars="styled"] [data-crafter-sprite="beard-smith"] {--job-fill:repeating-linear-gradient(90deg,#ad9b85 0 9px,#61564b 9px 11px)}
-#crafterTimers[data-bars="styled"] [data-crafter-sprite] progress::-webkit-progress-value {background:var(--job-fill,#cba66f)}
-#crafterTimers[data-bars="plain"] .xpTimerTrack::before,#crafterTimers[data-bars="plain"] .xpTimerTrack::after {display:none}
-#crafterTimers[data-bars="plain"] .timerProgress::-webkit-progress-value{background:#d7ad76;animation:none}
-#crafterTimers[data-charm-style="fire"]{--charm-fill:repeating-linear-gradient(65deg,#e56420 0 6px,#ffd26a 6px 10px)}
-#crafterTimers[data-charm-style="embers"]{--charm-fill:radial-gradient(circle at 4px 2px,#ffd27c 1px,#b76337 3px)}
-#crafterTimers[data-charm-style="water"]{--charm-fill:repeating-linear-gradient(155deg,#408eaa 0 5px,#a3e3e5 6px 9px)}
-#crafterTimers[data-charm-style="lightning"]{--charm-fill:repeating-linear-gradient(130deg,#7766b4 0 5px,#e3dcff 5px 7px)}
-#crafterTimers[data-charm-style="frost"]{--charm-fill:repeating-linear-gradient(55deg,#82afce 0 7px,#d9ffff 7px 10px)}
-#crafterTimers[data-bars="heart-pips"] {--pixel-bar:url("timer-art/heart-pips.png")}
-#crafterTimers[data-bars="crystal-vein"] {--pixel-bar:url("timer-art/crystal-vein.png")}
-#crafterTimers[data-bars="rune-stones"] {--pixel-bar:url("timer-art/rune-stones.png")}
-#crafterTimers:is([data-bars="heart-pips"],[data-bars="crystal-vein"],[data-bars="rune-stones"]) .timerProgress {height:7px;border-radius:1px;image-rendering:pixelated}
-#crafterTimers:is([data-bars="heart-pips"],[data-bars="crystal-vein"],[data-bars="rune-stones"]) .timerProgress::-webkit-progress-value {background:var(--pixel-bar) left center repeat-x}
-#crafterTimers[data-bars]:not([data-bars="plain"]) [data-xp-charm] progress::-webkit-progress-value{background:var(--charm-fill,linear-gradient(90deg,#d39b5e,#ffe5a3));background-size:24px 100%}
-@media(prefers-reduced-motion:no-preference){#crafterTimers[data-bars]:not([data-bars="plain"]) [data-xp-charm] progress::-webkit-progress-value{animation:arcCharm 1.8s linear infinite}}
-@keyframes arcCharm {to{background-position:24px 0}}
 #huntingEncounter .timerLineup {align-items:center;align-self:end}
 #huntingEncounter .timerPartyHeader {align-self:center}
 #huntingEncounter .timerBoss {display:flex;justify-content:center;align-items:end;flex:none;overflow:hidden}
@@ -173,8 +142,6 @@
 #huntingEncounter .timerBoss img[hidden] {display:none}
 #huntingEncounter .timerBossCaption {position:static;align-self:center}
 #huntingEncounter .huntXpTime {width:100%;justify-content:center}
-#crafterTimers:not([data-charm-style="fire"]) .xpTimerTrack[data-xp-charm]::before {content:none}
-#crafterTimers[data-bars="plain"] .xpTimerTrack[data-xp-charm] progress {box-shadow:none}
 #legendaryPanel.arcPanel[data-simple] {padding:3px 5px}
 #legendaryPanel[data-simple] h2 {font-size:14px;white-space:nowrap}
 #legendaryPanel[data-simple] .loadoutStrip {
@@ -219,16 +186,10 @@
 }
 #crafterTimers .dashboardSectionHeader {flex-wrap:wrap;gap:4px}
 
-#crafterTimers[data-bars="styled"] [data-crafter-sprite="thane"] {--job-fill:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2216%22%20height%3D%227%22%20shape-rendering%3D%22crispEdges%22%3E%3Crect%20width%3D%2216%22%20height%3D%227%22%20fill%3D%22%2361534b%22%2F%3E%3Cpath%20d%3D%22M1%206V4h2V2h4v1h2v3z%22%20fill%3D%22%23a6b7be%22%2F%3E%3Cpath%20d%3D%22M3%203h2v2H3z%22%20fill%3D%22%23e9c987%22%2F%3E%3C%2Fsvg%3E")}
 
-#crafterTimers[data-bars="styled"] [data-crafter-sprite="min"] {--job-fill:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2216%22%20height%3D%227%22%20shape-rendering%3D%22crispEdges%22%3E%3Crect%20width%3D%2216%22%20height%3D%227%22%20fill%3D%22%23814328%22%2F%3E%3Cpath%20d%3D%22M2%205V3h1V2h5v1h2v2H8v1H4V5z%22%20fill%3D%22%23d17a34%22%2F%3E%3Cpath%20d%3D%22M10%203h3v1h-3z%22%20fill%3D%22%23ffd278%22%2F%3E%3C%2Fsvg%3E")}
-
-#crafterTimers[data-bars="styled"] [data-crafter-sprite="gruff"] {--job-fill:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2216%22%20height%3D%227%22%20shape-rendering%3D%22crispEdges%22%3E%3Crect%20width%3D%2216%22%20height%3D%227%22%20fill%3D%22%23703e2b%22%2F%3E%3Cpath%20d%3D%22M1%206l2-4h8l2%204z%22%20fill%3D%22%23db8e53%22%2F%3E%3Cpath%20d%3D%22M4%202h6v1H4z%22%20fill%3D%22%23ffcd8e%22%2F%3E%3C%2Fsvg%3E")}
-#crafterTimers[data-bars="styled"] [data-crafter-sprite] .timerProgress {height:7px}
 
 /* Dynamic card text uses the same space for ready, resting and active. */
 #weaponTimerList .weaponTimerBody {flex:1;min-width:0}
 #weaponTimerList .weaponTimerBody>span,#weaponTimerList .weaponTimerStatus {
   overflow:hidden;white-space:nowrap;text-overflow:ellipsis;line-height:16px;min-height:16px
 }
-#crafterTimers[data-bars] [data-crafter-sprite][data-ready] .timerProgress::-webkit-progress-value {background:#9cce83;animation:none}

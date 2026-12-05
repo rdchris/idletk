@@ -1088,7 +1088,7 @@ body.hidePortraits #combatBreakdown :is(#partyFaces,.shareLegend .shareArt) {vis
 .crafterTimers li div {display:grid;align-content:start;position:relative;z-index:1;gap:2px;overflow-wrap:anywhere}
 .crafterTimers li small {color:#ffe5bb;font:600 15px/1.2 var(--title)}
 .crafterTimers li strong,.crafterTimers li span {color:#dbc7a8;font:12px/1.25 system-ui,sans-serif}
-.crafterTimers li span:empty {display:none}
+.crafterTimers li>div span:empty,.timerSummaryReadings>li>span:empty {display:none}
 .huntReadings,.crafterTimers li b {
   min-height:44px;box-sizing:border-box;padding-top:4px;
   border-top:1px solid #73563c;color:var(--amber);font:600 13px/1.4 var(--display);
@@ -1453,34 +1453,11 @@ body>header img {width:28px;height:28px}
 .archiveDamageChart small {grid-column:1/-1}
 @media(max-width:480px){.archiveDamageChart {grid-template-columns:minmax(0,1fr)}.archiveDamageChart canvas {max-width:220px;justify-self:center}}
 
-.crafterTimers .timerProgress {display:block;appearance:none;width:100%;min-width:0;height:4px;margin:2px auto 0;border:0;border-radius:2px;overflow:hidden;color:var(--amber)}
-.crafterTimers .timerProgress[hidden] {display:none}
-.timerProgress::-webkit-progress-bar {background:color-mix(in srgb,currentColor 18%,transparent)}
-.timerProgress::-webkit-progress-value {background:currentColor}
-.timerProgress:indeterminate {opacity:.55;background:repeating-linear-gradient(120deg,transparent 0 3px,currentColor 3px 4px)}
-.jobReady + .timerProgress,[data-ready] > .timerProgress {color:var(--green,#b8e7ab)}
-.xpTimerTrack {min-width:0;padding-top:3px}
 :is(.huntXpReading,.timerSummaryReadings) .xpCharmBonus {
   display:inline-block;padding:1px 5px;border:1px solid #ae562d;border-radius:4px;
   background:#4d261b;color:#ffd388;font:700 11px/1.2 system-ui,sans-serif;white-space:nowrap
 }
 :is(.huntXpReading,.timerSummaryReadings) .xpCharmBonus[hidden] {display:none}
-.xpTimerTrack[data-xp-charm] {position:relative}
-.xpTimerTrack[data-xp-charm] .timerProgress {color:#ff9c52;box-shadow:0 0 6px #d9562d}
-.xpTimerTrack[data-xp-charm] .timerProgress::-webkit-progress-value {
-  background:linear-gradient(90deg,#ed5f32,#ffc46e,#ff8b42)
-}
-.xpTimerTrack[data-xp-charm]::before {
-  content:"";position:absolute;inset:auto 0 3px;height:8px;pointer-events:none;
-  background:linear-gradient(to top,#eb582c,#ff993f 65%,#ffd782);
-  mask:conic-gradient(from 154deg at 48% 0,#000 0 49deg,#0000 50deg) 0 100% / 19px 100% repeat-x,
-       conic-gradient(from 148deg at 56% 0,#000 0 56deg,#0000 57deg) 9px 100% / 15px 65% repeat-x;
-  transform-origin:bottom;animation:xpCharmFlicker .65s ease-in-out infinite alternate
-}
-@keyframes xpCharmFlicker {from {transform:scaleY(.7);opacity:.7}}
-@media(prefers-reduced-motion:reduce) {
-  .xpTimerTrack[data-xp-charm]::before {animation:none}
-}
 
 /* Give the crafters first use of the space left by the native-size hunt art. */
 #detailedTimers {display:grid;grid-auto-flow:column;grid-template-columns:minmax(max-content,1fr);grid-auto-columns:minmax(62px,188px);align-items:stretch;overflow-x:auto;gap:5px}

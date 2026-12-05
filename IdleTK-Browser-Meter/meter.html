@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Poet companion</title><link rel="icon" type="image/png" sizes="16x16" href="icons/charm-window-16.png"><link rel="icon" type="image/png" sizes="32x32" href="icons/charm-window-32.png"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="ledger.css"><link rel="stylesheet" href="compact-combat.css"><link rel="stylesheet" href="panel-views.css"><link rel="stylesheet" href="themes.css"><link rel="stylesheet" href="midnight.css"><script src="timer-reminders.js"></script><script src="themes.js"></script><script defer src="app-version.js"></script></head>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Poet companion</title><link rel="icon" type="image/png" sizes="16x16" href="icons/charm-window-16.png"><link rel="icon" type="image/png" sizes="32x32" href="icons/charm-window-32.png"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="ledger.css"><link rel="stylesheet" href="compact-combat.css"><link rel="stylesheet" href="panel-views.css"><link rel="stylesheet" href="themes.css"><link rel="stylesheet" href="midnight.css"><link rel="stylesheet" href="timer-bars.css"><script src="timer-reminders.js"></script><script src="themes.js"></script><script defer src="app-version.js"></script></head>
 <body class="meter"><a class="skip" href="#main">Skip to dashboard</a><header><img src="icons/charm-header.png" width="40" height="40" alt=""><div class="mastTitle"><h1>Poet companion <small class="appVersion" id="appVersion" title="Extension version"></small></h1><span id="status" role="status" data-live="false">Not recording</span>
 </div>
 <div id="meterControls" role="group" aria-label="Connection controls">
@@ -15,8 +15,10 @@
 <main id="main" tabindex="-1">
 <section id="crafterTimers" class="crafterTimers" data-dashboard-row data-dashboard-panel="Timers" data-compact-label="Tmr" aria-labelledby="crafterLabel">
   <div class="dashboardSectionHeader">
-    <h2 id="crafterLabel">Timers</h2><label class="arcBars">Bars <select id="timerBarStyle" class="dashboardSelect"><option value="styled">Professions</option><option value="heart-pips">Heart pips</option><option value="crystal-vein">Crystal vein</option><option value="rune-stones">Rune stones</option><option value="plain">Plain</option></select></label>
+    <h2 id="crafterLabel">Timers</h2>
   </div>
+  <p id="timerBarHint" class="timerBarHint" hidden>Click a bar to change its style.</p>
+  <span id="timerBarAnnouncement" class="timerBarScreenReader" role="status"></span>
   <div id="simpleTimers" class="simpleReading timerSummary">
     <p id="timerSummaryConnection" class="timerSummaryEmpty">Connect to IdleTK to see hunt and crafting timers.</p>
     <div id="timerSummaryHunt" class="timerSummaryGroup" hidden>
@@ -26,7 +28,10 @@
         <div class="timerSummaryXpReading">
           <dt>Full XP in</dt><dd id="timerSummaryXp">—</dd>
           <dd id="summaryXpCharm" class="xpCharmBonus" hidden></dd>
-          <dd class="xpTimerTrack"><progress id="summaryXpProgress" class="timerProgress" hidden></progress></dd>
+          <dd class="timerBar xpTimerTrack" hidden>
+            <progress id="summaryXpProgress" class="timerProgress"></progress>
+            <button type="button" class="timerBarControl" aria-label="Change timer bar style"><span class="timerBarTrack" aria-hidden="true"><span class="timerBarFill"></span></span></button>
+          </dd>
         </div>
         <div id="timerSummaryElapsed" hidden><dt>Hunt elapsed</dt><dd id="timerSummaryHuntTime">—</dd></div>
       </dl>
@@ -36,7 +41,6 @@
       <ul id="timerSummaryJobs" class="timerSummaryReadings" role="list" aria-label="Crafting and digging timers"></ul>
       <p id="timerSummaryEmpty" class="timerSummaryEmpty"></p>
     </div>
-    <template id="timerSummaryJob"><li><div><b><img alt="" hidden><span></span></b><strong></strong></div><span></span><progress class="timerProgress"></progress></li></template>
   </div>
   <div id="detailedTimers" class="timerPanels">
     <div class="huntingTimer">
@@ -68,7 +72,10 @@
                 <span class="huntXpTime"><span>Full XP in</span> <strong id="huntEnemyXp">Awaiting XP bar</strong></span>
                 <span id="huntXpCharm" class="xpCharmBonus" hidden></span>
               </div>
-              <div class="xpTimerTrack"><progress id="huntXpProgress" class="timerProgress" hidden></progress></div>
+              <div class="timerBar xpTimerTrack" hidden>
+                <progress id="huntXpProgress" class="timerProgress"></progress>
+                <button type="button" class="timerBarControl" aria-label="Change timer bar style"><span class="timerBarTrack" aria-hidden="true"><span class="timerBarFill"></span></span></button>
+              </div>
             </div>
           </div>
         </div>
@@ -79,6 +86,11 @@
       <ul role="list" id="crafterJobs" aria-label="Main character’s crafting and digging timers"></ul>
     </div>
   </div>
+  <template id="timerSummaryJob"><li><div><b><img alt="" hidden><span></span></b><strong></strong></div><span></span></li></template>
+  <template id="timerDetailedJob"><li><div><small></small><strong></strong><span></span></div><figure class="crafterPortrait"><img alt=""></figure><b></b></li></template>
+  <template id="timerJobBar">
+    <span class="timerBar"><progress class="timerProgress"></progress><button type="button" class="timerBarControl" aria-label="Change timer bar style"><span class="timerBarTrack" aria-hidden="true"><span class="timerBarFill"></span></span></button></span>
+  </template>
 </section>
 <section id="huntResults" class="huntSection" data-dashboard-row aria-labelledby="huntHeading">
 <div class="dashboardSectionHeader">

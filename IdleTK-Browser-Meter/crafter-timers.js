@@ -131,17 +131,108 @@ function crafterJobTimer(job) {
   return job.remaining>0 ? crafterCountdown(job.remaining) : 'Finishing…';
 }
 
-function showTimerProgress(bar,value,label) {
-  bar.setAttribute('aria-label',label);
-  if (Number.isFinite(value)) bar.value=Math.min(1,Math.max(0,value));
-  else bar.removeAttribute('value');
-  bar.title=Number.isFinite(value) ? label+' · '+Math.round(bar.value*100)+'%' : label+' · Progress unavailable';
+const timerBarStyles = new Map([
+  ['amber','Amber'], ['fire','Forge fire'], ['lightning','Lightning'], ['tide','Tide'],
+  ['crystal-vein','Crystal vein'], ['rune-stones','Rune stones'], ['heart-pips','Heart pips']
+]);
+const timerBarCycle = [...timerBarStyles.keys()];
+const timerBarStyleKey = 'ledger-timer-bar-styles';
+const legacyTimerBarStyleKey = 'ledger-timer-bars';
+
+function readTimerBarStyles() {
+  try {
+    return new Map(Object.entries(JSON.parse(localStorage.getItem(timerBarStyleKey)) || {})
+      .filter(([,style])=>timerBarStyles.has(style)));
+  } catch {
+    return new Map();
+  }
+}
+
+let savedTimerBarStyles = new Map(), legacyTimerBarStyle;
+function timerBarStyle(key) {
+  return savedTimerBarStyles.get(key) ??
+    (timerBarStyles.has(legacyTimerBarStyle) ? legacyTimerBarStyle : timerBarCycle[0]);
+}
+
+function applyTimerBarStyle(bar) {
+  const [progress,control]=bar.children;
+  const style=timerBarStyle(bar.dataset.timerKey),name=timerBarStyles.get(style);
+  if (bar.dataset.style!==style) bar.dataset.style=style;
+  const reading=progress.hasAttribute('value') ? Math.round(progress.value*100)+'%' : 'Progress unavailable';
+  control.title=name+' · '+reading+' · Click to change style';
+  control.setAttribute('aria-label','Change '+progress.getAttribute('aria-label')+' style. Current style: '+name);
+}
+
+function refreshTimerBarStyles() {
+  for (const bar of $('crafterTimers').querySelectorAll('.timerBar[data-timer-key]')) applyTimerBarStyle(bar);
+}
+
+function bindTimerBarControls() {
+  savedTimerBarStyles=readTimerBarStyles();
+  legacyTimerBarStyle=localStorage.getItem(legacyTimerBarStyleKey);
+  $('crafterTimers').addEventListener('click',event=>{
+    const control=event.target.closest('.timerBarControl');
+    if (!control) return;
+    const bar=control.parentElement,key=bar.dataset.timerKey;
+    savedTimerBarStyles=readTimerBarStyles();
+    const next=timerBarCycle[(timerBarCycle.indexOf(timerBarStyle(key))+1)%timerBarCycle.length];
+    savedTimerBarStyles.set(key,next);
+    localStorage.setItem(timerBarStyleKey,JSON.stringify(Object.fromEntries(savedTimerBarStyles)));
+    refreshTimerBarStyles();
+    setText($('timerBarAnnouncement'),bar.firstElementChild.getAttribute('aria-label')+': '+timerBarStyles.get(next));
+  });
+  window.addEventListener('storage',event=>{
+    if (event.key!==timerBarStyleKey && event.key!==legacyTimerBarStyleKey && event.key!==null) return;
+    savedTimerBarStyles=readTimerBarStyles();
+    legacyTimerBarStyle=localStorage.getItem(legacyTimerBarStyleKey);
+    refreshTimerBarStyles();
+  });
+}
+
+function showTimerProgress(bar,value,label,key) {
+  const progress=bar.firstElementChild,measured=Number.isFinite(value);
+  if (progress.getAttribute('aria-label')!==label) progress.setAttribute('aria-label',label);
+  if (measured) progress.value=Math.min(1,Math.max(0,value));
+  else progress.removeAttribute('value');
+  bar.dataset.timerKey=key;
+  bar.toggleAttribute('data-measured',measured);
+  bar.style.setProperty('--timer-progress',measured ? progress.value*100+'%' : '0%');
+  applyTimerBarStyle(bar);
 }
 
 function crafterProgress(job) {
   if (job.complete) return 1;
   if (job.durationMs>0 && Number.isFinite(job.remaining)) return 1-job.remaining/job.durationMs;
   return job.progress;
+}
+
+function renderCrafterRows(list,items,template,updateRow) {
+  // Keep the focused bar mounted when the jobs change order.
+  const remainingRows=new Map();
+  for (const row of list.children) {
+    const key=row.dataset.timerKey,matching=remainingRows.get(key) ?? [];
+    matching.push(row);
+    remainingRows.set(key,matching);
+  }
+  let next=list.firstElementChild;
+  for (const item of items) {
+    const key=JSON.stringify([item.worker,item.task]);
+    let row=remainingRows.get(key)?.shift();
+    if (!row) {
+      row=template.content.firstElementChild.cloneNode(true);
+      row.dataset.timerKey=key;
+      row.append($('timerJobBar').content.firstElementChild.cloneNode(true));
+    }
+    if (row===next) next=row.nextElementSibling;
+    else if (row.parentNode===list && list.moveBefore) list.moveBefore(row,next);
+    else list.insertBefore(row,next);
+    const bar=row.lastElementChild;
+    showTimerProgress(bar,crafterProgress(item),item.worker+' '+item.task+' bar',key);
+    bar.toggleAttribute('data-paused',item.paused);
+    row.toggleAttribute('data-ready',item.complete);
+    updateRow(row,item);
+  }
+  for (const rows of remainingRows.values()) for (const row of rows) row.remove();
 }
 
 function renderTimerSummary(rows,xp,jobs) {
@@ -157,24 +248,20 @@ function renderTimerSummary(rows,xp,jobs) {
   const list=$('timerSummaryJobs'),empty=$('timerSummaryEmpty');
   empty.hidden=!!rows.length;
   if (!empty.hidden) setText(empty,jobs?'No crafting or digging jobs':'Waiting for jobs');
-  for (const [index,item] of rows.entries()) {
-    const row=list.children[index] || list.appendChild($('timerSummaryJob').content.firstElementChild.cloneNode(true));
-    row.dataset.crafterSprite=item.sprite || "";
-    const [reading,task,bar]=row.children;
-    showTimerProgress(bar,crafterProgress(item),item.worker+' progress');
+  renderCrafterRows(list,rows,$('timerSummaryJob'),(row,item)=>{
+    row.dataset.crafterSprite=item.sprite || '';
+    const [reading,task]=row.children;
     const [worker,timer]=reading.children;
     const [image,name]=worker.children;
     image.hidden=!item.sprite;
-    if(item.sprite){
+    if (item.sprite) {
       const src='crafter-sprites/'+item.sprite+'.png';
-      if(image.getAttribute('src')!==src)image.src=src;
+      if (image.getAttribute('src')!==src) image.src=src;
     }
     setText(name,item.worker);
     setText(task,item.task);
     setText(timer,(item.paused&&item.remaining!==null?'Paused · ':'')+crafterJobTimer(item));
-    row.toggleAttribute('data-ready',item.complete);
-  }
-  while (list.children.length>rows.length) list.lastElementChild.remove();
+  });
 }
 
 function renderTimers() {
@@ -199,36 +286,22 @@ function renderTimers() {
   const bonus=reading?.charmBonus;
   const charmActive=huntReading && hasProgress && bar.remaining>0 && Number.isFinite(bonus) && bonus>0;
   for (const [progressId,bonusId] of [['huntXpProgress','huntXpCharm'],['summaryXpProgress','summaryXpCharm']]) {
-    const element=$(progressId),label=$(bonusId);
-    element.hidden=!hasProgress;
-    element.parentElement.toggleAttribute('data-timer-complete',xpFull);
-    element.parentElement.toggleAttribute('data-xp-charm',charmActive);
+    const track=$(progressId).parentElement,label=$(bonusId);
+    track.hidden=!hasProgress;
+    track.toggleAttribute('data-timer-complete',xpFull);
+    track.toggleAttribute('data-xp-charm',charmActive);
     label.hidden=!charmActive;
     setText(label,charmActive?'+'+bonus+'% charm XP':'');
-    if (hasProgress) showTimerProgress(element,1-bar.remaining/bar.size,'XP bar fill');
+    if (hasProgress) showTimerProgress(track,1-bar.remaining/bar.size,'Hunt XP bar','hunt-xp');
   }
+  $('timerBarHint').hidden=!rows.length && !(hasProgress && (timers.hasAttribute('data-simple') || activeCave));
   empty.hidden=!!jobs?.length;
   if (!empty.hidden) setText(empty,!ready?'Connect to IdleTK to see your character’s crafting and digging jobs.':
     !jobs?'Waiting for the game to report your character’s jobs.':'No crafting or digging jobs for this character.');
   renderTimerSummary(rows,xp,jobs);
-  for (const [index,item] of rows.entries()) {
-    let row=list.children[index];
-    if (!row) {
-      row=document.createElement('li');
-      const portrait=document.createElement('figure'), image=document.createElement('img'), labels=document.createElement('div');
-      portrait.className='crafterPortrait';
-      image.alt='';
-      portrait.append(image);
-      labels.append(document.createElement('small'),document.createElement('strong'),document.createElement('span'));
-      const progress=document.createElement('progress');
-      progress.className='timerProgress';
-      row.append(labels,portrait,document.createElement('b'),progress);
-      list.append(row);
-    }
-    const [labels,portrait,timer,progress]=row.children;
+  renderCrafterRows(list,rows,$('timerDetailedJob'),(row,item)=>{
+    const [labels,portrait,timer]=row.children;
     const sprite=item.sprite || '';
-    showTimerProgress(progress,crafterProgress(item),item.worker+' progress');
-    row.toggleAttribute('data-ready',item.complete);
     row.classList.toggle('minerJob',sprite==='thane');
     portrait.hidden=!sprite;
     if (row.dataset.crafterSprite!==sprite) row.dataset.crafterSprite=sprite;
@@ -242,6 +315,5 @@ function renderTimers() {
     setText(labels.children[2],item.detail);
     setText(timer,crafterJobTimer(item));
     timer.classList.toggle('jobReady',item.complete);
-  }
-  while (list.children.length>rows.length) list.lastElementChild.remove();
+  });
 }
