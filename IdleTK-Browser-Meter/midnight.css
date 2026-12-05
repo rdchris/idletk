@@ -257,5 +257,7 @@
   }
   [data-view-mode="minimal"] .dashboardPanelActions > * {flex:none}
   [data-view-mode="minimal"] .dashboardPanelActions > .dashboardViewModes {order:-1}
-  [data-view-mode="minimal"] .dashboardViewModes > button {padding-inline:5px;font-size:10px}
+  [data-view-mode="minimal"] .dashboardViewModes > button {
+    flex:none;padding-inline:4px;font-size:10px;white-space:nowrap;
+  }
 }
