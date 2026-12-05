@@ -79,7 +79,7 @@ function syncPanelButton(button) {
 function bindPanelView(panel, label, {button, controls, keys = [panel?.id]} = {}) {
   if (panel?.id === 'legendaryPanel') {
     const select = document.createElement('select');
-    select.className = 'panelViewMode';
+    select.className = 'panelViewMode dashboardSelect';
     select.setAttribute('aria-label', label + ' view');
     select.setAttribute('aria-controls', panel.id);
     select.setAttribute('data-view-toggle', '');
