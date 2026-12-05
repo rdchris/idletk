@@ -1,5 +1,5 @@
 const supplyThresholdKey='ledger-consumable-hours';
-const defaultSupplyThresholds=Object.freeze({lowHours:2,goodHours:24});
+const defaultSupplyThresholds=Object.freeze({lowHours:2,goodHours:8});
 
 function validSupplyThresholds(value){
   return Number.isFinite(value?.lowHours)&&Number.isFinite(value.goodHours)&&

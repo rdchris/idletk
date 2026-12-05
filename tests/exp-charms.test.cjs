@@ -305,7 +305,7 @@ test('consumables pair each food with its sprite and follow meal changes and exp
   assert.equal(list.children.length,0);
 });
 
-test('consumables use the two-hour and one-day defaults independently and clear stale levels',()=>{
+test('consumables use the two-hour and eight-hour defaults independently and clear stale levels',()=>{
   const html=fs.readFileSync('IdleTK-Browser-Meter/meter.html','utf8');
   assert.match(html,/>All EXP charms in the bag</);
   assert.match(html,/>Mana foods in bag</);
@@ -354,10 +354,10 @@ test('consumables use the two-hour and one-day defaults independently and clear 
   assert.equal($('mealEta').textContent,'Awaiting reading');
   const minute=60000,hour=60*minute;
   render(time,{...charms,previous:{...charms.previous,total:499*hour+12*minute}},
-    foods({...ginseng,count:8640}),{...meal,activeMs:0,stockMs:24*hour-minute});
+    foods({...ginseng,count:2880}),{...meal,activeMs:0,stockMs:8*hour-minute});
   assert.equal($('allCharmsEta').textContent,'Estimated 20d 19h left');
-  assert.equal(list.children[0].children[2].textContent,'Estimated 1d left');
-  assert.equal($('mealEta').textContent,'23h 59m');
+  assert.equal(list.children[0].children[2].textContent,'Estimated 8h 0m left');
+  assert.equal($('mealEta').textContent,'7h 59m');
   assert.deepEqual(levels(),['Good','Good','Medium']);
   assert.equal($('supplySummary').textContent,'Medium');
   assert.equal(elements.has('currentCharmEta'),false);
@@ -389,7 +389,7 @@ test('saved cutoffs drive the collapsed status for charms, each food and meals',
 test('unreadable or overlapping saved cutoffs fall back to the defaults',()=>{
   for(const saved of ['bad','null','{}','{"lowHours":0,"goodHours":24}','{"lowHours":24,"goodHours":24}']){
     const {$,render}=supplyPage(saved);
-    for(const [hours,expected] of [[24,'Good'],[2,'Medium'],[1,'Low · under 2h']]){
+    for(const [hours,expected] of [[8,'Good'],[7.99,'Medium'],[2,'Medium'],[1,'Low · under 2h']]){
       render(0,null,null,{time:0,count:1,stockMs:3600000*hours,activeMs:0});
       assert.equal($('supplySummary').textContent,expected);
     }
