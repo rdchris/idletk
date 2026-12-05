@@ -97,7 +97,7 @@ test('a button reload saves every meter and restores capture and focus for the s
   meterTab.url = meterTab.targetUrl = 'chrome://newtab/';
   const next = worker(tabs, first.local);
   await next.events.install({reason: 'update'});
-  assert.deepEqual(next.calls, [[6, meter + '&updateResume=' + nonce]]);
+  assert.deepEqual(next.calls, [[6, base + 'meter.html?tab=12&updateResume=' + nonce]]);
   assert.equal((await next.session.get('extension-update-reconnect:12'))['extension-update-reconnect:12'].focus, true);
   assert.equal((await next.local.get(key))[key], undefined);
 });
@@ -110,7 +110,7 @@ test('a failed capture save cancels preparation and leaves Chrome running', asyn
   assert.deepEqual(await first.local.get('extension-update-handoff'), {});
 });
 
-test('a popup closed by Chrome reopens on its previous view for the same game', async () => {
+test('a popup closed by Chrome reopens on Live Hunt for the same game', async () => {
   const meter = base + 'meter.html?tab=12&view=recent-hunts';
   const game = {id: 12, windowId: 3, targetUrl: 'https://play.idletk.com/'};
   const first = worker([{id: 6, url: meter, targetUrl: meter}, game]);
@@ -119,5 +119,15 @@ test('a popup closed by Chrome reopens on its previous view for the same game', 
   const {nonce} = (await first.local.get(key))[key];
   const next = worker([game], first.local);
   await next.events.install({reason: 'update'});
-  assert.deepEqual(next.calls, [['open popup', meter + '&updateResume=' + nonce]]);
+  assert.deepEqual(next.calls, [['open popup', base + 'meter.html?tab=12&updateResume=' + nonce]]);
+});
+
+test('Update from a disconnected meter opens Live Hunt without a reconnect token', async () => {
+  const meter = base + 'meter.html?tab=12&view=leaderboard&board=power';
+  const tabs = [{id: 6, url: meter, targetUrl: meter}];
+  const first = worker(tabs, storage(), {reconnect:false});
+  assert.equal((await requestReload(first,meter)).ok,true);
+  const next = worker(tabs,first.local);
+  await next.events.install({reason:'update'});
+  assert.deepEqual(next.calls,[[6,base+'meter.html?tab=12']]);
 });

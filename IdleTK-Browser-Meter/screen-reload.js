@@ -15,7 +15,11 @@ function boundGameTab(url) {
 
 function reconnectUrl(url, nonce) {
   const screen = new URL(url);
-  screen.searchParams.set('updateResume', nonce);
+  screen.searchParams.delete('view');
+  screen.searchParams.delete('board');
+  screen.searchParams.delete('updateResume');
+  screen.hash = '';
+  if (nonce) screen.searchParams.set('updateResume', nonce);
   return screen.href;
 }
 
@@ -58,6 +62,8 @@ async function refreshOpenScreens(handoff) {
       if (reconnect.has(gameTab)) {
         await chrome.tabs.update(tab.id, {url: reconnectUrl(url, handoff.nonce)});
         reconnect.delete(gameTab);
+      } else if (handoff && url.split(/[?#]/, 1)[0] === chrome.runtime.getURL('meter.html')) {
+        await chrome.tabs.update(tab.id, {url: reconnectUrl(url)});
       } else if (alreadyOpen) {
         await chrome.tabs.reload(tab.id);
       } else {
@@ -114,13 +120,9 @@ async function prepareExtensionReload(version, sourceUrl) {
       focus = gameTabs.filter(Boolean).sort((a, b) => b.lastAccessed - a.lastAccessed)[0]?.id;
     }
     if (focus) toReconnect.add(focus);
-    if (toReconnect.size) {
-      await chrome.storage.local.set({[updateHandoffKey]: {
-        version, focus, gameTabs: [...toReconnect], meterUrls, nonce: crypto.randomUUID(), expires: Date.now() + 120000
-      }});
-    } else {
-      await chrome.storage.local.remove(updateHandoffKey);
-    }
+    await chrome.storage.local.set({[updateHandoffKey]: {
+      version, focus, gameTabs: [...toReconnect], meterUrls, nonce: crypto.randomUUID(), expires: Date.now() + 120000
+    }});
   } catch (error) {
     await Promise.allSettled(paused.map(meterTabId =>
       chrome.runtime.sendMessage({type: 'cancel-extension-update', meterTabId})));
