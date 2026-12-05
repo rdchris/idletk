@@ -22,6 +22,9 @@
   <span id="timerBarAnnouncement" class="timerBarScreenReader" role="status"></span>
   <div id="simpleTimers" class="simpleReading timerSummary dashboardSummary">
     <p id="timerSummaryConnection" class="timerSummaryEmpty">Connect to IdleTK to see hunt and crafting timers.</p>
+    <div id="summaryCraftingPreview" class="timerSummaryGroup playerCraftingPreview" hidden>
+      <img alt="" hidden><div><h3>Crafting</h3><span></span></div>
+    </div>
     <div id="timerSummaryHunt" class="timerSummaryGroup" hidden>
       <h3>Hunting <span id="timerSummaryCave"></span></h3>
       <div class="dreamweaverScene" aria-hidden="true"><span class="dreamweaverSprite"></span></div>
@@ -45,6 +48,9 @@
   </div>
   <div id="detailedTimers" class="timerPanels">
     <div class="huntingTimer">
+      <div id="detailedCraftingPreview" class="playerCraftingPreview" hidden>
+        <img alt="" hidden><div><h3>Crafting</h3><span></span></div>
+      </div>
       <figure id="huntingEncounter" class="huntingEncounter" aria-labelledby="huntingPartyHeading">
         <div class="huntFormation">
           <div class="timerLineup">
@@ -362,7 +368,7 @@
       <button type="button" value="water" aria-pressed="false">Water</button>
       <button type="button" value="frost" aria-pressed="false">Frost</button>
     </div>
-    <label><input id="showHuntingPreview" type="checkbox" checked> Show party and cave preview</label>
+    <label><input id="showHuntingPreview" type="checkbox" checked> Show character, party and cave previews</label>
     <label><input id="showCrafterBackdrops" type="checkbox" checked> Show crafting and digging backdrops when there’s room</label>
   </div>
   <div data-settings-for="xpRatePanel" hidden>

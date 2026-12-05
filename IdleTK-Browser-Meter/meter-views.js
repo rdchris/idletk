@@ -412,6 +412,7 @@ function updateHuntClock(){
   }
 }
 setInterval(updateHuntClock,1000);
+setInterval(pollCraftingPreview,50);
 updateHuntClock();
 
 const restoredScreen=new URL(location.href).searchParams;

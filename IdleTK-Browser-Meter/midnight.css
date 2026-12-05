@@ -45,6 +45,22 @@
 #huntingEncounter:not([data-in-cave]) .timerOpponent,#huntingEncounter:not([data-has-party]) .timerParty,#crafterTimers[data-hide-preview] #huntingEncounter :is(.timerParty,.timerBoss,.timerVersus),.hidePortraits #huntingEncounter .timerParty {display:none}
 #crafterTimers {container-type:inline-size}
 
+#crafterTimers[data-player-crafting] :is(#timerSummaryHunt,#huntingEncounter) {display:none}
+.playerCraftingPreview {
+  display:flex;align-items:center;gap:6px;min-width:0;color:var(--theme-text,#f5e3c8);
+  font:12px/1.25 system-ui,sans-serif;overflow-wrap:anywhere;
+}
+.playerCraftingPreview img {width:56px;max-width:100%;flex:none;image-rendering:pixelated}
+.playerCraftingPreview h3 {margin:0;color:#ffe2ad}
+#detailedCraftingPreview {
+  flex-direction:column;justify-content:center;gap:0;padding:6px;border:1px solid var(--theme-trim,#72563b);
+  border-radius:5px;text-align:center;background:radial-gradient(ellipse at 50% 60%,#65422a,var(--theme-panel,#30231a) 72%);
+}
+#detailedCraftingPreview img {width:112px}
+#detailedCraftingPreview h3 {font:bold italic 19px/1.15 Georgia,serif}
+#liveView[data-simplified] #detailedCraftingPreview {padding:0;border:0;background:none}
+#crafterTimers[data-hide-preview] .playerCraftingPreview img,.hidePortraits .playerCraftingPreview img {display:none}
+
 .dreamweaverScene {display:none}
 #crafterTimers[data-dreamweaver] .dreamweaverScene {
   display:grid;place-items:center;min-width:0;container-type:size;overflow:hidden;pointer-events:none;
@@ -210,12 +226,16 @@
   display:flex;align-items:center;gap:10px;margin:0;padding:0;
 }
 #crafterTimers[data-view-mode="minimal"] :is(#timerBarHint,.dreamweaverScene,.timerBar,.xpCharmBonus,
-  .timerSummaryGroup h3,#timerSummaryJobs > li > span) {display:none}
+  #timerSummaryHunt h3,#timerSummaryCraft h3,#timerSummaryJobs > li > span) {display:none}
 #crafterTimers[data-view-mode="minimal"] :is(.timerSummaryReadings,.timerSummaryReadings > *,#timerSummaryJobs li > div) {
   display:flex;align-items:center;flex-wrap:nowrap;gap:6px;padding:0;border:0;background:none;
 }
 #crafterTimers[data-view-mode="minimal"] .timerSummaryReadings:empty {display:none}
 #crafterTimers[data-view-mode="minimal"] .timerSummaryEmpty {padding:0}
+#crafterTimers[data-view-mode="minimal"] #summaryCraftingPreview {flex:none}
+#crafterTimers[data-view-mode="minimal"] #summaryCraftingPreview img {width:24px}
+#crafterTimers[data-view-mode="minimal"] #summaryCraftingPreview > div {display:flex;align-items:baseline;gap:6px}
+#crafterTimers[data-view-mode="minimal"] #summaryCraftingPreview h3 {font:600 12px/1.25 system-ui,sans-serif}
 
 #legendaryPanel[data-view-mode="minimal"] :is(#simpleWeapons,.loadoutMember),
 #autoSkillsPanel[data-view-mode="minimal"] :is(#autoSkillReadings,.arcSkill) {flex-wrap:nowrap;white-space:nowrap}

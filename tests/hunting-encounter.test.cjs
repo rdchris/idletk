@@ -128,6 +128,34 @@ test('the hunting timer requests a missing boss atlas once the game loader is fr
   assert.deepEqual(requested,['warden_atlas']);
 });
 
+test('the crafting preview reads the main character’s live bench frames in the game’s draw order',()=>{
+  const {context,drawn}=reader();
+  const read=vm.runInContext('('+context.readCraftingPreview.toString()+')',context);
+  const sprite=(name,frame)=>({texture:{key:name},x:0,y:0,displayOriginX:16,displayOriginY:28,
+    frame:{name:frame,source:{image:name},x:6,y:4,cutX:10,cutY:20,cutWidth:12,cutHeight:18}});
+  const body=sprite('armor','armor_SWING_RIGHT_0'),head=sprite('hair_h2','hair_SWING_RIGHT_0');
+  const hidden={...sprite('shield','shield_SWING_RIGHT_0'),visible:false};
+  let open=false;
+  const overlay={isOpen:()=>open,_entry:{recipe:{label:'Cut amber'}},
+    _doll:{_body:body,_head:head,_visualContainer:{list:[head,hidden,body]}}};
+  const scene={scene:{get:key=>key==='UIScene'?{_craftingOverlay:overlay}:null},
+    player:{craftBatch:{apprentice:true,remaining:10}}};
+  assert.equal(read.call(scene,null,{draw:true}),null);
+  open=true;
+  assert.deepEqual({...read.call(scene,null,{draw:false})},{recipe:'Cut amber'});
+  const first=read.call(scene,null,{draw:true});
+  assert.equal(first.image,image);
+  assert.deepEqual(drawn,[['hair_h2',10,20,12,18,18,26,12,18],['armor',10,20,12,18,18,26,12,18]]);
+  assert.deepEqual({...read.call(scene,null,{draw:true,previousFrame:first.frameKey})},{recipe:'Cut amber'});
+  assert.equal(drawn.length,2);
+  body.frame={...body.frame,name:'armor_SWING_RIGHT_1',x:3};
+  const next=read.call(scene,null,{draw:true,previousFrame:first.frameKey});
+  assert.notEqual(next.frameKey,first.frameKey);
+  assert.deepEqual(drawn.at(-1),['armor',10,20,12,18,15,26,12,18]);
+  overlay._finished=true;
+  assert.equal(read.call(scene,null,{draw:true}),null);
+});
+
 test('the timer shows three idle members with bored poses and assigns stable, distinct emotes to the active party',async()=>{
   const {context}=reader();
   const attributes=new Map(),children=[];

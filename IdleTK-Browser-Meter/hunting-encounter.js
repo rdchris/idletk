@@ -195,3 +195,86 @@ function renderHuntingEncounter() {
     image.title=art.name;
   }
 }
+
+// Mirror the live crafting overlay's paper doll in its current draw order.
+// Stored orders and apprentice batches do not open this overlay.
+function readCraftingPreview(_weaponInfo,{draw,previousFrame}) {
+  const overlay=this.scene?.get?.('UIScene')?._craftingOverlay;
+  if (!overlay?.isOpen?.() || overlay._finished) return null;
+  const preview={recipe:overlay._entry?.recipe?.label || ''};
+  const doll=overlay._doll;
+  if (!draw || !doll?._body || !doll._head) return preview;
+  const layers=doll._visualContainer?.list?.filter(sprite=>sprite.visible!==false);
+  if (!layers?.length || layers.some(({frame})=>!frame?.source?.image || frame.rotated || !frame.cutWidth || !frame.cutHeight)) return preview;
+  const frameKey=JSON.stringify(layers.map(sprite=>[sprite.texture.key,sprite.frame.name,sprite.x,sprite.y]));
+  if (frameKey===previousFrame) return preview;
+
+  const canvas=document.createElement('canvas');
+  canvas.width=56;
+  canvas.height=54;
+  const brush=canvas.getContext('2d');
+  if (!brush) return preview;
+  // Keep the feet anchored while trimmed frames change size on each swing.
+  brush.imageSmoothingEnabled=false;
+  for (const sprite of layers) {
+    const {frame}=sprite;
+    const x=Math.round(28+sprite.x-sprite.displayOriginX+frame.x);
+    const y=Math.round(50+sprite.y-sprite.displayOriginY+frame.y);
+    brush.drawImage(frame.source.image,frame.cutX,frame.cutY,frame.cutWidth,frame.cutHeight,x,y,frame.cutWidth,frame.cutHeight);
+  }
+  return {...preview,frameKey,image:canvas.toDataURL('image/png')};
+}
+
+let craftingPreview=null, craftingPreviewBusy=false, nextCraftingSample=0;
+function renderCraftingPreview(preview) {
+  const timers=$('crafterTimers');
+  timers.toggleAttribute('data-player-crafting',!!preview);
+  for (const id of ['summaryCraftingPreview','detailedCraftingPreview']) {
+    const panel=$(id),[image,caption]=panel.children;
+    panel.hidden=!preview;
+    if (!preview) {
+      image.hidden=true;
+      image.removeAttribute('src');
+      continue;
+    }
+    setText(caption.lastElementChild,preview.recipe);
+    image.hidden=!preview.image;
+    if (preview.image && image.getAttribute('src')!==preview.image) image.src=preview.image;
+  }
+}
+
+async function pollCraftingPreview() {
+  if (craftingPreview && (!ready || craftingPreview.generation!==generation)) {
+    craftingPreview=null;
+    renderCraftingPreview(null);
+  }
+  if (!ready || craftingPreviewBusy || document.hidden || $('liveView').hidden ||
+      $('crafterTimers').hasAttribute('data-panel-minimized') || performance.now()<nextCraftingSample) return;
+  const token=generation;
+  const showArt=!$('crafterTimers').hasAttribute('data-hide-preview') && !document.body.classList.contains('hidePortraits');
+  const draw=showArt && (!craftingPreview?.image || !matchMedia('(prefers-reduced-motion: reduce)').matches);
+  craftingPreviewBusy=true;
+  try {
+    const preview=await withGameScene(readCraftingPreview,{draw,previousFrame:craftingPreview?.frameKey});
+    if (!ready || token!==generation) return;
+    if (preview) {
+      const art=validCaveArt(preview.image) ? preview : craftingPreview;
+      if (preview.recipe!==craftingPreview?.recipe || art?.frameKey!==craftingPreview?.frameKey) {
+        craftingPreview={generation:token,recipe:preview.recipe,image:art?.image,frameKey:art?.frameKey};
+        renderCraftingPreview(craftingPreview);
+      }
+    } else if (craftingPreview) {
+      craftingPreview=null;
+      renderCraftingPreview(null);
+    }
+  } catch {
+    // A scene can disappear while the game is loading or the debugger disconnects.
+    if (craftingPreview?.generation===token) {
+      craftingPreview=null;
+      renderCraftingPreview(null);
+    }
+  } finally {
+    craftingPreviewBusy=false;
+    nextCraftingSample=performance.now()+(craftingPreview && draw ? 0 : 250);
+  }
+}
