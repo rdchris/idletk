@@ -261,13 +261,33 @@
 #meterMetrics > [data-view-mode="minimal"] .metrics > div {border:0}
 #meterMetrics > [data-view-mode="minimal"] .metrics :is(span,strong) {margin:0;white-space:nowrap}
 #meterMetrics > [data-view-mode="minimal"] .metrics strong {font-size:14px}
-#huntResults[data-view-mode="minimal"] #meterMetrics {display:flex;gap:10px;margin:0}
+#main #huntResults[data-view-mode="minimal"] {grid-template-columns:minmax(0,1fr);overflow:visible}
+#liveView:not([data-simplified]) #huntResults[data-view-mode="minimal"] > .dashboardSectionHeader {display:flex;gap:4px 8px}
+#main #huntResults[data-view-mode="minimal"] > #huntDashboard {
+  grid-area:auto;overflow:visible;white-space:normal;
+}
+#main #huntResults[data-view-mode="minimal"] :is(#huntViewControl,#uptimePanel > .dashboardPanelActions) {
+  position:static;flex-wrap:wrap;justify-content:flex-end;max-width:100%;margin-inline-start:auto;overflow:visible;
+}
+#huntResults[data-view-mode="minimal"] :is(#huntViewControl,#uptimePanel) .dashboardViewModes {flex-wrap:wrap}
+#huntResults[data-view-mode="minimal"] #meterMetrics {display:flex;flex-wrap:wrap;gap:4px 10px;margin:0}
 #huntResults[data-view-mode="minimal"] #meterMetrics > section {
-  display:flex;flex-direction:row;flex:none;align-items:baseline;gap:6px;padding:0 10px 0 0;
+  display:flex;flex-flow:row wrap;align-items:baseline;gap:2px 6px;max-width:100%;padding:0 10px 0 0;
   border:0;border-inline-end:1px solid var(--hud-line);border-radius:0;background:none;overflow:visible;
 }
+#huntResults[data-view-mode="minimal"] #meterMetrics :is(.metrics,.metrics > div) {
+  min-width:0;flex-wrap:wrap;justify-content:flex-start;gap:2px 8px;padding:0;
+}
+#huntResults[data-view-mode="minimal"] #meterMetrics :is(h3,.metrics span,.metrics strong),
+#huntResults[data-view-mode="minimal"] #simpleUptime {white-space:normal;overflow-wrap:anywhere}
 #huntResults[data-view-mode="minimal"] #meterMetrics > section > .dashboardPanelActions {display:none}
-#huntResults[data-view-mode="minimal"] > #uptimePanel {grid-column:1/-1}
+#main #huntResults[data-view-mode="minimal"] > #uptimePanel {
+  --panel-control-space:8px;
+  display:flex;flex-wrap:wrap;align-items:center;gap:4px;min-width:0;padding-top:0;overflow:visible;
+}
+#huntResults[data-view-mode="minimal"] #uptimePanel > .dashboardSummary {flex:1 1 10rem;overflow:visible}
+#huntResults[data-view-mode="minimal"] #uptimePanel > details {flex:1 1 16rem;min-width:0;margin:0}
+#huntResults[data-view-mode="minimal"] #simpleUptime {overflow:visible}
 
 @media(max-width:560px) {
   #main [data-view-mode="minimal"]:where(:not(:has(> #huntDashboard[hidden]))) {
