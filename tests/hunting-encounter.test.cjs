@@ -58,15 +58,27 @@ test('the boss reader accepts a south-facing walk frame and skips a side-only sp
   assert.equal(context.readHuntingBoss.call(scene),null);
 });
 
-test('event cave previews sample ordinary residents on base and tiered maps',()=>{
+test('event timers rank legendary drops and base health before the boss spawns',()=>{
   const {context}=reader();
-  const zone={mobs:{ghost:{name:'Ghost'},sentry:{isSentry:true},rat:{name:'Rat'},warden:{isBoss:true}}};
   const frame={source:{image:'sheet'},cutWidth:28,cutHeight:32};
-  for(const key of ['haunted_house_zone','lostmines6_zone']){
-    const scene={currentZoneKey:()=>key,cache:{json:{get:()=>zone}},
+  const drop=identifier=>({identifier});
+  for(const key of ['haunted_house_zone','lostmines6_zone','new_event_zone']){
+    const mobs={
+      guard:{name:'Guard',vita:900,isBoss:true,drops:{rareLoot:[drop('ordinary')]}},
+      ghost:{name:'Ghost',vita:100,drops:{rareLoot:[drop('amulet')]}},
+      warden:{name:'Warden',vita:300,drops:{loot:[drop('sword')]}},
+      cave_sentry:{vita:2000,drops:{loot:[drop('sword')]}}
+    };
+    const items=[{identifier:'amulet',rarityClass:'legendary'}];
+    const zone={zone:{region:key==='new_event_zone'?'Event':undefined},mobs};
+    const scene={currentZoneKey:()=>key,cache:{json:{get:k=>k==='items'?items:zone}},
+      inventorySystem:{getByIdentifier:id=>id==='sword'?{rarityClass:'legendary'}:null},
       textures:{exists:()=>true,get:()=>({has:()=>true,get:()=>frame})}};
-    assert.equal(context.readHuntingBoss.call(scene,null,0).name,'Ghost');
-    assert.equal(context.readHuntingBoss.call(scene,null,.99).name,'Rat');
+    assert.equal(context.readHuntingBoss.call(scene).name,'Warden');
+    delete mobs.warden.drops;
+    assert.equal(context.readHuntingBoss.call(scene).name,'Ghost');
+    delete mobs.ghost.drops;
+    assert.equal(context.readHuntingBoss.call(scene).name,'Guard');
   }
 });
 

@@ -1,20 +1,33 @@
 // This reader runs in the game scene. Use the cave's boss definition even when the boss has not spawned.
-function readHuntingBoss(weaponInfo, sample = Math.random()) {
+function readHuntingBoss() {
   const scene=this, map=scene._mapId;
   const zoneKey=scene.currentZoneKey?.();
   const zone=zoneKey && scene.cache?.json?.get(zoneKey);
   const definitions=Object.entries(zone?.mobs ?? {});
-  const eventZone=/^(?:(?:lost_mines|inner_mines|haunted_house|chizao_tomb|pirate_invasion|bluestone_war|winter_wonderland|thanksgiving_feast)_|(?:lostmines|hauntedhouse|chizaotomb|pirateinvasion|bluestonewar|winterwonderland|thanksgivingfeast)\d)/.test(zoneKey);
+  const eventZone=zone?.zone?.region==='Event' || /^(?:(?:lost_mines|inner_mines|haunted_house|chizao_tomb|pirate_invasion|bluestone_war|winter_wonderland|thanksgiving_feast)_|(?:lostmines|hauntedhouse|chizaotomb|pirateinvasion|bluestonewar|winterwonderland|thanksgivingfeast)\d)/.test(zoneKey);
   let boss=null, highestLevel=-Infinity;
   if(eventZone){
-    const residents=definitions.filter(([,mob])=>mob&&!mob.isSentry&&!mob.isBoss);
-    if(residents.length){
-      const [id,mob]=residents[Math.floor(sample*residents.length)];
-      boss={identifier:id,atlasKey:mob.atlasKey||id,label:mob.name};
+    const items=scene.cache?.json?.get('items');
+    const legendaryIds=new Set(Array.isArray(items)?items.filter(item=>item?.rarityClass==='legendary').map(item=>item.identifier):[]);
+    function isLegendary(drop){
+      const id=drop?.identifier;
+      return id && (scene.inventorySystem?.getByIdentifier?.(id)?.rarityClass==='legendary' || legendaryIds.has(id));
+    }
+    const candidates=[];
+    for(const [id,mob] of definitions){
+      if(!mob || mob.isDummy || mob.isSentry || id.endsWith('_sentry'))continue;
+      const legendary=!!(mob.drops?.loot?.some(isLegendary) || mob.drops?.rareLoot?.some(isLegendary));
+      candidates.push({id,mob,legendary,hp:Number(mob.vita)||0});
+    }
+    candidates.sort((a,b)=>Number(b.legendary)-Number(a.legendary) || b.hp-a.hp ||
+      Number(!!b.mob.isBoss)-Number(!!a.mob.isBoss) || a.id.localeCompare(b.id));
+    const best=candidates[0];
+    if(best && (best.legendary || best.hp>0 || best.mob.isBoss)){
+      boss={identifier:best.id,atlasKey:best.mob.atlasKey||best.id,label:best.mob.name};
     }
   }
   if(!boss)for (const [id,mob] of definitions) {
-    if (!mob?.isBoss || mob.isSentry) continue;
+    if (!mob?.isBoss || mob.isSentry || id.endsWith('_sentry') || mob.isDummy) continue;
     const level=Number(mob.level)||0;
     if (level<=highestLevel) continue;
     highestLevel=level;
@@ -22,9 +35,10 @@ function readHuntingBoss(weaponInfo, sample = Math.random()) {
   }
   const monsters=scene.monsters ?? [];
   if (!boss) {
-    boss=monsters.find(mob=>mob?.alive && mob.type?.isBoss)?.type ||
-      scene._bossPool?.find(entry=>entry.type?.isBoss)?.type ||
-      scene._anchoredSpawns?.find(entry=>entry.type?.isBoss)?.type;
+    const isBoss=type=>type?.isBoss && !type.isDummy && !type.isSentry && !type.identifier?.endsWith('_sentry');
+    boss=monsters.find(mob=>mob?.alive && isBoss(mob.type))?.type ||
+      scene._bossPool?.find(entry=>isBoss(entry.type))?.type ||
+      scene._anchoredSpawns?.find(entry=>isBoss(entry.type))?.type;
   }
   if (!boss) return null;
   const mob=monsters.find(candidate=>candidate?.type?.identifier===boss.identifier);
@@ -53,13 +67,13 @@ function readHuntingBoss(weaponInfo, sample = Math.random()) {
 let huntingBossCapture=null;
 function huntingBossArt(cave) {
   if (huntingBossCapture?.cave!==cave || huntingBossCapture.generation!==generation || huntingBossCapture.hunt!==huntId) {
-    huntingBossCapture={cave,generation,hunt:huntId,sample:Math.random(),retryAt:0};
+    huntingBossCapture={cave,generation,hunt:huntId,retryAt:0};
   }
   const capture=huntingBossCapture;
   if (capture.art || capture.pending || performance.now()<capture.retryAt) return capture.art;
   const map=context.split('|')[0];
   capture.pending=true;
-  withGameScene(readHuntingBoss,capture.sample).then(art=>{
+  withGameScene(readHuntingBoss).then(art=>{
     if (huntingBossCapture===capture && generation===capture.generation && art?.map===map &&
         context.split('|')[0]===map && validCaveArt(art.image)) capture.art=art;
   }).catch(()=>{}).finally(()=>{
