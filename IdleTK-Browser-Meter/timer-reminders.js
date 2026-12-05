@@ -38,24 +38,17 @@ function updateTimerReminders(reading){
   const rail=document.getElementById('autoSkillReadings');
   if(!rail)return;
   const totem=localStorage.getItem(timerTotemKey)==='false'?null:reading?.totem;
-  const state=JSON.stringify([skills,totem?.on,[...ignored],timerSkillIds('timer-reviewed-skills')]);
+  const state=JSON.stringify([skills,totem?.on,[...ignored]]);
   if(rail.dataset.state===state)return;
   rail.dataset.state=state;
-  const reviewed=new Set(timerSkillIds('timer-reviewed-skills'));
   const controls=[];
   if(totem)controls.push(skillChip('Waking Totem',totem.on));
   for(const {id,auto} of skills||[]){
     if(!auto&&ignored.has(id))continue;
     const chip=skillChip(timerSkillName(id),auto);
-    {
-      chip.classList.toggle('unreviewed',!reviewed.has(id));
-      if(!reviewed.has(id))chip.append(action('Acknowledge',()=>{
-        reviewed.add(id);localStorage.setItem('timer-reviewed-skills',JSON.stringify([...reviewed]));
-      }));
-      if(!auto)chip.append(action('Hide',()=>{
-        ignored.add(id);localStorage.setItem(timerIgnoreKey,JSON.stringify([...ignored]));
-      }));
-    }
+    if(auto===false)chip.append(action('Hide',()=>{
+      ignored.add(id);localStorage.setItem(timerIgnoreKey,JSON.stringify([...ignored]));
+    }));
     controls.push(chip);
   }
   rail.replaceChildren(...controls);
@@ -65,7 +58,12 @@ function updateTimerReminders(reading){
   restore.onclick=()=>{localStorage.setItem(timerIgnoreKey,'[]');updateTimerReminders(reading)};
   function skillChip(name,on){
     const chip=document.createElement('span');chip.className='arcSkill';
-    chip.textContent=name+' · Auto '+(on?'on':'off');return chip;
+    const label=document.createElement('strong'),status=document.createElement('span');
+    label.textContent=name;
+    status.textContent=on?'Auto on':'Auto off';
+    chip.classList.toggle('autoOff',on===false);
+    chip.append(label,status);
+    return chip;
   }
   function action(label,callback){
     const button=document.createElement('button');button.type='button';button.textContent=label;
