@@ -104,6 +104,24 @@ function widgetConfigureButton(panel,label){
   return button;
 }
 
+const liveView=$('liveView'),simplifiedLive=$('simplifiedLive');
+const simplifiedLivePreference='ledger-live-simplified';
+function syncSimplifiedLive(){
+  const enabled=localStorage.getItem(simplifiedLivePreference)==='true';
+  const focusedControl=document.activeElement?.closest('#liveView .dashboardPanelActions,#minimizedPanels');
+  liveView.toggleAttribute('data-simplified',enabled);
+  simplifiedLive.setAttribute('aria-pressed',String(enabled));
+  if(enabled&&focusedControl)simplifiedLive.focus({preventScroll:true});
+}
+simplifiedLive.addEventListener('click',()=>{
+  localStorage.setItem(simplifiedLivePreference,String(!liveView.hasAttribute('data-simplified')));
+  syncSimplifiedLive();
+});
+window.addEventListener('storage',event=>{
+  if(event.key===simplifiedLivePreference||event.key===null)syncSimplifiedLive();
+});
+syncSimplifiedLive();
+
 const archiveFrame=$('archiveView');
 const libraryBar=document.querySelector('.libraryBar');
 const meterToolbar=libraryBar.parentElement;
@@ -348,7 +366,7 @@ function selectView(view,huntId){
   if(!meterNavigation.views.has(view))return;
   const live=view==='live';
   if(isSettingsView(view)&&!$('liveView').hidden)settingsOpenedFromLive=true;
-  $('liveView').hidden=!live;
+  liveView.hidden=simplifiedLive.hidden=!live;
   updateDashboardPanels();
   archiveFrame.hidden=live;
   skip.href=live?'#main':'#archiveView';
