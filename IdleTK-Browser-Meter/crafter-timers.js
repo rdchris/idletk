@@ -132,8 +132,7 @@ function crafterJobTimer(job) {
 }
 
 const timerBarStyles = new Map([
-  ['amber','Amber'], ['fire','Forge fire'], ['lightning','Lightning'], ['tide','Tide'],
-  ['crystal-vein','Crystal vein'], ['rune-stones','Rune stones'], ['heart-pips','Heart pips']
+  ['amber','Amber'], ['fire','Forge fire'], ['lightning','Lightning'], ['tide','Tide']
 ]);
 const timerBarCycle = [...timerBarStyles.keys()];
 const timerBarStyleKey = 'ledger-timer-bar-styles';

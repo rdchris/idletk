@@ -44,18 +44,6 @@
   --timer-art:url("timer-art/tide.png");--timer-tile:40px 56px;
   --timer-motion:timerBarFrames 1.2s steps(4,end) infinite;
 }
-.timerBar[data-style="crystal-vein"] {
-  --timer-art:url("timer-art/crystal-vein.png");--timer-cycle-width:24px;
-  --timer-motion:timerBarSlide 1.8s steps(12,end) infinite;
-}
-.timerBar[data-style="rune-stones"] {
-  --timer-art:url("timer-art/rune-stones.png");--timer-cycle-width:20px;
-  --timer-motion:timerBarSlide 2.3s steps(10,end) infinite reverse;
-}
-.timerBar[data-style="heart-pips"] {
-  --timer-art:url("timer-art/heart-pips.png");--timer-cycle-width:16px;
-  --timer-motion:timerBarHeartbeat 1.65s steps(3,end) infinite;
-}
 
 .xpTimerTrack[data-xp-charm] {
   --charm-edge:#dfb368;
@@ -78,5 +66,4 @@
 }
 @keyframes timerBarSlide {to {background-position-x:var(--timer-cycle-width)}}
 @keyframes timerBarFrames {to {background-position-y:-56px}}
-@keyframes timerBarHeartbeat {16%,44% {filter:brightness(1.4)} 30%,68% {filter:brightness(1)}}
 @keyframes timerCharmTrail {to {background-position-x:24px}}
