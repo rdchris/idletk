@@ -140,7 +140,7 @@
 }
 #legendaryPanel[data-simple] #weaponTimerMessage,
 #legendaryPanel[data-view-mode="simple"] [data-has-timer],
-#legendaryPanel[data-view-mode="minimal"] :is(#weaponTimerList,.arcWeapon b,.arcWeapon img) {display:none}
+#legendaryPanel[data-view-mode="minimal"] #weaponTimerList {display:none}
 #legendaryPanel .arcWeapon img {width:28px;height:28px;object-fit:contain;image-rendering:pixelated}
 
 /* Share the available row between all equipped weapons, including ordinary gear. */
@@ -167,8 +167,16 @@
 #legendaryPanel[data-view-mode="minimal"] h2::after {display:none}
 #legendaryPanel[data-view-mode="minimal"] .dashboardPanelActions {grid-area:1/3}
 #legendaryPanel[data-view-mode="minimal"] .loadoutStrip {grid-area:1/2}
-#legendaryPanel[data-view-mode="minimal"] #simpleWeapons {flex-wrap:wrap;gap:2px 8px;padding:0}
-#legendaryPanel[data-view-mode="minimal"] .arcWeapon {max-width:100%;overflow-wrap:anywhere}
+#legendaryPanel[data-view-mode="minimal"] #simpleWeapons {gap:4px 6px;padding:0}
+.loadoutMember {
+  display:inline-flex;align-items:center;flex-wrap:wrap;gap:3px;max-width:100%;padding:2px 4px;
+  border:1px solid var(--theme-trim,#72563b);border-radius:4px;
+}
+.loadoutFace {margin-inline-end:2px}
+.loadoutMemberName,.loadoutWeapon img:not([hidden]) + .loadoutWeaponName {display:none}
+.hidePortraits .loadoutFace {display:none}
+.hidePortraits .loadoutMemberName {display:inline}
+.loadoutWeapon {display:inline-flex;align-items:center;min-width:0}
 @media(max-width:560px){
   #legendaryPanel[data-view-mode="minimal"] {grid-template-columns:minmax(0,1fr)}
   #legendaryPanel[data-view-mode="minimal"] > .dashboardSectionHeader {display:flex}

@@ -176,20 +176,73 @@ function observeWeaponRest(totals,previous,frame) {
 }
 
 function partyWeaponSummary(party,rows){
-  const slots=rows.map(row=>({owner:row.owner,slot:row.slot,item:row.item,label:rankWeapon(row.item).label}));
+  const slots=rows.map(row=>{
+    const weapon=rankWeapon(row.item);
+    return {owner:row.owner,slot:row.slot,item:row.item,label:weapon.label,hasTimer:true,
+      icon:weapon.icon||rankWeapon(row.key).icon};
+  });
   const summary=[];
   for(const member of party){
     const items=[member.item,...(recordedBagItems(member,true)||[])];
     items.forEach((item,index)=>{
       if(!item)return;
+      const weapon=rankWeapon(item);
       const match=slots.findIndex(row=>row.owner===member.name&&row.slot.startsWith('Bag')===Boolean(index)&&
-        (row.item===item||rankWeapon(item).name===rankWeapon(row.item).name));
+        (row.item===item||weapon.name===rankWeapon(row.item).name));
       summary.push(match>=0?slots.splice(match,1)[0]:{
-        owner:member.name,slot:index?'Bag '+index:'Held',label:rankWeapon(item).label,summaryItem:item
+        owner:member.name,slot:index?'Bag '+index:'Held',item,label:weapon.label,icon:weapon.icon
       });
     });
   }
-  return [...summary,...slots].map(({owner,slot,label,item,summaryItem})=>({owner,slot,label,hasTimer:!!item,summaryItem}));
+  return [...summary,...slots];
+}
+
+function loadoutWeaponLine({owner,slot,label,hasTimer,icon}){
+  const line=rankElement('span','arcWeapon');
+  line.toggleAttribute('data-has-timer',!!hasTimer);
+  line.title=owner+' · '+slot+' · '+label;
+  if(!hasTimer&&icon){
+    const image=document.createElement('img');
+    image.alt='';image.src='weapon-icons/'+icon+'.png';line.append(image);
+  }
+  line.append(rankElement('b','',owner+' · '+(slot.startsWith('Bag')?slot+' · ':'')),document.createTextNode(label));
+  return line;
+}
+
+function minimalLoadoutMembers(party,weapons){
+  const members=new Map(party.map(({name,role,face})=>[name,{name,role,face,weapons:[]}]));
+  for(const weapon of weapons){
+    if(!members.has(weapon.owner))members.set(weapon.owner,{name:weapon.owner,weapons:[]});
+    members.get(weapon.owner).weapons.push(weapon);
+  }
+  return [...members.values()];
+}
+
+function minimalLoadoutMember(member){
+  const {name,face,weapons}=member;
+  const line=rankElement('span','loadoutMember');
+  line.title=[name,...weapons.map(({slot,label})=>slot+' · '+label)].join(' · ');
+  const portrait=rankElement('img','loadoutFace');
+  portrait.alt=name;
+  const fallback=rosterClassIcon(name,member);
+  if(face){
+    portrait.onerror=()=>{portrait.onerror=null;portrait.src=fallback};
+  }
+  portrait.src=face||fallback;
+  line.append(portrait,rankElement('span','loadoutMemberName',name));
+  for(const {item,icon,slot,label} of weapons){
+    const equipped=rankElement('span','loadoutWeapon');
+    equipped.title=slot+' · '+label;
+    const graphic=icon?document.createElement('img'):lootIcon(null,item);
+    graphic.alt=label;
+    if(icon){
+      graphic.onerror=()=>{graphic.hidden=true};
+      graphic.src='weapon-icons/'+icon+'.png';
+    }
+    equipped.append(graphic,rankElement('span','loadoutWeaponName',label));
+    line.append(equipped);
+  }
+  return line;
 }
 
 function bindWeaponTimers() {
@@ -219,25 +272,15 @@ function bindWeaponTimers() {
         return tr;
       }));
     }
-    const loadout=partyWeaponSummary(displayedParty(),rows||[]);
-    const key=JSON.stringify([loadout,note]);
+    const party=displayedParty();
+    const loadout=partyWeaponSummary(party,rows||[]);
+    const minimal=widget.dataset.viewMode==='minimal';
+    const entries=minimal?minimalLoadoutMembers(party,loadout):loadout;
+    const key=JSON.stringify([minimal,entries,note]);
     if(key!==lastLoadout){
       lastLoadout=key;
-      simple.replaceChildren(...loadout.map(({owner,slot,label,hasTimer,summaryItem})=>{
-        const line=rankElement('span','arcWeapon');
-        line.toggleAttribute('data-has-timer',hasTimer);
-        line.title=owner+' · '+slot+' · '+label;
-        if(summaryItem){
-          const icon=rankWeapon(summaryItem).icon;
-          if(icon){
-            const image=document.createElement('img');
-            image.alt='';image.src='weapon-icons/'+icon+'.png';line.append(image);
-          }
-        }
-        line.append(rankElement('b','',owner+' · '+(slot.startsWith('Bag')?slot+' · ':'')),document.createTextNode(label));
-        return line;
-      }));
-      if(!loadout.length)simple.textContent=note||'Waiting for party loadout.';
+      simple.replaceChildren(...entries.map(minimal?minimalLoadoutMember:loadoutWeaponLine));
+      if(!entries.length)simple.textContent=note||'Waiting for party loadout.';
     }
     setText(message,note);
     message.hidden=!note;
@@ -306,7 +349,7 @@ function bindWeaponTimers() {
     finally {busy=false}
   }
   panel.addEventListener('toggle',refresh);
-  new MutationObserver(refresh).observe(widget,{attributes:true,attributeFilter:['data-simple','data-panel-minimized']});
+  new MutationObserver(refresh).observe(widget,{attributes:true,attributeFilter:['data-view-mode','data-panel-minimized']});
   setInterval(refresh,500);
 }
 bindWeaponTimers();

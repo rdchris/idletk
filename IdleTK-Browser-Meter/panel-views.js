@@ -3,13 +3,17 @@ const panelViewPreference = 'ledger-panel-views';
 const overviewViewKeys = ['damagePanel', 'xpRatePanel', 'xpBarPanel', 'huntTimePanel'];
 const panelViewBindings = new WeakMap();
 
+function defaultPanelView(key, base) {
+  return key === 'legendaryPanel' && base === 'simple' ? 'minimal' : base;
+}
+
 function readPanelViews() {
   try {
     const saved = JSON.parse(localStorage.getItem(panelViewPreference));
     if (saved?.base === 'simple' || saved?.base === 'detailed') {
       const overrides = Object.fromEntries(Object.entries(saved.overrides ?? {})
-        .filter(([key, mode]) => mode !== saved.base && (mode === 'simple' || mode === 'detailed' ||
-          (key === 'legendaryPanel' && mode === 'minimal'))));
+        .filter(([key, mode]) => mode !== defaultPanelView(key, saved.base) &&
+          (mode === 'simple' || mode === 'detailed' || (key === 'legendaryPanel' && mode === 'minimal'))));
       return {base: saved.base, overrides};
     }
   } catch {}
@@ -30,7 +34,8 @@ function readPanelViews() {
 let panelViews = readPanelViews();
 
 function effectivePanelView(key) {
-  return Object.hasOwn(panelViews.overrides, key) ? panelViews.overrides[key] : panelViews.base;
+  return Object.hasOwn(panelViews.overrides, key) ?
+    panelViews.overrides[key] : defaultPanelView(key, panelViews.base);
 }
 
 function setPanelView(keys, mode) {
@@ -38,7 +43,7 @@ function setPanelView(keys, mode) {
   const saved = readPanelViews();
   if (!keys) return savePanelViews({base: mode, overrides: {}});
   for (const key of keys) {
-    if (mode === saved.base) delete saved.overrides[key];
+    if (mode === defaultPanelView(key, saved.base)) delete saved.overrides[key];
     else saved.overrides[key] = mode;
   }
   savePanelViews(saved);

@@ -1226,7 +1226,7 @@ body>header img {width:28px;height:28px}
 #simpleSupplies span {color:var(--supply-color,#f1e0c3)}
 .simpleSupply,.lootReading {display:inline-flex;align-items:center;gap:3px;vertical-align:middle}
 .lootReading+.lootReading {margin-inline-start:.35em}
-.simpleReading img {width:28px;height:28px;flex:none;object-fit:contain;image-rendering:pixelated;vertical-align:middle}
+.simpleReading img,.loadoutMember img {width:28px;height:28px;flex:none;object-fit:contain;image-rendering:pixelated;vertical-align:middle}
 .simpleSupply+.simpleSupply {margin-left:.35em}
 @media(max-width:520px){
   :is(#uptimePanel,#legendaryPanel)[data-simple] {

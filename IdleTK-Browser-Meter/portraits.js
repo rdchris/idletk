@@ -158,7 +158,7 @@ async function refreshPortraits(){
       if(partyArt?.generation===token&&partyArt.roster.some(member=>member.name===person.name)){
         const previous=partyArt.models.get(person.name);
         partyArt.models.set(person.name,{portrait:person.portrait||previous?.portrait,
-          boredPortrait:boredPortrait||previous?.boredPortrait});
+          face:person.face||previous?.face,boredPortrait:boredPortrait||previous?.boredPortrait});
       }
       return person;
     });
