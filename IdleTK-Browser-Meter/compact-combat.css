@@ -17,4 +17,4 @@
 #combatPanel[data-simple] #combatBreakdown + footer,
 #combatPanel:not([data-simple]) #combatSummary {display:none}
 @media(max-width:520px){#combatSummary {grid-template-columns:1fr}}
-.huntSection:has(> #huntDashboard[hidden]) #huntViewControl {display:none}
+.huntSection:has(> #huntDashboard[hidden]) #huntViewControl > .panelViewMode {display:none}

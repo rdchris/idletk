@@ -982,6 +982,7 @@ body.hidePortraits #combatBreakdown :is(#partyFaces,.shareLegend .shareArt) {vis
   padding-inline-end:var(--panel-control-space);
 }
 .dashboardSectionHeader {display:flex;align-items:center;gap:12px}
+[data-dashboard-row] > .dashboardSectionHeader {flex-wrap:wrap}
 .dashboardSectionHeader > .dashboardPanelActions {position:static;flex:none;margin-inline-start:auto}
 .dashboardSectionHeader > h2 {
   display:flex;align-items:center;flex:1;gap:clamp(12px,1.6vw,20px);

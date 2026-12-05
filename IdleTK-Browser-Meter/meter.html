@@ -13,7 +13,7 @@
 <div id="liveView">
 <div id="minimizedPanels" class="minimizedPanels" role="group" aria-label="Minimized dashboard panels" hidden></div>
 <main id="main" tabindex="-1">
-<section id="crafterTimers" class="crafterTimers" data-dashboard-panel="Timers" data-compact-label="Tmr" aria-labelledby="crafterLabel">
+<section id="crafterTimers" class="crafterTimers" data-dashboard-row data-dashboard-panel="Timers" data-compact-label="Tmr" aria-labelledby="crafterLabel">
   <div class="dashboardSectionHeader">
     <h2 id="crafterLabel">Timers</h2><label class="arcBars">Bars <select id="timerBarStyle" class="dashboardSelect"><option value="styled">Professions</option><option value="heart-pips">Heart pips</option><option value="crystal-vein">Crystal vein</option><option value="rune-stones">Rune stones</option><option value="plain">Plain</option></select></label>
   </div>
@@ -78,7 +78,7 @@
     </div>
   </div>
 </section>
-<section id="legendaryPanel" class="arcPanel" data-widget-damage data-dashboard-panel="Hunt loadout" data-compact-label="Gear" aria-labelledby="loadoutTitle">
+<section id="legendaryPanel" class="arcPanel" data-dashboard-row data-widget-damage data-dashboard-panel="Hunt loadout" data-compact-label="Gear" aria-labelledby="loadoutTitle">
   <div class="dashboardSectionHeader"><h2 id="loadoutTitle">Hunt loadout</h2></div>
   <div class="loadoutStrip" role="group" aria-label="Equipped weapons and cooldowns">
   <div id="simpleWeapons" class="arcWeapons" aria-label="Party weapons"></div>
@@ -91,11 +91,11 @@
   <p>PPM counts natural and forced procs per minute of captured hunt time. DPS uses the same clock. Rest % is the share of observed equipped time with a cooldown running. Overlapping cooldowns for matching copies count once. Total damage includes direct damage and estimated support credit.</p>
 </details>
 </section>
-<section id="autoSkillsPanel" class="arcPanel" data-dashboard-panel="Auto skills" data-compact-label="Auto" aria-labelledby="autoSkillsTitle">
+<section id="autoSkillsPanel" class="arcPanel" data-dashboard-row data-dashboard-panel="Auto skills" data-compact-label="Auto" aria-labelledby="autoSkillsTitle">
   <div class="dashboardSectionHeader"><h2 id="autoSkillsTitle">Auto skills</h2></div>
   <div id="autoSkillReadings" class="arcSkills"></div>
 </section>
-<section class="huntSection" aria-labelledby="huntHeading">
+<section id="huntResults" class="huntSection" data-dashboard-row aria-labelledby="huntHeading">
 <div class="dashboardSectionHeader">
   <h2 id="huntHeading">Hunt Results</h2>
   <div id="huntViewControl" class="dashboardPanelActions"></div>

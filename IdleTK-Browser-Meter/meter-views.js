@@ -169,6 +169,71 @@ const panelControls=[...document.querySelectorAll('[data-dashboard-panel]')].map
   };
   return {panel,restore,configure};
 });
+const dashboard=$('main'),dashboardRowSelector=':scope > [data-dashboard-row]';
+const dashboardRowOrderKey='ledger-dashboard-row-order';
+const defaultDashboardRows=[...dashboard.querySelectorAll(dashboardRowSelector)];
+const dashboardRowsById=new Map(defaultDashboardRows.map(row=>[row.id,row]));
+const dashboardMoveButtons=new Map(defaultDashboardRows.map(row=>{
+  const label=$(row.getAttribute('aria-labelledby')).textContent;
+  const actions=row.querySelector(':scope > .dashboardSectionHeader > .dashboardPanelActions');
+  const buttons=[[-1,'up','↑'],[1,'down','↓']].map(([offset,direction,arrow])=>{
+    const button=document.createElement('button');
+    button.type='button';
+    button.textContent=arrow;
+    button.title='Move '+label+' '+direction;
+    button.setAttribute('aria-label',button.title);
+    button.onclick=()=>moveDashboardRow(row,offset);
+    return button;
+  });
+  actions.prepend(...buttons);
+  return [row,buttons];
+}));
+function visibleDashboardRows(rows){
+  return rows.filter(row=>row.getClientRects().length);
+}
+function syncDashboardMoveButtons(){
+  const visible=visibleDashboardRows([...dashboard.querySelectorAll(dashboardRowSelector)]);
+  for(const [row,[up,down]] of dashboardMoveButtons){
+    const index=visible.indexOf(row);
+    up.disabled=index<=0;
+    down.disabled=index<0||index===visible.length-1;
+  }
+}
+function applyDashboardRowOrder(rows){
+  let next=dashboard.querySelector(dashboardRowSelector);
+  for(const row of rows){
+    if(row===next)next=next.nextElementSibling;
+    else next.before(row);
+  }
+  syncDashboardMoveButtons();
+}
+function restoreDashboardRowOrder(){
+  const focused=document.activeElement;
+  let saved;
+  try{saved=JSON.parse(localStorage.getItem(dashboardRowOrderKey))}catch{}
+  const known=Array.isArray(saved)?saved.map(id=>dashboardRowsById.get(id)).filter(Boolean):[];
+  applyDashboardRowOrder([...new Set([...known,...defaultDashboardRows])]);
+  if(focused!==document.activeElement)focused?.focus({preventScroll:true});
+}
+function moveDashboardRow(row,offset){
+  const rows=[...dashboard.querySelectorAll(dashboardRowSelector)];
+  const visible=visibleDashboardRows(rows);
+  const index=visible.indexOf(row),neighbor=visible[index+offset];
+  if(index<0||!neighbor)return;
+  const from=rows.indexOf(row),to=rows.indexOf(neighbor);
+  [rows[from],rows[to]]=[rows[to],rows[from]];
+  applyDashboardRowOrder(rows);
+  try{localStorage.setItem(dashboardRowOrderKey,JSON.stringify(rows.map(panel=>panel.id)))}catch{}
+  const [up,down]=dashboardMoveButtons.get(row);
+  const moved=offset<0?up:down;
+  (moved.disabled?(moved===up?down:up):moved).focus();
+}
+restoreDashboardRowOrder();
+const dashboardSizeObserver=new ResizeObserver(syncDashboardMoveButtons);
+for(const row of defaultDashboardRows)dashboardSizeObserver.observe(row);
+window.addEventListener('storage',event=>{
+  if(event.key===dashboardRowOrderKey||event.key===null)restoreDashboardRowOrder();
+});
 widgetSettingsDialog.addEventListener('close',()=>{
   const controls=panelControls.find(({panel})=>panel.id===configuredWidget);
   if(controls)(controls.restore.hidden?controls.configure:controls.restore)?.focus({preventScroll:true});
