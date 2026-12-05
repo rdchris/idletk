@@ -60,7 +60,9 @@ function syncPanelButton(button) {
   panel.dataset.viewMode = detailed ? 'detailed' : 'simple';
   panel.toggleAttribute('data-simple', !detailed);
   if (detailed && changed) {
-    for (const disclosure of panel.querySelectorAll(':scope > details[data-view-open]')) disclosure.open = true;
+    for (const disclosure of panel.querySelectorAll(':scope > details[data-view-open]')) {
+      disclosure.open = localStorage.getItem('ledger-disclosure-' + disclosure.id) !== 'closed';
+    }
   }
 }
 
@@ -74,6 +76,13 @@ function bindPanelView(panel, label, {button, controls, keys = [panel?.id]} = {}
   if (panel) panel.setAttribute('data-view-panel', '');
   panelViewBindings.set(button, {panel, label, keys});
   syncPanelButton(button);
+  for (const disclosure of panel?.querySelectorAll(':scope > details[data-view-open]') || []) {
+    disclosure.addEventListener('toggle', () => {
+      if (panel.dataset.viewMode === 'detailed') {
+        localStorage.setItem('ledger-disclosure-' + disclosure.id, disclosure.open ? 'open' : 'closed');
+      }
+    });
+  }
   button.addEventListener('click', () => setPanelView(keys,
     keys.every(key => effectivePanelView(key) === 'detailed') ? 'simple' : 'detailed'));
   return button;

@@ -235,6 +235,8 @@ function showCombatStart(){
   if(rect.top<inset-1||rect.top+$('combatTabs').offsetHeight>innerHeight)panel.scrollIntoView({block:'start'});
 }
 function selectCombatPanel(panel){
+  preferredCombatPanel=panel;
+  localStorage.setItem('ledger-combat-tab',panel);
   combatPanel=panel;
   if(panel==='partyPanel')setCombatScope('');
   hideFormula();
@@ -248,6 +250,9 @@ function chooseActor(name){
   $('tab-skillPanel').focus({preventScroll:true});
 }
 const combatTabs=$('combatTabs');
+const savedCombatPanel=localStorage.getItem('ledger-combat-tab');
+let preferredCombatPanel=savedCombatPanel && [...combatTabs.children].some(tab=>tab.getAttribute('aria-controls')===savedCombatPanel)
+  ? savedCombatPanel : 'partyPanel';
 combatTabs.onclick=event=>{
   const tab=event.target.closest('[role=tab]');
   if(tab)selectCombatPanel(tab.getAttribute('aria-controls'));
@@ -269,6 +274,7 @@ document.addEventListener('toggle',({target})=>{
 },true);
 function syncCombatPanels(party){
   if(!party.length)combatPanel='partyPanel';
+  else if(combatPanel==='partyPanel')combatPanel=preferredCombatPanel;
   if(combatPanel==='partyPanel'&&selected)setCombatScope('');
   for(const tab of combatTabs.children){
     const id=tab.getAttribute('aria-controls'),active=id===combatPanel;

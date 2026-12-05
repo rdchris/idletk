@@ -13,12 +13,14 @@ function boundGameTab(url) {
   return Number.isSafeInteger(id) && id > 0 ? id : null;
 }
 
-function reconnectUrl(url, nonce) {
+function reconnectUrl(url, nonce, rememberView) {
   const screen = new URL(url);
-  screen.searchParams.delete('view');
-  screen.searchParams.delete('board');
+  if (!rememberView) {
+    screen.searchParams.delete('view');
+    screen.searchParams.delete('board');
+    screen.hash = '';
+  }
   screen.searchParams.delete('updateResume');
-  screen.hash = '';
   if (nonce) screen.searchParams.set('updateResume', nonce);
   return screen.href;
 }
@@ -60,10 +62,10 @@ async function refreshOpenScreens(handoff) {
       if (!url) continue;
       const gameTab = boundGameTab(url);
       if (reconnect.has(gameTab)) {
-        await chrome.tabs.update(tab.id, {url: reconnectUrl(url, handoff.nonce)});
+        await chrome.tabs.update(tab.id, {url: reconnectUrl(url, handoff.nonce, handoff.rememberView)});
         reconnect.delete(gameTab);
       } else if (handoff && url.split(/[?#]/, 1)[0] === chrome.runtime.getURL('meter.html')) {
-        await chrome.tabs.update(tab.id, {url: reconnectUrl(url)});
+        await chrome.tabs.update(tab.id, {url: reconnectUrl(url, null, handoff.rememberView)});
       } else if (alreadyOpen) {
         await chrome.tabs.reload(tab.id);
       } else {
@@ -75,7 +77,7 @@ async function refreshOpenScreens(handoff) {
   }
   for (const gameTab of reconnect) {
     const url = handoff.meterUrls[gameTab] || chrome.runtime.getURL('meter.html') + '?tab=' + gameTab;
-    await chrome.windows.create({url: reconnectUrl(url, handoff.nonce), type: 'popup', focused: false, width: 1240, height: 780});
+    await chrome.windows.create({url: reconnectUrl(url, handoff.nonce, handoff.rememberView), type: 'popup', focused: false, width: 1240, height: 780});
   }
 }
 
@@ -94,7 +96,7 @@ async function restoreAfterReload() {
   await refreshOpenScreens(handoff);
 }
 
-async function prepareExtensionReload(version, sourceUrl) {
+async function prepareExtensionReload(version, sourceUrl, rememberView) {
   const paused = [];
   try {
     const response = await fetch(chrome.runtime.getURL('manifest.json'), {cache: 'no-store'});
@@ -121,7 +123,7 @@ async function prepareExtensionReload(version, sourceUrl) {
     }
     if (focus) toReconnect.add(focus);
     await chrome.storage.local.set({[updateHandoffKey]: {
-      version, focus, gameTabs: [...toReconnect], meterUrls, nonce: crypto.randomUUID(), expires: Date.now() + 120000
+      version, focus, rememberView, gameTabs: [...toReconnect], meterUrls, nonce: crypto.randomUUID(), expires: Date.now() + 120000
     }});
   } catch (error) {
     await Promise.allSettled(paused.map(meterTabId =>
@@ -143,7 +145,7 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
     return;
   }
   preparingReload = true;
-  prepareExtensionReload(message.version, sender.url).then(() => {
+  prepareExtensionReload(message.version, sender.url, message.rememberView === true).then(() => {
     reply({ok: true});
     chrome.runtime.reload();
   }, error => {

@@ -173,7 +173,7 @@
       await installRelease(available);
     }
     status.textContent = 'Saving capture and reconnecting to IdleTK…';
-    const result = await chrome.runtime.sendMessage({type: 'reload-extension-update', version});
+    const result = await chrome.runtime.sendMessage({type: 'reload-extension-update', version, rememberView: localStorage.getItem('ledger-update-start-view') === 'remember'});
     if (!result?.ok) throw Error(result?.error || 'Chrome could not reload the extension.');
   }
 

@@ -76,9 +76,9 @@ test('ordinary navigation away retires the remembered screen before the next rel
   assert.deepEqual(next.calls, []);
 });
 
-function requestReload(instance, url) {
+function requestReload(instance, url, rememberView = false) {
   return new Promise(resolve => {
-    assert.equal(instance.events.message({type: 'reload-extension-update', version: '1.74.216'},
+    assert.equal(instance.events.message({type: 'reload-extension-update', version: '1.74.216', rememberView},
       {id: 'ledger', frameId: 0, url}, resolve), true);
   });
 }
@@ -130,4 +130,14 @@ test('Update from a disconnected meter opens Live Hunt without a reconnect token
   const next = worker(tabs,first.local);
   await next.events.install({reason:'update'});
   assert.deepEqual(next.calls,[[6,base+'meter.html?tab=12']]);
+});
+
+test('remembered navigation survives an Update that recreates the popup', async () => {
+  const meter = base + 'meter.html?tab=12&view=tiers';
+  const game = {id: 12, targetUrl: 'https://play.idletk.com/'};
+  const first = worker([{id: 6, url: meter, targetUrl: meter}, game]);
+  await requestReload(first, meter, true);
+  const next = worker([game], first.local);
+  await next.events.install({reason: 'update'});
+  assert.equal(new URL(next.calls[0][1]).searchParams.get('view'), 'tiers');
 });

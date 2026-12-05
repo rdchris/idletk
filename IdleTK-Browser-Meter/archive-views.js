@@ -25,4 +25,9 @@ if(archiveReportTitle){
   archiveReportTitle.before(reportAction);
 }
 
+const updateStartView=document.getElementById('updateStartView');
+if(updateStartView){
+  updateStartView.value=localStorage.getItem('ledger-update-start-view')==='remember'?'remember':'live';
+  updateStartView.onchange=()=>localStorage.setItem('ledger-update-start-view',updateStartView.value);
+}
 setupGlobalPanelViews();
