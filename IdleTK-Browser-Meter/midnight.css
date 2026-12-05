@@ -87,34 +87,45 @@
 #huntingEncounter .huntXpTime {width:100%;justify-content:center}
 #crafterTimers:not([data-charm-style="fire"]) .xpTimerTrack[data-xp-charm]::before {content:none}
 #crafterTimers[data-bars="plain"] .xpTimerTrack[data-xp-charm] progress {box-shadow:none}
-#legendaryPanel.arcPanel[data-simple] {
-  display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:6px;padding:3px 5px
-}
-#legendaryPanel[data-simple]>.dashboardSectionHeader {display:contents}
-#legendaryPanel[data-simple] h2 {grid-area:1/1;font-size:14px;white-space:nowrap}
-#legendaryPanel[data-simple] h2::after {display:none}
-#legendaryPanel[data-simple] .dashboardPanelActions {grid-area:1/3}
+#legendaryPanel.arcPanel[data-simple] {padding:3px 5px}
+#legendaryPanel[data-simple] h2 {font-size:14px;white-space:nowrap}
 #legendaryPanel[data-simple] .loadoutStrip {
-  grid-area:1/2;display:flex;align-items:center;gap:4px;min-width:0;overflow-x:auto;scrollbar-width:thin;
-  color:var(--theme-text,#f5e3c8);font:12px/1.25 system-ui,sans-serif;white-space:nowrap
+  min-width:0;color:var(--theme-text,#f5e3c8);font:12px/1.25 system-ui,sans-serif
 }
-#legendaryPanel[data-simple] :is(#simpleWeapons,#weaponTimerList) {
-  display:flex;flex:none;align-items:center;flex-wrap:nowrap;gap:5px;margin:0;padding:0;white-space:nowrap
-}
-#legendaryPanel[data-simple] :is(#weaponTimerList:empty,#weaponTimerMessage),
+#legendaryPanel[data-simple] #weaponTimerMessage,
 #legendaryPanel[data-view-mode="simple"] [data-has-timer],
-#legendaryPanel[data-view-mode="simple"] #simpleWeapons:has(.arcWeapon):not(:has(.arcWeapon:not([data-has-timer]))),
 #legendaryPanel[data-view-mode="minimal"] :is(#weaponTimerList,.arcWeapon b,.arcWeapon img) {display:none}
 #legendaryPanel .arcWeapon img {width:28px;height:28px;object-fit:contain;image-rendering:pixelated}
-#legendaryPanel[data-view-mode="minimal"] .arcWeapon+.arcWeapon::before {content:"·";margin-inline-end:4px}
-#legendaryPanel[data-view-mode="simple"] .weaponTimerArt {flex-basis:34px;height:34px}
-#legendaryPanel[data-view-mode="simple"] .weaponTimerArt img {width:32px;height:32px}
-#legendaryPanel[data-simple] .arcWeapon {flex-wrap:nowrap;gap:2px}
-#legendaryPanel[data-simple] .weaponTimer {flex:none;gap:3px;padding:1px 4px}
-#legendaryPanel[data-simple] .weaponTimerBody {display:flex;align-items:center;gap:4px}
-#legendaryPanel[data-simple] .weaponTimerBody strong {font:600 12px/1.2 system-ui,sans-serif}
-#legendaryPanel[data-simple] .weaponTimerBody>span {display:none}
-#legendaryPanel[data-simple] .weaponTimerStatus {font-size:11px}
+
+/* Share the available row between all equipped weapons, including ordinary gear. */
+#legendaryPanel[data-view-mode="simple"] .loadoutStrip {
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,126px),1fr));gap:3px;margin-top:2px
+}
+#legendaryPanel[data-view-mode="simple"] :is(#simpleWeapons,#weaponTimerList) {display:contents}
+#legendaryPanel[data-view-mode="simple"] .weaponTimer {min-width:0;gap:4px;padding:3px}
+#legendaryPanel[data-view-mode="simple"] .weaponTimerArt {flex-basis:28px;height:28px}
+#legendaryPanel[data-view-mode="simple"] .weaponTimerArt img {width:26px;height:26px}
+#legendaryPanel[data-view-mode="simple"] .weaponTimerBody {gap:1px}
+#legendaryPanel[data-view-mode="simple"] .weaponTimerBody strong {font-size:13px;line-height:1.1}
+#legendaryPanel[data-view-mode="simple"] #weaponTimerList .weaponTimerBody :is(small,span,b) {
+  font-size:11px;line-height:14px;min-height:14px
+}
+#legendaryPanel[data-view-mode="simple"] .arcWeapon {
+  min-width:0;gap:3px;padding:3px;border:1px solid var(--theme-trim,#72563b);border-radius:4px;overflow-wrap:anywhere
+}
+#legendaryPanel[data-view-mode="minimal"] {
+  display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:4px
+}
+#legendaryPanel[data-view-mode="minimal"]>.dashboardSectionHeader {display:contents}
+#legendaryPanel[data-view-mode="minimal"] h2 {grid-area:1/1}
+#legendaryPanel[data-view-mode="minimal"] h2::after {display:none}
+#legendaryPanel[data-view-mode="minimal"] .dashboardPanelActions {grid-area:1/3}
+#legendaryPanel[data-view-mode="minimal"] .loadoutStrip {grid-area:1/2}
+#legendaryPanel[data-view-mode="minimal"] #simpleWeapons {flex-wrap:wrap;gap:2px 8px;padding:0}
+#legendaryPanel[data-view-mode="minimal"] .arcWeapon {max-width:100%;overflow-wrap:anywhere}
+@media(max-width:560px){
+  #legendaryPanel[data-view-mode="minimal"] .loadoutStrip {grid-area:2/1/3/-1}
+}
 #crafterTimers .dashboardSectionHeader {flex-wrap:wrap;gap:4px}
 
 #crafterTimers[data-bars="styled"] [data-crafter-sprite="thane"] {--job-fill:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2216%22%20height%3D%227%22%20shape-rendering%3D%22crispEdges%22%3E%3Crect%20width%3D%2216%22%20height%3D%227%22%20fill%3D%22%2361534b%22%2F%3E%3Cpath%20d%3D%22M1%206V4h2V2h4v1h2v3z%22%20fill%3D%22%23a6b7be%22%2F%3E%3Cpath%20d%3D%22M3%203h2v2H3z%22%20fill%3D%22%23e9c987%22%2F%3E%3C%2Fsvg%3E")}
