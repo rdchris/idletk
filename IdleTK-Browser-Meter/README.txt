@@ -11,13 +11,17 @@ Poet companion • Chrome
 Best Hunts opens with Dragon 6 and all party types. Choose another recorded cave or All caves
 from the Cave menu. Use latest live hunt selects the live cave and party type, or the last
 recorded setup if the meter has no live reference. The cave, party, and stat filters apply across
-all four Best Hunts views. The Top 10 characters table follows the Cave menu.
+all four Best Hunts views, including the Top 10 characters table. Party and stat filters are under More filters.
 Each ranking has one card per row. Open a card’s details to see its lineup, hunt history, or breakdown.
-Use Hunt score to switch between the best single hunt and the average of up to five highest-scoring
+Use Hunt sample to switch between the best single hunt and the average of up to five highest-scoring
 hunts. Groups and Recruits also offer Latest hour. The Hunts view ranks each completed hunt individually.
 Max mana and max vita start at Any. Choose a percentage around the latest equipped value or set
 a custom target and tolerance. A stat filter uses the observed range and requires at least 95%
 coverage of the hunt. Clear filters shows all caves and party types and clears the stat ranges.
+
+Recent Hunts starts with the latest hunt and its main scores. Open Lineup and hunt details for the
+full breakdown. Loot starts collapsed in archive lists. Use the report’s back link to return to the
+row you opened it from.
 
 Simple is the default view across the meter and archive. Under View in the header, choose Detailed
 to see every breakdown, or use Details on a panel to expand just that panel. View shows Mixed while

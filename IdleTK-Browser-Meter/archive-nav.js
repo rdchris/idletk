@@ -62,7 +62,7 @@ const archiveReportBack=$('archiveReportBack');
 archiveReportBack.onclick=event=>{
   if(!history.state?.archiveReportReturn||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
   event.preventDefault();
-  history.back();
+  history.go(-(history.state.archiveReportDepth||1));
 };
 const boardLinks = new Map();
 for (const [id, label] of huntBoardModes) {
@@ -93,6 +93,7 @@ function openArchivePage(){
   const section=archivePages.includes(key)?key:'history';
   $('huntBoardHeader').hidden=!boardLinks.has(section);
   const allTime=section==='recruit-power-rankings';
+  $('huntMetricLabel').hidden=$('huntScoreOptions').hidden=allTime;
   $('huntRankSampleLabel').hidden=!boardLinks.has(section)||section==='hunt-leaderboard';
   huntRankSample.options[0].hidden=allTime;
   huntRankSample.value=allTime&&preferredHuntRankSample==='latest'?'best':preferredHuntRankSample;
@@ -102,6 +103,8 @@ function openArchivePage(){
   }
   const report=section==='history'&&tool==='hunt'&&Boolean(hunt);
   const wasReport=$('history').hasAttribute('data-report');
+  const origin=wasReport&&!report&&history.state?.huntReportOrigin;
+  const restore=origin&&origin.route===location.hash;
   const returnFocus=wasReport&&!report&&
     (document.activeElement===archiveReportBack||$('huntDetails').contains(document.activeElement)||document.activeElement===$('archiveTitle'));
   $('history').toggleAttribute('data-report',report);
@@ -114,40 +117,39 @@ function openArchivePage(){
   }
   if(embeddedArchive)parent.postMessage({type:'archive-view',view:section},location.origin);
   for(const id of archivePages)$(id).hidden=id!==section;
-  const rankControls={'hunt-leaderboard':'huntLeaderboardControls','hunt-power-rankings':'huntPowerControls','group-power-rankings':'groupPowerControls'};
-  if(Object.hasOwn(rankControls,section)){
-    const slot=$(rankControls[section]);
-    if(!$('huntRankSettings').isSameNode(slot.firstElementChild))slot.append($('huntRankSettings'));
-  }
-  if(visibleArchivePage!==section||wasReport!==report)window.scrollTo(0,0);
-  if(returnFocus||focusAfterSettings||(visibleArchivePage!==section&&isSettingsView(section))){
+  if(!restore&&(visibleArchivePage!==section||wasReport!==report))window.scrollTo(0,0);
+  if((returnFocus&&!restore)||focusAfterSettings||(visibleArchivePage!==section&&isSettingsView(section))){
     focusAfterSettings=false;
     const heading=$(section).querySelector('h2');
     heading.tabIndex=-1;
     heading.focus({preventScroll:true});
   }
+  let listReady;
   if(visibleArchivePage!==section){
     visibleArchivePage=section;
-    if(section==='hunt-leaderboard')refreshHuntRanks();
-    if(section==='hunt-power-rankings'||section==='group-power-rankings')huntPowerRankings.refresh();
+    if(section==='hunt-leaderboard')listReady=refreshHuntRanks();
+    if(section==='hunt-power-rankings'||section==='group-power-rankings')listReady=huntPowerRankings.refresh();
     if(section==='cave-rankings')refreshCaveRankings();
-    if(section==='recruit-power-rankings')refreshRecruitPowerRankings();
+    if(section==='recruit-power-rankings')listReady=refreshRecruitPowerRankings();
   }
   if(section==='history'){
     if(report){
       const route=history.state?.archiveReportReturn||'#history';
       const parent=route.slice(1).split('/')[0];
       archiveReportBack.href=route;
-      archiveReportBack.textContent='← '+(archiveNavigation.views.get(parent)?.item.textContent||'Hunt archive');
+      const cave=parent==='history'&&huntArchive?.caves.find(c=>caveArchiveUrl(c.key)===route);
+      archiveReportBack.textContent='← '+(cave?.name||archiveNavigation.views.get(parent)?.item.textContent||'Hunt archive');
       try{showArchivedHunt(decodeURIComponent(hunt),{actor:actor&&decodeURIComponent(actor)}).catch(fail)}catch(error){fail(error)}
-    }else openHuntArchive(tool);
+    }else listReady=openHuntArchive(tool);
   }
   if(section==='recent-hunts'){
     recentHuntId='';
     try{recentHuntId=decodeURIComponent(tool||'')}catch{}
-    refreshHuntArchive().catch(fail);
-    window.scrollTo(0,0);
+    listReady=refreshHuntArchive().catch(fail);
   }
+  if(restore)Promise.resolve(listReady).then(()=>requestAnimationFrame(()=>{
+    if(location.hash===origin.route)restoreHuntReportOrigin(origin,$(section).querySelector('h2'));
+  }));
   if(section==='xp-progress')refreshXpProgress();
   if(section==='weapon-records')refreshWeaponRecords();
   else if($('wrDialog').open)$('wrDialog').close();

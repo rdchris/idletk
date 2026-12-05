@@ -47,10 +47,9 @@ function renderMemberSituations(situations) {
   return panel;
 }
 
-function recentCharacterRates(rows,cave){
+function recentCharacterRates(rows){
   const characters=new Map();
   for(const row of rows){
-    if(cave&&bestHuntCave(row.room,row.cave).toLowerCase()!==cave)continue;
     if(!row.actor||row.sentryDamageUnavailable||!Number.isFinite(row.damage)||row.damage<0)continue;
     if(row.role!=='Player'&&row.actor.toLowerCase()!=='sonia'&&
         !row.lineup?.split(' / ').includes(row.actor)&&!Object.hasOwn(buildSlots,String(row.role||'').toLowerCase()))continue;
@@ -65,14 +64,15 @@ function recentCharacterRates(rows,cave){
   return new Map([...characters].map(([actor,{ms,damage}])=>[actor,damage*1000/ms]));
 }
 
-async function recentCharacterRanks(cave){
+async function recentCharacterRanks(ids){
+  if(ids?.length===0)return [];
   const hunts=[];
   await visitCompactEvidenceHunts((records,{id})=>{
     const rows=records.filter(row=>row.source==='Capture'&&row.hunt);
     if(!leaderboardCapture(rows).eligible||!rows.some(row=>row.huntComplete)||rows.some(isPalaceRun))return;
-    const rates=recentCharacterRates(rows,cave);
+    const rates=recentCharacterRates(rows);
     if(rates.size)hunts.push({id,end:rows.reduce((end,r)=>Math.max(end,r.date||r.started||0),0),rates});
-  });
+  },{ids});
   const characters=new Map();
   for(const {rates} of hunts.sort((a,b)=>b.end-a.end||a.id.localeCompare(b.id))){
     for(const [actor,dps] of rates){

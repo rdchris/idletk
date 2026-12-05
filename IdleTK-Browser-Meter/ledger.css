@@ -1095,15 +1095,30 @@ body>header img {width:28px;height:28px}
 #huntBoardModes {display:flex;flex-wrap:wrap;gap:4px}
 #huntBoardModes a {padding:4px 8px;border:1px solid #856547;border-radius:4px;color:#ffe3bb;text-decoration:none;font:600 13px/1.3 system-ui,sans-serif}
 #huntBoardModes a[aria-current] {background:#efd5a4;color:#302115}
-.archive #bestHuntFilters {margin-top:8px;padding:8px 0 0;border-top:1px solid #856547;gap:8px 12px}
+.archive #bestHuntFilters {margin-top:8px;padding-top:8px;border-top:1px solid #856547}
+#bestHuntFilters .huntBoardPrimary {margin:0;padding:0;gap:8px 12px}
+#bestHuntMoreFilters {margin:5px 0 0;border:0;background:none;box-shadow:none}
+#bestHuntMoreFilters > summary {
+  padding:4px 0;color:var(--theme-text,#ffe5bb);background:transparent;font:600 13px/1.4 system-ui,sans-serif;
+}
+#bestHuntMoreFilters > summary:hover {color:var(--theme-highlight,#fff1ce)}
+#bestHuntMoreFilters > .archiveFilters {margin:0;padding:5px 0 7px;gap:8px 12px}
+#huntScoreOptions:not([hidden]) {display:flex;align-items:end;flex-wrap:wrap;gap:8px 12px;margin:0;padding:0}
+#bestHuntActiveFilters {margin-inline-start:4px;font-size:12px;font-weight:400}
 #bestHuntFilters label {color:#ffe5bb}
 #bestHuntFilters select {max-width:100%;text-overflow:ellipsis}
 #bestHuntReset {white-space:normal}
 #bestHuntFilters .bestHuntCustom:not([hidden]) {display:flex;flex-wrap:wrap;gap:8px 12px}
 .bestHuntCustom input {width:11ch;max-width:100%;box-sizing:content-box}
 #bestHuntPlayerStats, #bestHuntRange {flex-basis:100%;margin:0;color:#ffe5bb;font-size:13px;line-height:1.4}
+#bestHuntRange {margin-top:2px}
 [data-poet-theme] #bestHuntFilters {border-color:var(--theme-trim)}
 [data-poet-theme] #bestHuntFilters :is(label,#bestHuntRange) {color:inherit}
+@media(max-width:600px){
+  #bestHuntFilters .huntBoardPrimary {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 8px}
+  #bestHuntFilters .huntBoardPrimary label {font-size:12px;gap:2px}
+  #bestHuntFilters .huntBoardPrimary select {width:100%;min-height:32px;padding:4px 7px}
+}
 
 @media(min-width:820px) {
   #archiveNav:not([hidden]) {display:flex;align-items:center;flex-wrap:wrap}

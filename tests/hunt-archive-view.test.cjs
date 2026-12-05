@@ -3,7 +3,8 @@ const fs = require('node:fs');
 const test = require('node:test');
 const vm = require('node:vm');
 
-const recentHuntRows=$=>$('recapRunRows').children.filter(row=>row.tag==='article');
+const recentHuntRows=$=>[...$('recentLatestHunt').children,...$('recapRunRows').children].filter(row=>row.tag==='article');
+const recentHuntBody=row=>row.className?.includes('recentLatest')?row.lastElementChild.lastElementChild:row;
 
 function view(preferences = new Map()) {
   const elements = new Map(), channels = new Map();
@@ -48,7 +49,7 @@ function view(preferences = new Map()) {
     BroadcastChannel: class { constructor(name) { channels.set(name, this); } }
   });
   for (const name of ['display-number', 'weapon-data','tier-catalog','hunt-rank-roster','portrait-view','database', 'table-sort', 'cave-catalog', 'cave-labels', 'cave-art','previous-hunt','hunt-insights','hunt-summary',
-    'hunt-lineups', 'hunt-companions', 'hunt-archive-ranks', 'hunt-celebration', 'hunt-pair', 'hunt-pair-view', 'hunt-search', 'hunt-history', 'hunt-leaderboard']) {
+    'hunt-lineups', 'hunt-companions', 'best-hunt-context', 'hunt-archive-ranks', 'hunt-celebration', 'hunt-pair', 'hunt-pair-view', 'hunt-search', 'hunt-history', 'hunt-leaderboard']) {
     vm.runInContext(fs.readFileSync('IdleTK-Browser-Meter/' + name + '.js', 'utf8'), env);
   }
   env.replaceBestHuntCards=(root,cards)=>root.replaceChildren(...cards);
@@ -175,9 +176,10 @@ test('Recent Hunts starts with Loot collapsed and preserves each section indepen
   const {env,$,capture}=view(),hunt=capture('loot',30000,100,1e6,'Dragon 6');
   env.visitHuntSummaries=async visit=>visit(env.summarizeHunt(hunt),hunt.segments);
   $('recent-hunts').hidden=false;
-  const comparison=()=>recentHuntRows($)[0].lastElementChild.lastElementChild;
+  const comparison=()=>recentHuntBody(recentHuntRows($)[0]).lastElementChild.lastElementChild;
   const report=()=>$('archiveRecentHunts').children[0].children[0].children[0].lastElementChild;
   await env.refreshHuntArchive();
+  assert.equal($('recentLatestHunt').firstElementChild.lastElementChild.open,false);
   for(const panel of [comparison(),report()]){
     assert.equal(panel.tag,'details');assert.equal(panel.open,false);
   }
@@ -190,6 +192,13 @@ test('Recent Hunts starts with Loot collapsed and preserves each section indepen
   report().open=true;report().ontoggle();
   await env.refreshHuntArchive();
   assert.equal(comparison().open,true);assert.equal(report().open,true);
+  $('history').hidden=false;$('recent-hunts').hidden=true;
+  await env.openHuntArchive('dragon 6');
+  const archive=()=>$('archiveCaveHunts').children[0].children[0].children[0].lastElementChild;
+  assert.equal(archive().open,false);
+  archive().open=true;archive().ontoggle();
+  await env.refreshHuntArchive();
+  assert.equal(archive().open,true);
 });
 
 test('Recent hunts shows the bag recorded for each party while the reports are collapsed', async()=>{
@@ -208,7 +217,7 @@ test('Recent hunts shows the bag recorded for each party while the reports are c
   await env.refreshHuntArchive();
   const rows=recentHuntRows($);
   const labels=rows.map(row=>{
-    const bag=row.children[1].children[1];
+    const bag=recentHuntBody(row).children.find(el=>el.className==='recentCardParty').children[1];
     assert.equal(bag.children[0].textContent,'Sonia’s bag');
     const [items,pouch]=bag.children[1].children;
     assert.equal(pouch.className,'bagPouch');
@@ -236,7 +245,7 @@ test('Recent Hunts shows one reading for each metric on the selected overkill ba
     env.loadLineupProfiles=async()=>{};
     $('recent-hunts').hidden=false;
     await env.refreshHuntArchive();
-    const stage=recentHuntRows($)[0].children[1].children[0];
+    const stage=recentHuntBody(recentHuntRows($)[0]).children[0].children[0];
     const [cast,partyReading]=stage.children;
     const member=cast.children[0].children[0].lastElementChild;
     return [member.children.map(el=>el.textContent),partyReading.children.map(el=>el.textContent)];
@@ -260,7 +269,7 @@ test('Recent Hunts shows whole-hunt party and member damage when no Sentry room 
     $('recent-hunts').hidden=false;
     env.loadLineupProfiles=async()=>{};
     await env.refreshHuntArchive();
-    const stage=recentHuntRows($)[0].children[1].children[0];
+    const stage=recentHuntBody(recentHuntRows($)[0]).children[0].children[0];
     assert.match(stage.children[1].children[0].textContent,capped?/Whole hunt · 400 DPS/:/Whole hunt · 1K DPS/);
     const member=stage.children[0].children[0].children[0].lastElementChild;
     assert.deepEqual(member.children.map(el=>el.textContent),capped?['300','3K damage']:['900','9K damage']);
@@ -299,7 +308,7 @@ test('recent comparison rows and archived hunts expose the same compact mob debu
     assert.match(list.children[1].children[3].textContent,/armor/);
   }
   const [card]=recentHuntRows($);
-  verify(card.lastElementChild.children[0]);
+  verify(recentHuntBody(card).lastElementChild.children[0]);
   verify($('archiveRecentHunts').children[0].children.at(-1));
   $('history').hidden=false;$('recent-hunts').hidden=true;
   await env.openHuntArchive('dragon 6');
@@ -430,6 +439,27 @@ test('party standings rank whole-hunt DPS, Sentry DPS and XP/hour independently'
   assert.deepEqual(rows().map(r=>r.slice(0,2)),[[2,'tie'],[2,'sentry'],[1,'all rooms']]);
   $('huntBasis').value='mana';$('huntBasis').onchange();
   assert.deepEqual(rows(),[[1,'all rooms',150],[2,'tie',50],[2,'sentry',50]]);
+});
+
+test('Top 10 characters reads only hunts that match all four Best Hunts filters',async()=>{
+  const {env,$}=view();
+  const context={cave:'Dragon 6',party:'4',mana:{low:30e6,high:30e6},vita:{low:13e6,high:13e6}};
+  env.sampleHunts=[
+    {id:'matching',context},
+    {id:'other-cave',context:{...context,cave:'Dragon 5'}},
+    {id:'other-party',context:{...context,party:'clan'}},
+    {id:'other-mana',context:{...context,mana:{low:40e6,high:40e6}}},
+    {id:'other-vita',context:{...context,vita:null}}
+  ];
+  env.sampleFilters={cave:'dragon 6',party:'4',mana:{low:29e6,high:31e6},vita:{low:12e6,high:14e6}};
+  vm.runInContext('rankedHunts=sampleHunts; bestHuntFilters={read:()=>sampleFilters};',env);
+  let requested;
+  env.recentCharacterRanks=async ids=>{requested=Array.from(ids);return []};
+  $('recentCharacterRanks').open=true;
+  await env.refreshCharacterRanks();
+  assert.deepEqual(requested,['matching']);
+  assert.equal($('recentCharacterTable').hidden,true);
+  assert.match($('recentCharacterStatus').textContent,/No matching completed hunts/);
 });
 
 test('latest completed hunt stays accessible past page one and explains missing ranking measurements', async () => {
@@ -708,8 +738,8 @@ test('Recent hunts highlights the selected all-time ranks alongside the latest h
   assert.equal($('recentMetric').value,'rate');
   assert.deepEqual(winners(),['legacy','charmed','other']);
   assert.equal(huntId(rows()[0]),'short');
-  const firstRows=$('recapRunRows').children.slice(0,3).map(row=>row.className);
-  assert.deepEqual(firstRows,['recentLatest','recentDifference','recentWinner']);
+  assert.equal($('recentLatestHunt').firstElementChild.className,'recentLatest');
+  assert.deepEqual($('recapRunRows').children.slice(0,2).map(row=>row.className),['recentDifference','recentWinner']);
   assert.equal(difference().children[0].children[0].textContent,'This hunt − all-time #1');
   assert.deepEqual(difference().lastElementChild.children.slice(-3).map(metric=>metric.lastElementChild.textContent),['+400','+400','—']);
   $('recentMetric').value='dps';$('recentMetric').onchange();
@@ -901,7 +931,8 @@ test('Recent hunts compares each recruit’s Sentry DPS by position and compares
   env.loadLineupProfiles=async()=>{};
   await env.refreshHuntArchive();
   const [current,prior,shorter]=recentHuntRows($).map(row=>
-    row.children[1].children[0].children[0].children[0].children.map(figure=>figure.children[1]));
+    recentHuntBody(row).children.find(el=>el.className==='recentCardParty').children[0].children[0].children[0].children
+      .map(figure=>figure.children[1]));
   function scores(captions){
     return captions.map(caption=>[caption.textContent,caption.children[0].textContent,caption.children[0].className]);
   }

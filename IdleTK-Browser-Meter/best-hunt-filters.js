@@ -1,5 +1,6 @@
 function setupBestHuntFilters(onChange) {
   const cave = $('bestHuntCave'), party = $('bestHuntParty'), status = $('bestHuntRange');
+  const activeFilters = $('bestHuntActiveFilters'), basis = $('huntBasis'), charms = $('rankIncludeCharms');
   const stats = ['mana', 'vita'].map(stat => ({stat, mode:$(stat + 'RangeMode'), custom:$(stat + 'RangeCustom'),
     target:$(stat + 'RangeTarget'), tolerance:$(stat + 'RangeTolerance')}));
   const integers = new Intl.NumberFormat(undefined, {maximumFractionDigits:0});
@@ -73,6 +74,11 @@ function setupBestHuntFilters(onChange) {
       messages.push('Max ' + stat + ' ' + number(Math.ceil(low)) + '–' +
         number(Math.floor(high)) + ' · ' + (manual ? 'target ' : 'reference ') + number(center));
     }
+    const advanced = [party.value, filters.mana, filters.vita,
+      !$('huntScoreOptions').hidden && basis.value === 'mana' && $('huntMetric').value !== 'sentryMs',
+      !$('huntScoreOptions').hidden && charms.checked === false].filter(Boolean).length;
+    activeFilters.textContent = advanced ? '(' + advanced + ' active)' : '';
+    activeFilters.hidden = !advanced;
     if (contexts.length) {
       const matching = contexts.filter(context => matchesBestHunt(context, filters)).length;
       messages.push(matching + ' of ' + contexts.length + ' archived captures match the filters before ranking.');
@@ -86,7 +92,13 @@ function setupBestHuntFilters(onChange) {
     read();
     onChange();
   }
-  $('bestHuntFilters').addEventListener('change', change);
+  $('bestHuntFilters').addEventListener('change', event => {
+    if (['huntMetric', 'huntBasis', 'rankIncludeCharms'].includes(event?.target?.id)) {
+      read();
+      return;
+    }
+    change();
+  });
   function reset(scope) {
     cave.value = party.value = scope;
     for (const {mode, target, tolerance} of stats) {

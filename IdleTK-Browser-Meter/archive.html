@@ -88,50 +88,57 @@
 <p data-view-detail>Ranks use median XP/hour through the XP cap. Each completed hunt longer than 15 minutes counts once. The cave tier and party size must stay the same, and Sonia's equipped max mana must be recorded for at least 95% of the XP sample. Party size includes Sonia.</p>
 </section><div id="huntBoardHeader" hidden>
 <div class="damageTitle"><h2>Best Hunts</h2></div><nav id="huntBoardModes" aria-label="Best Hunts views"></nav>
-<div id="bestHuntFilters" class="archiveFilters" role="group" aria-label="Filter Best Hunts">
-  <p id="bestHuntPlayerStats"></p>
-  <label>Cave<select id="bestHuntCave" autocomplete="off"></select></label>
-  <label>Party type<select id="bestHuntParty" autocomplete="off"></select></label>
-  <label id="huntRankSampleLabel" hidden>Hunt score<select id="huntRankSample" autocomplete="off">
-    <option value="latest">Latest hour</option><option value="best">Best single hunt</option><option value="top-five">Top 5 average</option>
-  </select></label>
-  <label>Max mana<select id="manaRangeMode" autocomplete="off">
-    <option value="any">Any</option><option value="5">Within ±5%</option><option value="10">Within ±10%</option><option value="20">Within ±20%</option><option value="custom">Custom tolerance…</option>
-  </select></label>
-  <label>Max vita<select id="vitaRangeMode" autocomplete="off">
-    <option value="any">Any</option><option value="5">Within ±5%</option><option value="10">Within ±10%</option><option value="20">Within ±20%</option><option value="custom">Custom tolerance…</option>
-  </select></label>
-  <button type="button" id="bestHuntReset">Clear filters</button>
-  <button type="button" id="bestHuntUseLatest">Use latest live hunt</button>
-  <div id="manaRangeCustom" class="bestHuntCustom" hidden>
-    <label>Max mana target<input id="manaRangeTarget" type="number" min="1" step="1" inputmode="numeric" autocomplete="off"></label>
-    <label>Mana tolerance (%)<input id="manaRangeTolerance" type="number" min="0" max="100" step="0.1" value="10" required autocomplete="off"></label>
+<div id="bestHuntFilters" role="group" aria-label="Filter Best Hunts">
+  <div class="huntBoardPrimary archiveFilters">
+    <label>Cave<select id="bestHuntCave" autocomplete="off"></select></label>
+    <label id="huntMetricLabel">Rank by<select id="huntMetric"><option value="rate">Kill XP/hour</option><option value="dps">Sentry DPS</option><option value="totalDps">Total DPS</option><option value="xp">Total kill XP</option><option value="sentryMs">Sentry Room time</option></select></label>
+    <label id="huntRankSampleLabel" hidden>Hunt sample<select id="huntRankSample" autocomplete="off">
+      <option value="latest">Latest hour</option><option value="best">Best single hunt</option><option value="top-five">Top 5 average</option>
+    </select></label>
   </div>
-  <div id="vitaRangeCustom" class="bestHuntCustom" hidden>
-    <label>Max vita target<input id="vitaRangeTarget" type="number" min="1" step="1" inputmode="numeric" autocomplete="off"></label>
-    <label>Vita tolerance (%)<input id="vitaRangeTolerance" type="number" min="0" max="100" step="0.1" value="10" required autocomplete="off"></label>
-  </div>
+  <details id="bestHuntMoreFilters">
+    <summary>More filters <span id="bestHuntActiveFilters" hidden></span></summary>
+    <div class="archiveFilters">
+      <p id="bestHuntPlayerStats"></p>
+      <label>Party type<select id="bestHuntParty" autocomplete="off"></select></label>
+      <label>Max mana<select id="manaRangeMode" autocomplete="off">
+        <option value="any">Any</option><option value="5">Within ±5%</option><option value="10">Within ±10%</option><option value="20">Within ±20%</option><option value="custom">Custom tolerance…</option>
+      </select></label>
+      <label>Max vita<select id="vitaRangeMode" autocomplete="off">
+        <option value="any">Any</option><option value="5">Within ±5%</option><option value="10">Within ±10%</option><option value="20">Within ±20%</option><option value="custom">Custom tolerance…</option>
+      </select></label>
+      <div id="manaRangeCustom" class="bestHuntCustom" hidden>
+        <label>Max mana target<input id="manaRangeTarget" type="number" min="1" step="1" inputmode="numeric" autocomplete="off"></label>
+        <label>Mana tolerance (%)<input id="manaRangeTolerance" type="number" min="0" max="100" step="0.1" value="10" required autocomplete="off"></label>
+      </div>
+      <div id="vitaRangeCustom" class="bestHuntCustom" hidden>
+        <label>Max vita target<input id="vitaRangeTarget" type="number" min="1" step="1" inputmode="numeric" autocomplete="off"></label>
+        <label>Vita tolerance (%)<input id="vitaRangeTolerance" type="number" min="0" max="100" step="0.1" value="10" required autocomplete="off"></label>
+      </div>
+      <div id="huntScoreOptions" class="archiveFilters">
+        <label id="huntBasisLabel">Score basis<select id="huntBasis"><option value="raw">Overall</option><option value="mana">Per 1M Sonia max mana</option></select></label>
+        <label><input type="checkbox" id="rankIncludeCharms" checked autocomplete="off"> Include charm bonus XP</label>
+      </div>
+      <button type="button" id="bestHuntReset">Clear filters</button>
+      <button type="button" id="bestHuntUseLatest">Use latest live hunt</button>
+    </div>
+  </details>
   <p id="bestHuntRange" role="status" hidden></p>
 </div></div>
 <section id="hunt-leaderboard" data-archive-view="icons/leaderboard-board.png" aria-labelledby="leaderboard-title" hidden><h2 id="leaderboard-title">Hunts</h2>
 <details id="recentCharacterRanks"><summary>Top 10 characters</summary>
-<p>Average Sentry DPS from each character’s last 10 completed hunts that match the Cave filter. Hunts must run over 15 minutes or fill the XP bar. Each hunt counts once.</p>
-<div id="recentCharacterTable" class="tablewrap" role="region" aria-label="Top 10 characters by average Sentry DPS" tabindex="0"></div></details>
-<div id="huntLeaderboardControls"><div class="archiveFilters" id="huntRankSettings">
-  <label>Rank by<select id="huntMetric"><option value="rate">Kill XP/hour</option><option value="dps">Sentry DPS</option><option value="totalDps">Total DPS</option><option value="xp">Total kill XP</option><option value="sentryMs">Sentry Room time</option></select></label>
-  <label id="huntBasisLabel">Score basis<select id="huntBasis"><option value="raw">Overall</option><option value="mana">Per 1M Sonia max mana</option></select></label>
-  <label><input type="checkbox" id="rankIncludeCharms" checked autocomplete="off"> Include charm bonus XP</label>
-</div></div>
+<p>Average Sentry DPS from each character’s last 10 qualifying hunts that match the cave, party type, max mana, and max vita filters. Each hunt counts once.</p>
+<p id="recentCharacterStatus" role="status" hidden></p>
+<div id="recentCharacterTable" class="tablewrap" role="region" aria-label="Top 10 characters by average Sentry DPS" tabindex="0" hidden></div></details>
 <p id="rankExplanation" data-view-detail>#1 has the highest Kill XP/hour. Party kill XP divided by captured hours through the XP cap.</p>
-<div id="rankLatest" hidden><h3>Latest completed hunt</h3><button type="button" id="rankLatestOpen" class="rankHuntLink"></button><p id="rankLatestStatus"></p></div>
 <p data-view-detail>Each entry is one completed hunt outside Tiger Palace that ran over 15 minutes or filled the XP bar. Equal scores share a place. Mana rankings require 95% coverage of the time used by the selected metric.</p>
 <div class="huntRankTools"><span id="rankStatus" role="status"></span><div id="rankSort" hidden><label for="rankOrder">Display order</label>
 <select id="rankOrder"><option value="rank">Leaderboard position</option><option value="date">Hunt date</option><option value="cave">Cave</option><option value="ms">Hunt duration</option><option value="sentryMs">Sentry Room time</option><option value="sentryPct">Sentry time %</option><option value="cap">Avg max mana</option></select>
 <button type="button" id="rankDirection">Highest score first</button></div></div>
-<div id="rankTable" class="huntRankRows"></div><button id="rankMore" hidden>Show more hunts</button></section>
+<div id="rankTable" class="huntRankRows"></div><button id="rankMore" hidden>Show more hunts</button>
+<div id="rankLatest" hidden><h3>Latest completed hunt</h3><button type="button" id="rankLatestOpen" class="rankHuntLink"></button><p id="rankLatestStatus"></p></div></section>
 <section id="group-power-rankings" data-archive-view="icons/leaderboard-board.png" aria-labelledby="groupPowerTitle" hidden>
 <h2 id="groupPowerTitle">Groups</h2>
-<div id="groupPowerControls"></div>
 <div class="huntPowerBody">
   <p class="huntPowerMethod" data-view-detail>Ranks use hunts that ran over 15 minutes or filled the XP bar, excluding Tiger Palace. XP scores count XP and time through the cap. Latest hour prorates the oldest segment if needed. Best single hunt uses the highest score for each lineup. Top 5 average weights up to five of its highest-scoring hunts equally.</p>
   <p id="groupPowerStatus" class="huntPowerStatus" role="status">Reading hunt records…</p>
@@ -140,7 +147,6 @@
 </section>
 <section id="hunt-power-rankings" data-archive-view="weapon-icons/war_axe.png" aria-labelledby="huntPowerTitle" hidden>
 <h2 id="huntPowerTitle">Recruits</h2>
-<div id="huntPowerControls"></div>
 <div class="huntPowerBody">
   <p class="huntPowerMethod" data-view-detail>Ranks use hunts that ran over 15 minutes or filled the XP bar, excluding Tiger Palace. XP is the party’s kill XP through the cap. Latest hour prorates the oldest segment if needed. Best single hunt uses the highest score for each recruit and weapon pair. Top 5 average weights up to five of its highest-scoring hunts equally.</p>
   <p id="huntPowerStatus" class="huntPowerStatus" role="status">Reading hunt records…</p>
@@ -190,6 +196,8 @@
 </section><section id="recent-hunts" data-archive-view="weapon-icons/war_axe.png" data-view-group="recent-hunts recapRuns recentReportsPanel" hidden aria-labelledby="recentTitle">
 <div class="damageTitle"><h2 id="recentTitle">Recent Hunts</h2></div>
 <div class="archiveHistoryBody">
+<p id="recentStatus" role="status">Reading completed hunts…</p>
+<div id="recentLatestHunt" class="huntScorecards" hidden></div>
 <div id="recentPodium" class="recentPodium" hidden>
   <div id="podiumArt" aria-hidden="true"></div>
   <div role="status" aria-atomic="true">
@@ -199,7 +207,6 @@
   </div>
   <button type="button" id="podiumPlay" hidden>Play level-up sound</button>
 </div>
-<p id="recentStatus" role="status">Reading completed hunts…</p>
 <section id="recapRuns" data-archive-view="icons/leaderboard-board.png" class="recapRuns" aria-labelledby="recapRunsTitle" hidden><h3 id="recapRunsTitle">Compare hunts</h3>
 <div class="archiveFilters">
 <label>Caves <select id="recentScope"><option id="recentScopeCave" value="cave">Same cave</option><option value="all">All caves</option></select></label>

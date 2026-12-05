@@ -170,7 +170,7 @@ function rankHuntCard(h,rank,metric,weighted,includeCharms){
   open.type='button';
   open.dataset.rankAction='hunt';
   open.setAttribute('aria-label','Open '+title+' hunt from '+huntDate(h));
-  open.onclick=()=>openArchivedHunt(h.id).catch(fail);
+  bindHuntReportButton(open,h.id);
   lineupElement(row.meta,'span','',comparisonDuration(h.ms)+' captured');
   if(metric!=='sentryMs')row.score.title=comparisonNumber.format(score);
   addBestHuntCardDetails(row.card,'Hunt details',body=>{
@@ -214,9 +214,10 @@ function renderLatestRank(ranks,metric,weighted,includeCharms,matches){
   $('rankLatest').hidden=!latestCompletedHunt;
   if(!latestCompletedHunt)return;
   const h=includeCharms?latestCompletedHunt:withoutRankCharms(latestCompletedHunt);
+  $('rankLatest').dataset.huntEntry=h.id;
   const finished=h.ended?new Date(h.ended).toLocaleString():'Undated capture';
   $('rankLatestOpen').textContent=(h.cave||'Unknown cave')+' · '+finished;
-  $('rankLatestOpen').onclick=()=>openArchivedHunt(h.id).catch(fail);
+  bindHuntReportButton($('rankLatestOpen'),h.id);
   const score=huntScore(h,metric,weighted);
   const parts=[];
   if(metric==='rate'&&!weighted&&includeCharms)parts.push(totalXpRateText(h.totalXpRate));
@@ -235,10 +236,14 @@ function readHuntRankSettings(){
   return {metric,weighted,includeCharms:$('rankIncludeCharms').checked};
 }
 
+function huntMatchesBoardFilters(hunt,filters){
+  return !filters||matchesBestHunt(hunt.context,filters);
+}
+
 function renderHuntRanks(){
   const {metric,weighted,includeCharms}=readHuntRankSettings(),order=$('rankOrder').value;
   const filters=bestHuntFilters?.read();
-  const matches=h=>!filters||matchesBestHunt(h.context,filters);
+  const matches=h=>huntMatchesBoardFilters(h,filters);
   const qualifying=rankedHunts.filter(matches);
   const hunts=huntBoardXp(qualifying,includeCharms);
   const eligible=rankHuntScores(hunts,metric,weighted);
@@ -268,14 +273,24 @@ let characterRankVersion=0;
 async function refreshCharacterRanks(){
   const version=++characterRankVersion;
   if($('hunt-leaderboard').hidden||!$('recentCharacterRanks').open)return;
-  const rows=await recentCharacterRanks(bestHuntFilters.read().cave);
+  const filters=bestHuntFilters?.read();
+  const ids=rankedHunts.filter(h=>huntMatchesBoardFilters(h,filters)).map(h=>h.id);
+  const root=$('recentCharacterTable'),status=$('recentCharacterStatus');
+  root.hidden=true;
+  status.hidden=false;
+  status.textContent='Reading matching character results…';
+  const rows=await recentCharacterRanks(ids);
   if(version!==characterRankVersion)return;
+  root.replaceChildren();
+  if(!rows.length){
+    status.textContent='No matching completed hunts have measured character Sentry DPS.';
+    return;
+  }
   const profiles=new Map();
   await loadLineupProfiles([rows.map(r=>({name:r.actor}))],profiles);
   if(version!==characterRankVersion)return;
-  const root=$('recentCharacterTable');
-  root.replaceChildren();
-  if(!rows.length){root.textContent='No completed hunts with measured Sentry DPS for the selected caves.';return}
+  root.hidden=false;
+  status.hidden=true;
   metricTable(root,['Rank','Character','Avg. Sentry DPS','Hunts'],rows.map((r,i)=>[
     i+1,r.actor,leaderboardScore(r.dps),r.hunts
   ]),{skip:[0,1,2,3]});
@@ -287,7 +302,7 @@ async function refreshCharacterRanks(){
 }
 $('recentCharacterRanks').ontoggle=()=>refreshCharacterRanks().catch(fail);
 function refreshHuntRanks(){
-  if(!$('hunt-leaderboard').hidden)loadHuntRanks().catch(fail);
+  if(!$('hunt-leaderboard').hidden)return loadHuntRanks().catch(fail);
 }
 $('rankIncludeCharms').onchange=()=>{rankLimit=30;if(!$('hunt-leaderboard').hidden)renderHuntRanks()};
 $('refresh').addEventListener('click',refreshHuntRanks);
