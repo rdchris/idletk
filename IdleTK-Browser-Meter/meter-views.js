@@ -173,30 +173,39 @@ const dashboard=$('main'),dashboardRowSelector=':scope > [data-dashboard-row]';
 const dashboardRowOrderKey='ledger-dashboard-row-order';
 const defaultDashboardRows=[...dashboard.querySelectorAll(dashboardRowSelector)];
 const dashboardRowsById=new Map(defaultDashboardRows.map(row=>[row.id,row]));
+const dashboardRowMoves=[
+  ['top','to the top','⇈'],
+  ['up','up one row','↑'],
+  ['down','down one row','↓'],
+  ['bottom','to the bottom','⇊']
+];
 const dashboardMoveButtons=new Map(defaultDashboardRows.map(row=>{
   const label=$(row.getAttribute('aria-labelledby')).textContent;
   const actions=row.querySelector(':scope > .dashboardSectionHeader > .dashboardPanelActions');
-  const buttons=[[-1,'up','↑'],[1,'down','↓']].map(([offset,direction,arrow])=>{
+  const buttons=Object.fromEntries(dashboardRowMoves.map(([move,direction,arrow])=>{
     const button=document.createElement('button');
     button.type='button';
     button.textContent=arrow;
     button.title='Move '+label+' '+direction;
     button.setAttribute('aria-label',button.title);
-    button.onclick=()=>moveDashboardRow(row,offset);
-    return button;
-  });
-  actions.prepend(...buttons);
+    button.onclick=()=>moveDashboardRow(row,move);
+    return [move,button];
+  }));
+  actions.prepend(...Object.values(buttons));
   return [row,buttons];
 }));
 function visibleDashboardRows(rows){
   return rows.filter(row=>row.getClientRects().length);
 }
 function syncDashboardMoveButtons(){
-  const visible=visibleDashboardRows([...dashboard.querySelectorAll(dashboardRowSelector)]);
-  for(const [row,[up,down]] of dashboardMoveButtons){
+  const rows=[...dashboard.querySelectorAll(dashboardRowSelector)];
+  const visible=visibleDashboardRows(rows);
+  for(const [row,{top,up,down,bottom}] of dashboardMoveButtons){
     const index=visible.indexOf(row);
+    top.disabled=index<0||row===rows[0];
     up.disabled=index<=0;
     down.disabled=index<0||index===visible.length-1;
+    bottom.disabled=index<0||row===rows.at(-1);
   }
 }
 function applyDashboardRowOrder(rows){
@@ -215,18 +224,30 @@ function restoreDashboardRowOrder(){
   applyDashboardRowOrder([...new Set([...known,...defaultDashboardRows])]);
   if(focused!==document.activeElement)focused?.focus({preventScroll:true});
 }
-function moveDashboardRow(row,offset){
+function moveDashboardRow(row,move){
   const rows=[...dashboard.querySelectorAll(dashboardRowSelector)];
   const visible=visibleDashboardRows(rows);
-  const index=visible.indexOf(row),neighbor=visible[index+offset];
-  if(index<0||!neighbor)return;
-  const from=rows.indexOf(row),to=rows.indexOf(neighbor);
-  [rows[from],rows[to]]=[rows[to],rows[from]];
+  const index=visible.indexOf(row);
+  if(index<0)return;
+  const from=rows.indexOf(row);
+  const towardTop=move==='top'||move==='up';
+  if(move==='top'||move==='bottom'){
+    const to=towardTop?0:rows.length-1;
+    if(from===to)return;
+    rows.splice(from,1);
+    rows.splice(to,0,row);
+  }else{
+    const neighbor=visible[index+(towardTop?-1:1)];
+    if(!neighbor)return;
+    const to=rows.indexOf(neighbor);
+    [rows[from],rows[to]]=[rows[to],rows[from]];
+  }
   applyDashboardRowOrder(rows);
   try{localStorage.setItem(dashboardRowOrderKey,JSON.stringify(rows.map(panel=>panel.id)))}catch{}
-  const [up,down]=dashboardMoveButtons.get(row);
-  const moved=offset<0?up:down;
-  (moved.disabled?(moved===up?down:up):moved).focus();
+  const buttons=dashboardMoveButtons.get(row);
+  const focus=[buttons[move],towardTop?buttons.down:buttons.up,towardTop?buttons.bottom:buttons.top]
+    .find(button=>!button.disabled);
+  focus?.focus();
 }
 restoreDashboardRowOrder();
 const dashboardSizeObserver=new ResizeObserver(syncDashboardMoveButtons);
