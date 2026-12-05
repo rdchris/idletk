@@ -50,7 +50,8 @@
 }
 #liveView[data-simplified] :is(.lootList li,.uptimeGroups li) {border:0;padding-block:2px}
 
-#liveView[data-simplified] #legendaryPanel[data-view-mode=minimal] {display:block}
+#liveView[data-simplified] #main [data-view-mode=minimal] {grid-template-columns:minmax(0,1fr)}
+#liveView[data-simplified] #main [data-view-mode=minimal] > .dashboardSummary {grid-column:1/-1;white-space:nowrap}
 #liveView[data-simplified] .loadoutStrip {margin:0}
 
 #liveView[data-simplified] #combatBreakdown {margin:0;border:0;border-radius:0;box-shadow:none}

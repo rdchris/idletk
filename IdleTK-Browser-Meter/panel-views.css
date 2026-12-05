@@ -26,15 +26,13 @@
 #meterMetrics [data-view-mode="detailed"] .metrics {flex:none}
 #meterMetrics > [data-simple] h3 {padding-block-start:7px}
 #meterMetrics > [data-simple] .metrics > div {padding-block:5px 7px}
-#meterMetrics > section {--panel-control-space:86px}
-#meterMetrics > [data-widget-settings] {--panel-control-space:114px}
+#meterMetrics > section {--panel-control-space:8px}
+#meterMetrics > section > .dashboardPanelActions {
+  position:static;order:-1;flex-wrap:wrap;justify-content:flex-end;margin:4px 5px 0
+}
 .timerSummaryReadings b img,.compactIdentity img {width:32px;height:32px;flex:none;object-fit:contain;image-rendering:pixelated;vertical-align:middle;margin-inline-end:4px}
 .compactIdentity {display:flex;align-items:center;min-width:0;gap:4px}
 .meter.hidePortraits .compactIdentity img {display:none}
-@media(max-width:600px) {
-  #meterMetrics > section,#meterMetrics > [data-widget-settings] {--panel-control-space:8px}
-  #meterMetrics > section .dashboardPanelActions {position:static;order:-1;justify-content:flex-end;margin:4px 5px 0}
-}
 #timerSummaryCave {margin-inline-start:4px;font-weight:400;color:#dbc7a8}
 .simpleWeapon {display:inline-flex;align-items:center;gap:3px;margin-inline-end:10px}
 #simpleWeapons {display:flex;flex-wrap:wrap;gap:2px;white-space:normal}

@@ -1,6 +1,9 @@
 // One profile preference keeps the meter, its archive frame and separate windows in sync.
 const panelViewPreference = 'ledger-panel-views';
 const overviewViewKeys = ['damagePanel', 'xpRatePanel', 'xpBarPanel', 'huntTimePanel'];
+const dashboardViewKeys = new Set([...overviewViewKeys, 'crafterTimers', 'lootPanel',
+  'consumablesPanel', 'uptimePanel', 'legendaryPanel', 'combatPanel', 'autoSkillsPanel']);
+const dashboardViewModes = [['simple', 'Normal'], ['detailed', 'Detailed'], ['minimal', 'Minimal']];
 const panelViewBindings = new WeakMap();
 
 function defaultPanelView(key, base) {
@@ -13,7 +16,7 @@ function readPanelViews() {
     if (saved?.base === 'simple' || saved?.base === 'detailed') {
       const overrides = Object.fromEntries(Object.entries(saved.overrides ?? {})
         .filter(([key, mode]) => mode !== defaultPanelView(key, saved.base) &&
-          (mode === 'simple' || mode === 'detailed' || (key === 'legendaryPanel' && mode === 'minimal'))));
+          (mode === 'simple' || mode === 'detailed' || (dashboardViewKeys.has(key) && mode === 'minimal'))));
       return {base: saved.base, overrides};
     }
   } catch {}
@@ -55,69 +58,62 @@ function savePanelViews(next) {
   syncPanelViews();
 }
 
-function syncPanelButton(button) {
-  const {panel, label, keys} = panelViewBindings.get(button);
-  const detailed = keys.every(key => effectivePanelView(key) === 'detailed');
-  if (panel?.id === 'legendaryPanel') {
-    const mode = effectivePanelView(panel.id);
-    pressChoice(button, mode);
-    const changed = panel.dataset.viewMode !== mode;
-    panel.dataset.viewMode = mode;
-    panel.toggleAttribute('data-simple', !detailed);
-    if (changed && detailed) panel.querySelector('#weaponTimers').open = true;
-    return;
+function syncPanelButton(control) {
+  const {panel, label, keys, choices} = panelViewBindings.get(control);
+  const firstMode = effectivePanelView(keys[0]);
+  const mode = keys.every(key => effectivePanelView(key) === firstMode) ? firstMode : 'mixed';
+  const detailed = mode === 'detailed';
+  if (choices) pressChoice(control, mode);
+  else {
+    control.textContent = detailed ? 'Less' : 'Details';
+    control.setAttribute('aria-label', (detailed ? 'Show summary for ' : 'Show details for ') + label);
+    control.setAttribute('aria-expanded', String(detailed));
   }
-  button.textContent = detailed ? 'Less' : 'Details';
-  button.setAttribute('aria-label', (detailed ? 'Show summary for ' : 'Show details for ') + label);
-  button.setAttribute('aria-expanded', String(detailed));
   if (!panel) return;
-  const changed = panel.dataset.viewMode !== (detailed ? 'detailed' : 'simple');
-  panel.dataset.viewMode = detailed ? 'detailed' : 'simple';
+  const panelMode = choices ? mode : detailed ? 'detailed' : 'simple';
+  const changed = panel.dataset.viewMode !== panelMode;
+  panel.dataset.viewMode = panelMode;
   panel.toggleAttribute('data-simple', !detailed);
   if (detailed && changed) {
     for (const disclosure of panel.querySelectorAll(':scope > details[data-view-open]')) {
-      disclosure.open = localStorage.getItem('ledger-disclosure-' + disclosure.id) !== 'closed';
+      disclosure.open = panel.id === 'legendaryPanel' ||
+        localStorage.getItem('ledger-disclosure-' + disclosure.id) !== 'closed';
     }
   }
 }
 
-function bindPanelView(panel, label, {button, controls, keys = [panel?.id]} = {}) {
-  if (panel?.id === 'legendaryPanel') {
-    const modes = document.createElement('div');
-    modes.className = 'choiceButtons';
-    modes.setAttribute('role', 'group');
-    modes.setAttribute('aria-label', label + ' view');
-    modes.setAttribute('data-view-toggle', '');
-    panel.setAttribute('data-view-panel', '');
-    for (const [mode, name] of [['simple','Normal'], ['detailed','Detailed'], ['minimal','Minimal']]) {
-      const choice = choiceButton(mode, name);
-      choice.setAttribute('aria-controls', panel.id);
-      modes.append(choice);
-    }
-    panelViewBindings.set(modes, {panel, label, keys});
-    syncPanelButton(modes);
-    bindChoiceButtons(modes, mode => setPanelView(keys, mode));
-    return modes;
-  }
-  if (!button) button = document.createElement('button');
-  button.type = 'button';
-  button.classList.add('panelViewMode');
-  button.setAttribute('data-view-toggle', '');
-  if (controls) button.setAttribute('aria-controls', controls);
-  else if (panel?.id) button.setAttribute('aria-controls', panel.id);
+function bindPanelView(panel, label, {controls = panel?.id, keys = [panel?.id]} = {}) {
+  const choices = keys.every(key => dashboardViewKeys.has(key));
+  const control = document.createElement(choices ? 'div' : 'button');
+  control.setAttribute('data-view-toggle', '');
   if (panel) panel.setAttribute('data-view-panel', '');
-  panelViewBindings.set(button, {panel, label, keys});
-  syncPanelButton(button);
+  if (choices) {
+    control.className = 'choiceButtons dashboardViewModes';
+    control.setAttribute('role', 'group');
+    control.setAttribute('aria-label', label + ' view');
+    for (const [mode, name] of dashboardViewModes) {
+      const button = choiceButton(mode, name);
+      button.setAttribute('aria-controls', controls);
+      control.append(button);
+    }
+    bindChoiceButtons(control, mode => setPanelView(keys, mode));
+  } else {
+    control.type = 'button';
+    control.className = 'panelViewMode';
+    if (controls) control.setAttribute('aria-controls', controls);
+    control.addEventListener('click', () => setPanelView(keys,
+      keys.every(key => effectivePanelView(key) === 'detailed') ? 'simple' : 'detailed'));
+  }
+  panelViewBindings.set(control, {panel, label, keys, choices});
+  syncPanelButton(control);
   for (const disclosure of panel?.querySelectorAll(':scope > details[data-view-open]') || []) {
     disclosure.addEventListener('toggle', () => {
-      if (panel.dataset.viewMode === 'detailed') {
+      if (panel.id !== 'legendaryPanel' && panel.dataset.viewMode === 'detailed') {
         localStorage.setItem('ledger-disclosure-' + disclosure.id, disclosure.open ? 'open' : 'closed');
       }
     });
   }
-  button.addEventListener('click', () => setPanelView(keys,
-    keys.every(key => effectivePanelView(key) === 'detailed') ? 'simple' : 'detailed'));
-  return button;
+  return control;
 }
 
 function syncPanelViews() {

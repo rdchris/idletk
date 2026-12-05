@@ -20,7 +20,7 @@
   </div>
   <p id="timerBarHint" class="timerBarHint" hidden>Click a bar to change its style.</p>
   <span id="timerBarAnnouncement" class="timerBarScreenReader" role="status"></span>
-  <div id="simpleTimers" class="simpleReading timerSummary">
+  <div id="simpleTimers" class="simpleReading timerSummary dashboardSummary">
     <p id="timerSummaryConnection" class="timerSummaryEmpty">Connect to IdleTK to see hunt and crafting timers.</p>
     <div id="timerSummaryHunt" class="timerSummaryGroup" hidden>
       <h3>Hunting <span id="timerSummaryCave"></span></h3>
@@ -106,11 +106,11 @@
   </div>
   <div id="idleParty" class="idleParty" hidden></div>
 </section>
-<div id="huntDashboard" hidden>
+<div id="huntDashboard" class="dashboardSummary" hidden>
 <div class="meterGroups" id="meterMetrics">
   <section id="damagePanel" data-widget-damage class="primaryMetric" aria-labelledby="damageHeading" data-dashboard-panel="Party damage" data-restore-label="Damage" data-compact-label="Dmg">
     <h3 id="damageHeading">Party damage</h3>
-    <div class="metrics">
+    <div class="metrics dashboardSummary">
       <div title="Party damage across all rooms divided by captured hunt time, including idle time"><span>Total DPS</span><strong id="totalDps">—</strong></div>
       <div title="Party damage in confirmed Sentry Rooms divided by captured time in those rooms"><span id="dpsLabel">Sentry DPS</span><strong id="dps">—</strong></div>
     </div>
@@ -131,7 +131,7 @@
   </section>
   <section id="xpRatePanel" aria-labelledby="xpRateHeading" data-dashboard-panel="XP per hour" data-restore-label="XP/hr" data-compact-label="XP/h">
     <h3 id="xpRateHeading">XP per hour</h3>
-    <div class="metrics">
+    <div class="metrics dashboardSummary">
       <div title="Total kill XP per hour of captured hunt time"><span>With charms</span><strong id="xpPerHour">—</strong></div>
       <div title="Kill XP per captured hour after subtracting the recorded charm bonus. A dash means the rate is unavailable."><span>Without charms</span><strong id="xpPerHourWithoutCharms">—</strong></div>
     </div>
@@ -152,7 +152,7 @@
   </section>
   <section id="xpBarPanel" aria-labelledby="xpBarHeading" data-dashboard-panel="XP bar estimates" data-restore-label="XP bar" data-compact-label="Bar">
     <h3 id="xpBarHeading">XP bar estimates</h3>
-    <div class="metrics">
+    <div class="metrics dashboardSummary">
       <div title="Estimated time from current XP to a full bar at this hunt’s pace"><span>Time remaining</span><strong id="xpRemaining">—</strong></div>
       <div title="Estimated time from empty to full at this hunt’s pace"><span>Empty to full</span><strong id="xpFullTime">—</strong></div>
     </div>
@@ -173,7 +173,7 @@
   </section>
   <section id="huntTimePanel" aria-labelledby="huntTimeHeading" data-dashboard-panel="Hunt time" data-compact-label="Time">
     <h3 id="huntTimeHeading">Hunt time</h3>
-    <div class="metrics">
+    <div class="metrics dashboardSummary">
       <div><span>Capture time</span><strong id="elapsed">00:00</strong></div>
       <div title="Time spent in Sentry Rooms divided by total captured hunt time, including idle time"><span>In Sentry Rooms</span><strong id="sentryShare">—</strong></div>
     </div>
@@ -195,7 +195,7 @@
 </div>
 </div>
 <div id="uptimePanel" class="dashboardDisclosure" data-dashboard-panel="Buff and debuff uptime" data-restore-label="Uptime" data-compact-label="Up" hidden>
-<div class="simpleReading"><b>Uptime</b><span id="simpleUptime"></span></div>
+<div class="simpleReading dashboardSummary"><b>Uptime</b><span id="simpleUptime"></span></div>
 <details id="liveUptime" data-view-open class="huntUptime">
   <summary>Buff and debuff uptime <span id="uptimeSummary" class="panelReadings"></span></summary>
   <div class="uptimeGroups">
@@ -209,7 +209,7 @@
 </section>
 <section id="consumablesPanel" class="huntSection dashboardDisclosure" data-dashboard-row data-dashboard-panel="Consumables" data-compact-label="Bag" aria-labelledby="consumablesHeading">
   <div class="dashboardSectionHeader"><h2 id="consumablesHeading">Consumables</h2></div>
-  <div class="simpleReading"><span id="simpleSupplies" hidden><span class="simpleSupply"><img id="simpleMealIcons" alt="" hidden><span id="simpleMeal"></span></span> <span class="simpleSupply"><img id="simpleExpIcons" alt="" hidden><span id="simpleExp"></span></span> <span class="simpleSupply"><span id="simpleManaIcons"></span><span id="simpleMana"></span></span> <span class="simpleSupply"><span id="simpleVitaIcons"></span><span id="simpleVita"></span></span></span></div>
+  <div class="simpleReading dashboardSummary"><span id="simpleSupplies" hidden><span class="simpleSupply"><img id="simpleMealIcons" alt="" hidden><span id="simpleMeal"></span></span> <span class="simpleSupply"><img id="simpleExpIcons" alt="" hidden><span id="simpleExp"></span></span> <span class="simpleSupply"><span id="simpleManaIcons"></span><span id="simpleMana"></span></span> <span class="simpleSupply"><span id="simpleVitaIcons"></span><span id="simpleVita"></span></span></span></div>
 <details id="charmForecast" data-view-open class="charmForecast" open>
   <summary>Supply estimates <span class="supplyAlert" id="supplySummary"></span></summary>
   <div id="supplyReadings" class="huntCategoryGrid supplyGrid" hidden>
@@ -231,12 +231,12 @@
 </section>
 <section id="lootPanel" class="huntSection dashboardDisclosure" data-dashboard-row data-dashboard-panel="Loot" aria-labelledby="lootHeading" hidden>
   <div class="dashboardSectionHeader"><h2 id="lootHeading">Loot</h2></div>
-  <div class="simpleReading"><span id="simpleLoot"></span></div>
+  <div class="simpleReading dashboardSummary"><span id="simpleLoot"></span></div>
   <details id="liveLoot" data-view-open class="huntLoot"><summary>Loot breakdown <span id="lootSummary" class="panelReadings"></span></summary></details>
 </section>
 <section id="legendaryPanel" class="arcPanel" data-dashboard-row data-widget-damage data-dashboard-panel="Hunt loadout" data-compact-label="Gear" aria-labelledby="loadoutTitle">
   <div class="dashboardSectionHeader"><h2 id="loadoutTitle">Hunt loadout</h2></div>
-  <div class="loadoutStrip" role="group" aria-label="Equipped weapons and cooldowns">
+  <div class="loadoutStrip dashboardSummary" role="group" aria-label="Equipped weapons and cooldowns">
   <div id="simpleWeapons" class="arcWeapons" role="group" aria-label="Party weapons"></div>
   <p id="weaponTimerMessage">Connect to IdleTK to see your weapons.</p>
   <ul id="weaponTimerList" aria-label="Live legendary weapon timers"></ul>
@@ -250,11 +250,8 @@
 <section id="combatPanel" class="huntSection" data-dashboard-row data-widget-damage data-dashboard-panel="Combat breakdown" data-restore-label="Combat" data-compact-label="Fight" aria-labelledby="combatTitle" hidden>
   <div class="dashboardSectionHeader">
     <h2 id="combatTitle">Combat breakdown</h2>
-    <div class="dashboardPanelActions">
-      <button type="button" id="combatDisclosure" class="panelViewMode" aria-controls="combatBreakdown combatGuide">Details</button>
-    </div>
   </div>
-<div id="combatBreakdown" class="combatPanels">
+<div id="combatBreakdown" class="combatPanels dashboardSummary">
   <div class="combatBar">
     <div id="combatTabs" role="tablist" aria-label="Combat breakdown">
       <button type="button" role="tab" id="tab-partyPanel" aria-controls="partyPanel" aria-selected="true">Roster</button>
@@ -340,7 +337,7 @@
 </section>
 <section id="autoSkillsPanel" class="arcPanel" data-dashboard-row data-dashboard-panel="Auto skills" data-compact-label="Auto" aria-labelledby="autoSkillsTitle">
   <div class="dashboardSectionHeader"><h2 id="autoSkillsTitle">Auto skills</h2></div>
-  <div id="autoSkillReadings" class="arcSkills"></div>
+  <div id="autoSkillReadings" class="arcSkills dashboardSummary"></div>
 </section>
 <p id="journalStatus" role="status"></p></main></div>
 <dialog id="widgetSettings" aria-labelledby="widgetSettingsTitle">

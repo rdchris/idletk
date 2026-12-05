@@ -163,15 +163,6 @@
 #legendaryPanel[data-view-mode="simple"] .arcWeapon {
   min-width:0;gap:3px;padding:3px;border:1px solid var(--theme-trim,#72563b);border-radius:4px;overflow-wrap:anywhere
 }
-#legendaryPanel[data-view-mode="minimal"] {
-  display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:4px
-}
-#legendaryPanel[data-view-mode="minimal"]>.dashboardSectionHeader {display:contents}
-#legendaryPanel[data-view-mode="minimal"] h2 {grid-area:1/1}
-#legendaryPanel[data-view-mode="minimal"] h2::after {display:none}
-#legendaryPanel[data-view-mode="minimal"] .dashboardPanelActions {grid-area:1/3}
-#legendaryPanel[data-view-mode="minimal"] .loadoutStrip {grid-area:1/2}
-#legendaryPanel[data-view-mode="minimal"] #simpleWeapons {gap:4px 6px;padding:0}
 .loadoutMember {
   display:inline-flex;align-items:center;flex-wrap:wrap;gap:3px;max-width:100%;padding:2px 4px;
   border:1px solid var(--theme-trim,#72563b);border-radius:4px;
@@ -181,12 +172,6 @@
 .hidePortraits .loadoutFace {display:none}
 .hidePortraits .loadoutMemberName {display:inline}
 .loadoutWeapon {display:inline-flex;align-items:center;min-width:0}
-@media(max-width:560px){
-  #legendaryPanel[data-view-mode="minimal"] {grid-template-columns:minmax(0,1fr)}
-  #legendaryPanel[data-view-mode="minimal"] > .dashboardSectionHeader {display:flex}
-  #legendaryPanel[data-view-mode="minimal"] h2 {white-space:normal}
-  #legendaryPanel[data-view-mode="minimal"] .loadoutStrip {grid-area:auto}
-}
 #crafterTimers .dashboardSectionHeader {flex-wrap:wrap;gap:4px}
 
 
@@ -195,4 +180,82 @@
 #weaponTimerList .weaponTimerBody {flex:1;min-width:0}
 #weaponTimerList .weaponTimerBody>span,#weaponTimerList .weaponTimerStatus {
   overflow:hidden;white-space:nowrap;text-overflow:ellipsis;line-height:16px;min-height:16px
+}
+
+/* Minimal dashboard panels keep their live readings and controls on one line. */
+#main [data-view-mode="minimal"]:where(:not(:has(> #huntDashboard[hidden]))) {
+  display:grid;grid-template-columns:max-content minmax(5rem,1fr) max-content;
+  align-items:center;gap:4px 8px;padding:3px 6px;overflow-x:auto;scrollbar-width:thin;
+}
+#main [data-view-mode="minimal"]:where(:not(:has(> #huntDashboard[hidden]))) > .dashboardSectionHeader {display:contents}
+#main [data-view-mode="minimal"]:where(:not(:has(> #huntDashboard[hidden]))) > .dashboardSectionHeader > h2,
+#meterMetrics > [data-view-mode="minimal"] > h3 {
+  grid-area:1/1;padding:0;font-size:14px;white-space:nowrap;
+}
+#main [data-view-mode="minimal"]:where(:not(:has(> #huntDashboard[hidden]))) > .dashboardSectionHeader > h2::after {display:none}
+#main [data-view-mode="minimal"] > .dashboardPanelActions,
+#main [data-view-mode="minimal"] > .dashboardSectionHeader > .dashboardPanelActions {
+  grid-area:1/3;position:static;flex-wrap:nowrap;margin:0;
+}
+[data-view-mode="minimal"] > :is(.dashboardPanelActions,.dashboardSectionHeader) .dashboardViewModes {flex-wrap:nowrap}
+#main [data-view-mode="minimal"] > .dashboardSummary {
+  grid-area:1/2;min-width:0;min-height:0;margin:0;padding:0;border:0;
+  background:none;box-shadow:none;overflow-x:auto;scrollbar-width:thin;white-space:nowrap;
+}
+#uptimePanel[data-view-mode="minimal"] > .dashboardSummary {grid-column:1/3}
+#uptimePanel[data-view-mode="minimal"] {grid-template-columns:0 minmax(5rem,1fr) max-content}
+#uptimePanel[data-view-mode="minimal"] #simpleUptime,
+[data-view-mode="minimal"] .simpleReading > span {overflow:visible}
+#crafterTimers[data-view-mode="minimal"] > .timerSummary {
+  display:flex;align-items:center;gap:10px;margin:0;padding:0;
+}
+#crafterTimers[data-view-mode="minimal"] :is(#timerBarHint,.dreamweaverScene,.timerBar,.xpCharmBonus,
+  .timerSummaryGroup h3,#timerSummaryJobs > li > span) {display:none}
+#crafterTimers[data-view-mode="minimal"] :is(.timerSummaryReadings,.timerSummaryReadings > *,#timerSummaryJobs li > div) {
+  display:flex;align-items:center;flex-wrap:nowrap;gap:6px;padding:0;border:0;background:none;
+}
+#crafterTimers[data-view-mode="minimal"] .timerSummaryReadings:empty {display:none}
+#crafterTimers[data-view-mode="minimal"] .timerSummaryEmpty {padding:0}
+
+#legendaryPanel[data-view-mode="minimal"] :is(#simpleWeapons,.loadoutMember),
+#autoSkillsPanel[data-view-mode="minimal"] :is(#autoSkillReadings,.arcSkill) {flex-wrap:nowrap;white-space:nowrap}
+#legendaryPanel[data-view-mode="minimal"] #simpleWeapons {gap:4px 6px;padding:0}
+#legendaryPanel[data-view-mode="minimal"] .loadoutMember {max-width:none}
+#autoSkillsPanel[data-view-mode="minimal"] .arcSkill {flex:none}
+#combatPanel[data-view-mode="minimal"] #combatSummary {display:block;padding:0;color:var(--theme-text,#f5e3c8)}
+#combatPanel[data-view-mode="minimal"] #combatSummary > :not(.combatHeadline) {display:none}
+#combatPanel[data-view-mode="minimal"] .combatHeadline {display:flex;align-items:baseline;gap:8px;white-space:nowrap}
+#combatPanel[data-view-mode="minimal"] #compactDps {margin:0;font:700 14px/1.2 system-ui,sans-serif}
+
+#meterMetrics > [data-view-mode="minimal"] {grid-column:1/-1}
+#meterMetrics > [data-view-mode="minimal"] .metrics,
+#meterMetrics > :where([data-view-mode="minimal"]) .metrics > div {
+  display:flex;align-items:baseline;flex-wrap:nowrap;gap:5px;padding:0;
+}
+#meterMetrics > [data-view-mode="minimal"] .metrics {gap:12px}
+#meterMetrics > [data-view-mode="minimal"] .metrics > div {border:0}
+#meterMetrics > [data-view-mode="minimal"] .metrics :is(span,strong) {margin:0;white-space:nowrap}
+#meterMetrics > [data-view-mode="minimal"] .metrics strong {font-size:14px}
+#huntResults[data-view-mode="minimal"] #meterMetrics {display:flex;gap:10px;margin:0}
+#huntResults[data-view-mode="minimal"] #meterMetrics > section {
+  display:flex;flex-direction:row;flex:none;align-items:baseline;gap:6px;padding:0 10px 0 0;
+  border:0;border-inline-end:1px solid var(--hud-line);border-radius:0;background:none;overflow:visible;
+}
+#huntResults[data-view-mode="minimal"] #meterMetrics > section > .dashboardPanelActions {display:none}
+#huntResults[data-view-mode="minimal"] > #uptimePanel {grid-column:1/-1}
+
+@media(max-width:560px) {
+  #main [data-view-mode="minimal"]:where(:not(:has(> #huntDashboard[hidden]))) {
+    grid-template-columns:minmax(0,max-content) minmax(3rem,1fr) max-content;column-gap:4px;
+  }
+  #main #uptimePanel[data-view-mode="minimal"] {grid-template-columns:0 minmax(3rem,1fr) max-content}
+  #main [data-view-mode="minimal"]:where(:not(:has(> #huntDashboard[hidden]))) > .dashboardSectionHeader > h2,
+  #meterMetrics > [data-view-mode="minimal"] > h3 {display:block;overflow:hidden;text-overflow:ellipsis}
+  #main [data-view-mode="minimal"] > .dashboardPanelActions,
+  #main [data-view-mode="minimal"] > .dashboardSectionHeader > .dashboardPanelActions {
+    justify-content:flex-start;max-width:50vw;overflow-x:auto;scrollbar-width:thin;
+  }
+  [data-view-mode="minimal"] .dashboardPanelActions > * {flex:none}
+  [data-view-mode="minimal"] .dashboardPanelActions > .dashboardViewModes {order:-1}
+  [data-view-mode="minimal"] .dashboardViewModes > button {padding-inline:5px;font-size:10px}
 }

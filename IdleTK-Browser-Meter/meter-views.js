@@ -150,7 +150,7 @@ let settingsOpenedFromLive=false;
 const minimizedPreference='ledger-minimized-panels',minimizedRow=$('minimizedPanels');
 let dashboardPanelPreferences=new Map();
 const emptyDashboardPanels=new Set();
-$('huntViewControl').append(bindPanelView(null,'Hunt Results',{controls:'meterMetrics',keys:overviewViewKeys}));
+$('huntViewControl').append(bindPanelView($('huntResults'),'Hunt Results',{controls:'meterMetrics',keys:overviewViewKeys}));
 window.addEventListener('storage',event=>{
   if(event.key?.startsWith('ledger-tracked-')||event.key===null)redrawMeterPreferences();
 });
@@ -175,11 +175,7 @@ const panelControls=[...document.querySelectorAll('[data-dashboard-panel]')].map
   }
   const actions=header.querySelector(':scope > .dashboardPanelActions')||document.createElement('div');
   actions.className='dashboardPanelActions';
-  const disclosure=panel.querySelector(':scope > details[data-view-open]');
-  const button=panel.id==='combatPanel'?$('combatDisclosure'):undefined;
-  const controls=disclosure?.id||(panel.id==='crafterTimers'?'detailedTimers':undefined);
-  const viewButton=bindPanelView(panel,label,{button,controls});
-  if(!button)actions.append(viewButton);
+  actions.append(bindPanelView(panel,label));
   const configure=widgetConfigureButton(panel,label);
   if(configure)actions.append(configure);
   actions.append(minimize);
@@ -291,6 +287,10 @@ function fitMinimizedRow(){
   minimizedRow.removeAttribute('data-compact');
   minimizedRow.toggleAttribute('data-compact',minimizedRow.scrollWidth>minimizedRow.clientWidth);
 }
+function focusDashboardControl(control,options){
+  if(control?.getClientRects().length)control.focus(options);
+  else if(control?.closest('#meterMetrics'))$('huntViewControl').querySelector('[value=minimal]').focus(options);
+}
 function updateDashboardPanels(){
   let hasMinimized=false;
   let focus;
@@ -304,7 +304,7 @@ function updateDashboardPanels(){
   }
   minimizedRow.hidden=$('liveView').hidden||!hasMinimized;
   fitMinimizedRow();
-  focus?.focus({preventScroll:true});
+  focusDashboardControl(focus,{preventScroll:true});
 }
 function setDashboardPanelEmpty(id,empty){
   if(emptyDashboardPanels.has(id)===empty)return;
@@ -318,7 +318,7 @@ function setDashboardPanelMinimized(id,minimized,focus){
   updateDashboardPanels();
   renderTimers();
   draw(true);
-  focus?.focus();
+  focusDashboardControl(focus);
 }
 window.addEventListener('storage',event=>{
   if(event.key!==minimizedPreference&&event.key!==null)return;
