@@ -66,14 +66,14 @@ test('each lineup and weapon has its own rolling hunting hour, with shared XP co
 test('duration uses one clock per segment and hunt modes remain distinct', () => {
   const rows = visit('shared', {ago:0,minutes:15,allies:[['A','axe',1],['B','axe',1],['C','axe',1]]});
   const classify = (rows, mode) => model.leaderboardCapture(rows, {trial:{gear:{mode}}});
-  assert.equal(classify(rows).eligible, true);
+  assert.equal(classify(rows).eligible, false);
   for (const mode of ['Fellowship', 'Clan hunt']) {
     const timed = (sentry, other) => rows.flatMap(row => [
       {...row, segment:'sentry', duration:sentry, sentryRoom:true},
       {...row, segment:'hall', duration:other, sentryRoom:false}
     ]);
-    assert.equal(classify(timed(10*minute, 5*minute), mode).eligible, true);
-    assert.equal(classify(timed(10*minute-1, 6*minute), mode).eligible, false);
+    assert.equal(classify(timed(0, 15*minute+1), mode).eligible, true);
+    assert.equal(classify(timed(0, 5*minute).map(row=>({...row,endXpBar:{remaining:0}})), mode).eligible, true);
     assert.equal(classify(timed(10*minute, 5*minute-1), mode).eligible, false);
   }
   const longer = [...rows, {...rows[0], segment:'return', duration:1}];

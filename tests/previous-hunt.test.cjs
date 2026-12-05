@@ -149,7 +149,7 @@ test('Hunt Complete shows the four latest completed parties in the exact cave, i
   add('snapshot',10,80,{source:'Snapshot'});
   add('overlap',10.95);
   add('now',11,60,{portrait:'current portrait',lineup:'Recruit now / Unmeasured'});
-  add('later',12,900);
+  add('later',12,901);
   const read=archive(rows,['excluded']);
   const {caveHistory:history,previousHunt}=await read('now',{completionScreen:true});
   assert.equal(previousHunt,undefined);
@@ -161,7 +161,7 @@ test('Hunt Complete shows the four latest completed parties in the exact cave, i
   const long=await read('later',{completionScreen:true});
   assert.equal(long.previousHunt.ended,1900000);
   assert.deepEqual(Array.from(long.caveHistory.leaders,r=>r.id),[]);
-  assert.deepEqual(Array.from(long.caveHistory.withCharms.leaders,r=>r.id),['baseline','later']);
+  assert.deepEqual(Array.from(long.caveHistory.withCharms.leaders,r=>r.id),['later']);
 });
 
 test('Hunt Complete keeps the current party for first, unknown and excluded caves',async()=>{
@@ -220,7 +220,7 @@ test('record notice requires a qualifying strictly higher measured rate and a pr
   for(const file of ['display-number', 'hunt-summary','previous-hunt'])vm.runInContext(fs.readFileSync('IdleTK-Browser-Meter/'+file+'.js','utf8'),ctx);
   for(const [now,prev,ms,expected] of [
     [42,null,600001,false],[42,42,600001,false],[41,42,600001,false],[null,0,600001,false],
-    [43,42,599999,false],[43,42,600000,true],[1,0,600000,true],[0,0,600000,false]
+    [43,42,0,true],[43,42,600000,true],[1,0,600000,true],[0,0,600000,false]
   ])assert.equal(ctx.brokeHuntRecord({duration:1200000,rankRate:now,confirmedSentryMs:ms},prev===null?null:{xpRate:prev}),expected);
 });
 
@@ -240,7 +240,7 @@ test('hunt report ranks the party by measured damage over the selected room scop
   }
 });
 
-test('both report boards count ten confirmed Sentry minutes across visits once per party',async()=>{
+test('both report boards accept long hunts and short XP-capped hunts across room visits',async()=>{
   const party=[['Sonia',1],['Core',1]];
   function segment(id,start,seconds,fields){
     return hunt(id,start,seconds,party,{charmXp:0,...fields}).map(row=>({...row,id:row.segment+'|'+row.actor}));
@@ -251,15 +251,15 @@ test('both report boards count ten confirmed Sentry minutes across visits once p
     ...segment('exact',5e6,240,{huntComplete:false}),
     ...segment('exact',5e6,360,{segment:'return'}),
     ...segment('exact',5e6,360,{segment:'unknown',sentryRoom:undefined,room:'TK999999|'}),
-    ...segment('later',7e6,1,{})
+    ...segment('later',7e6,1,{sentryRoom:false,xpCapped:true,xpCap:{ms:1000,xp:100,charmXp:0}})
   ];
   const read=archive(rows);
   for(const completionScreen of [false,true]){
     for(const id of ['long','exact','later']){
       const {caveHistory:h}=await read(id,{completionScreen});
       for(const board of [h,h.withCharms]){
-        assert.deepEqual(Array.from(board.leaders,r=>[r.id,r.confirmedSentryMs]),[['exact',600000]]);
-        assert.deepEqual(Array.from(board.caveLeaders,r=>r.id),['exact']);
+        assert.deepEqual(Array.from(board.leaders,r=>[r.id,r.confirmedSentryMs]),[['long',599999],['exact',600000],['later',0]]);
+        assert.deepEqual(Array.from(board.caveLeaders,r=>r.id),['long','exact','later']);
       }
       if(id==='exact')assert.equal(h.current.confirmedSentryMs,600000);
     }

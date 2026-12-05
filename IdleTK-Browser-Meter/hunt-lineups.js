@@ -83,11 +83,8 @@ function renderHuntLeaders(parent,current,history,notice){
     const xp=metric.value==='rate',key=xp?'xpRate':metric.value;
     const basis=xp?(toggle.checked?history.withCharms:history):history[key];
     explanation.textContent=partyRankExplanation(metric.value);
-    const time=partyRankClock(current,metric.value);
-    qualification.hidden=meetsHuntMinimum(current.duration)&&meetsPartyRankMinimum(time);
-    if(!qualification.hidden)qualification.textContent=!meetsHuntMinimum(current.duration)?'Hunts must last at least 15 minutes to rank.':Number.isFinite(time)?
-      'This hunt recorded '+comparisonDuration(time)+' of the 10 minutes of confirmed Sentry time required to rank.':
-      'Sentry Room time was unrecorded for this hunt.';
+    qualification.hidden=qualifiesLeaderboardDuration(current.duration,current.xpCapped);
+    if(!qualification.hidden)qualification.textContent='Hunts must run over 15 minutes or fill the XP bar to rank.';
     label.hidden=!xp;
     const leaders=select.value==='cave'?basis.caveLeaders:basis.leaders;
     const rankRate=toggle.checked?current.xpRate:current.rankRate;

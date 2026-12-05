@@ -91,8 +91,8 @@ function huntBoardMeasurements(h){
   const {id,date,cave,ms,sentryMs,sentryPct,confirmedSentryMs,sentryDps:dps,standardDps:totalDps,sentryDpsPerMana,xp,rate,rankXp,rankRate,cap}=h;
   return {id,date,ended:h.ended||date,excluded:h.excluded,xpCapped:h.xpCapped,xpSample:h.xpSample,cave,ms,sentryMs,sentryPct,confirmedSentryMs,dps,totalDps,sentryDpsPerMana,xp,rate,rankXp,rankRate,totalXpRate:rate,cap};
 }
-function huntBoardEntry(h,metric){
-  if(h.excluded||!h.complete||!meetsHuntMinimum(h.ms)||!meetsPartyRankMinimum(partyRankClock(h,metric)))return null;
+function huntBoardEntry(h){
+  if(h.excluded||!h.complete||!qualifiesLeaderboardDuration(h.ms,h.xpCapped))return null;
   return huntBoardMeasurements(h);
 }
 function withoutRankCharms(h){
@@ -130,7 +130,7 @@ async function loadHuntRanks(){
       latest=h;
       latestContext=context;
     }
-    const entry=huntBoardEntry(h)||huntBoardEntry(h,'sentryMs');
+    const entry=huntBoardEntry(h);
     if(!entry)return;
     const roster=rankedHuntRoster(h,true);
     // Many hunts share an identical sprite for the same equipped character.
@@ -199,12 +199,7 @@ function rankHuntCard(h,rank,metric,weighted,includeCharms){
 
 function latestHuntStanding(h,ranks,metric,matches){
   if(h.excluded)return 'Unranked · Tiger Palace hunts are excluded.';
-  if(!meetsHuntMinimum(h.ms))return 'Unranked · Hunts must last at least 15 minutes.';
-  const time=partyRankClock(h,metric);
-  if(!Number.isFinite(time))return 'Unranked · Sentry Room time was unrecorded.';
-  if(!meetsPartyRankMinimum(time)){
-    return 'Unranked · '+comparisonDuration(time)+' of the 10m required in Sentry Rooms.';
-  }
+  if(!qualifiesLeaderboardDuration(h.ms,h.xpCapped))return 'Unranked · Hunts must run over 15 minutes or fill the XP bar.';
   if(h.xpCapped&&['xp','rate'].includes(metric)&&h.xpSample?.ms===0)return 'Unranked · No captured XP time before the cap.';
   if(!matches(h))return 'Outside the selected Best Hunts filters.';
   if(ranks.has(h.id))return '#'+ranks.get(h.id)+' of '+ranks.size;
@@ -246,7 +241,7 @@ function renderHuntRanks(){
   const {metric,weighted,includeCharms}=readHuntRankSettings(),order=$('rankOrder').value;
   const filters=bestHuntFilters?.read();
   const matches=h=>!filters||matchesBestHunt(h.context,filters);
-  const qualifying=rankedHunts.filter(h=>matches(h)&&meetsPartyRankMinimum(partyRankClock(h,metric)));
+  const qualifying=rankedHunts.filter(matches);
   const hunts=huntBoardXp(qualifying,includeCharms);
   const eligible=rankHuntScores(hunts,metric,weighted);
   const ranks=huntPlacements(eligible,metric,weighted);
@@ -267,9 +262,9 @@ function renderHuntRanks(){
   $('rankDirection').textContent=direction;
   $('rankStatus').textContent=eligible.length?rows.length+' of '+eligible.length+' qualifying hunts':
     qualifying.length?'No completed hunts have the measurements for this ranking.':
-    rankedHunts.some(h=>meetsPartyRankMinimum(partyRankClock(h,metric)))?
+    rankedHunts.length?
       'No ranked hunts match these filters. Clear filters to see eligible hunts.':
-    'No completed hunts at least 15 minutes with at least 10 minutes of confirmed Sentry time.';
+    'No completed hunts over 15 minutes or with a recorded full XP bar.';
 }
 let characterRankVersion=0;
 async function refreshCharacterRanks(){

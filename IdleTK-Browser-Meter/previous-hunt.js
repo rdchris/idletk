@@ -55,9 +55,8 @@ async function withPreviousHunt(report,{completionScreen=false}={}){
     }
     if(isExcluded||!h.complete||h.excluded||excluded.has(h.id)||!(h.ms>0))return;
     const compare=fullComparison&&meetsHuntMinimum(h.ms);
-    const rankEligible=meetsHuntMinimum(h.ms)&&meetsPartyRankMinimum(h.confirmedSentryMs);
-    const timeEligible=meetsHuntMinimum(h.ms)&&meetsPartyRankMinimum(h.sentryMs);
-    if(!rankEligible&&!timeEligible&&!compare&&!completionScreen)return;
+    const rankEligible=qualifiesLeaderboardDuration(h.ms,h.xpCapped);
+    if(!rankEligible&&!compare&&!completionScreen)return;
     const roomYields=Array.from(segments.values(),s=>({key:s.room,cave:s.cave,ms:s.duration,damage:s.hasDamage}));
     const exact=comparisonCave({completed:true,duration:h.ms,started:0,roomYields});
     const run={id:h.id,manaRange:h.manaRange,ended:h.ended,cave:exact||h.cave,confirmedSentryMs:h.confirmedSentryMs,sentryMs:h.sentryMs,sentryPct:h.sentryPct,xpRate:h.rankRate,totalXpRate:h.rate,
@@ -66,15 +65,13 @@ async function withPreviousHunt(report,{completionScreen=false}={}){
       keepTopHunts(recent,run,completionScreen?completionHistoryLimit:caveHistoryLimit,newestHunt);
       if(compare&&(!priorBaseline||newestHunt(run,priorBaseline)<0))priorBaseline=run;
     }
-    if(!timeEligible&&!rankEligible)return;
+    if(!rankEligible)return;
     const entry=h.sentryOnly?run:{...run,roster:rankedHuntRoster(h,true)};
-    if(timeEligible)rank(history.sentryMs,entry,exact,'sentryMs');
-    if(rankEligible){
-      rank(history,entry,exact);
-      rank(history.withCharms,{...entry,xpRate:h.rate},exact);
-      rank(history.dps,{...entry,dps:h.sentryDps},exact,'dps');
-      rank(history.totalDps,{...entry,totalDps:h.standardDps},exact,'totalDps');
-    }
+    rank(history.sentryMs,entry,exact,'sentryMs');
+    rank(history,entry,exact);
+    rank(history.withCharms,{...entry,xpRate:h.rate},exact);
+    rank(history.dps,{...entry,dps:h.sentryDps},exact,'dps');
+    rank(history.totalDps,{...entry,totalDps:h.standardDps},exact,'totalDps');
   },true,isExcluded?{ids:[report.id]}:{});
   history.current=current;
   const previous=await Promise.all(recent.map(h=>readHuntMeasures(h.id)));
@@ -150,7 +147,7 @@ function recentHuntComparison(current,hunts,metric){
 }
 
 function brokeHuntRecord(current,priorBest){
-  return meetsHuntMinimum(current.duration)&&meetsPartyRankMinimum(current.confirmedSentryMs)&&Number.isFinite(current.rankRate)&&!!priorBest&&current.rankRate>priorBest.xpRate;
+  return qualifiesLeaderboardDuration(current.duration,current.xpCapped)&&Number.isFinite(current.rankRate)&&!!priorBest&&current.rankRate>priorBest.xpRate;
 }
 
 function comparisonMembers(report){

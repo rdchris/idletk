@@ -69,7 +69,7 @@ Keep private backups in their own repository. The automatic extension updater us
 
 ## Best Hunts starts empty
 
-Open **Hunts → Best Hunts** and choose **Clear filters** to show all caves and party types. Use **Use latest live hunt** when you want to compare against your current setup. **Best Hunts → Hunts** requires a completed hunt outside Tiger Palace with at least 15 minutes of capture and 10 minutes of confirmed Sentry Room time. The selected ranking also needs its corresponding measurement. Other captures remain visible in **Archived Hunts**. If that archive is empty too, check that you opened the original Chrome profile and extension folder, or restore an archive backup.
+Open **Hunts → Best Hunts** and choose **Clear filters** to show all caves and party types. Use **Use latest live hunt** when you want to compare against your current setup. **Best Hunts → Hunts** requires a completed hunt outside Tiger Palace that ran over 15 minutes or filled the XP bar. The selected ranking also needs its corresponding measurement. Other captures remain visible in **Archived Hunts**. If that archive is empty too, check that you opened the original Chrome profile and extension folder, or restore an archive backup.
 
 ## Hide the live recording banner on Windows
 

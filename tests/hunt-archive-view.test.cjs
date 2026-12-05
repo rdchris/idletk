@@ -342,7 +342,7 @@ test('the visible party leaderboard reranks on each committed hunt and loads mis
   assert.equal(reads, 2);
   assert.deepEqual(table.children, ['exact']);
   assert.equal($('rankLatest').hidden, false);
-  assert.match($('rankLatestStatus').textContent, /at least 15 minutes/);
+  assert.match($('rankLatestStatus').textContent, /over 15 minutes or fill the XP bar/);
   let opened;
   env.openArchivedHunt = async id => { opened = id; };
   $('rankLatestOpen').onclick();
@@ -678,7 +678,7 @@ test('Recent hunts highlights the selected all-time ranks alongside the latest h
   add('legacy',10,'Dragon 6',70,500,500,0,{rankXp:null,rankRate:null});
   add('efficient',11,'Dragon 6',75,70,95,.5e6);
   add('tied',12,'Dragon 6',75,60,60,1e6);
-  add('short',13,'Dragon 6',900,900,900,1e6,{confirmedSentryMs:599999});
+  add('short',13,'Dragon 6',900,900,900,1e6,{ms:599999,confirmedSentryMs:0});
   add('active',14,'Dragon 5',999,999,999,1e6,{complete:false});
   add('palace',15,'Tiger Palace',888,888,888,1e6,{excluded:true,complete:false});
   await env.refreshHuntArchive();
@@ -763,7 +763,7 @@ test('Recent hunts highlights the selected all-time ranks alongside the latest h
     'new-24','new-23','new-22','new-21']);
   assert.equal(rows()[4].children[0].children.at(-1).textContent,'Cave best');
 
-  add('first-in-cave',31,'Dragon 4',3000,1,1,1e6,{confirmedSentryMs:599999});
+  add('first-in-cave',31,'Dragon 4',3000,1,1,1e6,{ms:599999,confirmedSentryMs:0});
   await env.refreshHuntArchive();
   assert.deepEqual(rows().map(huntId),['first-in-cave','global-3','global-2','global-1','new-30','new-29','new-28','new-27','new-26','new-25',
     'new-24','new-23','new-22']);

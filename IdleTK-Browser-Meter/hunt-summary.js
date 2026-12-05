@@ -2,18 +2,18 @@
 function meetsHuntMinimum(duration){
   return Number.isFinite(duration)&&duration>=15*60000;
 }
-function qualifiesLeaderboardDuration(ms){
-  return Number.isFinite(ms)&&ms>15*60000;
+function qualifiesLeaderboardDuration(ms,xpCapped=false){
+  return Number.isFinite(ms)&&ms>0&&(ms>15*60000||xpCapped===true);
 }
 function leaderboardCapture(rows,meta){
-  const durations=new Map(),sentryDurations=new Map(),sizes=new Set();
+  const durations=new Map(),sizes=new Set();
+  let xpCapped=false;
   for(const row of rows){
     if(row.source!=='Capture'||!Number.isFinite(row.duration)||row.duration<=0)continue;
     const segment=row.segment||row.id?.slice(0,-(row.actor.length+1));
     if(!segment)continue;
     durations.set(segment,Math.max(row.duration,durations.get(segment)||0));
-    const sentryMs=recordedSentryMs(row);
-    if(sentryMs>0)sentryDurations.set(segment,Math.max(sentryMs,sentryDurations.get(segment)||0));
+    xpCapped||=cappedHuntXp(row);
     const listed=row.lineup&&new Set(row.lineup.split(' / ').filter(Boolean)).size;
     sizes.add(row.size??(listed?listed+1:null));
   }
@@ -23,14 +23,7 @@ function leaderboardCapture(rows,meta){
   let mode=null;
   if(recorded==='Clan hunt'||(!recorded&&size===9))mode='clan';
   else if(size===4&&(!recorded||recorded==='Fellowship'))mode='four';
-  const sentryMs=[...sentryDurations.values()].reduce((sum,time)=>sum+time,0);
-  return {ms,eligible:meetsHuntMinimum(ms)&&meetsPartyRankMinimum(sentryMs),mode};
-}
-function meetsPartyRankMinimum(confirmedSentryMs){
-  return Number.isFinite(confirmedSentryMs)&&confirmedSentryMs>=10*60000;
-}
-function partyRankClock(hunt,metric){
-  return metric==='sentryMs'?hunt.sentryMs:hunt.confirmedSentryMs;
+  return {ms,eligible:qualifiesLeaderboardDuration(ms,xpCapped),mode};
 }
 const rankMetricNames={dps:'Sentry DPS',totalDps:'Total DPS',xp:'Total kill XP',rate:'Kill XP/hour',sentryMs:'Sentry Room time'};
 function partyRankExplanation(metric,weighted=false){
