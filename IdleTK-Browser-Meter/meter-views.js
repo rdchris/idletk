@@ -123,7 +123,7 @@ const meterNavigation=createLedgerNavigation(libraryBar,{
 let settingsOpenedFromLive=false;
 const minimizedPreference='ledger-minimized-panels',minimizedRow=$('minimizedPanels');
 let minimizedPanels=new Set();
-$('huntViewControl').append(bindPanelView(null,'Hunt Overview',{controls:'meterMetrics',keys:overviewViewKeys}));
+$('huntViewControl').append(bindPanelView(null,'Hunt Results',{controls:'meterMetrics',keys:overviewViewKeys}));
 window.addEventListener('storage',event=>{
   if(event.key?.startsWith('ledger-tracked-')||event.key===null)redrawMeterPreferences();
 });
