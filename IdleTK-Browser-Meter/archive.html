@@ -92,6 +92,9 @@
   <p id="bestHuntPlayerStats"></p>
   <label>Cave<select id="bestHuntCave" autocomplete="off"></select></label>
   <label>Party type<select id="bestHuntParty" autocomplete="off"></select></label>
+  <label id="huntRankSampleLabel" hidden>Hunt score<select id="huntRankSample" autocomplete="off">
+    <option value="latest">Latest hour</option><option value="best">Best single hunt</option><option value="top-five">Top 5 average</option>
+  </select></label>
   <label>Max mana<select id="manaRangeMode" autocomplete="off">
     <option value="any">Any</option><option value="5">Within ±5%</option><option value="10">Within ±10%</option><option value="20">Within ±20%</option><option value="custom">Custom tolerance…</option>
   </select></label>
@@ -130,7 +133,7 @@
 <h2 id="groupPowerTitle">Groups</h2>
 <div id="groupPowerControls"></div>
 <div class="huntPowerBody">
-  <p class="huntPowerMethod" data-view-detail>Scores use up to the latest hour of hunting with each party lineup, from hunts that ran over 15 minutes or filled the XP bar, excluding Tiger Palace. The sprites show the lineup’s most recent weapons. XP scores count XP and time through the cap. Older captures use segment timing. Totals are prorated when the window cuts through a capture segment.</p>
+  <p class="huntPowerMethod" data-view-detail>Ranks use hunts that ran over 15 minutes or filled the XP bar, excluding Tiger Palace. XP scores count XP and time through the cap. Latest hour prorates the oldest segment if needed. Best single hunt uses the highest score for each lineup. Top 5 average weights up to five of its highest-scoring hunts equally.</p>
   <p id="groupPowerStatus" class="huntPowerStatus" role="status">Reading hunt records…</p>
   <div id="groupPowerCards" class="huntRankRows"></div>
 </div>
@@ -139,14 +142,14 @@
 <h2 id="huntPowerTitle">Recruits</h2>
 <div id="huntPowerControls"></div>
 <div class="huntPowerBody">
-  <p class="huntPowerMethod" data-view-detail>Scores use up to the latest hour of hunting with each recruit and weapon pair, from hunts that ran over 15 minutes or filled the XP bar, excluding Tiger Palace. XP is the party’s kill XP during that time. XP scores count XP and time through the cap. Older captures use segment timing. Totals are prorated when the window cuts through a capture segment.</p>
+  <p class="huntPowerMethod" data-view-detail>Ranks use hunts that ran over 15 minutes or filled the XP bar, excluding Tiger Palace. XP is the party’s kill XP through the cap. Latest hour prorates the oldest segment if needed. Best single hunt uses the highest score for each recruit and weapon pair. Top 5 average weights up to five of its highest-scoring hunts equally.</p>
   <p id="huntPowerStatus" class="huntPowerStatus" role="status">Reading hunt records…</p>
   <div id="huntPowerCards" class="huntRankRows"></div>
 </div>
 </section><section id="recruit-power-rankings" data-archive-view="weapon-icons/war_axe.png" aria-labelledby="recruitPowerTitle" hidden>
 <h2 id="recruitPowerTitle">All-time recruits</h2>
 <div class="recruitPowerBody">
-  <p class="recruitPowerMethod" data-view-detail>Each recruit and weapon pair is ranked by its best recorded DPS, including support damage. Hunts must run over 15 minutes or fill the XP bar. A reading needs at least 60 seconds in the same hunt setup. Tiger Palace is excluded.</p>
+  <p class="recruitPowerMethod" data-view-detail>Each recruit and weapon pair can be ranked by its best recorded DPS or its average across up to five of its highest-scoring hunts. Each hunt contributes its best qualifying DPS reading, including support damage. Hunts must run over 15 minutes or fill the XP bar. A reading needs at least 60 seconds in the same hunt setup. Tiger Palace is excluded.</p>
   <p id="recruitPowerStatus" role="status">Reading hunt records…</p>
   <div id="recruitPowerCards" class="huntRankRows" hidden></div>
 </div></section><section id="history" data-archive-view="icons/compass.png" data-view-group="history archiveBrowse archiveXpLeaders archiveCavePanel" hidden aria-labelledby="archiveTitle">

@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs'),vm=require('node:vm');
 
 const env=vm.createContext({});
-for(const file of ['database','performance','evidence-pickers','tier-catalog','hunt-rank-roster','hunt-companions','records']){
+for(const file of ['database','performance','evidence-pickers','tier-catalog','hunt-rank-roster','hunt-companions','best-hunt-context','records']){
   vm.runInContext(fs.readFileSync('IdleTK-Browser-Meter/'+file+'.js','utf8'),env);
 }
 const row=(actor,damage,extra={})=>({
@@ -11,9 +11,9 @@ const row=(actor,damage,extra={})=>({
   segment:'a',room:'Sentry',cave:'Dragon 6',sentryRoom:true,archiveSentryOnly:true,
   duration:60000,started:1000,size:3,weapon:'war_axe',kit:'Heal',...extra
 });
-function ranks(hunts){
+function ranks(hunts,method){
   const collected=Object.entries(hunts).map(([id,rows])=>[id,env.collectRecruitPowerHunt(rows)]);
-  return Array.from(env.buildRecruitPowerRankings(new Map(collected)));
+  return Array.from(env.buildRecruitPowerRankings(new Map(collected),method));
 }
 
 test('all-time rankings keep one qualifying record per recruit and weapon edition',()=>{
@@ -38,6 +38,21 @@ test('short segments can qualify together when their hunt settings match',()=>{
     assert.equal(ranks({one:[same[0],{...same[1],...different}]}).length,0);
   }
   assert.equal(ranks({one:[same[0]],two:[same[1]]}).length,0);
+});
+
+test('all-time top five uses only one score per hunt and ranks by the mean',()=>{
+  const hunts={
+    a:[row('Vale',60000),row('Vale',54e3,{room:'Another room',segment:'b'}),row('Moss',21e3)],
+    b:[row('Vale',3000),row('Moss',21e3)],
+    c:[row('Vale',2400)],
+    d:[row('Vale',1800)],
+    e:[row('Vale',1200)],
+    f:[row('Vale',60)]
+  };
+  assert.deepEqual(ranks(hunts).map(r=>[r.name,r.score]),[['Vale',1000],['Moss',350]]);
+  const top=ranks(hunts,'top-five');
+  assert.deepEqual(top.map(r=>[r.name,r.score,r.sample.length]),[['Moss',350,2],['Vale',228,5]]);
+  assert.deepEqual(Array.from(top[1].sample,r=>r.hunt),['a','b','c','d','e']);
 });
 
 test('legacy Sonia and saved player roles identify leaders without absorbing Poet-class recruits',()=>{

@@ -121,7 +121,7 @@ function renderBestHuntResults(parent, results, label, render) {
   for (const [index, result] of results.entries()) {
     if (index === 5) {
       const more = lineupElement(parent, 'details', 'rankMoreResults');
-      lineupElement(more, 'summary', '', 'Other hunts in average (' + (results.length - index) + ')');
+      lineupElement(more, 'summary', '', 'Other hunts (' + (results.length - index) + ')');
       list = lineupElement(more, 'ol', 'rankResults');
       list.start = index + 1;
     }

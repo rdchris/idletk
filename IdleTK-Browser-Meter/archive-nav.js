@@ -28,6 +28,9 @@ if(!embeddedArchive)new ResizeObserver(([entry])=>{
 }).observe(archiveNav);
 const refreshCaveRankings=setupCaveRankings();
 const huntPowerRankings=setupHuntPowerRankings();
+const huntRankSample=$('huntRankSample');
+let preferredHuntRankSample=huntRankSample.value;
+huntRankSample.onchange=()=>{preferredHuntRankSample=huntRankSample.value};
 bestHuntFilters=setupBestHuntFilters(()=>{
   if(!$('hunt-leaderboard').hidden){
     rankLimit=30;
@@ -89,6 +92,10 @@ function openArchivePage(){
   }
   const section=archivePages.includes(key)?key:'history';
   $('huntBoardHeader').hidden=!boardLinks.has(section);
+  const allTime=section==='recruit-power-rankings';
+  $('huntRankSampleLabel').hidden=!boardLinks.has(section)||section==='hunt-leaderboard';
+  huntRankSample.options[0].hidden=allTime;
+  huntRankSample.value=allTime&&preferredHuntRankSample==='latest'?'best':preferredHuntRankSample;
   for(const [id,link] of boardLinks){
     if(id===section)link.setAttribute('aria-current','page');
     else link.removeAttribute('aria-current');

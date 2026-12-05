@@ -3,8 +3,12 @@ const fs = require('node:fs');
 const test = require('node:test');
 const vm = require('node:vm');
 
-const model = vm.createContext({});
-for (const name of ['database', 'evidence-pickers', 'tier-catalog', 'hunt-rank-roster', 'hunt-summary', 'hunt-companions','hunt-power-rankings']) {
+const model = vm.createContext({
+  $: () => ({addEventListener(){},replaceChildren(){},append(){}}),
+  document: {createElement: () => ({append(){}})}
+});
+for (const name of ['database', 'evidence-pickers', 'tier-catalog', 'hunt-rank-roster', 'hunt-summary',
+  'table-sort', 'hunt-companions', 'best-hunt-context', 'hunt-lineups', 'hunt-leaderboard', 'hunt-power-rankings']) {
   vm.runInContext(fs.readFileSync('IdleTK-Browser-Meter/' + name + '.js', 'utf8'), model);
 }
 const minute = 60000, hour = 60 * minute, now = Date.UTC(2026, 11, 2, 18);
@@ -24,6 +28,31 @@ function visit(id, {ago, minutes, allies, playerDamage = 0, xp = 0, charms = 0, 
 function build(visits) {
   return model.buildHuntPowerBoards(visits.flatMap(rows => model.collectHuntPowerSegments(rows, rows[0].hunt)));
 }
+
+test('best-hunt methods rank groups and recruits by one or up to five qualifying hunts', () => {
+  const perHunt = (actor, xp, index) => {
+    const id = actor + index;
+    const rows = visit(id, {ago:(7-index)*hour,minutes:60,allies:[[actor,'war_axe',1000]],xp});
+    return model.collectHuntPowerSegments(rows,id);
+  };
+  const segments = [
+    ...[1000,20,30,40,50,1,null].map((xp,i) => perHunt('Ari',xp,i)),
+    ...[350,350].map((xp,i) => perHunt('Bea',xp,i))
+  ];
+  const boards = model.huntPowerMetrics(segments.flat(),hour);
+  const hunts = segments.map(sample => model.huntPowerMetrics(sample,Infinity));
+  for (const scope of ['groups','recruits']) {
+    const history = model.huntPowerHistory(hunts,scope,'rate',false,true);
+    const ranking = method => Array.from(model.rankHuntPowerRows(boards,history,scope,'rate',false,true,method));
+    assert.deepEqual(ranking('latest').map(row=>row.score),[350,null]);
+    assert.deepEqual(ranking('best').map(row=>row.score),[1000,350]);
+    const [bea,ari] = ranking('top-five');
+    assert.equal(bea.score,350);
+    assert.equal(bea.sample.length,2);
+    assert.equal(ari.score,228);
+    assert.deepEqual(Array.from(ari.sample,row=>row.hunt),['Ari0','Ari4','Ari3','Ari2','Ari1']);
+  }
+});
 
 test('each lineup and weapon has its own rolling hunting hour, with shared XP counted once', () => {
   const first = visit('oldest', {ago:48*hour,minutes:40,allies:[['Ari','war_axe',1e6],['Eva','destiny_spear',1e6]],xp:1e6});

@@ -141,7 +141,7 @@ function huntPowerHistory(hunts, scope, metric, weighted, includeCharms) {
       const score = huntScore(entry, metric, weighted);
       if (!Number.isFinite(score)) continue;
       if (!combos.has(entry.key)) combos.set(entry.key, []);
-      combos.get(entry.key).push({hunt:entry.hunt, ended:entry.ended, score, companions:entry.companions});
+      combos.get(entry.key).push({...entry, score});
     }
   }
   for (const results of combos.values()) {
@@ -154,6 +154,15 @@ function huntPowerMetrics(segments, limit) {
   const all = buildHuntPowerBoards(segments, false, limit);
   const xp = segments.some(s => s.xpCapped || s.xpCap) ? buildHuntPowerBoards(segments, true, limit) : all;
   return {all, xp};
+}
+
+function rankHuntPowerRows(boards, history, scope, metric, weighted, includeCharms, method) {
+  const basis = ['xp','rate'].includes(metric) ? boards.xp : boards.all;
+  const rows = method === 'latest'
+    ? huntBoardXp(basis[scope], includeCharms).map(entry => ({...entry, score:huntScore(entry, metric, weighted)}))
+    : [...history.values()].map(results => ({...results[0], ...bestHuntScoreSample(results, method, 'score')}));
+  return rows.sort((a, b) => compareValues(a.score, b.score, true) || b.ended - a.ended ||
+    a.label.localeCompare(b.label) || (a.detail || '').localeCompare(b.detail || ''));
 }
 
 function isStaleHuntPower(lastHunted, now) {
@@ -194,14 +203,13 @@ function setupHuntPowerRankings() {
     if (!view || !loaded) return;
     const {root, status, scope, empty} = view;
     const {metric, weighted, includeCharms} = readHuntRankSettings();
+    const method = $('huntRankSample').value;
     const label = boardMetricLabel(metric, weighted, includeCharms);
     const filters = bestHuntFilters.read();
     const boards = scopedBoards(filters);
-    const basis = ['xp','rate'].includes(metric) ? boards.xp : boards.all;
-    const rows = huntBoardXp(basis[scope], includeCharms).map(entry => ({...entry, score:huntScore(entry, metric, weighted)}))
-      .sort((a, b) => compareValues(a.score, b.score, true) || b.ended - a.ended ||
-        a.label.localeCompare(b.label) || (a.detail || '').localeCompare(b.detail || ''));
     const history = huntPowerHistory(boards.hunts, scope, metric, weighted, includeCharms);
+    const rows = rankHuntPowerRows(boards, history, scope, metric, weighted, includeCharms, method);
+    const huntLabel = method === 'latest' ? 'last hunt' : 'best hunt';
     let previous, place;
     const filtered = filters.cave || filters.party || filters.mana || filters.vita;
     status.textContent = rows.length ? rows.length + ' matching ' + (scope === 'groups'
@@ -211,26 +219,33 @@ function setupHuntPowerRankings() {
       if (entry.score !== previous) place = index + 1;
       previous = entry.score;
       const rank = entry.score === null ? null : place;
-      const sources = [...entry.sources.values()].filter(source => metric !== 'dps' || source.sentry);
-      const report = entry.score !== null && sources.length === 1 ? {...sources[0], actor:entry.actor} : null;
+      const sources = entry.sample ?? [...entry.sources.values()].filter(source => metric !== 'dps' || source.sentry);
+      const report = entry.score !== null && sources.length === 1 ? {hunt:sources[0].hunt, actor:entry.actor} : null;
       const {card, meta, score} = bestHuntRankCard(entry.key, rank, entry.label, label, boardValue(metric, entry.score), report);
-      card.dataset.lastHunted = entry.ended;
+      if (method === 'latest') card.dataset.lastHunted = entry.ended;
       if (entry.detail) lineupElement(meta, 'span', 'rankWeaponName', entry.detail);
       const ended = dates.format(entry.ended);
       const link = lineupElement(meta, 'a', 'rankHuntLink');
       const at = lineupElement(link, 'time', '', ended);
       at.dateTime = new Date(entry.ended).toISOString();
-      link.setAttribute('aria-label', 'Open the last hunt for ' + entry.label + ' from ' + ended);
+      link.setAttribute('aria-label', 'Open the ' + huntLabel + ' for ' + entry.label + ' from ' + ended);
       link.dataset.rankAction = 'hunt';
       linkHuntReport(link, entry.hunt, entry.actor);
       if (entry.score !== null && metric !== 'sentryMs') score.title = comparisonNumber.format(entry.score);
-      const sample = lineupElement(meta, 'span', 'rankSample', formatSentryDuration(entry.ms) + ' sampled');
-      lineupElement(sample, 'span', 'huntPowerStale', ' · Over 24h ago');
+      if (!entry.sample) {
+        const sample = lineupElement(meta, 'span', 'rankSample', formatSentryDuration(entry.ms) + ' sampled');
+        lineupElement(sample, 'span', 'huntPowerStale', ' · Over 24h ago');
+      } else {
+        const count = entry.sample.length;
+        lineupElement(meta, 'span', 'rankSample', method === 'best' ? 'Best single hunt' :
+          'Top 5 average · ' + count + (count === 1 ? ' hunt' : ' hunts'));
+      }
       const results = history.get(entry.key) || [];
       addBestHuntCardDetails(card, 'Hunt history and lineup', body => {
-        const lastPartyDps = samples.get(entry.hunt)?.context.partyDps;
+        const partyDps = samples.get(entry.hunt)?.context.partyDps;
         const readings = lineupElement(body, 'div', 'rankDetailReadings');
-        lineupElement(readings, 'span', '', 'Last hunt party contributed DPS · ' + meterNumber(lastPartyDps));
+        lineupElement(readings, 'span', '', (method === 'latest' ? 'Last hunt' : 'Best hunt') +
+          ' party contributed DPS · ' + meterNumber(partyDps));
         if (results.length) {
           const average = results.reduce((sum, result) => sum + result.score, 0) / results.length;
           lineupElement(readings, 'strong', '', 'Average ' + label + ' · ' + boardValue(metric, average));

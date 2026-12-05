@@ -31,7 +31,7 @@ function betterRecruitPowerRecord(candidate,prior){
     (candidate.ms>prior.ms||(candidate.ms===prior.ms&&candidate.date>prior.date)));
 }
 
-function buildRecruitPowerRankings(hunts){
+function buildRecruitPowerRankings(hunts,method='best'){
   const combos=new Map();
   for(const [id,hunt] of hunts){
     const bests=new Map();
@@ -50,15 +50,17 @@ function buildRecruitPowerRankings(hunts){
   const ranked=[];
   for(const results of combos.values()){
     results.sort((a,b)=>b.dps-a.dps||b.ms-a.ms||b.date-a.date||a.hunt.localeCompare(b.hunt));
-    ranked.push({...results[0],results,count:results.length,average:results.reduce((sum,r)=>sum+r.dps,0)/results.length});
+    ranked.push({...results[0],...bestHuntScoreSample(results,method,'dps'),results,count:results.length,
+      average:results.reduce((sum,r)=>sum+r.dps,0)/results.length});
   }
-  return ranked.sort((a,b)=>b.dps-a.dps||a.name.localeCompare(b.name)||a.weapon.localeCompare(b.weapon));
+  return ranked.sort((a,b)=>b.score-a.score||a.name.localeCompare(b.name)||a.weapon.localeCompare(b.weapon));
 }
 
 function renderRecruitPowerRankings(hunts){
   const filters=bestHuntFilters.read(),root=$('recruitPowerCards');
+  const method=$('huntRankSample').value,average=method==='top-five';
   const eligible=[...hunts].filter(([,hunt])=>hunt.records&&matchesBestHunt(hunt.context,filters));
-  const ranked=buildRecruitPowerRankings(eligible);
+  const ranked=buildRecruitPowerRankings(eligible,method);
   const filtered=filters.cave||filters.party||filters.mana||filters.vita;
   $('recruitPowerStatus').textContent=ranked.length?ranked.length+' matching records':
     filtered?'No rankings match these filters. Try a wider range or another cave or party type.':
@@ -66,12 +68,17 @@ function renderRecruitPowerRankings(hunts){
   root.hidden=!ranked.length;
   const cards=ranked.map((best,index)=>{
     const key=JSON.stringify([best.name,best.weapon]);
-    const {card,meta,score}=bestHuntRankCard(key,index+1,best.name,'Best DPS',format(best.dps),{hunt:best.hunt,actor:best.name});
-    score.title=comparisonNumber.format(best.dps);
+    const report=best.sample.length===1?{hunt:best.hunt,actor:best.name}:null;
+    const label=average?'Top 5 average DPS':'Best DPS';
+    const {card,meta,score}=bestHuntRankCard(key,index+1,best.name,label,format(best.score),report);
+    score.title=comparisonNumber.format(best.score);
     lineupElement(meta,'span','rankWeaponName',best.weapon);
-    lineupElement(meta,'span','','Average hunt best '+format(best.average));
+    const sampleCount=best.sample.length;
+    lineupElement(meta,'span','',average?sampleCount+(sampleCount===1?' hunt in score':' hunts in score'):
+      'Average hunt best '+format(best.average));
     const count=best.count+(best.count===1?' hunt':' hunts');
     addBestHuntCardDetails(card,'Hunt history · '+count,body=>{
+      if(average)lineupElement(body,'div','rankDetailReadings','Average DPS across all '+count+' · '+format(best.average));
       renderBestHuntResults(body,best.results,'Top hunts by DPS',(item,r)=>{
         const layout=lineupElement(item,'div','recruitResultRow');
         const link=lineupElement(layout,'a','recordHuntLink',caveLabel(r.room,r.cave,r.roomName));

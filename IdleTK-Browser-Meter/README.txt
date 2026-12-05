@@ -13,6 +13,8 @@ from the Cave menu. Use latest live hunt selects the live cave and party type, o
 recorded setup if the meter has no live reference. The cave, party, and stat filters apply across
 all four Best Hunts views. The Top 10 characters table follows the Cave menu.
 Each ranking has one card per row. Open a card’s details to see its lineup, hunt history, or breakdown.
+Use Hunt score to switch between the best single hunt and the average of up to five highest-scoring
+hunts. Groups and Recruits also offer Latest hour. The Hunts view ranks each completed hunt individually.
 Max mana and max vita start at Any. Choose a percentage around the latest equipped value or set
 a custom target and tolerance. A stat filter uses the observed range and requires at least 95%
 coverage of the hunt. Clear filters shows all caves and party types and clears the stat ranges.

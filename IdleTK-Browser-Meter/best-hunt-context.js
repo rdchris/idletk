@@ -88,6 +88,12 @@ function matchesBestHunt(context, filters) {
   });
 }
 
+function bestHuntScoreSample(results, method, metric) {
+  const sample = results.slice(0, method === 'top-five' ? 5 : 1);
+  const score = sample.reduce((sum, hunt) => sum + hunt[metric], 0) / sample.length;
+  return {sample, score};
+}
+
 let writtenBestHuntReference;
 function rememberBestHuntReference(id, room, title, frame) {
   const cave = bestHuntCave(room, title);
