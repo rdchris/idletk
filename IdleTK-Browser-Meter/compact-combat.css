@@ -1,5 +1,3 @@
-#combatBreakdown #combatTitle {flex:1 1 auto;padding:0}
-.combatBar > .dashboardPanelActions {position:static;flex:none;margin-inline-start:auto}
 #combatTabs {flex-basis:100%}
 #combatSummary {display:grid;grid-template-columns:1fr 1.2fr;gap:12px 24px;padding:14px;color:#432d1a}
 #combatSummary > div {min-width:0;overflow-wrap:anywhere}
@@ -13,8 +11,7 @@
 #compactShares i {height:7px;background:linear-gradient(to right,var(--bar) var(--fill),#cec0a4 var(--fill))}
 #compactShares b {text-align:right;font-variant-numeric:tabular-nums}
 #compactShares:empty::after {content:"Waiting for party damage"}
-#combatPanel[data-simple] #combatBreakdown :is(#combatTabs,#scopeControl,[role=tabpanel]),
-#combatPanel[data-simple] #combatBreakdown + footer,
+#combatPanel[data-simple] :is(.combatBar,[role=tabpanel],#combatGuide),
 #combatPanel:not([data-simple]) #combatSummary {display:none}
 @media(max-width:520px){#combatSummary {grid-template-columns:1fr}}
 .huntSection:has(> #huntDashboard[hidden]) #huntViewControl > .panelViewMode {display:none}

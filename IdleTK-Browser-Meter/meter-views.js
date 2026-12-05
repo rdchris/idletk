@@ -133,7 +133,7 @@ bindWidgetPreference('timerBarStyle','ledger-timer-bars','styled',value=>$('craf
 bindWidgetPreference('timerCharmStyle','ledger-timer-charm-style','gold',value=>$('crafterTimers').dataset.charmStyle=value);
 const panelControls=[...document.querySelectorAll('[data-dashboard-panel]')].map(panel=>{
   const label=panel.dataset.dashboardPanel;
-  const header=panel.querySelector(':scope > .dashboardSectionHeader, .combatBar')||panel;
+  const header=panel.querySelector(':scope > .dashboardSectionHeader')||panel;
   const minimize=document.createElement('button'),restore=document.createElement('button');
   minimize.type=restore.type='button';
   minimize.className='dashboardMinimize';

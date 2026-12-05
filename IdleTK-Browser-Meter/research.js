@@ -556,7 +556,8 @@ function draw(force=false){
   const idle=ready?!activeCave&&!live.rows.size:!hasHunt;
   $('meterIdle').hidden=!idle;
   $('huntDashboard').hidden=idle;
-  $('huntDetails').hidden=idle;
+  $('uptimePanel').hidden=idle;
+  $('combatPanel').hidden=idle;
   $('lootPanel').hidden=idle;
   const supplies=waiting?(live.idleSupplies?.generation===generation?live.idleSupplies:{}):live;
   renderExpCharms(supplies.charmMeter,time,supplies.manaFoods,supplies.mealSupply,supplies.vitaFoods,

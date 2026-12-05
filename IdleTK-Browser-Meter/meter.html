@@ -80,23 +80,6 @@
     </div>
   </div>
 </section>
-<section id="legendaryPanel" class="arcPanel" data-dashboard-row data-widget-damage data-dashboard-panel="Hunt loadout" data-compact-label="Gear" aria-labelledby="loadoutTitle">
-  <div class="dashboardSectionHeader"><h2 id="loadoutTitle">Hunt loadout</h2></div>
-  <div class="loadoutStrip" role="group" aria-label="Equipped weapons and cooldowns">
-  <div id="simpleWeapons" class="arcWeapons" aria-label="Party weapons"></div>
-  <p id="weaponTimerMessage">Connect to IdleTK to see your weapons.</p>
-  <ul id="weaponTimerList" aria-label="Live legendary weapon timers"></ul>
-  </div>
-  <details id="weaponTimers" data-view-open class="weaponTimers">
-  <summary>Legendary weapon details</summary>
-  <div class="tablewrap"><table aria-label="Legendary weapon hunt totals"><thead><tr><th>Weapon</th><th>Owner</th><th>Total damage</th><th>Direct</th><th>Est. support</th><th>DPS</th><th>Natural procs</th><th>Forced procs</th><th>PPM</th><th>Time resting</th><th>Rest %</th></tr></thead><tbody id="weaponHuntStats"></tbody></table></div>
-  <p>PPM counts natural and forced procs per minute of captured hunt time. DPS uses the same clock. Rest % is the share of observed equipped time with a cooldown running. Overlapping cooldowns for matching copies count once. Total damage includes direct damage and estimated support credit.</p>
-</details>
-</section>
-<section id="autoSkillsPanel" class="arcPanel" data-dashboard-row data-dashboard-panel="Auto skills" data-compact-label="Auto" aria-labelledby="autoSkillsTitle">
-  <div class="dashboardSectionHeader"><h2 id="autoSkillsTitle">Auto skills</h2></div>
-  <div id="autoSkillReadings" class="arcSkills"></div>
-</section>
 <section id="huntResults" class="huntSection" data-dashboard-row aria-labelledby="huntHeading">
 <div class="dashboardSectionHeader">
   <h2 id="huntHeading">Hunt Results</h2>
@@ -198,8 +181,7 @@
   </section>
 </div>
 </div>
-<div id="huntDetails" hidden>
-<div id="uptimePanel" class="dashboardDisclosure" data-dashboard-panel="Buff and debuff uptime" data-restore-label="Uptime" data-compact-label="Up">
+<div id="uptimePanel" class="dashboardDisclosure" data-dashboard-panel="Buff and debuff uptime" data-restore-label="Uptime" data-compact-label="Up" hidden>
 <div class="simpleReading"><b>Uptime</b><span id="simpleUptime"></span></div>
 <details id="liveUptime" data-view-open class="huntUptime">
   <summary>Buff and debuff uptime <span id="uptimeSummary" class="panelReadings"></span></summary>
@@ -211,13 +193,56 @@
   </div>
 </details>
 </div>
-<div id="combatPanel" data-widget-damage data-dashboard-panel="Combat breakdown" data-restore-label="Combat" data-compact-label="Fight">
-<section id="combatBreakdown" class="combatPanels" aria-labelledby="combatTitle">
-  <div class="combatBar">
-    <h3 id="combatTitle">Combat breakdown</h3>
+</section>
+<section id="consumablesPanel" class="huntSection dashboardDisclosure" data-dashboard-row data-dashboard-panel="Consumables" data-compact-label="Bag" aria-labelledby="consumablesHeading">
+  <div class="dashboardSectionHeader"><h2 id="consumablesHeading">Consumables</h2></div>
+  <div class="simpleReading"><span id="simpleSupplies" hidden><span class="simpleSupply"><img id="simpleMealIcons" alt="" hidden><span id="simpleMeal"></span></span> <span class="simpleSupply"><img id="simpleExpIcons" alt="" hidden><span id="simpleExp"></span></span> <span class="simpleSupply"><span id="simpleManaIcons"></span><span id="simpleMana"></span></span> <span class="simpleSupply"><span id="simpleVitaIcons"></span><span id="simpleVita"></span></span></span></div>
+<details id="charmForecast" data-view-open class="charmForecast" open>
+  <summary>Supply estimates <span class="supplyAlert" id="supplySummary"></span></summary>
+  <div id="supplyReadings" class="huntCategoryGrid supplyGrid" hidden>
+    <details open><summary>EXP charms</summary>
+      <div><span class="consumableLabel"><img class="consumableIcon" id="expSupplyIcon" src="icons/charm-header.png" alt=""><span>All EXP charms in the bag</span></span><strong id="allCharmsEta"></strong><small id="charmCount"></small></div>
+    </details>
+    <details open><summary id="manaFoodLabel">Mana foods in bag</summary>
+      <div hidden title="Each estimate uses the observed use rate for that food."><ul id="manaFoodList" class="foodList" aria-labelledby="manaFoodLabel"></ul></div>
+      <p id="manaFoodStatus" hidden></p>
+    </details>
+    <details open><summary id="vitaFoodLabel">Vita food</summary>
+      <div title="Food selected for auto-eat or eaten for Vita during this hunt."><ul id="vitaFoodList" class="foodList" aria-labelledby="vitaFoodLabel"></ul><small id="vitaFoodStatus"></small></div>
+    </details>
+    <details open><summary>Meal supply</summary>
+      <div id="mealSupplyDetails" title="Time left on the active meal plus bag servings of your standing meal. Manual supply includes all bag meals when no standing meal is selected."><img class="consumableIcon" id="mealSupplyIcon" alt="" hidden><strong id="mealEta"></strong><small id="mealStock"></small></div>
+    </details>
+  </div>
+</details>
+</section>
+<section id="lootPanel" class="huntSection dashboardDisclosure" data-dashboard-row data-dashboard-panel="Loot" aria-labelledby="lootHeading" hidden>
+  <div class="dashboardSectionHeader"><h2 id="lootHeading">Loot</h2></div>
+  <div class="simpleReading"><span id="simpleLoot"></span></div>
+  <details id="liveLoot" data-view-open class="huntLoot"><summary>Loot breakdown <span id="lootSummary" class="panelReadings"></span></summary></details>
+</section>
+<section id="legendaryPanel" class="arcPanel" data-dashboard-row data-widget-damage data-dashboard-panel="Hunt loadout" data-compact-label="Gear" aria-labelledby="loadoutTitle">
+  <div class="dashboardSectionHeader"><h2 id="loadoutTitle">Hunt loadout</h2></div>
+  <div class="loadoutStrip" role="group" aria-label="Equipped weapons and cooldowns">
+  <div id="simpleWeapons" class="arcWeapons" aria-label="Party weapons"></div>
+  <p id="weaponTimerMessage">Connect to IdleTK to see your weapons.</p>
+  <ul id="weaponTimerList" aria-label="Live legendary weapon timers"></ul>
+  </div>
+  <details id="weaponTimers" data-view-open class="weaponTimers">
+  <summary>Legendary weapon details</summary>
+  <div class="tablewrap"><table aria-label="Legendary weapon hunt totals"><thead><tr><th>Weapon</th><th>Owner</th><th>Total damage</th><th>Direct</th><th>Est. support</th><th>DPS</th><th>Natural procs</th><th>Forced procs</th><th>PPM</th><th>Time resting</th><th>Rest %</th></tr></thead><tbody id="weaponHuntStats"></tbody></table></div>
+  <p>PPM counts natural and forced procs per minute of captured hunt time. DPS uses the same clock. Rest % is the share of observed equipped time with a cooldown running. Overlapping cooldowns for matching copies count once. Total damage includes direct damage and estimated support credit.</p>
+</details>
+</section>
+<section id="combatPanel" class="huntSection" data-dashboard-row data-widget-damage data-dashboard-panel="Combat breakdown" data-restore-label="Combat" data-compact-label="Fight" aria-labelledby="combatTitle" hidden>
+  <div class="dashboardSectionHeader">
+    <h2 id="combatTitle">Combat breakdown</h2>
     <div class="dashboardPanelActions">
-      <button type="button" id="combatDisclosure" class="panelViewMode" aria-controls="combatTabs partyPanel skillPanel sourcesPanel graph statsPanel combatSummary">Details</button>
+      <button type="button" id="combatDisclosure" class="panelViewMode" aria-controls="combatBreakdown combatGuide">Details</button>
     </div>
+  </div>
+<div id="combatBreakdown" class="combatPanels">
+  <div class="combatBar">
     <div id="combatTabs" role="tablist" aria-label="Combat breakdown">
       <button type="button" role="tab" id="tab-partyPanel" aria-controls="partyPanel" aria-selected="true">Roster</button>
       <button type="button" role="tab" id="tab-skillPanel" aria-controls="skillPanel" aria-selected="false" tabindex="-1">Damage</button>
@@ -286,35 +311,12 @@
     <div id="advanced"><h3>Attribution, casts and weapon activations</h3><div class="tablewrap" id="advancedStats"></div></div>
     <details id="combatBuffs" hidden><summary>Buff casts and healing</summary><div class="tablewrap" id="combatBuffStats"></div></details>
   </div>
-</section><footer><details class="metricGuide"><summary>How damage is counted</summary><p>DPS uses the same connected capture time for every character, including idle time. Estimated weapon support appears under the caster in the skill breakdown. Shared venom is counted once in its own row. Percentages use the selected damage basis.</p></details></footer></div>
 </div>
+<footer id="combatGuide"><details class="metricGuide"><summary>How damage is counted</summary><p>DPS uses the same connected capture time for every character, including idle time. Estimated weapon support appears under the caster in the skill breakdown. Shared venom is counted once in its own row. Percentages use the selected damage basis.</p></details></footer>
 </section>
-<section id="lootPanel" class="huntSection dashboardDisclosure" data-dashboard-row data-dashboard-panel="Loot" aria-labelledby="lootHeading" hidden>
-  <div class="dashboardSectionHeader"><h2 id="lootHeading">Loot</h2></div>
-  <div class="simpleReading"><span id="simpleLoot"></span></div>
-  <details id="liveLoot" data-view-open class="huntLoot"><summary>Loot breakdown <span id="lootSummary" class="panelReadings"></span></summary></details>
-</section>
-<section id="consumablesPanel" class="huntSection dashboardDisclosure" data-dashboard-row data-dashboard-panel="Consumables" data-compact-label="Bag" aria-labelledby="consumablesHeading">
-  <div class="dashboardSectionHeader"><h2 id="consumablesHeading">Consumables</h2></div>
-  <div class="simpleReading"><span id="simpleSupplies" hidden><span class="simpleSupply"><img id="simpleMealIcons" alt="" hidden><span id="simpleMeal"></span></span> <span class="simpleSupply"><img id="simpleExpIcons" alt="" hidden><span id="simpleExp"></span></span> <span class="simpleSupply"><span id="simpleManaIcons"></span><span id="simpleMana"></span></span> <span class="simpleSupply"><span id="simpleVitaIcons"></span><span id="simpleVita"></span></span></span></div>
-<details id="charmForecast" data-view-open class="charmForecast" open>
-  <summary>Supply estimates <span class="supplyAlert" id="supplySummary"></span></summary>
-  <div id="supplyReadings" class="huntCategoryGrid supplyGrid" hidden>
-    <details open><summary>EXP charms</summary>
-      <div><span class="consumableLabel"><img class="consumableIcon" id="expSupplyIcon" src="icons/charm-header.png" alt=""><span>All EXP charms in the bag</span></span><strong id="allCharmsEta"></strong><small id="charmCount"></small></div>
-    </details>
-    <details open><summary id="manaFoodLabel">Mana foods in bag</summary>
-      <div hidden title="Each estimate uses the observed use rate for that food."><ul id="manaFoodList" class="foodList" aria-labelledby="manaFoodLabel"></ul></div>
-      <p id="manaFoodStatus" hidden></p>
-    </details>
-    <details open><summary id="vitaFoodLabel">Vita food</summary>
-      <div title="Food selected for auto-eat or eaten for Vita during this hunt."><ul id="vitaFoodList" class="foodList" aria-labelledby="vitaFoodLabel"></ul><small id="vitaFoodStatus"></small></div>
-    </details>
-    <details open><summary>Meal supply</summary>
-      <div id="mealSupplyDetails" title="Time left on the active meal plus bag servings of your standing meal. Manual supply includes all bag meals when no standing meal is selected."><img class="consumableIcon" id="mealSupplyIcon" alt="" hidden><strong id="mealEta"></strong><small id="mealStock"></small></div>
-    </details>
-  </div>
-</details>
+<section id="autoSkillsPanel" class="arcPanel" data-dashboard-row data-dashboard-panel="Auto skills" data-compact-label="Auto" aria-labelledby="autoSkillsTitle">
+  <div class="dashboardSectionHeader"><h2 id="autoSkillsTitle">Auto skills</h2></div>
+  <div id="autoSkillReadings" class="arcSkills"></div>
 </section>
 <p id="journalStatus" role="status"></p></main></div>
 <dialog id="widgetSettings" aria-labelledby="widgetSettingsTitle">

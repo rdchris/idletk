@@ -180,7 +180,7 @@ h2,summary {font-family:var(--title)}
   #meterMetrics .metrics>div+div {border-left:0;border-top:1px solid var(--hud-line)}
   #meterMetrics .metrics strong {margin:0;font-size:16px}
 }
-section,details,.archive main>section,.archive main>details {
+section,details,.combatPanels,.archive main>section,.archive main>details {
   border:1px solid var(--rule);border-radius:6px;background:var(--paper-face);
   color:var(--ink);box-shadow:var(--frame);
 }
@@ -373,11 +373,7 @@ body.hidePortraits #combatBreakdown img.portrait {display:none}
 #partyPanel .splitDps {font-variant-numeric:tabular-nums}
 #partyPanel :is(td,th):nth-child(2) {background-color:#a76c1814;font-weight:650}
 
-#combatBreakdown {--combat-inset:0px;margin:12px 0;padding:0;min-width:0;scroll-margin-top:var(--combat-inset)}
-#combatBreakdown #combatTitle {
-  flex-basis:100%;margin:0;padding:3px 3px 0;
-  color:#f8e8cb;font:600 19px/1.2 var(--title)
-}
+#combatBreakdown {--combat-inset:0px;margin-top:8px;min-width:0;scroll-margin-top:var(--combat-inset)}
 @media(min-width:680px) and (min-height:401px){
   #combatBreakdown {--combat-inset:var(--ledger-nav-height,0px)}
 }
@@ -973,11 +969,12 @@ body.hidePortraits #combatBreakdown :is(#partyFaces,.shareLegend .shareArt) {vis
 .crafterTimers {background:#302219}
 .huntSection {background:#1c1511}
 #huntResults:not(:has(> #meterIdle:not([hidden]),
-  > :is(#huntDashboard,#huntDetails):not([hidden]) [data-dashboard-panel]:not([hidden],[data-panel-minimized]))) {
+  > #uptimePanel:not([hidden],[data-panel-minimized]),
+  > #huntDashboard:not([hidden]) [data-dashboard-panel]:not([hidden],[data-panel-minimized]))) {
   display:none;
 }
 .crafterTimers:not([data-panel-minimized]) + .huntSection {margin-top:22px}
-:is(#meterMetrics>section>h3,.dashboardDisclosure>details>summary,#combatBreakdown #combatTitle) {
+:is(#meterMetrics>section>h3,.dashboardDisclosure>details>summary) {
   padding-inline-end:var(--panel-control-space);
 }
 .dashboardSectionHeader {display:flex;align-items:center;gap:12px}
