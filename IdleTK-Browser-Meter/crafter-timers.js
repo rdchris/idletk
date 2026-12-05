@@ -132,7 +132,10 @@ function crafterJobTimer(job) {
 }
 
 const timerBarStyles = new Map([
-  ['amber','Amber'], ['fire','Forge fire'], ['lightning','Lightning'], ['tide','Tide']
+  ['amber','Classic HUD'],
+  ['totem-baekho','White Tiger'], ['totem-ju-jak','Red Phoenix'],
+  ['totem-chung-ryong','Azure Dragon'], ['totem-hyun-moo','Black Tortoise'],
+  ['fire','Forge fire'], ['lightning','Lightning'], ['tide','Tide']
 ]);
 const timerBarCycle = [...timerBarStyles.keys()];
 const timerBarStyleKey = 'ledger-timer-bar-styles';
