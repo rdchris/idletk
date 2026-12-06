@@ -10,7 +10,6 @@
 }
 .displayModes button:hover,.archivePanelActions .panelViewMode:hover {background:#543b2b;color:#fff2d5}
 .displayModes button[aria-pressed=true] {background:#f0cda0;color:#2c2017;border-color:#b8885e}
-.displayModes [data-view-status] {padding-inline:5px;color:#ffdfa9;font:650 11px/1.2 system-ui,sans-serif}
 .dashboardPanelActions .panelViewMode,.archivePanelActions .panelViewMode {border-color:#8e6649}
 .dashboardPanelActions .panelViewMode::after,.archivePanelActions .panelViewMode::after {display:none}
 .panelViewMode:focus-visible,.displayModes button:focus-visible {outline:2px solid #e4bc87;outline-offset:2px}

@@ -24,8 +24,8 @@ full breakdown. Loot starts collapsed in archive lists. Use the report’s back 
 row you opened it from.
 
 Simple is the default view across the meter and archive. Under View in the header, choose Detailed
-to see every breakdown, or use Details on a panel to expand just that panel. View shows Mixed while
-any panel uses its own view. Choose Simple or Detailed to apply that view everywhere.
+to see every breakdown, or use Details on a panel to expand just that panel. Changing a panel saves the layout as Custom.
+Switch to Simple or Detailed at any time, then choose Custom to restore your saved panel choices.
 Each Chrome profile saves its layout and panel choices. Existing explicit panel choices carry forward.
 
 Use the minus button on a Live Hunt panel to minimize it. Click its name in the row at the top to restore it. Your layout is saved in this Chrome profile. Auto skills moves to that row when no watched skill needs attention. Click Auto skills there to view its status or restore hidden alerts. In Timers, the hunt clocks appear below the labeled party and cave boss. To the right, the job closest to finishing comes first, followed by jobs ready to collect and the remaining work in order of time left.

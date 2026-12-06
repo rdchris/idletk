@@ -37,17 +37,17 @@ test('Simple is the default and older explicit Detailed choices are preserved by
   assert.equal(view.mode('history'), 'simple');
 });
 
-test('a group sets its own panels and either global choice clears the overrides', () => {
+test('editing a preset starts Custom from the visible layout', () => {
   const view = windowForPanelViews();
   view.apply(['powerSnapshot', 'powerStandings'], 'detailed');
   view.apply(['powerSnapshot'], 'simple');
-  assert.deepEqual(view.read(), {base: 'simple', overrides: {powerStandings: 'detailed'}});
+  assert.deepEqual(view.read(), {active: 'custom', base: 'simple', overrides: {powerStandings: 'detailed'}});
   view.apply(null, 'detailed');
   assert.equal(view.mode('history'), 'detailed');
   view.apply(['history'], 'simple');
-  assert.deepEqual(view.read(), {base: 'detailed', overrides: {history: 'simple'}});
+  assert.deepEqual(view.read(), {active: 'custom', base: 'detailed', overrides: {history: 'simple'}});
   view.apply(null, 'detailed');
-  assert.deepEqual(view.read(), {base: 'detailed', overrides: {}});
+  assert.deepEqual(view.read(), {active: 'detailed', base: 'detailed', overrides: {history: 'simple'}});
   assert.equal(view.mode('history'), 'detailed');
 });
 
@@ -61,7 +61,7 @@ test('each window merges a widget change with preferences saved by another windo
   assert.equal(meter.mode('reportPartyPanel'), 'detailed');
   assert.equal(archive.mode('crafterTimers'), 'detailed');
   assert.deepEqual(archive.read(), {
-    base: 'simple', overrides: {crafterTimers: 'detailed', reportPartyPanel: 'detailed'}
+    active: 'custom', base: 'simple', overrides: {crafterTimers: 'detailed', reportPartyPanel: 'detailed'}
   });
 });
 
@@ -75,4 +75,21 @@ test('Hunt Results preserves a shared legacy mode and falls back to the base for
   assert.equal(view.mode('huntResults'), 'simple');
   view.apply(['huntResults'], 'minimal');
   assert.deepEqual(view.read().overrides, {huntResults: 'minimal'});
+});
+
+test('legacy Mixed survives both presets and restores as Custom after reopening', () => {
+  const storage = new Map([[preference, JSON.stringify({
+    base: 'detailed', overrides: {huntResults: 'minimal', history: 'simple'}
+  })]]);
+  const view = windowForPanelViews(storage);
+  view.apply(null, 'simple');
+  view.apply(null, 'detailed');
+  view.apply(['history'], 'detailed');
+  const reopened = windowForPanelViews(storage);
+  assert.equal(reopened.mode('huntResults'), 'detailed');
+  reopened.apply(null, 'custom');
+  view.receivePreference();
+  assert.equal(view.mode('huntResults'), 'minimal');
+  assert.equal(view.mode('history'), 'simple');
+  assert.equal(view.mode('combatPanel'), 'detailed');
 });

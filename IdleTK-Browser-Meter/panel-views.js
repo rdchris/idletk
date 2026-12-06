@@ -25,7 +25,9 @@ function readPanelViews() {
         }
       }
       for (const key of overviewViewKeys) delete overrides[key];
-      return {base: saved.base, overrides};
+      const active = ['custom', 'detailed', 'simple'].includes(saved.active) ? saved.active :
+        Object.keys(overrides).length ? 'custom' : saved.base;
+      return {active, base: saved.base, overrides};
     }
   } catch {}
   const legacy = new Map([
@@ -39,12 +41,13 @@ function readPanelViews() {
       for (const panel of panels) overrides[panel] = 'detailed';
     }
   }
-  return {base: 'simple', overrides};
+  return {active: Object.keys(overrides).length ? 'custom' : 'simple', base: 'simple', overrides};
 }
 
 let panelViews = readPanelViews();
 
 function effectivePanelView(key) {
+  if (panelViews.active !== 'custom') return defaultPanelView(key, panelViews.active);
   return Object.hasOwn(panelViews.overrides, key) ?
     panelViews.overrides[key] : defaultPanelView(key, panelViews.base);
 }
@@ -52,7 +55,14 @@ function effectivePanelView(key) {
 function setPanelView(keys, mode) {
   // Re-read before changing a widget so a recent choice in another window is included.
   const saved = readPanelViews();
-  if (!keys) return savePanelViews({base: mode, overrides: {}});
+  if (!keys) return savePanelViews({...saved, active: mode});
+  if (saved.active !== 'custom') {
+    if (keys.every(key => defaultPanelView(key, saved.active) === mode)) return;
+    // A new panel edit customizes the layout currently on screen.
+    saved.base = saved.active;
+    saved.overrides = {};
+    saved.active = 'custom';
+  }
   for (const key of keys) {
     if (mode === defaultPanelView(key, saved.base)) delete saved.overrides[key];
     else saved.overrides[key] = mode;
@@ -132,13 +142,8 @@ function bindPanelView(panel, label, {controls = panel?.id, keys = [panel?.id], 
 
 function syncPanelViews() {
   for (const button of document.querySelectorAll('[data-view-toggle]')) syncPanelButton(button);
-  const mixed = Object.keys(panelViews.overrides).length > 0;
   for (const button of document.querySelectorAll('[data-global-view]')) {
-    button.setAttribute('aria-pressed', String(!mixed && button.dataset.globalView === panelViews.base));
-  }
-  for (const status of document.querySelectorAll('[data-view-status]')) {
-    status.hidden = !mixed;
-    status.textContent = mixed ? 'Mixed' : '';
+    button.setAttribute('aria-pressed', String(button.dataset.globalView === panelViews.active));
   }
   window.dispatchEvent(new Event('panelviewchange'));
 }
