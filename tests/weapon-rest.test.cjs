@@ -140,12 +140,12 @@ test('auto skills retain confirmed settings through scene gaps and reset on reco
 
 test('auto skills reappear when a watched skill needs attention and minimize when it clears',()=>{
   const rail={dataset:{},replaceChildren(...children){this.children=children}};
-  const restore={},status={},storage=new Map();
+  const restore={},status={},summary={setAttribute(){}},count={},names={},storage=new Map();
   const states=[];
   const ctx=vm.createContext({
     document:{
       addEventListener(){},
-      getElementById:id=>({autoSkillReadings:rail,autoSkillStatus:status,restoreAutoSkills:restore})[id],
+      getElementById:id=>({autoSkillSummary:summary,autoSkillCount:count,autoSkillNames:names,autoSkillReadings:rail,autoSkillStatus:status,restoreAutoSkills:restore})[id],
       createElement:()=>({setAttribute(){},append(...children){this.children=children}})
     },
     localStorage:{getItem:key=>storage.get(key)??null,setItem:(key,value)=>storage.set(key,value)},
@@ -158,6 +158,8 @@ test('auto skills reappear when a watched skill needs attention and minimize whe
 
   const disabled={skills:[{id:'heal',auto:false}]};
   ctx.updateTimerReminders(disabled,'');
+  assert.equal(count.textContent,'1 off');
+  assert.equal(names.textContent,'Heal');
   assert.equal(rail.dataset.alert,'colors');
   ctx.updateTimerReminders(disabled,'tiger_palace');
   assert.equal(rail.dataset.alert,'off');
@@ -169,6 +171,7 @@ test('auto skills reappear when a watched skill needs attention and minimize whe
   rail.children[0].children[2].onclick();
   assert.deepEqual(states.at(-1),['autoSkillsPanel',true]);
   assert.equal(rail.dataset.alert,'off');
+  assert.equal(summary.hidden,true);
   assert.equal(restore.hidden,false);
   restore.onclick();
   assert.deepEqual(states.at(-1),['autoSkillsPanel',false]);

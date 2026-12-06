@@ -106,6 +106,12 @@ function updateTimerReminders(reading,cave){
   setDashboardPanelEmpty('autoSkillsPanel',!controls.length);
   const status=controls.length?'Watched skills appear in Auto skills while auto casting is off.':
     skills?'No watched auto skills need attention.':'Waiting for skill readings.';
+  const summary=document.getElementById('autoSkillSummary');
+  const names=controls.map(chip=>chip.children[0].textContent);
+  summary.hidden=!names.length;
+  if(!names.length)summary.setAttribute('aria-expanded','false');
+  document.getElementById('autoSkillCount').textContent=names.length+' off';
+  document.getElementById('autoSkillNames').textContent=names.join(', ');
   rail.replaceChildren(...controls);
   if(!controls.length)rail.textContent=status;
   document.getElementById('autoSkillStatus').textContent=status;
@@ -131,6 +137,8 @@ function updateTimerReminders(reading,cave){
 
 document.addEventListener('DOMContentLoaded',()=>{
   bindHuntCompletionSettings();
+  const summary=document.getElementById('autoSkillSummary');
+  if(summary)summary.onclick=()=>summary.setAttribute('aria-expanded',String(summary.getAttribute('aria-expanded')!=='true'));
   const alert=document.getElementById('autoSkillAlert');
   if(alert){
     alert.value=autoSkillAlertMode();
