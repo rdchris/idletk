@@ -521,10 +521,14 @@ function renderHuntArchive(){
     renderArchiveCaveHunts();
   }
 }
+function orderRecentHunts(runs){
+  return $('recentOrder').value==='poetMaxMana'?sortHuntArchive(runs,'poetMaxMana'):runs;
+}
 function renderRecentReports(){
   const list=$('archiveRecentHunts');
   if(!$('recentReports').open||list.children.length||!huntArchive)return;
-  for(const run of huntArchive.recentScopes[$('recentScope').value].recent)renderArchiveHunt(list,run,true);
+  const recent=huntArchive.recentScopes[$('recentScope').value].recent;
+  for(const run of orderRecentHunts(recent))renderArchiveHunt(list,run,true);
 }
 $('recentReports').ontoggle=renderRecentReports;
 
@@ -588,10 +592,10 @@ function renderRecentDifference(rows,currentParty,scores,benchmark,benchmarkRank
 function renderRecentComparison(){
   if(!huntArchive?.leaders)return;
   const {latest,recentScopes,leaders}=huntArchive, rows=$('recapRunRows');
-  const latestRow=$('recentLatestHunt'),previous=latestRow.firstElementChild;
-  const latestDetailsOpen=previous?.dataset.huntEntry===latest?.id&&previous?.lastElementChild?.open;
+  const latestRow=$('recentLatestHunt');
+  const manaOrder=$('recentOrder').value==='poetMaxMana';
   latestRow.replaceChildren();
-  latestRow.hidden=!latest;
+  latestRow.hidden=!latest||manaOrder;
   rows.replaceChildren();
   $('recapRuns').hidden=!latest;
   refreshRecentPair();
@@ -619,10 +623,11 @@ function renderRecentComparison(){
     if(run&&!ordered.has(run.id))ordered.set(run.id,run);
   }
   const currentParty=recentMembers(latest);
-  for(const run of ordered.values()){
+  if(benchmark)renderRecentDifference(rows,currentParty,recentScores(latest,includeCharms,weighted),benchmark.run,ranks.get(benchmark.id),includeCharms,weighted);
+  for(const run of orderRecentHunts([...ordered.values()])){
     const scores=recentScores(run,includeCharms,weighted);
     const current=run===latest,rank=podiumRanks.get(run.id),best=run.id===caveBest?.id;
-    const row=lineupElement(current?latestRow:rows,'article',((best||rank?'recentWinner ':'')+(current?'recentLatest':'')).trim());
+    const row=lineupElement(current&&!manaOrder?latestRow:rows,'article',((best||rank?'recentWinner ':'')+(current?'recentLatest':'')).trim());
     row.dataset.huntEntry=run.id;
     const heading=lineupElement(row,'div','recentCardHeader');
     const open=lineupElement(heading,'button','recentRankLink');
@@ -632,38 +637,25 @@ function renderRecentComparison(){
     if(when){
       archiveHuntTimestamp(open,when);
     }
-    if(current)lineupElement(open,'span','recentOpenLabel','View report');
+    lineupElement(open,'span','recentOpenLabel','View report');
     bindHuntReportButton(open,run.id);
     if(current)lineupElement(heading,'span','recentLatestLabel',recentHuntId===run.id?'This hunt':'Latest hunt');
     if(best)lineupElement(heading,'span','recentWinnerLabel','Cave best');
     if(rank)lineupElement(heading,'span','recentWinnerLabel','All-time #'+rank);
-    let body=row;
-    if(current){
-      const primary=lineupElement(row,'dl','recentLatestMetrics');
-      scorecardMetric(primary,includeCharms?'XP/hour with charms':'XP/hour without charms',
-        archiveNumber(scores[includeCharms?3:4]));
-      scorecardMetric(primary,'Party Sentry DPS',archiveNumber(scores[0]));
-      scorecardMetric(primary,'Total DPS',archiveNumber(scores[1]));
-      scorecardMetric(primary,'Capture time',formatSentryDuration(run.ms));
-      if(weighted)lineupElement(row,'small','recentScoreBasis','DPS and XP per 1M Sonia max mana');
-      const details=lineupElement(row,'details','recentLatestDetails');
-      lineupElement(details,'summary','','Lineup and hunt details');
-      details.open=!!latestDetailsOpen;
-      body=lineupElement(details,'div','recentLatestBreakdown');
-    }
-    const party=lineupElement(body,'div','recentCardParty');
+    const party=lineupElement(row,'div','recentCardParty');
     const members=current?currentParty:recentMembers(run);
     renderArchiveParty(lineupElement(party,'div','archivePartyStage recentPartyStage'),run,{
       members,baseline:current||usesWholeHuntDamage(run)!==usesWholeHuntDamage(latest)?null:currentParty
     });
     renderArchiveBag(party,run.roster);
-    const panel=lineupElement(body,'div','recentCardScores');
-    if(weighted&&!current)lineupElement(panel,'small','recentScoreBasis','DPS and XP per 1M Sonia max mana');
+    const panel=lineupElement(row,'div','recentCardScores');
+    if(weighted)lineupElement(panel,'small','recentScoreBasis','DPS and XP per 1M Sonia max mana');
     const metrics=lineupElement(panel,'dl','recentScoreMetrics');
     scores.forEach((score,i)=>{
       const cell=scorecardMetric(metrics,recentScoreLabels[i],archiveNumber(score));
       if(Number.isFinite(score))cell.title=format(score);
     });
+    scorecardMetric(metrics,'Capture time',formatSentryDuration(run.ms));
     scorecardMetric(metrics,'Whole-hunt damage',archiveNumber(run.totalDamage));
     scorecardMetric(metrics,'Sentry damage',archiveNumber(run.sentryDamage));
     scorecardMetric(metrics,'Poet max mana',formatPoetMana(run.manaRange));
@@ -671,10 +663,10 @@ function renderRecentComparison(){
       scorecardMetric(metrics,'Charm XP multiplier',(run.rate/run.rankRate).toFixed(2)+'×');
     }
     renderRecentShares(panel,members,usesWholeHuntDamage(run));
-    const detailCell=lineupElement(body,'footer','recentCardDetails');
+    const detailCell=lineupElement(row,'footer','recentCardDetails');
     renderMobDebuffs(detailCell,run);
-    if(current)renderHuntLoot(lineupElement(detailCell,'details','huntLoot'),run,'comparison:'+run.id,false);
-    if(current&&benchmark)renderRecentDifference(rows,currentParty,scores,benchmark.run,ranks.get(benchmark.id),includeCharms,weighted);
+    renderHuntLoot(lineupElement(detailCell,'details','huntLoot'),run,'comparison:'+run.id,false);
+
   }
 }
 async function refreshHuntArchive(){
@@ -714,6 +706,7 @@ async function refreshHuntArchive(){
   renderHuntArchive();
 }
 for(const id of ['recentMetric','recentBasis','recentIncludeCharms'])$(id).onchange=renderRecentComparison;
+$('recentOrder').onchange=renderHuntArchive;
 $('recentScope').onchange=()=>{
   preferredRecentScope=$('recentScope').value;
   localStorage.setItem('ledger-recent-hunt-scope',preferredRecentScope);

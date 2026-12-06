@@ -49,7 +49,11 @@ function huntArchiveDate(hunt) {
 }
 
 function sortHuntArchive(hunts, metric = 'sentryDps', descending = true) {
-  const value = metric === 'date' ? huntArchiveDate : hunt => Number.isFinite(hunt[metric]) ? hunt[metric] : null;
+  function value(hunt) {
+    if (metric === 'date') return huntArchiveDate(hunt);
+    if (metric === 'poetMaxMana') return hunt.manaRange?.[1] ?? null;
+    return Number.isFinite(hunt[metric]) ? hunt[metric] : null;
+  }
   return [...hunts].sort((a, b) =>
     compareValues(value(a), value(b), descending) ||
     compareValues(huntArchiveDate(a), huntArchiveDate(b), true) ||

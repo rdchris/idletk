@@ -183,7 +183,7 @@
 <a class="archiveAllCaves" href="#history">← All caves</a>
 <div class="archiveCaveHeading">
 <div><h3 id="archiveCaveTitle" tabindex="-1"></h3><p id="archiveCaveCount"></p></div>
-<label>Order <select id="archiveHuntSort"><option value="sentryDps">Highest Sentry DPS</option><option value="sentryDpsPerMana">Highest DPS per 1M Sonia max mana</option><option value="sentryMs">Longest Sentry Room time</option><option value="sentryPct">Highest Sentry time %</option><option value="date">Most recent</option></select></label>
+<label>Order <select id="archiveHuntSort"><option value="sentryDps">Highest Sentry DPS</option><option value="sentryDpsPerMana">Highest DPS per 1M Sonia max mana</option><option value="poetMaxMana">Highest Poet max mana</option><option value="sentryMs">Longest Sentry Room time</option><option value="sentryPct">Highest Sentry time %</option><option value="date">Most recent</option></select></label>
 </div>
 <div id="archiveCaveHunts" class="archiveHuntRows"></div>
 <button id="archiveMoreHunts" type="button" hidden>Show more hunts</button>
@@ -210,6 +210,7 @@
 <section id="recapRuns" data-archive-view="icons/leaderboard-board.png" class="recapRuns" aria-labelledby="recapRunsTitle" hidden><h3 id="recapRunsTitle">Compare hunts</h3>
 <div class="archiveFilters">
 <label>Caves <select id="recentScope"><option id="recentScopeCave" value="cave">Same cave</option><option value="all">All caves</option></select></label>
+<label>Card order <select id="recentOrder"><option value="default">Default order</option><option value="poetMaxMana">Highest Poet max mana</option></select></label>
 <label>Top 3 by <select id="recentMetric"><option value="rate">Kill XP/hour</option><option value="dps">Sentry DPS</option><option value="totalDps">Total DPS</option><option value="xp">Total kill XP</option></select></label>
 <label>Score basis <select id="recentBasis"><option value="raw">Overall</option><option value="mana">Per 1M Sonia max mana</option></select></label>
 <label><input id="recentIncludeCharms" type="checkbox" checked autocomplete="off"> Include charm bonus in ranks and kill XP</label></div>

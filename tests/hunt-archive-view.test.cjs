@@ -4,7 +4,6 @@ const test = require('node:test');
 const vm = require('node:vm');
 
 const recentHuntRows=$=>[...$('recentLatestHunt').children,...$('recapRunRows').children].filter(row=>row.tag==='article');
-const recentHuntBody=row=>row.className?.includes('recentLatest')?row.lastElementChild.lastElementChild:row;
 
 function view(preferences = new Map()) {
   const elements = new Map(), channels = new Map();
@@ -67,6 +66,34 @@ function view(preferences = new Map()) {
   }
   return {env, $, channels, capture};
 }
+
+test('Poet max mana sorts recent cards and reports while retaining the latest highlight',async()=>{
+  const {env,$,capture}=view();
+  const hunts=[['latest',30000,120],['older',20000,100],['unknown',10000,null]]
+    .map(([id,date,cap])=>capture(id,date,100,cap,'Dragon 6'));
+  env.visitHuntSummaries=async visit=>{
+    for(const hunt of hunts){
+      const summary=env.summarizeHunt(hunt);
+      if(summary.id==='older')summary.manaRange=[100,180];
+      visit(summary,hunt.segments);
+    }
+  };
+  $('recent-hunts').hidden=false;
+  await env.refreshHuntArchive();
+  $('recentOrder').value='poetMaxMana';
+  $('recentOrder').onchange();
+  const cards=recentHuntRows($);
+  for(const list of [cards,$('archiveRecentHunts').children]){
+    assert.deepEqual(list.map(card=>card.dataset.huntEntry),['older','latest','unknown']);
+  }
+  assert.match(cards[1].className,/recentLatest/);
+  for(const card of cards){
+    assert.deepEqual(card.children.map(el=>el.className),['recentCardHeader','recentCardParty','recentCardScores','recentCardDetails']);
+  }
+  const mana=cards.map(card=>card.children[2].children.find(el=>el.tag==='dl').children
+    .find(metric=>metric.firstElementChild.textContent==='Poet max mana').lastElementChild.textContent);
+  assert.deepEqual(mana,['100–180','120','—']);
+});
 
 test('Loot shows the counts and game icons of each collapsible group',async()=>{
   const {env,capture}=view(),root=env.document.createElement('details');
@@ -176,10 +203,9 @@ test('Recent Hunts starts with Loot collapsed and preserves each section indepen
   const {env,$,capture}=view(),hunt=capture('loot',30000,100,1e6,'Dragon 6');
   env.visitHuntSummaries=async visit=>visit(env.summarizeHunt(hunt),hunt.segments);
   $('recent-hunts').hidden=false;
-  const comparison=()=>recentHuntBody(recentHuntRows($)[0]).lastElementChild.lastElementChild;
+  const comparison=()=>recentHuntRows($)[0].lastElementChild.lastElementChild;
   const report=()=>$('archiveRecentHunts').children[0].children[0].children[0].lastElementChild;
   await env.refreshHuntArchive();
-  assert.equal($('recentLatestHunt').firstElementChild.lastElementChild.open,false);
   for(const panel of [comparison(),report()]){
     assert.equal(panel.tag,'details');assert.equal(panel.open,false);
   }
@@ -217,7 +243,7 @@ test('Recent hunts shows the bag recorded for each party while the reports are c
   await env.refreshHuntArchive();
   const rows=recentHuntRows($);
   const labels=rows.map(row=>{
-    const bag=recentHuntBody(row).children.find(el=>el.className==='recentCardParty').children[1];
+    const bag=row.children.find(el=>el.className==='recentCardParty').children[1];
     assert.equal(bag.children[0].textContent,'Sonia’s bag');
     const [items,pouch]=bag.children[1].children;
     assert.equal(pouch.className,'bagPouch');
@@ -245,7 +271,7 @@ test('Recent Hunts shows one reading for each metric on the selected overkill ba
     env.loadLineupProfiles=async()=>{};
     $('recent-hunts').hidden=false;
     await env.refreshHuntArchive();
-    const stage=recentHuntBody(recentHuntRows($)[0]).children[0].children[0];
+    const stage=recentHuntRows($)[0].children[1].children[0];
     const [cast,partyReading]=stage.children;
     const member=cast.children[0].children[0].lastElementChild;
     return [member.children.map(el=>el.textContent),partyReading.children.map(el=>el.textContent)];
@@ -269,7 +295,7 @@ test('Recent Hunts shows whole-hunt party and member damage when no Sentry room 
     $('recent-hunts').hidden=false;
     env.loadLineupProfiles=async()=>{};
     await env.refreshHuntArchive();
-    const stage=recentHuntBody(recentHuntRows($)[0]).children[0].children[0];
+    const stage=recentHuntRows($)[0].children[1].children[0];
     assert.match(stage.children[1].children[0].textContent,capped?/Whole hunt · 400 DPS/:/Whole hunt · 1K DPS/);
     const member=stage.children[0].children[0].children[0].lastElementChild;
     assert.deepEqual(member.children.map(el=>el.textContent),capped?['300','3K damage']:['900','9K damage']);
@@ -308,7 +334,7 @@ test('recent comparison rows and archived hunts expose the same compact mob debu
     assert.match(list.children[1].children[3].textContent,/armor/);
   }
   const [card]=recentHuntRows($);
-  verify(recentHuntBody(card).lastElementChild.children[0]);
+  verify(card.lastElementChild.children[0]);
   verify($('archiveRecentHunts').children[0].children.at(-1));
   $('history').hidden=false;$('recent-hunts').hidden=true;
   await env.openHuntArchive('dragon 6');
@@ -931,7 +957,7 @@ test('Recent hunts compares each recruit’s Sentry DPS by position and compares
   env.loadLineupProfiles=async()=>{};
   await env.refreshHuntArchive();
   const [current,prior,shorter]=recentHuntRows($).map(row=>
-    recentHuntBody(row).children.find(el=>el.className==='recentCardParty').children[0].children[0].children[0].children
+    row.children.find(el=>el.className==='recentCardParty').children[0].children[0].children[0].children
       .map(figure=>figure.children[1]));
   function scores(captions){
     return captions.map(caption=>[caption.textContent,caption.children[0].textContent,caption.children[0].className]);

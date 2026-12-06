@@ -362,20 +362,9 @@ a.rankScore {text-decoration-thickness:1px;text-decoration-color:var(--rank-rule
   padding:14px; border:1px solid #b69c70; border-radius:6px; background:#fbf4e3; color:#402c1d;
 }
 .huntScorecards > article { display:grid; gap:12px 18px; grid-template-columns:minmax(0,1.45fr) minmax(0,1fr); }
-.huntScorecards > .recentLatest {border-top:3px solid #376a58;grid-template-columns:minmax(0,1fr)}
+.huntScorecards > .recentLatest {background:#e2eee5}
 #recentLatestHunt {margin-bottom:12px}
 .recentOpenLabel {font:600 12px system-ui,sans-serif}
-.recentLatestMetrics {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0}
-.recentLatestMetrics dd {font:700 18px/1.25 Georgia,serif}
-.recentLatestDetails {margin:0;border:0;border-top:1px solid #d6c4a4;background:none;box-shadow:none}
-.recentLatestDetails > summary {padding:6px 0 0;color:inherit;background:transparent;font:600 12px/1.4 system-ui,sans-serif}
-.recentLatestBreakdown {display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:12px 18px;padding-top:8px}
-@container (max-width:660px) {
-  .recentLatestBreakdown {grid-template-columns:minmax(0,1fr)}
-}
-@container (max-width:420px) {
-  .recentLatestMetrics {grid-template-columns:repeat(2,minmax(0,1fr))}
-}
 .recentCardHeader,.recentCardDetails { grid-column:1/-1; }
 .recentCardHeader { display:flex; align-items:center; flex-wrap:wrap; gap:6px; padding-bottom:9px; border-bottom:1px solid #cbb99b; }
 .recentCardHeader .recentRankLink,.recentCardHeader time { display:inline-flex; align-items:baseline; flex-wrap:wrap; gap:4px 8px; }
