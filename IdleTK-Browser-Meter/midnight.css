@@ -151,6 +151,31 @@
 @container(max-width:570px){#detailedTimers{grid-template-columns:minmax(0,1fr)}}
 #timerSummaryJobs {grid-auto-flow:row;grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr))}
 #timerSummaryJobs b img {display:none}
+
+/* Normal mode pairs every reading with its label and gives the bars a common edge. */
+@scope (#crafterTimers[data-view-mode="simple"]) {
+  #simpleTimers {align-items:start;gap:12px}
+  #simpleTimers h3 {margin-bottom:6px;font-size:13px}
+  #simpleTimers .timerSummaryReadings {grid-template-columns:minmax(0,1fr);gap:4px}
+  #simpleTimers .timerSummaryReadings > :is(div,li) {
+    grid-template-columns:minmax(0,1fr) fit-content(50%);align-items:baseline;
+    gap:2px 10px;padding:6px 9px;
+  }
+  #simpleTimers .timerSummaryReadings dd:not(.xpCharmBonus,.xpTimerTrack),
+  #timerSummaryJobs li > div > strong {
+    justify-self:end;text-align:end;font:650 14px/1.3 system-ui,sans-serif;
+    font-variant-numeric:tabular-nums;
+  }
+  #timerSummaryJobs li > div {display:contents}
+  #timerSummaryJobs li > div > b > span {color:var(--theme-text,#f1e0c3);font-weight:650}
+  #timerSummaryJobs li > span {grid-column:1/-1}
+  #timerSummaryJobs li > span:not(.timerBar) {color:var(--theme-label,#dbc7a8)}
+  #simpleTimers .timerBarTrack {height:12px}
+  #simpleTimers .timerBarControl {min-height:24px}
+  @container (max-width:570px) {
+    #crafterTimers > #simpleTimers {grid-template-columns:minmax(0,1fr)}
+  }
+}
 #huntingEncounter .timerLineup {align-items:center;align-self:end}
 #huntingEncounter .timerPartyHeader {align-self:center}
 #huntingEncounter .timerBoss {display:flex;justify-content:center;align-items:end;flex:none;overflow:hidden}
