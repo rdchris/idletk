@@ -1,0 +1,35 @@
+/* Keep intrinsic text and form widths from forcing a panel wider than its window. */
+html {overflow-wrap:anywhere;overflow-x:clip}
+:where(main,section,article,aside,details,fieldset,form,header,nav,div,dl,ul,li) {min-inline-size:0}
+:where(img,svg,canvas,iframe,input,select,textarea,button) {max-inline-size:100%}
+pre {white-space:pre-wrap;overflow-wrap:anywhere}
+.minimizedPanels {flex-wrap:wrap;overflow:visible}
+.minimizedPanels button {white-space:normal}
+.simpleReading > span {overflow:visible;white-space:normal}
+#crafterTimers[data-view-mode=minimal] :is(.timerSummaryGroup,.timerSummaryReadings,.timerSummaryReadings > *) {
+  min-width:0;max-width:100%;
+}
+#crafterTimers[data-view-mode=minimal] :is(b,strong,dd,dt,span) {white-space:normal}
+#main [data-view-mode=minimal] :is(.dashboardPanelActions,.dashboardViewModes) {max-width:100%}
+#detailedTimers .craftingJobs {overflow:visible}
+
+table {max-width:100%}
+table :is(th,td,th button,td button) {white-space:normal;overflow-wrap:anywhere}
+@media screen {
+  :is(.scroll,.tablewrap,.recapTableWrap,#simCastResults,#weaponResults,.simBenchmark) table,
+  .archive :is(#buildResults,#simResult,#tierRows,#skillsCompare,#comparison,#sampleStats) table {
+    width:100%;min-width:0;table-layout:fixed;
+  }
+  table :is(th,td) :is(button,select,input,details,p) {min-width:0;max-width:100%;white-space:normal}
+  :is(#powerTable,#weaponResults,#xp-progress,#huntList,.scroll,.tablewrap) :is(td,th) {
+    min-width:0;white-space:normal;
+  }
+  .sortColumn {flex-wrap:wrap}
+}
+@media (max-width:600px) {
+  table :is(th,td) {padding-inline:2px}
+  #main .toolbar,header {flex-wrap:wrap}
+}
+.dashboardSectionHeader,.dashboardPanelActions,.dashboardViewModes {flex-wrap:wrap;max-width:100%}
+.backupFields label {min-width:0;max-width:100%}
+.backupFields input[type=file] {width:100%;min-width:0}
