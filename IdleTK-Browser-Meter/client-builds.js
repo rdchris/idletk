@@ -193,6 +193,10 @@ const clientProfiles=new Map([
 ]);
 function clientProfile(build,source){
   if(clientProfiles.has(build))return clientProfiles.get(build);
+  if(source){
+    const discovered=discoverClientProfile(source);
+    if(discovered)return discovered;
+  }
   // An unversioned or retagged bundle may still use an earlier set of bindings.
   if(source)for(const profile of clientProfiles.values()){
     const party=profile.site(probes[0]);

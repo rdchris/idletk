@@ -139,8 +139,18 @@ async function connect(){
     if(!found)throw Error('No IdleTK client bundle found in this tab.');
     scriptId=found.scriptId;
     const {scriptSource}=await cmd('Debugger.getScriptSource',{scriptId});
-    const profile=clientProfile(new URL(found.url).searchParams.get('v'),scriptSource);
-    plan=layout(scriptSource,true,[...supportSites,...attributionSites(scriptSource,profile),...weaponDebuffSites(scriptSource),...insightSites(scriptSource),...weaponObservationSites,killXpProbe,sceneProbe,roomProbe],profile);
+    const build=new URL(found.url).searchParams.get('v');
+    let profile=clientProfile(build,scriptSource);
+    const captureLayout=()=>layout(scriptSource,true,[...supportSites,...attributionSites(scriptSource,profile),...weaponDebuffSites(scriptSource),...insightSites(scriptSource),...weaponObservationSites,killXpProbe,sceneProbe,roomProbe],profile);
+    try{plan=captureLayout()}
+    catch(error){
+      // Some deployments replace the bundle while retaining its previous version tag.
+      if(!clientProfiles.has(build))throw error;
+      const discovered=discoverClientProfile(scriptSource);
+      if(!discovered)throw error;
+      profile=discovered;
+      plan=captureLayout();
+    }
     const boardBinding=PowerBoard.readerBinding(scriptSource);
     const mealBinding=mealReaderBinding(scriptSource);
     const charmBonusBinding=xpCharmBonusBinding(scriptSource);

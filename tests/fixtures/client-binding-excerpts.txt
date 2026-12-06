@@ -1,0 +1,79 @@
+n!="function"?n:function(...s){let a=op;op=e;t
+),n._combatSampleBound=!0},dealt(n,e){if(!A2)ret
+r(n.sunderedAc)||0,s):s}function zI(n,e,t
+l,e.venomNextTickAt=t+jr,!0}var a6=0,uH=12e4,up=1e4
+?.("venomBlade");!s||s.expiresAt<=t||cH(n,e,t
+,qo.EMPOWER,e)}function _Fe(n,e){let t=Gy(n,qo.
+er:"drench",fxId:199,sfxId:56,color:6732765}],XFe=6,qFe=8,yZ=18e
+s=n.dmgMult,hits:a=1,packCoeff:o=null}={}){let i=LH(e,s,n
+!!n.playSpellFxById?.(e,t,s,a)}function Pl(n,e,t
+s,e.element);return Math.max(Number(a)||0,o)}var MOt=TOt;function jZ(n,e,t,s){let a=Cb(e,n,Dge);if
+y{a.draining=!1,Sn.exit(i)}return!0}var TWe=.1,MWe=2e4,XWe=15,EWe=10,qWe=6e3
+&&t.currentHp<=(t.maxHp??0)*RZ;return i?(Bt(n,t,t
+||e.triggerScreenFlash?.(16729156,.2,250),$t(e,thi
+n(n.maxMana,(n.mana??0)+o),n._enlightenedUntil=s+Nge,r){let c=As(t),h=
+his.dmgMult+_ge*pge,pac
+x(t.procRendUntil??0,s+pOt),t.procRendAc=Math.max(Number(t.procRendAc)||0,_Ot);else if(a.rider==="drench"&&t
+ime.delayedCall(l*yOt,()=>{if(!t.alive)return;let c=As(t);Bt(n,t,Ao(n,t,bOt,gOt,e.time.now),e,
+|n?._isRecruit)&&gp(o,qo.LEAF_POUR,LH(n,OZ),YFe,s,{
+nd rends all of their armor by +"+dge+" for "+Math.round(uge/1e3)+"s
+??a._stunnedUntil)||0)&&(a.sleep=Qy)}!t
+y,t._sleepFxId=Jd)},run({player:n,scene:e,now:t}){let s=Cb(e,n,O
+his.dmgMult*(1+MH)*wZ}),s=uT(this,n,e,{hits:1+MH,pac
+n s.perHit>t.perHit?s:t},overchargeHitVs(n,e,t){return HH(n,e,t
+r(a.zangzeMomentum)||0,RFe),r=cge+zCt*i;return dT(n,e,t
+1;a.zinteCharges=0;let i=IFe*o,r=As(t);Bt(n,t,Ao(n,t,i
+his.vitaMult*t*Ib})},overchargeHitVs(n,e,t){return Uy(n,e,t
+nd its armor is broken by +"+rWe+" for "+Math.round(lWe/1e3)+"s
+r(o.procRendAc)||0,rWe);let i=As(o);Bt(n,o,zh(n,o,t
+(!o.length)return!1;for(let r of o){tNt(r,t);
+el:"Lullaby",chance:.1,icdMs:2e4,fxId:null,sfxId:305,previewFxId:Jd,sum
+ge+" tiles sleep for "+Math.round(RH/1e3)+"s
+ect.entries(Ob))e.key=n;var $ge=.5,s$e={ho
+t(n.genderVariant)]:null)??null:null}function Nb(n){if
+r(n._stunnedUntil)||0,a)}function R6(n,e){
+r(n.maxMana)||0)*(Number(a.coeff)||0)*qf(n)));
+t","valor_poet"]));function qf(n){return Ur(n)*_t
+&&i._isRecruit);gp(n,qo.EMPOWER,IT[a]??1.1,qH,s,{
+(u,"hyun_moo_spite_poet");return t(f,p,u)?(f.activeEffects?.set?.(O6,{expiresAt:_+fx,lab
+(f,"valor_poet"));f.activeEffects?.set?.(vT,{ex
+(u,"requiem_poet");if(!t(f,m,u))return!1;let b=u.time.now;for(let g of _){let y=g.stun?.(b,Zge,896
+pe?.isDummy&&!(Number(g.sleep)>I6)&&(
+),g.fatigueUntil=b+(iJ[p]??4e3),g.fatigueMult=oJ[p]??1.04}ret
+nt="invoke-hold",!1;let y=Math.floor(g*Gb);f.
+Z(A._procActor,u,A._weaponProc,m)}return gp(f,qo.
+(n,"spellDamage",c)}e.aggroFromHit?.();let l=zNt(e,t,s
+er("dead_flesh_mage");try{fGe(n,e,t)}finally{Sn.exit(s)}}f
+et("fear_warrior");for(let f of c)c1e(f,s,l
+60,"AVALANCHE",10079487)}return l1e(n,t,f,u=>Ub(n,t,a
+et("vex_mage");return La(n,r,t)?(c1e(i,a,Eu[s]??Eu[1],Ap[s]??Ap[1]),jb
+(n,"ju_jak_curse_mage"));for(let l of a)SDt(l,i,r,p3),jb
+eB("approach_mage",r,s,n.maxMana);return La(n,r,t
+r,l.appearance??null);continue}if(a!==ux){if
+ase"sleep":{t.stun?.(s,Wy,void 0,{sleep:!0})&&(t.sleep=vu,t._
+s)}function uv(n,e,t=n?._scene?.time?.now??0){let s=Number(e)||0;if
+his._isRecruit||this._poetGroup?u5(a,n3(a)):a
+(_t.estimatePlayerSwingDamage(a,e,{liveArmorAt:t})*DQe*i);r=Math.max(r,f,d)}el
+,_t.applyDefenseModifiers(Math.ceil(r*jy(e,o,h
+u[e.sanctuaryRank??3]??Mu[3],c=Gy(a,qo.SANCTUARY.key,s),
+&i?.alive&&!h){gp(i,qo.SANCTUARY,l,o3,s,{
+n n.recruitDps*pF*(e*(1+t)-1)*(AT/1e3)}},
+=_t.computeMobHitChance(w,s)/100,v=1+2*(_t.co
+>=e.overchargeReadyAt&&Math.random()<WZ&&jZ(this,this.scene,o,t)!==!1){e.overchargeReadyAt=t+BWe;ret
+is,"maxMana",f)),this._curseBlade=wT(th
+his._scheduleNextSpawn())})}_spawnMonster(){let e=!!ke[th
+er,"wild_kills"),Gs._isSentryType(e.type)?Xo(this.player,"se
+his._tierFamilyForEntryMap(e);return!t||Ce[pa(t)]?.
+his._tierFamilyForEntryMap(e);if(!a||Fs(ke
+ll?._appearance,gO(this).map(h=>h.id)),o=a?pi(a):nu
+em?.getByIdentifier?.(h)?.name??h,o=d0(e);if
+ase"vex_mage":{let p=Ap[s]??Ap[1],m=Eu[s]??Eu[1];i("
+ase"valor_poet":{let p=Math.round(((cx[s]??1)-1)
+ase"precision_blitz_rogue":{let p=Cn(tx,s),m=Cn(sx,s);
+ase"scourge_poet":{let p=d3[s]??d3[1],m=gx[s]??gx[1],b=t
+ase"inspire_poet":{let p=i3[s]??i3[1];ret
+ase"requiem_poet":{let p=oJ[s]??oJ[1],m=iJ[s]??iJ[1],b=V
+ase"hyun_moo_revival":{let p=IT[s]??IT[1],m=C
+3)+"s you and your recruits take "+Math.round((1-Mu[1])*10
+&ce.autoDepositUnlocked(a)&&n2(f)){let p=Pt(d),m=
+)*x.XP_GLOBAL_SCALE),G=L&&Bh(e),j=L&&iy(e,pt.atXpCap(e)),W

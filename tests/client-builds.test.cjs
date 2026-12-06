@@ -5,7 +5,7 @@ const test = require('node:test');
 const vm = require('node:vm');
 
 const meter = vm.createContext({});
-for (const file of ['client-builds.js', 'model.js', 'support.js', 'hunt-insights.js']) {
+for (const file of ['client-bindings.js', 'client-builds.js', 'model.js', 'support.js', 'hunt-insights.js']) {
   vm.runInContext(readFileSync(path.join(__dirname, '..', 'IdleTK-Browser-Meter', file), 'utf8'), meter);
 }
 
@@ -207,4 +207,24 @@ test('the Vita use trace requires a successful use by the player with no meal',(
   assert.equal(counts.call(player,{kind:'mana'},null),false);
   assert.equal(counts.call({...player},{kind:'hp'},null),false);
   assert.equal(meter.vitaFoodSite(source+source).length,0);
+});
+test('unknown clients bind renamed helpers and tolerate a changed lead-in to damage credit', () => {
+  const excerpts = readFileSync(path.join(__dirname, 'fixtures', 'client-binding-excerpts.txt'), 'utf8');
+  const prefix = 'recordDamage(e,t){this.noteHealing(e),';
+  const source = excerpts.replace(/\b(uv|pt|op)\b/g, name=>'future_'+name) + prefix+'this.totalDamage+=e';
+  const profile = meter.clientProfile('unreleased', source);
+  const player = profile.site(vm.runInContext("probes.find(site=>site.kind==='player')", meter));
+  assert.equal(player.prefix, prefix);
+  assert.equal(profile.code('kk(actor);pt.xpCap(actor)'), 'future_uv(actor);future_pt.xpCap(actor)');
+  assert.match(player.args, /future_op/);
+  // Two indistinguishable party declarations cannot establish which helper owns the credit.
+  assert.equal(meter.discoverClientProfile(source+'\n'+'function otherParty(n,e,t=n?._scene?.time?.now??0){let s=Number(e)||0'), null);
+});
+
+test('binding signatures match literal punctuation and reject duplicate sites', () => {
+  const pattern = '.procRendAc=Math.max(#,@)';
+  const site = '.procRendAc=Math.max($new,x)';
+  assert.equal(meter.uniqueClientBinding(site,pattern),'$new');
+  assert.equal(meter.uniqueClientBinding(site+';'+site,pattern),null);
+  assert.equal(meter.uniqueClientBinding(site.replace('Math.max','MathXmax'),pattern),null);
 });
