@@ -191,17 +191,24 @@ function renderConsumableIcon(image,id,fallback=null){
   image.hidden=!src;
 }
 
-function renderFoodRows(list,foods,stockText,detailText,simpleIcons){
+function renderFoodRows(list,foods,stockText,detailText,simpleIcons,compactLabel){
   while(simpleIcons.children.length>foods.length)simpleIcons.lastElementChild.remove();
   for(const [index,food] of foods.entries()){
     let compact=simpleIcons.children[index];
     if(!compact){
-      compact=document.createElement('img');
-      compact.alt='';
+      const image=document.createElement('img');
+      image.alt='';
+      compact=image;
+      if(compactLabel){
+        compact=document.createElement('span');
+        compact.className='simpleSupply';
+        compact.append(image,document.createElement('span'));
+      }
       simpleIcons.append(compact);
     }
     compact.title=food.name;
-    renderConsumableIcon(compact,food.id);
+    renderConsumableIcon(compactLabel?compact.children[0]:compact,food.id);
+    if(compactLabel)compactLabel(compact.children[1],food);
     let row=list.children[index];
     if(!row){
       row=document.createElement('li');
@@ -223,22 +230,29 @@ function renderFoodRows(list,foods,stockText,detailText,simpleIcons){
 function freshFoodReading(meter,time){
   return meter&&time>=meter.time&&time-meter.time<=90000;
 }
-function renderManaFoods(meter,time,estimatedTimeLeft,markSupplyTime){
+function renderManaFoods(meter,time,estimatedTimeLeft,markSupplyTime,compactTime){
   const list=$('manaFoodList'),fresh=freshFoodReading(meter,time);
   const foods=fresh?meter.items:[];
   list.parentElement.hidden=!foods.length;
   const empty=$('manaFoodStatus');
   empty.hidden=!!foods.length;
   if(!empty.hidden)setText(empty,fresh?'None in bag':'Awaiting reading');
-  let shortest=null;
+  const etaFor=food=>food.used>0&&meter.time>food.started?food.count*(meter.time-food.started)/food.used:null;
+  const fallback=$('simpleMana');
+  fallback.hidden=!!foods.length;
+  if(!foods.length)setText(fallback,fresh?'Mana 0':'Mana —');
   renderFoodRows(list,foods,food=>fmt.format(food.count),(food,row)=>{
-    const eta=food.used>0&&meter.time>food.started?food.count*(meter.time-food.started)/food.used:null;
-    if(eta!==null)shortest=shortest===null?eta:Math.min(shortest,eta);
+    const eta=etaFor(food);
     markSupplyTime(row,eta);
     if(!activeCave)return '';
     return eta===null?'Measuring use rate':estimatedTimeLeft(eta);
-  },$('simpleManaIcons'));
-  return shortest;
+  },$('simpleManaFoods'),(label,food)=>{
+    const eta=activeCave?etaFor(food):null;
+    const stock=food.name+' ×'+fmt.format(food.count);
+    setText(label,stock+(eta===null?'':' · '+compactTime(eta)));
+    label.dataset.supplyLevel=supplyLevel(eta,supplyThresholds);
+    label.title=activeCave?(eta===null?'Measuring use rate':estimatedTimeLeft(eta)):stock;
+  });
 }
 function renderVitaFoods(meter,used,time,tracked){
   const stock=freshFoodReading(meter,time)?new Map(meter.items.map(food=>[food.id,food])):null;
@@ -328,7 +342,8 @@ function renderExpCharms(meter,time,manaFoods,meal,vitaFoods,vitaFoodUsed,tracks
   show('allCharmsEta',!activeCave&&sample?.count?'In bag':typeof all==='number'?estimatedTimeLeft(all):all,sample?.total===0?0:all);
   renderConsumableIcon($('expSupplyIcon'),sample?.id?.replace(/_p{1,3}$/,''),'icons/charm-header.png');
   setText($('charmCount'),sample?fmt.format(sample.count)+(sample.count===1?' charm':' charms'):'');
-  const manaMs=renderManaFoods(manaFoods,time,estimatedTimeLeft,markSupplyTime);
+  const compactTime=ms=>ms===0?'0':label(ms).replace('<1 min','<1m').replace(' 0m','').toUpperCase();
+  renderManaFoods(manaFoods,time,estimatedTimeLeft,markSupplyTime,compactTime);
   const vitaCount=renderVitaFoods(vitaFoods,vitaFoodUsed,time,tracksVitaFood);
   const fresh=meal&&time>=meal.time&&time-meal.time<=90000;
   const activeMealMs=fresh?Math.max(0,meal.activeMs-(time-meal.time)):0;
@@ -341,7 +356,6 @@ function renderExpCharms(meter,time,manaFoods,meal,vitaFoods,vitaFoodUsed,tracks
   renderConsumableIcon($('simpleMealIcons'),mealId);
   renderConsumableIcon($('simpleExpIcons'),sample?.id?.replace(/_p{1,3}$/,''),'icons/charm-header.png');
   show('mealEta',!fresh?'Awaiting reading':mealMs===0?'Out of meals':label(mealMs),mealMs);
-  const compactTime=ms=>ms===0?'0':label(ms).replace('<1 min','<1m').replace(' 0m','').toUpperCase();
   function simple(id,name,ms,fallback){
     const field=$(id);
     setText(field,name+' '+(Number.isFinite(ms)?compactTime(ms):fallback));
@@ -350,17 +364,13 @@ function renderExpCharms(meter,time,manaFoods,meal,vitaFoods,vitaFoodUsed,tracks
     field.title=field.textContent;
   }
   $('simpleSupplies').hidden=false;
-  const manaFresh=freshFoodReading(manaFoods,time);
   if(!activeCave){
     simple('simpleMeal','Meal',null,fresh?fmt.format(meal.count):'—');
     simple('simpleExp','EXP',null,sample?fmt.format(sample.count):'—');
-    simple('simpleMana','Mana',null,manaFresh?fmt.format(manaFoods.items.reduce((sum,food)=>sum+food.count,0)):'—');
   }else{
     simple('simpleMeal','Meal',mealMs,'—');
     const charmMs=sample?.total===0?0:typeof all==='number'?all:null;
     simple('simpleExp','EXP',charmMs,({Paused:'Ⅱ','XP bar full':'full','Measuring pace':'…','No drain observed':'idle'})[all]??'—');
-    simple('simpleMana','Mana',manaMs,manaFresh?(manaFoods.items.length?'…':'0'):'—');
-    $('simpleMana').title+=' · shortest measured time for a mana food';
   }
   setText($('simpleVita'),'Vita '+(vitaCount===null?'—':fmt.format(vitaCount)));
   const worst=['Low','Medium','Good'].find(level=>levels.has(level))||'';

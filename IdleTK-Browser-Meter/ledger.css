@@ -1194,14 +1194,16 @@ body>header img {width:28px;height:28px}
 .simpleSupply,.lootReading {display:inline-flex;align-items:center;gap:3px;vertical-align:middle}
 .lootReading+.lootReading {margin-inline-start:.35em}
 .simpleReading img,.loadoutMember img {width:28px;height:28px;flex:none;object-fit:contain;image-rendering:pixelated;vertical-align:middle}
+#simpleManaFoods {display:inline-flex;max-width:100%;flex-wrap:wrap;gap:.35em;vertical-align:middle}
 .simpleSupply+.simpleSupply {margin-left:.35em}
+#simpleManaFoods>.simpleSupply {margin-left:0}
 @media(max-width:520px){
   [data-simple]>.simpleReading:not(.timerSummary) {
     gap:5px;padding-inline:5px;font-size:clamp(10px,3.3cqi,13px);
   }
   .simpleSupply+.simpleSupply {margin-left:0}
-  #simpleExp,#simpleMana {font-size:0}
-  :is(#simpleExp,#simpleMana)::after {content:attr(data-short);font-size:clamp(10px,3.3cqi,13px)}
+  #simpleExp {font-size:0}
+  #simpleExp::after {content:attr(data-short);font-size:clamp(10px,3.3cqi,13px)}
 }
 
 #simpleWeapons {white-space:pre-line;overflow-wrap:anywhere}

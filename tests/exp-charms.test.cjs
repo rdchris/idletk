@@ -258,8 +258,8 @@ test('waiting for a hunt shows current bag counts including Vita food with auto-
   const vita={time,items:[{...food,id:'apple',name:'Apple',count:3,enabled:false}]};
   render(time,{previous:{count:2,total:100,time},intervals:[]},stock,{time,count:4,stockMs:400,activeMs:0},vita);
   assert.equal($('supplyReadings').hidden,false);
-  assert.deepEqual(['simpleMeal','simpleExp','simpleMana','simpleVita'].map(id=>$(id).textContent),
-    ['Meal 4','EXP 2','Mana 5','Vita 3']);
+  assert.deepEqual(['simpleMeal','simpleExp','simpleManaFoods','simpleVita'].map(id=>$(id).textContent),
+    ['Meal 4','EXP 2','Wine ×5','Vita 3']);
   assert.equal($('vitaFoodList').children[0].textContent,'Apple3 in bagAuto-eat off');
   render(time+90001,null,stock,null,vita);
   assert.equal($('simpleMana').textContent,'Mana —');
@@ -292,7 +292,7 @@ test('consumables pair each food with its sprite and follow meal changes and exp
   assert.equal(icon.src,sprite('roasted_chicken'));
   assert.equal(icon.alt,'Roasted Chicken');
   assert.equal($('simpleMealIcons').src,sprite('roasted_chicken'));
-  assert.deepEqual($('simpleManaIcons').children.map(icon=>icon.src),[sprite('herb_pipe'),sprite('aged_wine')]);
+  assert.deepEqual($('simpleManaFoods').children.map(row=>row.children[0].src),[sprite('herb_pipe'),sprite('aged_wine')]);
   assert.equal($('mealStock').textContent,'Fried Egg · 1 in bag');
   assert.equal(list.children[0].children[0].children[0].src,sprite('herb_pipe'));
   assert.equal(list.children[1].children[0].children[0].src,sprite('aged_wine'));
@@ -324,7 +324,9 @@ test('consumables use the two-hour and eight-hour defaults independently and cle
   render(time,charms,foods(ginseng,wine),meal);
   assert.equal($('simpleMeal').textContent,'Meal 2H');
   assert.equal($('simpleMeal').dataset.supplyLevel,'Medium');
-  assert.equal($('simpleMana').textContent,'Mana 2H');
+  const manaLabels=()=>$('simpleManaFoods').children.map(row=>row.children[1]);
+  assert.deepEqual(manaLabels().map(label=>label.textContent),['Ginseng ×720 · 2H','Aged wine ×3']);
+  assert.deepEqual(manaLabels().map(label=>label.dataset.supplyLevel),['Medium','']);
   assert.equal($('simpleVita').textContent,'Vita —');
   assert.deepEqual(levels(),['Medium','Medium','Medium']);
   assert.deepEqual(list.children.map(row=>row.children.map(child=>child.textContent)),[
@@ -334,13 +336,16 @@ test('consumables use the two-hour and eight-hour defaults independently and cle
   assert.equal($('allCharmsEta').textContent,'Estimated 2h 0m left');
   assert.equal($('mealEta').textContent,'2h 0m');
   assert.equal($('mealStock').textContent,'Fried Egg · 2 in bag');
-  render(time+1,{...charms,previous:{...charms.previous,total:limit-1}},foods({...ginseng,count:719},wine),meal);
+  render(time+1,{...charms,previous:{...charms.previous,total:limit-1}},foods({...ginseng,count:719},{...wine,count:2880,used:1}),meal);
+  assert.deepEqual(manaLabels().map(label=>label.dataset.supplyLevel),['Low','Good']);
   assert.deepEqual(levels(),['Low','Low','Low']);
-  assert.equal(list.children[1].dataset.supplyLevel,'');
+  assert.equal(list.children[1].dataset.supplyLevel,'Good');
   assert.equal($('mealEta').textContent,'1h 59m');
   render(time,{...charms,previous:{...charms.previous,remaining:0,total:0,count:0,id:''}},foods(),{...meal,activeMs:0,stockMs:0,count:0});
   assert.deepEqual(levels(),['Low',undefined,'Low']);
   assert.equal(list.parentElement.hidden,true);
+  assert.equal($('simpleMana').textContent,'Mana 0');
+  assert.equal(manaLabels().length,0);
   assert.equal($('allCharmsEta').textContent,'None in bag');
   assert.equal($('mealEta').textContent,'Out of meals');
   render(time,{...charms,previous:{...charms.previous,paused:true}},foods(wine),null);
