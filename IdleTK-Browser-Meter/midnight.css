@@ -318,22 +318,29 @@
 #huntResults[data-view-mode="minimal"] #huntViewControl .dashboardViewModes {flex-wrap:wrap}
 #huntResults[data-view-mode="minimal"] > #huntDashboard {container:hunt-readings / inline-size}
 #huntResults[data-view-mode="minimal"] #meterMetrics {
-  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));gap:8px 12px;margin:0;
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));gap:5px;margin:0;
 }
-@container hunt-readings (min-width:25rem) and (max-width:50rem) {
+@container hunt-readings (min-width:18rem) and (max-width:50rem) {
   #huntResults[data-view-mode="minimal"] #meterMetrics {grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 #huntResults[data-view-mode="minimal"] #meterMetrics > section {
   display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;grid-column:auto;
-  gap:3px;padding:0;border:0;border-radius:0;background:none;
+  gap:5px;padding:6px 9px;border:1px solid color-mix(in srgb,var(--hud-line) 40%,transparent);
+  border-radius:5px;background:color-mix(in srgb,var(--theme-control,var(--hud)) 65%,transparent);
 }
 #huntResults[data-view-mode="minimal"] #meterMetrics .metrics {
   display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:2px;padding:0;
 }
 #huntResults[data-view-mode="minimal"] #meterMetrics .metrics > div {
-  display:flex;align-items:baseline;justify-content:space-between;gap:6px;padding:0;border:0;
+  align-items:baseline;justify-content:space-between;gap:1px 6px;padding:0;border:0;
 }
-#huntResults[data-view-mode="minimal"] #meterMetrics .metrics strong {text-align:end}
+#huntResults[data-view-mode="minimal"] #meterMetrics h3 {
+  margin:0;padding:0;color:var(--theme-highlight,var(--amber));font:650 12px/1.25 system-ui,sans-serif;
+}
+#huntResults[data-view-mode="minimal"] #meterMetrics .metrics span {font:500 11px/1.3 system-ui,sans-serif}
+#huntResults[data-view-mode="minimal"] #meterMetrics .metrics strong {
+  margin-inline-start:auto;text-align:end;font:650 14px/1.2 system-ui,sans-serif;font-variant-numeric:tabular-nums;
+}
 
 #simpleSupplies:not([hidden]) {
   display:grid;width:100%;grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr));
@@ -352,4 +359,29 @@
   }
   #main [data-view-mode="minimal"] > .dashboardSummary {grid-row:auto}
   #main [data-view-mode="minimal"] .dashboardPanelActions {justify-content:flex-start}
+}
+
+/* Give the compact inventory its full panel width, including below the controls. */
+#main #consumablesPanel[data-view-mode="minimal"] {grid-template-columns:minmax(0,1fr)}
+#liveView:not([data-simplified]) #consumablesPanel[data-view-mode="minimal"] > .dashboardSectionHeader {
+  display:flex;align-items:center;justify-content:space-between;gap:4px 8px;
+}
+#main #consumablesPanel[data-view-mode="minimal"] > .simpleReading {grid-area:auto}
+#consumablesPanel[data-view-mode="minimal"] #simpleSupplies:not([hidden]) {
+  display:flex;flex-wrap:wrap;align-items:stretch;gap:4px;
+}
+#consumablesPanel[data-view-mode="minimal"] :is(.simpleSupply,#simpleMana:not([hidden])) {
+  display:inline-flex;align-items:center;min-height:26px;max-width:100%;box-sizing:border-box;
+  padding:2px 8px;gap:5px;border-radius:5px;background:var(--theme-control,var(--hud));
+  border:1px solid color-mix(in srgb,var(--hud-line) 40%,transparent);
+  font:600 12px/1.3 system-ui,sans-serif;font-variant-numeric:tabular-nums;
+}
+#consumablesPanel[data-view-mode="minimal"] .simpleReading img {width:20px;height:20px}
+#consumablesPanel[data-view-mode="minimal"] #simpleExp {font-size:inherit}
+#consumablesPanel[data-view-mode="minimal"] #simpleExp::after {content:none}
+#main :is(#consumablesPanel,#huntResults)[data-view-mode="minimal"] > .dashboardSectionHeader > h2 {
+  flex:none;white-space:nowrap;
+}
+#liveView:not([data-simplified]) :is(#consumablesPanel,#huntResults)[data-view-mode="minimal"] > .dashboardSectionHeader {
+  flex-wrap:wrap;
 }
