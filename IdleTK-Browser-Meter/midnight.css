@@ -152,30 +152,45 @@
 #timerSummaryJobs {grid-auto-flow:row;grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr))}
 #timerSummaryJobs b img {display:none}
 
-/* Normal mode pairs every reading with its label and gives the bars a common edge. */
+/* Normal timers pair each sprite with its task and countdown. */
 @scope (#crafterTimers[data-view-mode="simple"]) {
-  #simpleTimers {align-items:start;gap:12px}
-  #simpleTimers h3 {margin-bottom:6px;font-size:13px}
-  #simpleTimers .timerSummaryReadings {grid-template-columns:minmax(0,1fr);gap:4px}
-  #simpleTimers .timerSummaryReadings > :is(div,li) {
-    grid-template-columns:minmax(0,1fr) fit-content(50%);align-items:baseline;
-    gap:2px 10px;padding:6px 9px;
+  :scope#crafterTimers > #simpleTimers {
+    grid-template-columns:minmax(0,1fr) minmax(0,2fr);align-items:start;gap:4px 8px;margin-top:3px;
   }
-  #simpleTimers .timerSummaryReadings dd:not(.xpCharmBonus,.xpTimerTrack),
-  #timerSummaryJobs li > div > strong {
-    justify-self:end;text-align:end;font:650 14px/1.3 system-ui,sans-serif;
-    font-variant-numeric:tabular-nums;
+  #simpleTimers h3 {display:flex;align-items:center;flex-wrap:wrap;gap:3px;margin:0 0 2px;font-size:12px}
+  #timerSummaryParty:not(:empty) {display:inline-flex}
+  #timerSummaryParty img,#timerSummaryBoss {width:22px;height:24px;object-fit:contain;image-rendering:pixelated}
+  #timerSummaryParty img {display:block}
+  #timerSummaryParty > div + div {margin-inline-start:-5px}
+  #summaryCraftingPreview img {width:30px}
+  #simpleTimers .dreamweaverScene {block-size:36px;margin:2px 0}
+  #simpleTimers .timerSummaryReadings {grid-template-columns:minmax(0,1fr);gap:2px}
+  #simpleTimers .timerSummaryReadings > div {
+    grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 4px;padding:2px 5px;
   }
-  #timerSummaryJobs li > div {display:contents}
-  #timerSummaryJobs li > div > b > span {color:var(--theme-text,#f1e0c3);font-weight:650}
-  #timerSummaryJobs li > span {grid-column:1/-1}
-  #timerSummaryJobs li > span:not(.timerBar) {color:var(--theme-label,#dbc7a8)}
-  #simpleTimers .timerBarTrack {height:12px}
-  #simpleTimers .timerBarControl {min-height:24px}
-  @container (max-width:570px) {
-    #crafterTimers > #simpleTimers {grid-template-columns:minmax(0,1fr)}
+  #simpleTimers #timerSummaryJobs {
+    grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:2px 4px;
+  }
+  #timerSummaryJobs > li {
+    display:grid;grid-template:auto auto / auto minmax(0,1fr) minmax(56px,.7fr);
+    align-items:center;gap:0 5px;padding:2px 5px;
+  }
+  #timerSummaryJobs li > div,#timerSummaryJobs li b {display:contents}
+  #timerSummaryJobs b img:not([hidden]) {
+    display:block;grid-area:1/1/3/2;align-self:center;width:28px;height:32px;margin:0;
+  }
+  #timerSummaryJobs b span {grid-area:1/2;color:var(--theme-text,#f1e0c3);font-weight:650}
+  #timerSummaryJobs li > span:not(.timerBar) {grid-area:2/2;color:var(--theme-label,#dbc7a8);font-size:11px}
+  #timerSummaryJobs li strong {grid-area:1/3;text-align:end;font-variant-numeric:tabular-nums}
+  #timerSummaryJobs li > .timerBar {grid-area:2/3}
+  #simpleTimers .timerBarTrack {height:8px}
+  @container (max-width:490px) {
+    :scope#crafterTimers > #simpleTimers {grid-template-columns:minmax(0,1fr)}
   }
 }
+.hidePortraits #timerSummaryJobs b img:not([hidden]),#crafterTimers[data-hide-preview] #timerSummaryParty,
+#crafterTimers[data-hide-preview] #timerSummaryBoss,.hidePortraits #timerSummaryParty:not(:empty),
+.hidePortraits #timerSummaryBoss {display:none}
 #huntingEncounter .timerLineup {align-items:center;align-self:end}
 #huntingEncounter .timerPartyHeader {align-self:center}
 #huntingEncounter .timerBoss {display:flex;justify-content:center;align-items:end;flex:none;overflow:hidden}

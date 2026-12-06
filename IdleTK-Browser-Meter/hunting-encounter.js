@@ -150,9 +150,7 @@ function renderIdleParty() {
   lineup.hidden=!members.length;
 }
 
-function renderHuntingParty(hunting) {
-  const formation=$('huntingTimerParty');
-  const members=partyEmotePortraits(hunting);
+function renderHuntingParty(formation,members) {
   for (const [index,{name,source}] of members.entries()) {
     let member=formation.children[index];
     if (!member) {
@@ -172,27 +170,29 @@ function renderHuntingParty(hunting) {
     formation.setAttribute('aria-label',names);
     formation.title=names;
   }
-  return members.length>0;
 }
 
 function renderHuntingEncounter() {
   const hunting=ready && Boolean(activeCave);
-  const hasParty=renderHuntingParty(hunting);
+  const members=partyEmotePortraits(hunting);
+  renderHuntingParty($('huntingTimerParty'),members);
+  renderHuntingParty($('timerSummaryParty'),members);
   const cave=hunting && context ? caveLabel(context,currentCaveTitle(),roomNames.get(context.split('|')[0])) : '';
   const encounter=$('huntingEncounter');
   encounter.toggleAttribute('data-in-cave',hunting);
-  encounter.toggleAttribute('data-has-party',hasParty);
+  encounter.toggleAttribute('data-has-party',members.length>0);
   const art=cave ? huntingBossArt(cave) : null;
   setText($('huntingTimerBossName'),art?.name || cave);
   setText($('huntingTimerCave'),art?.name ? cave : '');
-  const image=$('huntingTimerBoss');
-  image.hidden=!art;
   $('huntingTimerBossPlaceholder').hidden=!!art;
-  if (art && image.getAttribute('src')!==art.image) {
-    image.dataset.frameWidth=art.frameWidth || '';
-    image.src=art.image;
-    image.alt=art.name;
-    image.title=art.name;
+  for (const image of [$('huntingTimerBoss'),$('timerSummaryBoss')]) {
+    image.hidden=!art;
+    if (art && image.getAttribute('src')!==art.image) {
+      image.dataset.frameWidth=art.frameWidth || '';
+      image.src=art.image;
+      image.alt=art.name;
+      image.title=art.name;
+    }
   }
 }
 

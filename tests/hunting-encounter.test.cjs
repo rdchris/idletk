@@ -164,6 +164,11 @@ test('the timer shows three idle members with bored poses and assigns stable, di
     getAttribute:name=>attributes.get(name),setAttribute:(name,value)=>attributes.set(name,value)};
   const elements={
     huntingTimerParty:formation,
+    timerSummaryParty:{...formation,children:[],append(node){
+      this.children.push(node);
+      node.remove=()=>this.children.splice(this.children.indexOf(node),1);
+    },get lastElementChild(){return this.children.at(-1)}},
+    timerSummaryBoss:{dataset:{},getAttribute(name){return this[name]}},
     huntingTimerBoss:{dataset:{},getAttribute(name){return this[name]}},
     huntingTimerBossPlaceholder:{},
     huntingTimerBossName:{},
@@ -202,6 +207,7 @@ test('the timer shows three idle members with bored poses and assigns stable, di
   function render(expected,label,hunting){
     context.renderHuntingEncounter();
     assert.deepEqual(children.map(member=>member.children[0].src),expected);
+    assert.deepEqual(elements.timerSummaryParty.children.map(member=>member.children[0].src),expected);
     assert.equal(formation.getAttribute('aria-label'),label);
     assert.equal(attributes.get('data-in-cave'),hunting);
   }
@@ -227,6 +233,7 @@ test('the timer shows three idle members with bored poses and assigns stable, di
   assert.equal(elements.huntingTimerBossName.textContent,'Ancient dragon');
   assert.equal(elements.huntingTimerCave.textContent,'Dragon 6');
   assert.equal(elements.huntingTimerBoss.alt,'Ancient dragon');
+  assert.equal(elements.timerSummaryBoss.src,image);
   assert.equal(elements.huntingTimerBossPlaceholder.hidden,true);
   context.activeCave='';
   context.Math.random=()=>0;
