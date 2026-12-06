@@ -30,6 +30,16 @@
 #meterMetrics > section > .dashboardPanelActions {
   position:static;order:-1;flex-wrap:wrap;justify-content:flex-end;margin:4px 5px 0
 }
+#meterMetrics > section:not([data-view-mode="minimal"]) > .dashboardPanelActions {
+  order:1;align-items:center;justify-content:flex-start;
+  margin: auto 0 0;padding:6px 8px;border-top:1px solid var(--hud-line);
+}
+#meterMetrics > section:not([data-view-mode="minimal"]) > h3 {
+  padding-block-start:10px;font-size:15px;line-height:1.3;
+}
+#meterMetrics > section:not([data-view-mode="minimal"]) .metrics span {line-height:1.4}
+#meterMetrics > section:not([data-view-mode="minimal"]) .metrics strong {line-height:1.2}
+#meterMetrics > section:not([data-view-mode="minimal"]) .choiceButtons > button {padding-inline:4px}
 .timerSummaryReadings b img,.compactIdentity img {width:32px;height:32px;flex:none;object-fit:contain;image-rendering:pixelated;vertical-align:middle;margin-inline-end:4px}
 .compactIdentity {display:flex;align-items:center;min-width:0;gap:4px}
 .meter.hidePortraits .compactIdentity img {display:none}
