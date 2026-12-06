@@ -241,7 +241,14 @@ function restoreDashboardRowOrder(){
   let saved;
   try{saved=JSON.parse(localStorage.getItem(dashboardRowOrderKey))}catch{}
   const known=Array.isArray(saved)?saved.map(id=>dashboardRowsById.get(id)).filter(Boolean):[];
-  applyDashboardRowOrder([...new Set([...known,...defaultDashboardRows])]);
+  const rows=[...new Set([...known,...defaultDashboardRows])];
+  // Older saved layouts predate the independent uptime row.
+  const uptime=$('uptimePanel');
+  if(known.length&&!known.includes(uptime)){
+    rows.splice(rows.indexOf(uptime),1);
+    rows.splice(rows.indexOf($('legendaryPanel'))+1,0,uptime);
+  }
+  applyDashboardRowOrder(rows);
   if(focused!==document.activeElement)focused?.focus({preventScroll:true});
 }
 function moveDashboardRow(row,move){

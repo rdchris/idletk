@@ -2,7 +2,7 @@
 const panelViewPreference = 'ledger-panel-views';
 const overviewViewKeys = ['damagePanel', 'xpRatePanel', 'xpBarPanel', 'huntTimePanel'];
 const dashboardViewKeys = new Set(['huntResults', 'crafterTimers', 'lootPanel',
-  'consumablesPanel', 'legendaryPanel', 'combatPanel', 'autoSkillsPanel']);
+  'consumablesPanel', 'legendaryPanel', 'uptimePanel', 'combatPanel', 'autoSkillsPanel']);
 const dashboardViewModes = [['detailed', 'Detailed'], ['simple', 'Normal'], ['minimal', 'Minimal']];
 const panelViewBindings = new WeakMap();
 
@@ -24,7 +24,7 @@ function readPanelViews() {
           overrides.huntResults = modes[0];
         }
       }
-      for (const key of [...overviewViewKeys, 'uptimePanel']) delete overrides[key];
+      for (const key of overviewViewKeys) delete overrides[key];
       return {base: saved.base, overrides};
     }
   } catch {}

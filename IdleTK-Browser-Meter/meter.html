@@ -200,18 +200,6 @@
   </section>
 </div>
 </div>
-<div id="uptimePanel" class="dashboardDisclosure" data-dashboard-panel="Buff and debuff uptime" data-restore-label="Uptime" data-compact-label="Up" hidden>
-<div class="simpleReading dashboardSummary"><b>Uptime</b><span id="simpleUptime"></span></div>
-<details id="liveUptime" data-view-open class="huntUptime">
-  <summary>Buff and debuff uptime <span id="uptimeSummary" class="panelReadings"></span></summary>
-  <div class="uptimeGroups">
-    <section aria-labelledby="buffUptimeHeading"><h3 id="buffUptimeHeading">Party buffs</h3>
-      <ul id="buffUptimeList"></ul></section>
-    <section aria-labelledby="debuffUptimeHeading"><h3 id="debuffUptimeHeading">Enemy debuffs</h3>
-      <ul id="debuffUptimeList"></ul></section>
-  </div>
-</details>
-</div>
 </section>
 <section id="consumablesPanel" class="huntSection dashboardDisclosure" data-dashboard-row data-dashboard-panel="Consumables" data-compact-label="Bag" aria-labelledby="consumablesHeading">
   <div class="dashboardSectionHeader"><h2 id="consumablesHeading">Consumables</h2></div>
@@ -251,6 +239,19 @@
   <summary>Legendary weapon details</summary>
   <div class="tablewrap"><table aria-label="Legendary weapon hunt totals"><thead><tr><th>Weapon</th><th>Owner</th><th>Total damage</th><th>Direct</th><th>Est. support</th><th>DPS</th><th>Natural procs</th><th>Forced procs</th><th>PPM</th><th>Time resting</th><th>Rest %</th></tr></thead><tbody id="weaponHuntStats"></tbody></table></div>
   <p>PPM counts natural and forced procs per minute of captured hunt time. DPS uses the same clock. Rest % is the share of observed equipped time with a cooldown running. Overlapping cooldowns for matching copies count once. Total damage includes direct damage and estimated support credit.</p>
+</details>
+</section>
+<section id="uptimePanel" class="huntSection dashboardDisclosure" data-dashboard-row aria-labelledby="uptimeHeading" data-dashboard-panel="Buffs and Debuffs" data-compact-label="Up" hidden>
+<div class="dashboardSectionHeader"><h2 id="uptimeHeading">Buffs and Debuffs</h2></div>
+<div class="simpleReading dashboardSummary"><span id="simpleUptime"></span></div>
+<details id="liveUptime" data-view-open class="huntUptime">
+  <summary>Effect uptime <span id="uptimeSummary" class="panelReadings"></span></summary>
+  <div class="uptimeGroups">
+    <section aria-labelledby="buffUptimeHeading"><h3 id="buffUptimeHeading">Party buffs</h3>
+      <ul id="buffUptimeList"></ul></section>
+    <section aria-labelledby="debuffUptimeHeading"><h3 id="debuffUptimeHeading">Enemy debuffs</h3>
+      <ul id="debuffUptimeList"></ul></section>
+  </div>
 </details>
 </section>
 <section id="combatPanel" class="huntSection" data-dashboard-row data-widget-damage data-dashboard-panel="Combat breakdown" data-restore-label="Combat" data-compact-label="Fight" aria-labelledby="combatTitle" hidden>

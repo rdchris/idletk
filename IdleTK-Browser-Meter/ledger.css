@@ -935,7 +935,6 @@ body.hidePortraits #combatBreakdown :is(#partyFaces,.shareLegend .shareArt) {vis
 .crafterTimers {background:#302219}
 .huntSection {background:#1c1511}
 #huntResults:not(:has(> #meterIdle:not([hidden]),
-  > #uptimePanel:not([hidden],[data-panel-minimized]),
   > #huntDashboard:not([hidden]) [data-dashboard-panel]:not([hidden],[data-panel-minimized]))) {
   display:none;
 }
@@ -1132,7 +1131,6 @@ body>header img {width:28px;height:28px}
   #archiveNav .navigationGroup li [data-view] {width:100%;min-height:28px;padding:3px 4px}
 }
 
-#uptimePanel {--panel-control-space:232px}
 .huntSection.dashboardDisclosure {--panel-control-space:10px}
 .huntSection.dashboardDisclosure > :is(.simpleReading,details) {margin-top:6px}
 .huntSection.dashboardDisclosure > .simpleReading:has(> [hidden]) {display:none}
@@ -1198,9 +1196,6 @@ body>header img {width:28px;height:28px}
 .simpleReading img,.loadoutMember img {width:28px;height:28px;flex:none;object-fit:contain;image-rendering:pixelated;vertical-align:middle}
 .simpleSupply+.simpleSupply {margin-left:.35em}
 @media(max-width:520px){
-  #uptimePanel[data-view-mode="simple"] {
-    padding-top:30px;background:var(--hud);container-type:inline-size;
-  }
   [data-simple]>.simpleReading:not(.timerSummary) {
     gap:5px;padding-inline:5px;font-size:clamp(10px,3.3cqi,13px);
   }
