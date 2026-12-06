@@ -25,7 +25,11 @@
 #crafterJobs li>b {grid-area:1/3;text-align:right;font-size:12px}
 #crafterJobs li>.timerBar {grid-area:2/2/3/4;width:100%}
 #detailedTimers .huntingEncounter {padding:0;overflow:hidden}
-#huntingEncounter .huntFormation {position:relative;container-type:inline-size;display:grid;grid-template: auto auto / minmax(0,1.35fr) auto minmax(0,1fr);justify-content:stretch;align-items:end;background:linear-gradient(115deg,#263d44 0 49%,#b48e5e 49.3%,#493032 49.9%,#38272c)}
+#huntingEncounter .huntFormation {position:relative;isolation:isolate;container-type:inline-size;display:grid;grid-template: auto auto / minmax(0,1fr) auto minmax(0,1fr);justify-content:stretch;align-items:end}
+#huntingEncounter .huntFormation::before {
+  content:"";position:absolute;grid-area:1 / 1 / 2 / -1;inset:0;z-index:-1;
+  background:linear-gradient(115deg,#263d44 calc(50% - 2px),#b48e5e 50%,#493032 calc(50% + 2px),#38272c);
+}
 #huntingEncounter .timerLineup,#huntingEncounter .timerEnemy {display:flex;flex-direction:column-reverse;align-items:center;text-align:center;min-width:0;max-width:none}
 #huntingEncounter .timerPartyHeader {display:block;padding-bottom:3px}
 #huntingEncounter #huntingPartyHeading,#huntingTimerBossName {font:bold italic clamp(13px,3.2cqi,21px)/1.15 Georgia,serif;color:#ffe2ad}
