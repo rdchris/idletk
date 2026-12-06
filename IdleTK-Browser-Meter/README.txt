@@ -28,7 +28,8 @@ to see every breakdown, or use Details on a panel to expand just that panel. Cha
 Switch to Simple or Detailed at any time, then choose Custom to restore your saved panel choices.
 Each Chrome profile saves its layout and panel choices. Existing explicit panel choices carry forward.
 
-Use the minus button on a Live Hunt panel to minimize it. Click its name in the row at the top to restore it. Your layout is saved in this Chrome profile. Auto skills moves to that row when no watched skill needs attention. Click Auto skills there to view its status or restore hidden alerts. In Timers, the hunt clocks appear below the labeled party and cave boss. To the right, the job closest to finishing comes first, followed by jobs ready to collect and the remaining work in order of time left.
+Open Hunt Results settings to change damage and XP options or reorder its four boxes.
+Use the minus button on other Live Hunt panels to minimize it. Click its name in the row at the top to restore it. Your layout is saved in this Chrome profile. Auto skills moves to that row when no watched skill needs attention. Click Auto skills there to view its status or restore hidden alerts. In Timers, the hunt clocks appear below the labeled party and cave boss. To the right, the job closest to finishing comes first, followed by jobs ready to collect and the remaining work in order of time left.
 
 6. Select a character in Combat breakdown to see their damage and support for the current hunt. Click Disconnect or close the meter to stop.
    Disconnect to checkpoint your measurements before closing.

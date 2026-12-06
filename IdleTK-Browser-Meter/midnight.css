@@ -321,7 +321,6 @@
   min-width:0;flex-wrap:wrap;justify-content:flex-start;gap:2px 8px;padding:0;
 }
 #huntResults[data-view-mode="minimal"] #meterMetrics :is(h3,.metrics span,.metrics strong) {white-space:normal;overflow-wrap:anywhere}
-#huntResults[data-view-mode="minimal"] #meterMetrics > section > .dashboardPanelActions {display:none}
 @media (max-width:560px) {
   #main [data-view-mode="minimal"]:where(:not(:has(> #huntDashboard[hidden]))) {
     grid-template-columns:minmax(0,1fr);

@@ -99,7 +99,7 @@
     <span class="timerBar"><progress class="timerProgress"></progress><button type="button" class="timerBarControl" aria-label="Change timer bar style"><span class="timerBarTrack" aria-hidden="true"><span class="timerBarFill"></span></span></button></span>
   </template>
 </section>
-<section id="huntResults" class="huntSection" data-dashboard-row aria-labelledby="huntHeading">
+<section id="huntResults" data-widget-damage="damagePanel" class="huntSection" data-dashboard-row aria-labelledby="huntHeading">
 <div class="dashboardSectionHeader">
   <h2 id="huntHeading">Hunt Results</h2>
   <div id="huntViewControl" class="dashboardPanelActions"></div>
@@ -114,7 +114,7 @@
 </section>
 <div id="huntDashboard" class="dashboardSummary" hidden>
 <div class="meterGroups" id="meterMetrics">
-  <section id="damagePanel" data-widget-damage class="primaryMetric" aria-labelledby="damageHeading" data-dashboard-panel="Party damage" data-restore-label="Damage" data-compact-label="Dmg">
+  <section id="damagePanel" class="primaryMetric" aria-labelledby="damageHeading" data-hunt-result>
     <h3 id="damageHeading">Party damage</h3>
     <div class="metrics dashboardSummary">
       <div title="Party damage across all rooms divided by captured hunt time, including idle time"><span>Total DPS</span><strong id="totalDps">—</strong></div>
@@ -135,7 +135,7 @@
       </dl>
     </div>
   </section>
-  <section id="xpRatePanel" aria-labelledby="xpRateHeading" data-dashboard-panel="XP per hour" data-restore-label="XP/hr" data-compact-label="XP/h">
+  <section id="xpRatePanel" aria-labelledby="xpRateHeading" data-hunt-result>
     <h3 id="xpRateHeading">XP per hour</h3>
     <div class="metrics dashboardSummary">
       <div title="Total kill XP per hour of captured hunt time"><span>With charms</span><strong id="xpPerHour">—</strong></div>
@@ -156,7 +156,7 @@
       </dl>
     </div>
   </section>
-  <section id="xpBarPanel" aria-labelledby="xpBarHeading" data-dashboard-panel="XP bar estimates" data-restore-label="XP bar" data-compact-label="Bar">
+  <section id="xpBarPanel" aria-labelledby="xpBarHeading" data-hunt-result>
     <h3 id="xpBarHeading">XP bar estimates</h3>
     <div class="metrics dashboardSummary">
       <div title="Estimated time from current XP to a full bar at this hunt’s pace"><span>Time remaining</span><strong id="xpRemaining">—</strong></div>
@@ -177,7 +177,7 @@
       </dl>
     </div>
   </section>
-  <section id="huntTimePanel" aria-labelledby="huntTimeHeading" data-dashboard-panel="Hunt time" data-compact-label="Time">
+  <section id="huntTimePanel" aria-labelledby="huntTimeHeading" data-hunt-result>
     <h3 id="huntTimeHeading">Hunt time</h3>
     <div class="metrics dashboardSummary">
       <div><span>Capture time</span><strong id="elapsed">00:00</strong></div>
@@ -372,20 +372,24 @@
     <label><input id="showHuntingPreview" type="checkbox" checked> Show character, party and cave previews</label>
     <label><input id="showCrafterBackdrops" type="checkbox" checked> Show crafting and digging backdrops when there’s room</label>
   </div>
-  <div data-settings-for="xpRatePanel" hidden>
-    <span id="xpRateDisplayLabel">Rates to show</span>
+  <div data-settings-for="huntResults" hidden>
+    <span id="xpRateDisplayLabel">XP per hour</span>
     <div id="xpRateDisplay" class="choiceButtons" role="group" aria-labelledby="xpRateDisplayLabel">
       <button type="button" value="both" aria-pressed="true">Both rates</button>
       <button type="button" value="with" aria-pressed="false">With charms</button>
       <button type="button" value="without" aria-pressed="false">Without charms</button>
     </div>
-  </div>
-  <div data-settings-for="xpBarPanel" hidden>
-    <span id="xpBarDisplayLabel">Estimates to show</span>
+    <span id="xpBarDisplayLabel">XP bar estimates</span>
     <div id="xpBarDisplay" class="choiceButtons" role="group" aria-labelledby="xpBarDisplayLabel">
       <button type="button" value="both" aria-pressed="true">Both estimates</button>
       <button type="button" value="remaining" aria-pressed="false">Time remaining</button>
       <button type="button" value="full" aria-pressed="false">Empty to full</button>
+    </div>
+    <label for="huntBoxOrder">Box order</label>
+    <select id="huntBoxOrder" size="4"></select>
+    <div>
+      <button type="button" id="huntBoxUp">Move up</button>
+      <button type="button" id="huntBoxDown">Move down</button>
     </div>
   </div>
   <div data-settings-for="combatPanel" hidden>

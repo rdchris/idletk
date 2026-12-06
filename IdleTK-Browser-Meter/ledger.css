@@ -935,7 +935,7 @@ body.hidePortraits #combatBreakdown :is(#partyFaces,.shareLegend .shareArt) {vis
 .crafterTimers {background:#302219}
 .huntSection {background:#1c1511}
 #huntResults:not(:has(> #meterIdle:not([hidden]),
-  > #huntDashboard:not([hidden]) [data-dashboard-panel]:not([hidden],[data-panel-minimized]))) {
+  > #huntDashboard:not([hidden]) [data-hunt-result]:not([hidden]))) {
   display:none;
 }
 .crafterTimers:not([data-panel-minimized]) + .huntSection {margin-top:22px}

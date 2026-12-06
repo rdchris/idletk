@@ -76,7 +76,7 @@ window.addEventListener('storage',event=>{
 function widgetConfigureButton(panel,label){
   const usesDamage=panel.hasAttribute('data-widget-damage'),id=panel.id;
   if(usesDamage){
-    const key=widgetOverkillPrefix+id;
+    const key=widgetOverkillPrefix+(panel.dataset.widgetDamage||id);
     widgetDamageKeys.set(id,key);
     // Use the existing meter mode as the starting value for each new widget preference.
     if(localStorage.getItem(key)===null)localStorage.setItem(key,String(hideOverkill));
@@ -151,11 +151,48 @@ const minimizedPreference='ledger-minimized-panels',minimizedRow=$('minimizedPan
 let dashboardPanelPreferences=new Map();
 const emptyDashboardPanels=new Set();
 const huntResults=$('huntResults');
-const huntResultPanels=[...huntResults.querySelectorAll('[data-dashboard-panel]')];
+const huntResultPanels=[...huntResults.querySelectorAll('[data-hunt-result]')];
 $('huntViewControl').append(bindPanelView(huntResults,'Hunt Results',{
   controls:huntResultPanels.map(panel=>panel.id).join(' '),children:huntResultPanels
-}));
+}),widgetConfigureButton(huntResults,'Hunt Results'));
+
+const huntBoxOrder=$('huntBoxOrder'),huntBoxOrderKey='ledger-hunt-result-order';
+function syncHuntBoxMoves(){
+  const index=huntBoxOrder.selectedIndex;
+  $('huntBoxUp').disabled=index<=0;
+  $('huntBoxDown').disabled=index<0||index===huntBoxOrder.length-1;
+}
+function restoreHuntBoxOrder(){
+  const selected=huntBoxOrder.value;
+  let saved;
+  try{saved=JSON.parse(localStorage.getItem(huntBoxOrderKey))}catch{}
+  const byId=new Map(huntResultPanels.map(panel=>[panel.id,panel]));
+  const known=Array.isArray(saved)?saved.filter(id=>byId.has(id)):[];
+  const ids=[...new Set([...known,...byId.keys()])];
+  huntBoxOrder.replaceChildren();
+  for(const id of ids){
+    const panel=byId.get(id);
+    $('meterMetrics').append(panel);
+    huntBoxOrder.add(new Option($(panel.getAttribute('aria-labelledby')).textContent,id));
+  }
+  huntBoxOrder.value=byId.has(selected)?selected:ids[0];
+  syncHuntBoxMoves();
+}
+function moveHuntBox(step){
+  const ids=[...huntBoxOrder.options].map(option=>option.value);
+  const index=huntBoxOrder.selectedIndex,to=index+step;
+  if(index<0||to<0||to>=ids.length)return;
+  [ids[index],ids[to]]=[ids[to],ids[index]];
+  localStorage.setItem(huntBoxOrderKey,JSON.stringify(ids));
+  restoreHuntBoxOrder();
+  huntBoxOrder.focus();
+}
+$('huntBoxUp').onclick=()=>moveHuntBox(-1);
+$('huntBoxDown').onclick=()=>moveHuntBox(1);
+huntBoxOrder.addEventListener('change',syncHuntBoxMoves);
+restoreHuntBoxOrder();
 window.addEventListener('storage',event=>{
+  if(event.key===huntBoxOrderKey||event.key===null)restoreHuntBoxOrder();
   if(event.key?.startsWith('ledger-tracked-')||event.key===null)redrawMeterPreferences();
 });
 bindTimerBarControls();
@@ -179,7 +216,7 @@ const panelControls=[...document.querySelectorAll('[data-dashboard-panel]')].map
   }
   const actions=header.querySelector(':scope > .dashboardPanelActions')||document.createElement('div');
   actions.className='dashboardPanelActions';
-  if(!huntResultPanels.includes(panel))actions.append(bindPanelView(panel,label));
+  actions.append(bindPanelView(panel,label));
   const configure=widgetConfigureButton(panel,label);
   if(configure)actions.append(configure);
   actions.append(minimize);
@@ -300,7 +337,6 @@ function fitMinimizedRow(){
 }
 function focusDashboardControl(control,options){
   if(control?.getClientRects().length)control.focus(options);
-  else if(control?.closest('#meterMetrics'))$('huntViewControl').querySelector('[value=minimal]').focus(options);
 }
 function updateDashboardPanels(){
   let hasMinimized=false;

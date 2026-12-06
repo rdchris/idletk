@@ -573,7 +573,7 @@ function draw(force=false){
     return;
   }
   const hunt=snapshot(false),side='Outgoing';
-  const partyEffective=widgetExcludesOverkill('damagePanel');
+  const partyEffective=widgetExcludesOverkill('huntResults');
   const {totalDamage,dps}=liveDamageReadings(hunt,partyEffective);
   const readings=renderMeterMetrics($,{totalDamage,sentryDps:dps,xp:hunt.xp,charmXp:hunt.charmXp,xpBar:hunt.xpBar,
     ms:hunt.elapsed,sentryMs:snapshotSentryMs(hunt)});
