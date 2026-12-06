@@ -385,3 +385,20 @@
 #liveView:not([data-simplified]) :is(#consumablesPanel,#huntResults)[data-view-mode="minimal"] > .dashboardSectionHeader {
   flex-wrap:wrap;
 }
+
+#autoSkillsPanel:has(#autoSkillReadings:is([data-alert="colors"],[data-alert="pulse"],[data-alert="steady"])) {
+  outline: 2px solid #ffbf56;
+  outline-offset: -2px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #autoSkillsPanel:has(#autoSkillReadings[data-alert="colors"]) {animation: autoSkillColors 3s linear infinite}
+  #autoSkillsPanel:has(#autoSkillReadings[data-alert="pulse"]) {animation: autoSkillPulse 2s ease-in-out infinite}
+}
+@keyframes autoSkillColors {
+  0%,100% {outline-color: #ffbf56}
+  33% {outline-color: #5ee7ee}
+  66% {outline-color: #ff83d5}
+}
+@keyframes autoSkillPulse {
+  50% {outline-color: #9f7038}
+}

@@ -70,7 +70,13 @@ function observeAutoSkills(reading,session){
   pendingSkillState=signature;
 }
 
-function updateTimerReminders(reading){
+const autoSkillAlertKey='auto-skill-panel-alert';
+function autoSkillAlertMode(){
+  const saved=localStorage.getItem(autoSkillAlertKey);
+  return ['pulse','steady','off'].includes(saved)?saved:'colors';
+}
+
+function updateTimerReminders(reading,cave){
   const skills=reading?.skills;
   if(Array.isArray(skills)){
     const catalog=JSON.stringify([...new Set([...timerSkillIds(timerCatalogKey),...skills.map(s=>s.id)])].sort());
@@ -80,7 +86,8 @@ function updateTimerReminders(reading){
   const rail=document.getElementById('autoSkillReadings');
   if(!rail)return;
   const watchTotem=localStorage.getItem(timerTotemKey)!=='false';
-  const state=JSON.stringify([skills,reading?.totem?.on,watchTotem,[...ignored]]);
+  const alert=typeof cave==='string' && cave!=='tiger_palace'?autoSkillAlertMode():'off';
+  const state=JSON.stringify([skills,reading?.totem?.on,watchTotem,[...ignored],alert]);
   if(rail.dataset.state===state)return;
   rail.dataset.state=state;
   const controls=[];
@@ -95,6 +102,7 @@ function updateTimerReminders(reading){
       localStorage.setItem(timerIgnoreKey,JSON.stringify([...hidden]));
     }));
   }
+  rail.dataset.alert=controls.length?alert:'off';
   setDashboardPanelEmpty('autoSkillsPanel',!controls.length);
   const status=controls.length?'Watched skills appear in Auto skills while auto casting is off.':
     skills?'No watched auto skills need attention.':'Waiting for skill readings.';
@@ -106,7 +114,7 @@ function updateTimerReminders(reading){
   restore.onclick=()=>{
     localStorage.setItem(timerIgnoreKey,'[]');
     localStorage.setItem(timerTotemKey,'true');
-    updateTimerReminders(reading);
+    updateTimerReminders(reading,cave);
   };
   function offAlert(name,hide){
     const chip=document.createElement('span');chip.className='arcSkill autoOff';
@@ -115,7 +123,7 @@ function updateTimerReminders(reading){
     status.textContent='Auto off';
     const button=document.createElement('button');button.type='button';button.textContent='Hide';
     button.setAttribute('aria-label','Hide '+name+' alerts');
-    button.onclick=()=>{hide();updateTimerReminders(reading)};
+    button.onclick=()=>{hide();updateTimerReminders(reading,cave)};
     chip.append(label,status,button);
     return chip;
   }
@@ -123,6 +131,20 @@ function updateTimerReminders(reading){
 
 document.addEventListener('DOMContentLoaded',()=>{
   bindHuntCompletionSettings();
+  const alert=document.getElementById('autoSkillAlert');
+  if(alert){
+    alert.value=autoSkillAlertMode();
+    alert.onchange=()=>{
+      localStorage.setItem(autoSkillAlertKey,alert.value);
+      renderTimers();
+    };
+    window.addEventListener('storage',event=>{
+      if(!event.key||event.key===autoSkillAlertKey){
+        alert.value=autoSkillAlertMode();
+        renderTimers();
+      }
+    });
+  }
   const totem=document.getElementById('showTimerTotem'),choices=document.getElementById('timerSkillChoices');
   if(!totem||!choices)return;
   function sync(){

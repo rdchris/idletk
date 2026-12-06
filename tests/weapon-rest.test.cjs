@@ -156,11 +156,19 @@ test('auto skills reappear when a watched skill needs attention and minimize whe
   assert.deepEqual(rail.children,[]);
   assert.deepEqual(states.at(-1),['autoSkillsPanel',true]);
 
-  ctx.updateTimerReminders({skills:[{id:'heal',auto:false}]});
+  const disabled={skills:[{id:'heal',auto:false}]};
+  ctx.updateTimerReminders(disabled,'');
+  assert.equal(rail.dataset.alert,'colors');
+  ctx.updateTimerReminders(disabled,'tiger_palace');
+  assert.equal(rail.dataset.alert,'off');
+  storage.set('auto-skill-panel-alert','pulse');
+  ctx.updateTimerReminders(disabled,'arctic');
+  assert.equal(rail.dataset.alert,'pulse');
   assert.equal(rail.children[0].children[0].textContent,'Heal');
   assert.deepEqual(states.at(-1),['autoSkillsPanel',false]);
   rail.children[0].children[2].onclick();
   assert.deepEqual(states.at(-1),['autoSkillsPanel',true]);
+  assert.equal(rail.dataset.alert,'off');
   assert.equal(restore.hidden,false);
   restore.onclick();
   assert.deepEqual(states.at(-1),['autoSkillsPanel',false]);
