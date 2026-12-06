@@ -30,7 +30,7 @@ function collectHuntPowerSegments(rows, hunt) {
     const listed = (clock.lineup || '').split(' / ').filter(Boolean);
     const names = [...new Set(listed.length ? listed : observed.map(r => r.actor))].sort();
     // Captures list recruits separately from the player and repeat party time and XP on each actor row.
-    const groupKnown = player && names.length && !names.includes(player) &&
+    const groupKnown = player && (names.length || clock.size === 1) && !names.includes(player) &&
       (clock.size ? names.length + 1 === clock.size : listed.length > 0);
     const ms = clock.duration, sentryMs = recordedSentryMs(clock);
     const totalDamage = row => row.standardDamage ?? (sentryMs > 0 && !row.sentryDamageUnavailable ? row.damage : null);
@@ -49,7 +49,8 @@ function collectHuntPowerSegments(rows, hunt) {
         const amounts = members.map(read);
         return complete && amounts.every(Number.isFinite) ? amounts.reduce((total, n) => total + n, 0) : null;
       };
-      group = {key:JSON.stringify(roster), label:roster.join(', '),
+      const cave = bestHuntCave(clock.room, clock.cave);
+      group = {key:JSON.stringify([cave.toLowerCase(), ...roster]), label:roster.join(', '), detail:cave || 'Unknown cave',
         members:roster.map(name => huntPowerMember(name, actors.get(name), name === player ? 'Player' : undefined)),
         totalDamage:sum(totalDamage), sentryDamage:sum(sentryDamage)};
     }
@@ -158,7 +159,15 @@ function huntPowerMetrics(segments, limit) {
 
 function rankHuntPowerRows(boards, history, scope, metric, weighted, includeCharms, method) {
   const basis = ['xp','rate'].includes(metric) ? boards.xp : boards.all;
-  const rows = method === 'latest'
+  const individual = method === 'individual';
+  const rows = individual
+    ? boards.hunts.flatMap(hunt => {
+        const sample = ['xp','rate'].includes(metric) ? hunt.xp : hunt.all;
+        return huntBoardXp(sample[scope], includeCharms).map(entry => ({
+          ...entry, key:JSON.stringify([entry.hunt, entry.key]), score:huntScore(entry, metric, weighted)
+        }));
+      })
+    : method === 'latest'
     ? huntBoardXp(basis[scope], includeCharms).map(entry => ({...entry, score:huntScore(entry, metric, weighted)}))
     : [...history.values()].map(results => ({...results[0], ...bestHuntScoreSample(results, method, 'score')}));
   return rows.sort((a, b) => compareValues(a.score, b.score, true) || b.ended - a.ended ||
@@ -203,17 +212,18 @@ function setupHuntPowerRankings() {
     if (!view || !loaded) return;
     const {root, status, scope, empty} = view;
     const {metric, weighted, includeCharms} = readHuntRankSettings();
-    const method = $('huntRankSample').value;
+    const individual = scope === 'groups' && !$('huntGroupMode').checked;
+    const method = individual ? 'individual' : $('huntRankSample').value;
     const label = boardMetricLabel(metric, weighted, includeCharms);
     const filters = bestHuntFilters.read();
     const boards = scopedBoards(filters);
-    const history = huntPowerHistory(boards.hunts, scope, metric, weighted, includeCharms);
+    const history = individual ? new Map() : huntPowerHistory(boards.hunts, scope, metric, weighted, includeCharms);
     const rows = rankHuntPowerRows(boards, history, scope, metric, weighted, includeCharms, method);
-    const huntLabel = method === 'latest' ? 'last hunt' : 'best hunt';
+    const huntLabel = individual ? 'hunt' : method === 'latest' ? 'last hunt' : 'best hunt';
     let previous, place;
     const filtered = filters.cave || filters.party || filters.mana || filters.vita;
     status.textContent = rows.length ? rows.length + ' matching ' + (scope === 'groups'
-      ? (rows.length === 1 ? 'lineup' : 'lineups') : (rows.length === 1 ? 'recruit and weapon pair' : 'recruit and weapon pairs'))
+      ? (individual ? (rows.length === 1 ? 'hunt entry' : 'hunt entries') : (rows.length === 1 ? 'lineup' : 'lineups')) : (rows.length === 1 ? 'recruit and weapon pair' : 'recruit and weapon pairs'))
       : filtered ? 'No rankings match these filters. Try a wider range or another cave or party type.' : empty;
     const cards = rows.map((entry, index) => {
       if (entry.score !== previous) place = index + 1;
@@ -234,7 +244,7 @@ function setupHuntPowerRankings() {
       if (entry.score !== null && metric !== 'sentryMs') score.title = comparisonNumber.format(entry.score);
       if (!entry.sample) {
         const sample = lineupElement(meta, 'span', 'rankSample', formatSentryDuration(entry.ms) + ' sampled');
-        lineupElement(sample, 'span', 'huntPowerStale', ' · Over 24h ago');
+        if (!individual) lineupElement(sample, 'span', 'huntPowerStale', ' · Over 24h ago');
       } else {
         const count = entry.sample.length;
         lineupElement(meta, 'span', 'rankSample', method === 'best' ? 'Best single hunt' :
@@ -244,12 +254,16 @@ function setupHuntPowerRankings() {
       addBestHuntCardDetails(card, 'Hunt history and lineup', body => {
         const partyDps = samples.get(entry.hunt)?.context.partyDps;
         const readings = lineupElement(body, 'div', 'rankDetailReadings');
-        lineupElement(readings, 'span', '', (method === 'latest' ? 'Last hunt' : 'Best hunt') +
+        lineupElement(readings, 'span', '', (individual ? 'Full hunt' : method === 'latest' ? 'Last hunt' : 'Best hunt') +
           ' party contributed DPS · ' + meterNumber(partyDps));
         if (results.length) {
           const average = results.reduce((sum, result) => sum + result.score, 0) / results.length;
           lineupElement(readings, 'strong', '', 'Average ' + label + ' · ' + boardValue(metric, average));
           lineupElement(readings, 'span', '', 'Across ' + results.length + (results.length === 1 ? ' hunt' : ' hunts'));
+        }
+        if (individual) {
+          const hunt = samples.get(entry.hunt);
+          renderBestHuntBreakdown(body, entry.hunt, hunt.context, hunt.revision);
         }
         if (entry.score !== null && sources.length > 1) {
           const reports = lineupElement(body, 'details', 'rankMoreResults');

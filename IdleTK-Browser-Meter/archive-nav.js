@@ -29,6 +29,13 @@ if(!embeddedArchive)new ResizeObserver(([entry])=>{
 const refreshCaveRankings=setupCaveRankings();
 const huntPowerRankings=setupHuntPowerRankings();
 const huntRankSample=$('huntRankSample');
+function updateGroupControls(section) {
+  const groups = section === 'group-power-rankings';
+  $('huntGroupModeLabel').hidden = !groups;
+  $('huntRankSampleLabel').hidden = !boardLinks.has(section) || section === 'hunt-leaderboard' ||
+    (groups && !$('huntGroupMode').checked);
+}
+$('huntGroupMode').addEventListener('change', () => updateGroupControls(visibleArchivePage));
 let preferredHuntRankSample=huntRankSample.value;
 huntRankSample.onchange=()=>{preferredHuntRankSample=huntRankSample.value};
 bestHuntFilters=setupBestHuntFilters(()=>{
@@ -94,7 +101,7 @@ function openArchivePage(){
   $('huntBoardHeader').hidden=!boardLinks.has(section);
   const allTime=section==='recruit-power-rankings';
   $('huntMetricLabel').hidden=$('huntScoreOptions').hidden=allTime;
-  $('huntRankSampleLabel').hidden=!boardLinks.has(section)||section==='hunt-leaderboard';
+  updateGroupControls(section);
   huntRankSample.options[0].hidden=allTime;
   huntRankSample.value=allTime&&preferredHuntRankSample==='latest'?'best':preferredHuntRankSample;
   for(const [id,link] of boardLinks){

@@ -7,7 +7,7 @@ const model = vm.createContext({
   $: () => ({addEventListener(){},replaceChildren(){},append(){}}),
   document: {createElement: () => ({append(){}})}
 });
-for (const name of ['database', 'evidence-pickers', 'tier-catalog', 'hunt-rank-roster', 'hunt-summary',
+for (const name of ['cave-catalog','cave-labels','previous-hunt','database', 'evidence-pickers', 'tier-catalog', 'hunt-rank-roster', 'hunt-summary',
   'table-sort', 'hunt-companions', 'best-hunt-context', 'hunt-lineups', 'hunt-leaderboard', 'hunt-power-rankings']) {
   vm.runInContext(fs.readFileSync('IdleTK-Browser-Meter/' + name + '.js', 'utf8'), model);
 }
@@ -185,4 +185,24 @@ test('companion rates follow the featured weapon and separate teammate weapon sw
   assert.deepEqual(eva.map(r=>[r.weapon,r.sentrySum,r.time]).sort(),[
     ['spear',120000,20*minute],['war_axe',0,20*minute]
   ]);
+});
+
+test('individual hunts and grouped samples keep every lineup and cave distinct', () => {
+  const segment = (id, cave, names, offset) => visit(id, {
+    ago:0, minutes:20, allies:names.map(name => [name,'war_axe',100]), xp:1000
+  }).map(row => ({...row, cave, offsetMs:offset, segment:id+offset}));
+  const captures = [
+    [...segment('a','Dragon 6',['Ari','Eva'],0), ...segment('a','Dragon 6',['Ari','Bea'],20*minute)],
+    segment('b','dragon6',['Eva','Ari'],0), segment('c','Dragon 5',['Ari','Eva'],0)
+  ].map(rows => model.collectHuntPowerSegments(rows,rows[0].hunt));
+  const boards = model.huntPowerMetrics(captures.flat(),hour);
+  boards.hunts = captures.map(rows => model.huntPowerMetrics(rows,Infinity));
+  const history = model.huntPowerHistory(boards.hunts,'groups','rate',false,true);
+  const ranked = method => model.rankHuntPowerRows(boards,history,'groups','rate',false,true,method);
+  const instances = ranked('individual');
+  assert.equal(instances.length,4);
+  assert.equal(new Set(instances.map(row => row.key)).size,4);
+  assert.equal(instances.filter(row => row.hunt === 'a').length,2);
+  for (const method of ['latest','best','top-five']) assert.equal(ranked(method).length,3);
+  assert.deepEqual(Array.from(history.values(), rows => rows.length).sort(),[1,1,2]);
 });

@@ -92,6 +92,7 @@
   <div class="huntBoardPrimary archiveFilters">
     <label>Cave<select id="bestHuntCave" autocomplete="off"></select></label>
     <label id="huntMetricLabel">Rank by<select id="huntMetric"><option value="rate">Kill XP/hour</option><option value="dps">Sentry DPS</option><option value="totalDps">Total DPS</option><option value="xp">Total kill XP</option><option value="sentryMs">Sentry Room time</option></select></label>
+    <label id="huntGroupModeLabel" hidden><input type="checkbox" id="huntGroupMode" autocomplete="off"> Group by party members and cave</label>
     <label id="huntRankSampleLabel" hidden>Hunt sample<select id="huntRankSample" autocomplete="off">
       <option value="latest">Latest hour</option><option value="best">Best single hunt</option><option value="top-five">Top 5 average</option>
     </select></label>
@@ -140,7 +141,7 @@
 <section id="group-power-rankings" data-archive-view="icons/leaderboard-board.png" aria-labelledby="groupPowerTitle" hidden>
 <h2 id="groupPowerTitle">Groups</h2>
 <div class="huntPowerBody">
-  <p class="huntPowerMethod" data-view-detail>Ranks use hunts that ran over 15 minutes or filled the XP bar, excluding Tiger Palace. XP scores count XP and time through the cap. Latest hour prorates the oldest segment if needed. Best single hunt uses the highest score for each lineup. Top 5 average weights up to five of its highest-scoring hunts equally.</p>
+  <p class="huntPowerMethod" data-view-detail>Ranks use hunts that ran over 15 minutes or filled the XP bar, excluding Tiger Palace. Each hunt shows a separate entry for every recorded lineup and cave. Grouping combines repeat hunts for the same members in the same cave. XP scores count XP and time through the cap. Latest hour prorates the oldest segment if needed. Best single hunt uses the highest score for each lineup. Top 5 average weights up to five of its highest-scoring hunts equally.</p>
   <p id="groupPowerStatus" class="huntPowerStatus" role="status">Reading hunt records…</p>
   <div id="groupPowerCards" class="huntRankRows"></div>
 </div>
