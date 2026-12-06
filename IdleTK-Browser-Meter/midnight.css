@@ -312,15 +312,32 @@
   position:static;flex-wrap:wrap;justify-content:flex-end;max-width:100%;margin-inline-start:auto;overflow:visible;
 }
 #huntResults[data-view-mode="minimal"] #huntViewControl .dashboardViewModes {flex-wrap:wrap}
-#huntResults[data-view-mode="minimal"] #meterMetrics {display:flex;flex-wrap:wrap;gap:4px 10px;margin:0}
+#huntResults[data-view-mode="minimal"] > #huntDashboard {container:hunt-readings / inline-size}
+#huntResults[data-view-mode="minimal"] #meterMetrics {
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));gap:8px 12px;margin:0;
+}
+@container hunt-readings (min-width:25rem) and (max-width:50rem) {
+  #huntResults[data-view-mode="minimal"] #meterMetrics {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 #huntResults[data-view-mode="minimal"] #meterMetrics > section {
-  display:flex;flex-flow:row wrap;align-items:baseline;gap:2px 6px;max-width:100%;padding:0 10px 0 0;
-  border:0;border-inline-end:1px solid var(--hud-line);border-radius:0;background:none;overflow:visible;
+  display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;grid-column:auto;
+  gap:3px;padding:0;border:0;border-radius:0;background:none;
 }
-#huntResults[data-view-mode="minimal"] #meterMetrics :is(.metrics,.metrics > div) {
-  min-width:0;flex-wrap:wrap;justify-content:flex-start;gap:2px 8px;padding:0;
+#huntResults[data-view-mode="minimal"] #meterMetrics .metrics {
+  display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:2px;padding:0;
 }
-#huntResults[data-view-mode="minimal"] #meterMetrics :is(h3,.metrics span,.metrics strong) {white-space:normal;overflow-wrap:anywhere}
+#huntResults[data-view-mode="minimal"] #meterMetrics .metrics > div {
+  display:flex;align-items:baseline;justify-content:space-between;gap:6px;padding:0;border:0;
+}
+#huntResults[data-view-mode="minimal"] #meterMetrics .metrics strong {text-align:end}
+
+#simpleSupplies:not([hidden]) {
+  display:grid;width:100%;grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr));
+  align-items:center;gap:4px 10px;
+}
+#simpleSupplies #simpleManaFoods {display:contents}
+#simpleSupplies .simpleSupply {min-width:0;margin:0;gap:5px}
+#simpleVitaIcons {display:flex;flex-wrap:wrap;max-width:50%}
 @media (max-width:560px) {
   #main [data-view-mode="minimal"]:where(:not(:has(> #huntDashboard[hidden]))) {
     grid-template-columns:minmax(0,1fr);
