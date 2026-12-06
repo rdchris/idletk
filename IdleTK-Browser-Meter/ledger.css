@@ -933,7 +933,7 @@ body.hidePortraits #combatBreakdown :is(#partyFaces,.shareLegend .shareArt) {vis
   border:1px solid var(--hud-line);border-radius:10px;box-shadow:none;color:#fff1d6;
 }
 .crafterTimers {background:#302219}
-.huntSection {background:#1c1511}
+.huntSection,.arcPanel {background:#1c1511}
 #huntResults:not(:has(> #meterIdle:not([hidden]),
   > #huntDashboard:not([hidden]) [data-hunt-result]:not([hidden]))) {
   display:none;

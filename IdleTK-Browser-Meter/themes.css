@@ -266,7 +266,7 @@
 [data-poet-theme] .overkillSwitch input:checked + .overkillTrack { background: var(--theme-highlight); border-color: var(--theme-highlight); }
 [data-poet-theme] .overkillSwitch input:checked + .overkillTrack::before { background: var(--theme-ink); }
 
-[data-poet-theme] :is(.minimizedPanels, .huntSection, .huntingEncounter, .crafterTimers li, .timerSummaryReadings > div, .reportMetrics > div) {
+[data-poet-theme] :is(.minimizedPanels, .huntSection, .arcPanel, .huntingEncounter, .crafterTimers li, .timerSummaryReadings > div, .reportMetrics > div) {
   background: var(--theme-well);
   color: var(--theme-text);
   border-color: var(--theme-trim);
