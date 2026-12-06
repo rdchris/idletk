@@ -160,11 +160,24 @@ const build7314Names={
   XR:'R6', Zz:'CZ', LNe:'GFe', jde:'Ege', gl:'Pl', i7t:'$Nt', Oe:'Ce', dt:'_t', os:'$t', ke:'ke',
   s8:'LH', zm:'Ub', T_:'up'
 };
-const currentClientBuild='7314107697b7';
+const buildF1b2Names={
+  ...build7314Names, YDe:'s$e', cV:'jZ', Ude:'Dge', Ede:'pge', Lvt:'bOt', Pvt:'gOt', EDe:'BWe',
+  Bz:'yZ', BNe:'XFe', KNe:'qFe', Ade:'uge', Sde:'dge', QNe:'lWe', qNe:'rWe', Nvt:'pOt', Ovt:'_Ot',
+  J$e:'DQe', l0e:'Zge', MV:'iJ', EV:'oJ', y0e:'c1e', H7t:'SDt', bSt:'tNt', FDe:'qWe', KDe:'XWe',
+  Zz:'OZ', LNe:'YFe', jde:'Nge', i7t:'zNt'
+};
+const decemberSiteNames={
+  ...buildBd557SiteNames,'physical-estimate':{I:'E',M:'I',T:'M'},'amber-drops':{O:'P',I:'D'}
+};
+function decemberProfile(names,healHelper){
+  return mappedProfile(names,decemberSiteNames,{...build9f6SiteOverrides,
+    player:{prefix:'recordDamage(e,t){let s='+healHelper+'(this,e,this.scene?.time?.now??0);s>0&&this.applyHeal(s),'}
+  });
+}
+const currentClientBuild='f1b2e63d5109';
 const clientProfiles=new Map([
-  [currentClientBuild,mappedProfile(build7314Names,{
-    ...buildBd557SiteNames,'physical-estimate':{I:'E',M:'I',T:'M'},'amber-drops':{O:'P',I:'D'}
-  },{...build9f6SiteOverrides,player:{prefix:'recordDamage(e,t){let s=pDe(this,e,this.scene?.time?.now??0);s>0&&this.applyHeal(s),'}})],
+  [currentClientBuild,decemberProfile(buildF1b2Names,'gDe')],
+  ['7314107697b7',decemberProfile(build7314Names,'pDe')],
   ['00c2d493a42c',mappedProfile(build00c2Names,{
     ...buildBd557SiteNames,'physical-estimate':{I:'M',M:'I',T:'E'},'amber-drops':{I:'M'}
   },build9f6SiteOverrides)],
@@ -183,7 +196,8 @@ function clientProfile(build,source){
   // An unversioned or retagged bundle may still use an earlier set of bindings.
   if(source)for(const profile of clientProfiles.values()){
     const party=profile.site(probes[0]);
-    if(source.includes(party.prefix+party.anchor))return profile;
+    const player=profile.site(probes.find(site=>site.kind==='player'));
+    if(source.includes(party.prefix+party.anchor)&&source.includes(player.prefix+player.anchor))return profile;
   }
   return clientProfiles.get(currentClientBuild);
 }
