@@ -1,8 +1,8 @@
 // One profile preference keeps the meter, its archive frame and separate windows in sync.
 const panelViewPreference = 'ledger-panel-views';
 const overviewViewKeys = ['damagePanel', 'xpRatePanel', 'xpBarPanel', 'huntTimePanel'];
-const dashboardViewKeys = new Set([...overviewViewKeys, 'crafterTimers', 'lootPanel',
-  'consumablesPanel', 'uptimePanel', 'legendaryPanel', 'combatPanel', 'autoSkillsPanel']);
+const dashboardViewKeys = new Set(['huntResults', 'crafterTimers', 'lootPanel',
+  'consumablesPanel', 'legendaryPanel', 'combatPanel', 'autoSkillsPanel']);
 const dashboardViewModes = [['detailed', 'Detailed'], ['simple', 'Normal'], ['minimal', 'Minimal']];
 const panelViewBindings = new WeakMap();
 
@@ -17,12 +17,20 @@ function readPanelViews() {
       const overrides = Object.fromEntries(Object.entries(saved.overrides ?? {})
         .filter(([key, mode]) => mode !== defaultPanelView(key, saved.base) &&
           (mode === 'simple' || mode === 'detailed' || (dashboardViewKeys.has(key) && mode === 'minimal'))));
+      // Older versions stored the section choice separately on each metric card.
+      if (!Object.hasOwn(saved.overrides ?? {}, 'huntResults')) {
+        const modes = overviewViewKeys.map(key => saved.overrides?.[key] ?? saved.base);
+        if (modes.every(mode => mode === modes[0]) && ['detailed', 'simple', 'minimal'].includes(modes[0]) && modes[0] !== saved.base) {
+          overrides.huntResults = modes[0];
+        }
+      }
+      for (const key of [...overviewViewKeys, 'uptimePanel']) delete overrides[key];
       return {base: saved.base, overrides};
     }
   } catch {}
   const legacy = new Map([
-    ['huntDashboard', overviewViewKeys],
-    ...['crafterTimers', 'lootPanel', 'consumablesPanel', 'uptimePanel', 'legendaryPanel', 'combatPanel']
+    ['huntDashboard', ['huntResults']],
+    ...['crafterTimers', 'lootPanel', 'consumablesPanel', 'legendaryPanel', 'combatPanel']
       .map(key => [key, [key]])
   ]);
   const overrides = {};
@@ -59,7 +67,7 @@ function savePanelViews(next) {
 }
 
 function syncPanelButton(control) {
-  const {panel, label, keys, choices} = panelViewBindings.get(control);
+  const {panels, label, keys, choices} = panelViewBindings.get(control);
   const firstMode = effectivePanelView(keys[0]);
   const mode = keys.every(key => effectivePanelView(key) === firstMode) ? firstMode : 'mixed';
   const detailed = mode === 'detailed';
@@ -69,8 +77,11 @@ function syncPanelButton(control) {
     control.setAttribute('aria-label', (detailed ? 'Show summary for ' : 'Show details for ') + label);
     control.setAttribute('aria-expanded', String(detailed));
   }
-  if (!panel) return;
-  const panelMode = choices ? mode : detailed ? 'detailed' : 'simple';
+  for (const panel of panels) applyPanelMode(panel, choices ? mode : detailed ? 'detailed' : 'simple');
+}
+
+function applyPanelMode(panel, panelMode) {
+  const detailed = panelMode === 'detailed';
   const changed = panel.dataset.viewMode !== panelMode;
   panel.dataset.viewMode = panelMode;
   panel.toggleAttribute('data-simple', !detailed);
@@ -82,11 +93,12 @@ function syncPanelButton(control) {
   }
 }
 
-function bindPanelView(panel, label, {controls = panel?.id, keys = [panel?.id]} = {}) {
+function bindPanelView(panel, label, {controls = panel?.id, keys = [panel?.id], children = []} = {}) {
   const choices = keys.every(key => dashboardViewKeys.has(key));
   const control = document.createElement(choices ? 'div' : 'button');
   control.setAttribute('data-view-toggle', '');
-  if (panel) panel.setAttribute('data-view-panel', '');
+  const panels = panel ? [panel, ...children] : [];
+  for (const target of panels) target.setAttribute('data-view-panel', '');
   if (choices) {
     control.className = 'choiceButtons dashboardViewModes';
     control.setAttribute('role', 'group');
@@ -104,14 +116,16 @@ function bindPanelView(panel, label, {controls = panel?.id, keys = [panel?.id]} 
     control.addEventListener('click', () => setPanelView(keys,
       keys.every(key => effectivePanelView(key) === 'detailed') ? 'simple' : 'detailed'));
   }
-  panelViewBindings.set(control, {panel, label, keys, choices});
+  panelViewBindings.set(control, {panels, label, keys, choices});
   syncPanelButton(control);
-  for (const disclosure of panel?.querySelectorAll(':scope > details[data-view-open]') || []) {
-    disclosure.addEventListener('toggle', () => {
-      if (panel.id !== 'legendaryPanel' && panel.dataset.viewMode === 'detailed') {
-        localStorage.setItem('ledger-disclosure-' + disclosure.id, disclosure.open ? 'open' : 'closed');
-      }
-    });
+  for (const panel of panels) {
+    for (const disclosure of panel.querySelectorAll(':scope > details[data-view-open]')) {
+      disclosure.addEventListener('toggle', () => {
+        if (panel.id !== 'legendaryPanel' && panel.dataset.viewMode === 'detailed') {
+          localStorage.setItem('ledger-disclosure-' + disclosure.id, disclosure.open ? 'open' : 'closed');
+        }
+      });
+    }
   }
   return control;
 }

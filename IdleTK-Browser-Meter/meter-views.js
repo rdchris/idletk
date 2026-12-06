@@ -150,7 +150,11 @@ let settingsOpenedFromLive=false;
 const minimizedPreference='ledger-minimized-panels',minimizedRow=$('minimizedPanels');
 let dashboardPanelPreferences=new Map();
 const emptyDashboardPanels=new Set();
-$('huntViewControl').append(bindPanelView($('huntResults'),'Hunt Results',{controls:'meterMetrics',keys:overviewViewKeys}));
+const huntResults=$('huntResults');
+const huntResultPanels=[...huntResults.querySelectorAll('[data-dashboard-panel]')];
+$('huntViewControl').append(bindPanelView(huntResults,'Hunt Results',{
+  controls:huntResultPanels.map(panel=>panel.id).join(' '),children:huntResultPanels
+}));
 window.addEventListener('storage',event=>{
   if(event.key?.startsWith('ledger-tracked-')||event.key===null)redrawMeterPreferences();
 });
@@ -175,7 +179,7 @@ const panelControls=[...document.querySelectorAll('[data-dashboard-panel]')].map
   }
   const actions=header.querySelector(':scope > .dashboardPanelActions')||document.createElement('div');
   actions.className='dashboardPanelActions';
-  actions.append(bindPanelView(panel,label));
+  if(!huntResultPanels.includes(panel))actions.append(bindPanelView(panel,label));
   const configure=widgetConfigureButton(panel,label);
   if(configure)actions.append(configure);
   actions.append(minimize);

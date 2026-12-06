@@ -32,8 +32,7 @@ test('Simple is the default and older explicit Detailed choices are preserved by
     ['ledger-simple-huntDashboard', 'false'],
     ['ledger-simple-combatPanel', 'true']
   ]));
-  assert.equal(view.mode('damagePanel'), 'detailed');
-  assert.equal(view.mode('xpRatePanel'), 'detailed');
+  assert.equal(view.mode('huntResults'), 'detailed');
   assert.equal(view.mode('combatPanel'), 'simple');
   assert.equal(view.mode('history'), 'simple');
 });
@@ -64,4 +63,16 @@ test('each window merges a widget change with preferences saved by another windo
   assert.deepEqual(archive.read(), {
     base: 'simple', overrides: {crafterTimers: 'detailed', reportPartyPanel: 'detailed'}
   });
+});
+
+test('Hunt Results preserves a shared legacy mode and falls back to the base for mixed cards', () => {
+  const cards = ['damagePanel', 'xpRatePanel', 'xpBarPanel', 'huntTimePanel'];
+  const overrides = Object.fromEntries(cards.map(key => [key, 'minimal']));
+  const stored = () => new Map([[preference, JSON.stringify({base: 'simple', overrides})]]);
+  assert.equal(windowForPanelViews(stored()).mode('huntResults'), 'minimal');
+  overrides.damagePanel = 'detailed';
+  const view = windowForPanelViews(stored());
+  assert.equal(view.mode('huntResults'), 'simple');
+  view.apply(['huntResults'], 'minimal');
+  assert.deepEqual(view.read().overrides, {huntResults: 'minimal'});
 });

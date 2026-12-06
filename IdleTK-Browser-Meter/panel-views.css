@@ -39,7 +39,6 @@
 }
 #meterMetrics > section:not([data-view-mode="minimal"]) .metrics span {line-height:1.4}
 #meterMetrics > section:not([data-view-mode="minimal"]) .metrics strong {line-height:1.2}
-#meterMetrics > section:not([data-view-mode="minimal"]) .choiceButtons > button {padding-inline:4px}
 .timerSummaryReadings b img,.compactIdentity img {width:32px;height:32px;flex:none;object-fit:contain;image-rendering:pixelated;vertical-align:middle;margin-inline-end:4px}
 .compactIdentity {display:flex;align-items:center;min-width:0;gap:4px}
 .meter.hidePortraits .compactIdentity img {display:none}
