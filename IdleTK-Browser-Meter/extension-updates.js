@@ -22,6 +22,7 @@
       <h2 id="updateTitle">Extension updates</h2>
       <p>GitHub · <a href="https://github.com/rdchris/idletk/tree/main" target="_blank" rel="noopener noreferrer">rdchris/idletk</a> · main</p>
       <p id="extensionUpdateStatus" role="status"></p>
+      <img id="unsupportedPlayer" hidden alt="">
       <div class="extensionUpdateActions">
         <button type="button" id="extensionDownload" hidden>Download ZIP</button>
         <button type="button" id="extensionRetry" hidden>Try again</button>
@@ -43,6 +44,8 @@
   const status = document.getElementById('extensionUpdateStatus');
   const download = document.getElementById('extensionDownload');
   const retry = document.getElementById('extensionRetry');
+  const player = document.getElementById('unsupportedPlayer');
+  let unsupported = false, portrait = null;
   const controls = [button, retry, download, ...form.elements];
   let token, available, staged, busy = false;
   let canInstall = false;
@@ -62,7 +65,7 @@
   function render(message) {
     button.classList.toggle('updateAvailable', Boolean(staged || available));
     download.hidden = Boolean(staged || !available);
-    retry.hidden = !token && !staged;
+    retry.hidden = !unsupported && !token && !staged;
     status.textContent = message;
   }
 
@@ -104,6 +107,7 @@
   }
 
   async function check() {
+    player.hidden = true;
     const onDisk = await diskVersion();
     staged = newer(onDisk, running) ? onDisk : null;
     available = null;
@@ -165,6 +169,7 @@
   async function updateAndReconnect(nativeAllowed) {
     const version = await check();
     if (!version) return;
+    if (unsupported && !available && !staged) return showNoUpdate();
     if (available) {
       if (!canInstall) return render('Version ' + version + ' is available. Download the ZIP to install it on this computer.');
       if (!await nativeAllowed && !await chrome.permissions.contains(nativePermission)) {
@@ -184,6 +189,49 @@
       return updateAndReconnect(nativeAllowed);
     }, 'Checking GitHub for updates…');
   }
+
+  function showNoUpdate() {
+    retry.textContent = 'Check again';
+    dialog.removeAttribute('data-update-needed');
+    render('No Poet companion update available for this version of Idletk');
+    if (portrait) {
+      player.src = portrait.image;
+      player.alt = portrait.name + ' using the crying emote (B)';
+      player.hidden = false;
+    }
+  }
+
+  window.addEventListener('idletk-unsupported-client', async event => {
+    unsupported = true;
+    portrait = event.detail.portrait;
+    button.classList.add('unsupportedUpdate');
+    button.textContent = 'Update Poet companion';
+    retry.textContent = 'Check again';
+    retry.hidden = false;
+    dialog.setAttribute('data-update-needed','');
+    if (!dialog.open) dialog.showModal();
+    await initialized;
+    if (!unsupported) return;
+    run(async () => {
+      const version = await check();
+      if (!unsupported || !version) return;
+      if (!staged && !available) return showNoUpdate();
+      render('Poet companion '+version+' is available.');
+      retry.textContent = 'Update Poet companion';
+    }, 'Checking for a Poet companion update…');
+  });
+  window.addEventListener('idletk-capture-connected', () => {
+    if (!unsupported) return;
+    unsupported = false;
+    portrait = null;
+    player.hidden = true;
+    player.removeAttribute('src');
+    dialog.removeAttribute('data-update-needed');
+    button.classList.remove('unsupportedUpdate');
+    button.textContent = 'Update';
+    retry.textContent = 'Try again';
+    if (dialog.open) dialog.close();
+  });
 
   button.onclick = () => {
     dialog.showModal();
@@ -212,7 +260,7 @@
     setTimeout(() => URL.revokeObjectURL(url), 60000);
     render('ZIP downloaded. Install it into your existing unpacked folder, then reload the extension.');
   }, 'Downloading ZIP…');
-  run(async () => {
+  const initialized = run(async () => {
     const [settings, platform] = await Promise.all([chrome.storage.local.get(storageKey), chrome.runtime.getPlatformInfo()]);
     token = settings[storageKey];
     form.elements.token.value = token || '';

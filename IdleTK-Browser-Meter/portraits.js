@@ -123,6 +123,21 @@ function readRosterArt(weaponInfo,emoteChoices,prepareEmoteAtlas){
       portraitItem,kit:(a._kit||[]).filter(k=>!a._kitDisabled?.has(k.id)).map(k=>k.label).join(' / '),weapon:a._weaponProc?.key||a._weaponPassive?.key||'',passive:a._weaponPassive?.summary||''};
   });
 }
+// A failed capture has no scene tracker. Read the player from the attached
+// tab's live Phaser game, then release the temporary debugger handles.
+async function unsupportedPlayerPortrait(){
+  const objectGroup='unsupported-portrait-'+crypto.randomUUID();
+  try{
+    const {result}=await cmd('Runtime.evaluate',{expression:'globalThis.Phaser?.Game?.prototype',objectGroup});
+    if(!result.objectId)return null;
+    const {objects}=await cmd('Runtime.queryObjects',{prototypeObjectId:result.objectId,objectGroup});
+    const reply=await cmd('Runtime.callFunctionOn',{objectId:objects.objectId,returnByValue:true,
+      functionDeclaration:'function(){for(const game of this){const s=game.scene?.keys?.GameScene;if(!s?.sys?.isActive()||!s.player?.name)continue;return ('+readRosterArt.toString()+').call(s,null,[[s.player.name,"SAD"]])[0]||null}return null}'});
+    const art=reply.result?.value;
+    return art?.emote==='SAD'&&art.image?.startsWith('data:image/png;base64,')?art:null;
+  }catch{return null}
+  finally{await cmd('Runtime.releaseObjectGroup',{objectGroup}).catch(()=>{})}
+}
 let artBusy=false,artRetryAfter=0,partyArt=null;
 function observePartyArt(roster,needsHuntArt=false){
   if(!ready)return;

@@ -1256,6 +1256,12 @@ body>header img {width:28px;height:28px}
   margin-inline-start:5px; border-radius:50%; background:#f0bf72; vertical-align:2px;
 }
 .extensionUpdateDialog { width:min(420px,calc(100% - 24px)); padding:16px; }
+.extensionUpdateButton.unsupportedUpdate,.extensionUpdateDialog[data-update-needed] #extensionRetry {border-color:#ffc263;color:#ffe2a1}
+@media (prefers-reduced-motion:no-preference) {
+  .extensionUpdateButton.unsupportedUpdate,.extensionUpdateDialog[data-update-needed] #extensionRetry {animation:companionUpdatePulse 1.6s ease-in-out infinite alternate}
+  @keyframes companionUpdatePulse {to {box-shadow:0 0 0 2px #e0a03d;background-color:#69421c}}
+}
+#unsupportedPlayer:not([hidden]) {display:block;margin:8px auto;height:84px;width:auto;image-rendering:pixelated}
 .extensionUpdateDialog h2 { padding:0; border:0; background:none; }
 .extensionUpdateDialog p { line-height:1.5; overflow-wrap:anywhere; }
 .extensionUpdateDialog a { color:#f0bf72; }

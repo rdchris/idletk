@@ -244,7 +244,14 @@ async function connect(){
     tracksRawGold=plan.sites.some(site=>site.kind==='raw-gold');
     tracksGatheredGold=tracksRawGold&&plan.sites.some(site=>site.kind==='loot-gold');
     ready=true;newHuntIdentity();resetLiveHunt();began=0;startTimer();pending=false;controls();status('Live · collecting combat events');pollHunt();sampleGameHeap(token);
-  }catch(e){await disconnect('Connection stopped · '+e.message)}
+    window.dispatchEvent(new Event('idletk-capture-connected'));
+  }catch(e){
+    const unsupported=/^(Unsupported client source at |Could not identify recruit skill dispatch|No matching trace location for |Trace location mismatch)/.test(e.message);
+    const portrait=unsupported&&connected?await unsupportedPlayerPortrait():null;
+    if(token!==generation)return;
+    await disconnect('Connection stopped · '+e.message);
+    if(unsupported)window.dispatchEvent(new CustomEvent('idletk-unsupported-client',{detail:{portrait}}));
+  }
 }
 $('connect').onclick=connect;
 $('disconnect').onclick=()=>disconnect('Totals retained.');

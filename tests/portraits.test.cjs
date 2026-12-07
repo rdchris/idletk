@@ -89,6 +89,28 @@ test('Bored combines the player’s dyed emote head with the unarmed body', () =
   ]);
 });
 
+test('unsupported capture renders the active player’s Sad pose and releases all debugger handles', async () => {
+  const {env,draws}=artContext('data:image/png;base64,sad');
+  const texture=sprite('emote_51',20,6,23,17,'SAD_0').texture;
+  texture.customData={meta:{pivot:{x:32,y:32},cell:{w:65,h:65}}};
+  const scene={sys:{isActive:()=>true},player:{name:'Current',hairId:51,hairDye:4,paperDoll:{
+    _appearance:{body:{framePrefix:'body'},head:{}},_body:sprite('body',13,10,38,55)
+  }},textures:{exists:key=>key==='emote_51_h4',get:()=>texture}};
+  const group='unsupported-portrait-test',calls=[];
+  Object.assign(env,{crypto:{randomUUID:()=>'test'},cmd:async(method,params)=>{
+    calls.push(method);
+    if(method==='Runtime.callFunctionOn')return {result:{value:vm.runInContext('('+params.functionDeclaration+')',env)
+      .call([{scene:{keys:{GameScene:scene}}}])}};
+    assert.equal(params.objectGroup,group);
+    if(method==='Runtime.queryObjects')return {objects:{objectId:'games'}};
+    if(method==='Runtime.evaluate')return {result:{objectId:'prototype'}};
+  }});
+  const art=await env.unsupportedPlayerPortrait();
+  assert.equal(art.name,'Current');assert.equal(art.emote,'SAD');
+  assert.deepEqual(draws.map(draw=>draw[0]),['body','emote_51']);
+  assert.equal(calls.at(-1),'Runtime.releaseObjectGroup');
+});
+
 test('Celebrate uses the game’s body and head pose without replacing standing equipment art', () => {
   const {env, draws} = artContext('face', 'celebrating', 'standing');
   const body = sprite('body', 13, 10, 38, 55, 'WALK_DOWN_WEAPON_0');
