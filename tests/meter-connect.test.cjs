@@ -47,7 +47,7 @@ async function tryConnection(url, targets) {
   const context = vm.createContext({
     URL, URLSearchParams, crypto, GAME_ORIGIN: game, location: {search: '?tab=17'},
     document: {getElementById: id => elements[id]}, window: {addEventListener() {}},
-    caveMaps: new Map(), roomNames: new Map(), caveTitles: new Map(), sentryMaps: new Set(), stopTimer() {},
+    endPalaceAttempt() {}, caveMaps: new Map(), roomNames: new Map(), caveTitles: new Map(), sentryMaps: new Set(), stopTimer() {},
     chrome: {
       tabs: {get: async () => ({id: 17, url}), getCurrent: async () => ({id: 5})},
       runtime: {onMessage: event},

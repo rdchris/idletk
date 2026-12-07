@@ -555,6 +555,7 @@ function draw(force=false){
   const sec=Math.floor(time/1000);
   if(!force&&!updated&&sec===sampleSecond)return;
   updated=false;sampleSecond=sec;
+  if(typeof drawPalace==='function')drawPalace();
   const hasHunt=Boolean(live.elapsed||live.rows.size||live.people.size);
   const idle=ready?!activeCave&&!live.rows.size:!hasHunt;
   $('meterIdle').hidden=!idle;

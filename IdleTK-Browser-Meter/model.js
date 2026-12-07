@@ -120,7 +120,7 @@ function healthCreditSites(source,profile,location){
   function add(index,call,target,amount,after){
     const site=credits.length,loc=location(index);
     credits.push({kind:'target-hp',location:loc,anchor:call,
-      action:'tracker.health={site:'+site+',damage:'+amount+',effective:Math.max(0,Math.min('+amount+','+
+      action:'tracker.health={site:'+site+',mob:'+target+',damage:'+amount+',effective:Math.max(0,Math.min('+amount+','+
         target+'.currentHp'+(after?'+'+amount:'')+'))}'});
   }
   const debit=/([\w$]+)\.currentHp-=([\w$]+),(?:\1\.aggroFromHit\?\.\(\),)?([\w$]+(?:(?:\?\.|\.)[\w$]+)*(?:\?\.)?\([^()]*\))/g;

@@ -82,7 +82,7 @@ function readXpBar(player,system){
 }
 const xpBarReader='player=>('+readXpBar.toString()+')(player,pt)';
 const trialGearReader=typeof readTrialGear==='function'?'('+readTrialGear.toString()+')':'null';
-const roomProbe={kind:'room-ready',prefix:'s("remaining scene setup"),',anchor:'a(this._mapId)',when:'this.player',args:'JSON.stringify(('+readHuntState.toString()+').call(this,'+weaponReader+','+xpBarReader+',null,null,'+trialGearReader+')),JSON.stringify(('+gameRoomInfo.toString()+')(this,ke,Oe,en))'};
+const roomProbe={kind:'room-ready',prefix:'s("remaining scene setup"),',anchor:'a(this._mapId)',when:'this.player',args:'JSON.stringify(('+readHuntState.toString()+').call(this,'+weaponReader+','+xpBarReader+',null,null,'+trialGearReader+')),JSON.stringify({...('+gameRoomInfo.toString()+')(this,ke,Oe,en),palace:tracker.palace(this,null,true)})'};
 function receiveRoom(observed,info){
   if(!observed||observed.room==='|')return;
   const player=observed.roster[0];
@@ -101,6 +101,7 @@ function receiveRoom(observed,info){
   }
   observed.wayfareTracked=plan.sites.some(s=>s.kind==='wayfare-cast');
   journalState(observed);syncLiveRoster(observed.roster);
+  if(typeof observePalaceRoom==='function')observePalaceRoom(info,observed.roster);
   if(activeCave && globalThis.localStorage)rememberBestHuntReference(huntId,observed.room,currentCaveTitle(),observed);
   if(activeCave && typeof observeTrialFrame==='function'){
     const time=elapsed(),totals=sentryPartyTotals(time);
@@ -252,7 +253,7 @@ async function pollHunt(){
   try{
     const priorRoom=context,priorEpoch=roomEpoch;
     const tracker='globalThis['+JSON.stringify(tag)+']';
-    const expression='(()=>{const t='+tracker+',s=t?.scene?.();if(!s?.player||!s.sys.isActive()||s._mapLoadFailed)return null;return [('+readHuntState.toString()+').call(s,t.weaponInfo,t.xpBarFor,('+readExpCharms.toString()+'),t.mealSupplyFor,'+trialGearReader+',t.readWakingEye),t.roomInfo(s),t.readCrafters?.(s),t.xpCharmBonusFor?.(s.player),'+cooldownPollExpression()+']})()';
+    const expression='(()=>{const t='+tracker+',s=t?.scene?.();if(!s?.player||!s.sys.isActive()||s._mapLoadFailed)return null;return [('+readHuntState.toString()+').call(s,t.weaponInfo,t.xpBarFor,('+readExpCharms.toString()+'),t.mealSupplyFor,'+trialGearReader+',t.readWakingEye),{...t.roomInfo(s),palace:t.palace(s,null,true)},t.readCrafters?.(s),t.xpCharmBonusFor?.(s.player),'+cooldownPollExpression()+']})()';
     const result=await cmd('Runtime.evaluate',{expression,returnByValue:true});
     const observation=result.result?.value;
     if(token!==generation)return;

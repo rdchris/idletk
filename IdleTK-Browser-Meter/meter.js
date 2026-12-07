@@ -61,7 +61,7 @@ function clearSession(){
     live.lastLocation={room:context,cave:currentCaveTitle()};
     stopTimer();journalStop();
   }
-  sceneProbeId='';caveMaps.clear();roomNames.clear();caveTitles.clear();sentryMaps.clear();stopTimer();
+  endPalaceAttempt();sceneProbeId='';caveMaps.clear();roomNames.clear();caveTitles.clear();sentryMaps.clear();stopTimer();
   ready=false;connected=false;pending=false;found=null;scriptId='';plan=null;state={};generation++;
 }
 async function disconnect(reason){
@@ -128,7 +128,7 @@ chrome.debugger?.onEvent.addListener((t,method,p)=>{
   if(['spell-credit','spite-credit','wind-credit','chorus-credit','swing-credit','charge-credit','physical-credit'].includes(values[1])){
     state.support={actor:values[2],amount:values[3],shares:values[1]==='spell-credit'&&!values[5]&&!plan.directProcCall(frames,scriptId)?'':values[4],chargeAt:values[1]==='charge-credit'?values[5]:null,caller:frames.find(f=>f.scriptId===scriptId)?.functionName};return
   }
-  const health=['party','player'].includes(values[1])?values.splice(-2):[];
+  const health=['party','player'].includes(values[1])?values.splice(-3):[];
   const hit=inspectEvent(values[1],values.slice(2),frames,state,plan,scriptId);
   if(hit){
     const pending=state.support;state.support=null;
@@ -145,6 +145,7 @@ chrome.debugger?.onEvent.addListener((t,method,p)=>{
     if(hit.side==='Outgoing'){
       const hp=verifiedHitHealth(plan.healthSites,health[0],health[1],frames,scriptId);
       allocateEffectiveDamage(rows,hp,hit.amount);
+      if(health[2])recordPalaceHit(JSON.parse(health[2]),rows,hp!==null);
     }
     for(const row of rows){
       if(journalHit(row)===false)continue;
@@ -195,7 +196,7 @@ async function connect(){
     const trackerKey=JSON.stringify(tag);
     const tracker='globalThis['+trackerKey+']';
     await cmd('Runtime.evaluate',{expression:'('+removeStaleTrackers.toString()+')();'+tracker+'=('+buildSupportTracker.toString()+')((actor,key)=>console.debug('+trackerKey+',"buff-cast",actor,key),('+createMobDebuffReader.toString()+')());'+
-      tracker+'.hits=('+createHitReader.toString()+')();'+tracker+'.emit=(...args)=>console.debug('+trackerKey+',...args);'+tracker+'.activations=('+makeActivationObserver.toString()+')('+tracker+'.emit);'+tracker+'.huntDrops='+reportHuntDrops.toString()+';void 0'});
+      tracker+'.palace=('+makePalaceReader.toString()+')();'+tracker+'.hits=('+createHitReader.toString()+')();'+tracker+'.emit=(...args)=>console.debug('+trackerKey+',...args);'+tracker+'.activations=('+makeActivationObserver.toString()+')('+tracker+'.emit);'+tracker+'.huntDrops='+reportHuntDrops.toString()+';void 0'});
 
     const locationsToTrace=new Map();let vitaFoodTraced=false;
     for(const p of plan.sites){
@@ -209,7 +210,8 @@ async function connect(){
       let trace=p.action||('if('+p.when+')console.debug('+trackerKey+','+JSON.stringify(p.kind)+','+args+')');
       if(p.kind==='party'||p.kind==='player'){
         trace='if('+p.when+'){const hp=tracker.health;tracker.health=null;console.debug('+trackerKey+','+
-          JSON.stringify(p.kind)+','+args+',hp?.site??-1,hp?.damage===e?hp.effective:null)}';
+          JSON.stringify(p.kind)+','+args+',hp?.site??-1,hp?.damage===e?hp.effective:null,tracker.palace('+
+          (p.kind==='party'?'n._scene':'this.scene')+',hp?.mob,false))}';
       }
       if(['spell-credit','spite-credit','wind-credit','chorus-credit','swing-credit','charge-credit','physical-credit'].includes(p.kind)){
         // Send the extra debugger message only when this hit has support to transfer.
