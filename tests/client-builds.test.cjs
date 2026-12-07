@@ -22,18 +22,30 @@ test('build profiles select their own recruit credit function and Wind Master re
 
 test('unversioned and retagged bundles use the matching party profile', () => {
   const probe = vm.runInContext('probes[0]', meter);
-  for (const [id,helper] of [['722672a1fed8','kk'],['00dd2ff6f25e','Ek'],['c316a79ef396','Lk'],['90eec88e5d79','P2'],['9f6aeea5afea','fx'],['bd557f63090e','Dx'],['aa4fe554f42e','jx'],['00c2d493a42c','Qx'],['7314107697b7','uv'],['f1b2e63d5109','uv']]) {
+  for (const [id,helper] of [['722672a1fed8','kk'],['00dd2ff6f25e','Ek'],['c316a79ef396','Lk'],['90eec88e5d79','P2'],['9f6aeea5afea','fx'],['bd557f63090e','Dx'],['aa4fe554f42e','jx'],['00c2d493a42c','Qx'],['7314107697b7','uv'],['f1b2e63d5109','uv'],['ea86289d086c','_v'],['c050a5a5c018','Av']]) {
     const source = 'function '+helper+'(n,e,t=n?._scene?.time?.now??0){let s=Number(e)||0';
     const profile = meter.clientProfile(id);
     assert.equal(profile.site(probe).prefix+profile.site(probe).anchor, source);
     const player = profile.site(vm.runInContext("probes.find(site=>site.kind==='player')", meter));
     for (const build of ['future-build', null]) assert.equal(meter.clientProfile(build, source+';'+player.prefix+player.anchor), profile);
   }
-  assert.equal(meter.clientProfile(null).code('kk'), '_v');
+  assert.equal(meter.clientProfile(null).code('kk'), 'Av');
   const swing=meter.clientProfile('ea86289d086c').site(vm.runInContext("supportSites.find(p=>p.kind==='physical-estimate')",meter));
   assert.equal(swing.prefix+swing.anchor,'E=k*b*w*g*h*v*T*M,I=n.applyDefenseModifiers(E,t,s)');
   assert.equal(meter.clientProfile('c316a79ef396').code('O,I', 'amber-drops'), 'I,C');
   assert.equal(meter.clientProfile('90eec88e5d79').code('O,I', 'amber-drops'), 'C,I');
+});
+
+test('December 7 client uses the awarded XP, rolled loot, and pre-defense swing damage', () => {
+  const profile = meter.clientProfile('c050a5a5c018');
+  const xp = profile.site(vm.runInContext('killXpProbe', meter));
+  assert.equal(xp.anchor, 'recordXp(g)');
+  assert.equal(xp.args.split(',')[0], 'g');
+  const loot = profile.site(meter.insightSites().find(site=>site.kind==='amber-drops'));
+  assert.equal(loot.anchor, 'this.noteKeyGrants(N),E&&this.addChatMessage');
+  assert.match(loot.action, /,O,\{/);
+  const swing = profile.site(vm.runInContext("supportSites.find(p=>p.kind==='physical-estimate')", meter));
+  assert.equal(swing.prefix+swing.anchor, 'R=k*g*w*b*h*v*M*T,I=n.applyDefenseModifiers(R,t,s)');
 });
 
 test('the December clients trace player damage and report the rolled loot array', () => {

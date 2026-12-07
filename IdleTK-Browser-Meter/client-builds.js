@@ -184,9 +184,27 @@ function decemberProfile(names,healHelper,locals=decemberSiteNames){
     player:{prefix:'recordDamage(e,t){let s='+healHelper+'(this,e,this.scene?.time?.now??0);s>0&&this.applyHeal(s),'}
   });
 }
-const currentClientBuild='ea86289d086c';
+const buildC050Names={
+  ...buildEa86Names, kk:'Av', Dw:'H2', y_:'dp', ou:'k0', YDe:'xGe', wn:'Rn', cV:'gJ', Pm:'Hg',
+  Ude:'M1e', Fr:'xi', Bm:'Kg', n7:'OT', ts:'Rt', en:'Gs', pt:'mt', Ft:'Wt', ro:'Io', yh:'of',
+  E1:'a3', RDe:'_B', zm:'Qg', Ede:'l1e', Pvt:'dDt', ZS:'vT', VL:'aB', EDe:'aGe', Bz:'YZ',
+  BNe:'p$e', KNe:'m$e', pf:'ad', Ho:'Zo', C_:'Sp', Bo:'Jo', B1:'y3', h7:'BT', T1:'n3', A1:'s3',
+  X7:'T5', D1:'m3', kr:'Yr', p7:'GT', m8:'AB', Dn:'Pn', g2:'kx', r7:'PT', j0:'Nu', H1:'b3',
+  j4:'eC', l7:'vx', k2:'Ax', Um:'Xg', h4:'_6', T2:'Ix', l0e:'Y1e', MV:'NJ', EV:'OJ', bV:'Z6',
+  y0e:'aye', H_:'Cp', xa:'Fa', Y0:'Du', H7t:'b8t', z1:'R3', bSt:'XDt', Ms:'Ms', FDe:'mGe',
+  KDe:'pGe', IL:'FH', T_:'yp', R1:'h3', qL:'iB', ld:'c0', F0:'Ru', XR:'Q6', s8:'dB', Zz:'oJ',
+  LNe:'d$e', jde:'T1e', gl:'Fl', i7t:'WLt', Oe:'Ne', dt:'dt', os:'Yt', ke:'xe', Lvt:'fDt',
+  Ade:'i1e', Sde:'o1e', QNe:'E$e', qNe:'M$e', Nvt:'cDt', Ovt:'lDt', J$e:'gJe'
+};
+const currentClientBuild='c050a5a5c018';
 const clientProfiles=new Map([
-  [currentClientBuild,decemberProfile(buildEa86Names,'vDe',{
+  [currentClientBuild,decemberProfile(buildC050Names,'ALe',{
+    ...decemberSiteNames,'heal-player':{g:'b'},'wind-master':{g:'b'},'poet-retribution':{g:'b'},
+    'poet-requiem':{g:'b',b:'g'},'poet-requiem-effect':{g:'b',b:'g'},'poet-awe':{g:'b',b:'g'},
+    'physical-estimate':{I:'R',M:'I',b:'g',g:'b',A:'M'},'amber-drops':{O:'N',R:'E',I:'O'},
+    'hunt-xp':{b:'g'}
+  })],
+  ['ea86289d086c',decemberProfile(buildEa86Names,'vDe',{
     ...decemberSiteNames,'physical-estimate':{...decemberSiteNames['physical-estimate'],A:'T'}
   })],
   ['f1b2e63d5109',decemberProfile(buildF1b2Names,'gDe')],
