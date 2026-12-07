@@ -119,7 +119,14 @@ async function withGameScene(reader,options=null){
   if(data.exceptionDetails)throw Error('Scene read unavailable');
   return data.result?.value;
 }
-function readHuntState(weaponInfo,xpBarFor,charmBalanceFor,mealSupplyFor,trialGearFor){
+// Use the same unlock test and character-scoped preference as the game's auto-claim path.
+function wakingEyeBinding(source){
+  const pattern=/([\w$]+)\.sentryAutoClickUnlocked\(this\.player\)&&([\w$]+)\(\)&&this\._sentryNpc===/g;
+  const match=pattern.exec(source);
+  return match&&!pattern.exec(source)?
+    'tracker.readWakingEye=p=>'+match[1]+'.sentryAutoClickUnlocked(p)?('+match[2]+'()?"on":"off"):"locked";':'';
+}
+function readHuntState(weaponInfo,xpBarFor,charmBalanceFor,mealSupplyFor,trialGearFor,readWakingEye){
   const scene=this;
   if(!scene)return null;
   const p=scene.player,actors=[p,...(scene._troopAllies||[]).filter(a=>a._isRecruit)];
@@ -233,7 +240,10 @@ function readHuntState(weaponInfo,xpBarFor,charmBalanceFor,mealSupplyFor,trialGe
     }) : null;
   const totem=p.threadPerks?.auto_ultimate>0 && typeof p.wakingTotemOff==='boolean' ?
     {on:!p.wakingTotemOff,role:p.baseClass} : null;
-  return {timerReminders:{skills,totem},targetRules,trialGear,partyMode,trialRemaining:scene.sentryTimeRemaining,...inventoryFoods(),mealSupply:mealSupplyFor?.(p),roster,bags,bagsKnown,bagInventory,bagItems,control,heldControl,targetFrame,rawWill:p._preCapStats?.will,maxVita:p.maxHp,expCharms:charmBalanceFor?.(p),xpBar:xpBarFor?.(p),name:p.name,level:p.level,ascension:p.ascensionCount,current:p.mana,max:p.maxMana,stamp:scene._sentryRoomTick?scene._sentryDeadlineWall||0:0,
+  const huntSettings={eye:readWakingEye?.(p)??'unknown',cycle:scene.caveCycleEnabled,
+    sentry:scene.caveCycleWaitForSentry,boss:scene.caveCycleStopForBoss,
+    immortal:scene.caveCycleWaitForImmortal,chest:scene.caveCycleWaitForChest};
+  return {timerReminders:{skills,totem,huntSettings},targetRules,trialGear,partyMode,trialRemaining:scene.sentryTimeRemaining,...inventoryFoods(),mealSupply:mealSupplyFor?.(p),roster,bags,bagsKnown,bagInventory,bagItems,control,heldControl,targetFrame,rawWill:p._preCapStats?.will,maxVita:p.maxHp,expCharms:charmBalanceFor?.(p),xpBar:xpBarFor?.(p),name:p.name,level:p.level,ascension:p.ascensionCount,current:p.mana,max:p.maxMana,stamp:scene._sentryRoomTick?scene._sentryDeadlineWall||0:0,
     room:String(scene._mapId||'')+'|'+String(scene._sentryRoomTick?(scene._sentryReturnMapId||'Sentry'):'')};
 }
 async function pollHunt(){
@@ -242,7 +252,7 @@ async function pollHunt(){
   try{
     const priorRoom=context,priorEpoch=roomEpoch;
     const tracker='globalThis['+JSON.stringify(tag)+']';
-    const expression='(()=>{const t='+tracker+',s=t?.scene?.();if(!s?.player||!s.sys.isActive()||s._mapLoadFailed)return null;return [('+readHuntState.toString()+').call(s,t.weaponInfo,t.xpBarFor,('+readExpCharms.toString()+'),t.mealSupplyFor,'+trialGearReader+'),t.roomInfo(s),t.readCrafters?.(s),t.xpCharmBonusFor?.(s.player),'+cooldownPollExpression()+']})()';
+    const expression='(()=>{const t='+tracker+',s=t?.scene?.();if(!s?.player||!s.sys.isActive()||s._mapLoadFailed)return null;return [('+readHuntState.toString()+').call(s,t.weaponInfo,t.xpBarFor,('+readExpCharms.toString()+'),t.mealSupplyFor,'+trialGearReader+',t.readWakingEye),t.roomInfo(s),t.readCrafters?.(s),t.xpCharmBonusFor?.(s.player),'+cooldownPollExpression()+']})()';
     const result=await cmd('Runtime.evaluate',{expression,returnByValue:true});
     const observation=result.result?.value;
     if(token!==generation)return;

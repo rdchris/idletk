@@ -139,7 +139,7 @@ test('auto skills retain confirmed settings through scene gaps and reset on reco
 });
 
 test('auto skills reappear when a watched skill needs attention and minimize when it clears',()=>{
-  const rail={dataset:{},replaceChildren(...children){this.children=children}};
+  const rail={dataset:{},replaceChildren(...children){this.children=children},prepend(child){this.children.unshift(child)}};
   const restore={},status={},summary={setAttribute(){}},count={},names={},storage=new Map();
   const states=[],notices=[];
   const ctx=vm.createContext({
@@ -179,6 +179,16 @@ test('auto skills reappear when a watched skill needs attention and minimize whe
   restore.onclick();
   assert.deepEqual(states.at(-1),['autoSkillsPanel',false]);
 
+  const huntSettings={eye:'on',cycle:true,sentry:true,boss:false,chest:true,immortal:false};
+  ctx.updateTimerReminders({skills:[{id:'heal',auto:true}],huntSettings});
+  assert.equal(summary.hidden,false);
+  assert.equal(count.textContent,'Auto skills OK');
+  assert.equal(names.textContent,'Waking Eye on · Cycling on · Wait: Sentry, Chest');
+  assert.equal(rail.dataset.alert,'off');
+  assert.deepEqual(states.at(-1),['autoSkillsPanel',false]);
+  ctx.updateTimerReminders({...disabled,huntSettings:{...huntSettings,eye:'off',sentry:false,boss:true}});
+  assert.equal(names.textContent,'Waking Eye off · Cycling on · Wait: Boss, Chest · Heal');
+  assert.equal(count.textContent,'1 off');
   ctx.updateTimerReminders({skills:[{id:'heal',auto:true}]});
   assert.deepEqual(states.at(-1),['autoSkillsPanel',true]);
 });

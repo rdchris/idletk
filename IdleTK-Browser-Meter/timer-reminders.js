@@ -62,9 +62,9 @@ function observeAutoSkills(reading,session){
   if(session!==skillSession){
     skillSession=session;skillSnapshot=null;pendingSkillState=null;
   }
-  if(!Array.isArray(reading?.skills))return;
-  const skills=reading.skills.map(({id,auto})=>({id,auto})).sort((a,b)=>a.id.localeCompare(b.id));
-  const next={skills,totem:reading.totem};
+  if(!Array.isArray(reading?.skills)&&!reading?.huntSettings)return;
+  const skills=reading.skills?.map(({id,auto})=>({id,auto})).sort((a,b)=>a.id.localeCompare(b.id));
+  const next={skills,totem:reading.totem,huntSettings:reading.huntSettings};
   const signature=JSON.stringify(next);
   if(!skillSnapshot||signature===pendingSkillState)skillSnapshot=next;
   pendingSkillState=signature;
@@ -96,6 +96,15 @@ function showAutoSkillNotice(names,animated){
   setTimeout(()=>notice.remove(),4000);
 }
 
+function huntSettingsText(settings){
+  if(!settings)return '';
+  const {eye,cycle}=settings;
+  const waits=[['sentry','Sentry'],['boss','Boss'],['immortal','Immortal'],['chest','Chest']];
+  const waiting=waits.flatMap(([key,label])=>settings[key]===true?[label]:typeof settings[key]!=='boolean'?[label+' ?']:[]);
+  return ['Waking Eye '+eye,'Cycling '+(cycle===true?'on':cycle===false?'off':'unknown'),
+    'Wait: '+(waiting.join(', ')||'none')].join(' · ');
+}
+
 function updateTimerReminders(reading){
   const skills=reading?.skills;
   if(Array.isArray(skills)){
@@ -107,7 +116,8 @@ function updateTimerReminders(reading){
   if(!rail)return;
   const watchTotem=localStorage.getItem(timerTotemKey)!=='false';
   const alert=autoSkillAlertMode();
-  const state=JSON.stringify([skillSession,skills,reading?.totem?.on,watchTotem,[...ignored],alert]);
+  const settings=huntSettingsText(reading?.huntSettings);
+  const state=JSON.stringify([skillSession,skills,settings,reading?.totem?.on,watchTotem,[...ignored],alert]);
   if(rail.dataset.state===state)return;
   rail.dataset.state=state;
   const controls=[];
@@ -123,8 +133,8 @@ function updateTimerReminders(reading){
     }));
   }
   rail.dataset.alert=controls.length?alert:'off';
-  setDashboardPanelEmpty('autoSkillsPanel',!controls.length);
-  const status=controls.length?'Watched skills appear in Auto skills while auto casting is off.':
+  setDashboardPanelEmpty('autoSkillsPanel',!settings&&!controls.length);
+  const status=controls.length?'Watched skills appear in Hunt settings while auto casting is off.':
     skills?'No watched auto skills need attention.':'Waiting for skill readings.';
   const summary=document.getElementById('autoSkillSummary');
   const names=controls.map(chip=>chip.children[0].textContent);
@@ -136,12 +146,16 @@ function updateTimerReminders(reading){
     const expression='('+showAutoSkillNotice.toString()+')('+JSON.stringify(active)+','+(alert!=='steady')+')';
     cmd('Runtime.evaluate',{expression}).catch(()=>{});
   }
-  summary.hidden=!names.length;
-  if(!names.length)summary.setAttribute('aria-expanded','false');
-  document.getElementById('autoSkillCount').textContent=names.length+' off';
-  document.getElementById('autoSkillNames').textContent=names.join(', ');
+  summary.hidden=!names.length&&!settings;
+  if(summary.hidden)summary.setAttribute('aria-expanded','false');
+  document.getElementById('autoSkillCount').textContent=names.length?names.length+' off':skills?'Auto skills OK':'Auto skills —';
+  document.getElementById('autoSkillNames').textContent=[settings,names.join(', ')].filter(Boolean).join(' · ');
+  summary.title=[settings,...names].filter(Boolean).join(' · ');
   rail.replaceChildren(...controls);
-  if(!controls.length)rail.textContent=status;
+  if(settings){
+    const detail=document.createElement('span');detail.textContent=settings;
+    rail.prepend(detail);
+  }else if(!controls.length)rail.textContent=status;
   document.getElementById('autoSkillStatus').textContent=status;
   const restore=document.getElementById('restoreAutoSkills');
   restore.hidden=!ignored.size && watchTotem;
