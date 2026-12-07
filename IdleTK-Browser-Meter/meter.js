@@ -17,6 +17,22 @@ function removeTracker(){
 let connected=false,ready=false,pending=false,scriptId='',plan=null,state={},generation=0,updated=true;
 let found=null;
 let updatePause=null;
+let heapTimer;
+async function sampleGameHeap(token){
+  let bytes;
+  try{bytes=(await cmd('Runtime.getHeapUsage')).usedSize}catch{}
+  if(token!==generation||!ready)return;
+  const el=$('gameHeap');
+  if(Number.isFinite(bytes)&&bytes>=0){
+    const mib=Math.floor(bytes/1048576);
+    el.dataset.level=mib>=1024?'high':mib>=512?'elevated':'low';
+    el.textContent='JS heap '+mib.toLocaleString()+' MiB';
+  }else{
+    delete el.dataset.level;
+    el.textContent='JS heap unavailable';
+  }
+  heapTimer=setTimeout(()=>sampleGameHeap(token),5000);
+}
 function status(message){
   const el=$('status');
   const text=ready||pending?message:'Not recording · '+message;
@@ -38,6 +54,10 @@ function controls(pendingLabel='Connecting…'){
 }
 function clearSession(){
   if(ready){
+    clearTimeout(heapTimer);
+    const el=$('gameHeap');
+    delete el.dataset.level;
+    el.textContent='JS heap —';
     live.lastLocation={room:context,cave:currentCaveTitle()};
     stopTimer();journalStop();
   }
@@ -222,7 +242,7 @@ async function connect(){
     tracksVitaFood=vitaFoodTraced;
     tracksRawGold=plan.sites.some(site=>site.kind==='raw-gold');
     tracksGatheredGold=tracksRawGold&&plan.sites.some(site=>site.kind==='loot-gold');
-    ready=true;newHuntIdentity();resetLiveHunt();began=0;startTimer();pending=false;controls();status('Live · collecting combat events');pollHunt();
+    ready=true;newHuntIdentity();resetLiveHunt();began=0;startTimer();pending=false;controls();status('Live · collecting combat events');pollHunt();sampleGameHeap(token);
   }catch(e){await disconnect('Connection stopped · '+e.message)}
 }
 $('connect').onclick=connect;
