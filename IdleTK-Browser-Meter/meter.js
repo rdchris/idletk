@@ -42,7 +42,7 @@ function clearSession(){
     stopTimer();journalStop();
   }
   sceneProbeId='';caveMaps.clear();roomNames.clear();caveTitles.clear();sentryMaps.clear();stopTimer();
-  ready=false;connected=false;pending=false;found=null;state={};generation++;
+  ready=false;connected=false;pending=false;found=null;scriptId='';plan=null;state={};generation++;
 }
 async function disconnect(reason){
   const attached=connected;
@@ -146,7 +146,9 @@ async function connect(){
     const url=tab.url || (await chrome.debugger.getTargets()).find(t=>t.type==='page'&&t.tabId===tabId)?.url;
     if(new URL(url||'about:blank').origin!==GAME_ORIGIN)throw Error('Open the meter from the IdleTK game tab.');
     await chrome.debugger.attach(target,'1.3');connected=true;found=null;
-    await cmd('Page.enable');await cmd('Runtime.enable');await cmd('Debugger.enable');
+    await cmd('Page.enable');await cmd('Runtime.enable');
+    // Capture only reads the live game bundle. Discard sources of collected polling scripts.
+    await cmd('Debugger.enable',{maxScriptsCacheSize:0});
     for(let n=0;n<40&&!found&&generation===token;n++)await new Promise(resolve=>setTimeout(resolve,100));
     if(token!==generation)return;
     if(!found)throw Error('No IdleTK client bundle found in this tab.');
