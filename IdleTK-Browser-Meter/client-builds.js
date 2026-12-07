@@ -166,17 +166,30 @@ const buildF1b2Names={
   J$e:'DQe', l0e:'Zge', MV:'iJ', EV:'oJ', y0e:'c1e', H7t:'SDt', bSt:'tNt', FDe:'qWe', KDe:'XWe',
   Zz:'OZ', LNe:'YFe', jde:'Nge', i7t:'zNt'
 };
+const buildEa86Names={
+  ...buildF1b2Names, kk:'_v', Dw:'T2', y_:'ip', YDe:'r$e', cV:'zZ', Pm:'Nb', Ude:'Bge',
+  Fr:'mi', Bm:'Lb', n7:'kT', ro:'To', E1:'zy', RDe:'WH', zm:'zb', Ede:'yge', Pvt:'MOt', ZS:'uT',
+  VL:'CH', EDe:'GWe', Bz:'xZ', BNe:'eWe', KNe:'tWe', C_:'yp', B1:'l3', h7:'TT', T1:'Yy',
+  A1:'Uy', X7:'_5', D1:'o3', p7:'CT', m8:'eB', g2:'hx', r7:'ST', H1:'r3', j4:'N6', l7:'dx',
+  k2:'_x', Um:'Ub', h4:'VI', T2:'yx', l0e:'s1e', MV:'cJ', EV:'lJ', bV:'C6', y0e:'u1e',
+  H_:'Tp', H7t:'NDt', z1:'b3', bSt:'hNt', FDe:'t$e', KDe:'e$e', IL:'uH', T_:'_p', R1:'Jy',
+  qL:'NH', XR:'I6', s8:'KH', Zz:'LZ', LNe:'QFe', jde:'Hge', i7t:'sDt', Lvt:'TOt', Ade:'bge',
+  Sde:'mge', QNe:'uWe', qNe:'dWe', Nvt:'SOt', Ovt:'vOt', J$e:'WQe'
+};
 const decemberSiteNames={
   ...buildBd557SiteNames,'physical-estimate':{I:'E',M:'I',T:'M'},'amber-drops':{O:'P',I:'D'}
 };
-function decemberProfile(names,healHelper){
-  return mappedProfile(names,decemberSiteNames,{...build9f6SiteOverrides,
+function decemberProfile(names,healHelper,locals=decemberSiteNames){
+  return mappedProfile(names,locals,{...build9f6SiteOverrides,
     player:{prefix:'recordDamage(e,t){let s='+healHelper+'(this,e,this.scene?.time?.now??0);s>0&&this.applyHeal(s),'}
   });
 }
-const currentClientBuild='f1b2e63d5109';
+const currentClientBuild='ea86289d086c';
 const clientProfiles=new Map([
-  [currentClientBuild,decemberProfile(buildF1b2Names,'gDe')],
+  [currentClientBuild,decemberProfile(buildEa86Names,'vDe',{
+    ...decemberSiteNames,'physical-estimate':{...decemberSiteNames['physical-estimate'],A:'T'}
+  })],
+  ['f1b2e63d5109',decemberProfile(buildF1b2Names,'gDe')],
   ['7314107697b7',decemberProfile(build7314Names,'pDe')],
   ['00c2d493a42c',mappedProfile(build00c2Names,{
     ...buildBd557SiteNames,'physical-estimate':{I:'M',M:'I',T:'E'},'amber-drops':{I:'M'}
