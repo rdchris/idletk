@@ -83,7 +83,7 @@ function showAutoSkillNotice(names,animated){
   const notice=document.createElement('div');
   notice.id=id;
   notice.setAttribute('role','status');
-  notice.textContent='Auto off · '+names.join(', ');
+  notice.textContent='Hunt settings · '+names.join(', ');
   notice.style.cssText='position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:2147483647;pointer-events:none;max-width:85vw;padding:7px 14px;border:2px solid #ffbf56;border-radius:4px;background:#231a15;color:#fff1ce;font:bold 14px/1.4 system-ui;text-align:center';
   (document.fullscreenElement||document.body).append(notice);
   if(animated&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
@@ -96,6 +96,20 @@ function showAutoSkillNotice(names,animated){
   setTimeout(()=>notice.remove(),4000);
 }
 
+const huntSettingFields=[['eye','Waking Eye'],['cycle','Cycling'],['sentry','Wait for Sentry'],['boss','Wait for Boss'],['immortal','Wait for Immortal'],['chest','Wait for Chest']];
+const huntSettingPrefsKey='hunt-setting-preferences';
+function huntSettingPrefs(){try{return JSON.parse(localStorage.getItem(huntSettingPrefsKey))||{}}catch{return {}}}
+function huntSettingValue(settings,key){
+  const value=settings?.[key];
+  return value===true||value==='on'?'on':value===false||value==='off'?'off':'unknown';
+}
+function huntSettingMismatches(settings,prefs){
+  if(!settings)return [];
+  return huntSettingFields.flatMap(([key,label])=>{
+    const expected=prefs[key]?.expected,actual=huntSettingValue(settings,key);
+    return expected&&expected!=='any'&&actual!=='unknown'&&actual!==expected?[label+' '+actual+' (expected '+expected+')']:[];
+  });
+}
 function huntSettingsText(settings){
   if(!settings)return '';
   const {eye,cycle}=settings;
@@ -116,8 +130,10 @@ function updateTimerReminders(reading){
   if(!rail)return;
   const watchTotem=localStorage.getItem(timerTotemKey)!=='false';
   const alert=autoSkillAlertMode();
+  const prefs=huntSettingPrefs();
   const settings=huntSettingsText(reading?.huntSettings);
-  const state=JSON.stringify([skillSession,skills,settings,reading?.totem?.on,watchTotem,[...ignored],alert]);
+  const mismatches=huntSettingMismatches(reading?.huntSettings,prefs);
+  const state=JSON.stringify([skillSession,skills,settings,reading?.totem?.on,watchTotem,[...ignored],alert,prefs]);
   if(rail.dataset.state===state)return;
   rail.dataset.state=state;
   const controls=[];
@@ -132,13 +148,13 @@ function updateTimerReminders(reading){
       localStorage.setItem(timerIgnoreKey,JSON.stringify([...hidden]));
     }));
   }
-  rail.dataset.alert=controls.length?alert:'off';
+  rail.dataset.alert=controls.length||mismatches.length?alert:'off';
   setDashboardPanelEmpty('autoSkillsPanel',!settings&&!controls.length);
   const status=controls.length?'Watched skills appear in Hunt settings while auto casting is off.':
     skills?'No watched auto skills need attention.':'Waiting for skill readings.';
   const summary=document.getElementById('autoSkillSummary');
   const names=controls.map(chip=>chip.children[0].textContent);
-  const active=alert==='off'?[]:names;
+  const active=alert==='off'?[]:[...names,...mismatches];
   const previous=rail.dataset.noticeSession===String(skillSession)?JSON.parse(rail.dataset.noticeNames||'[]'):[];
   rail.dataset.noticeSession=String(skillSession);
   rail.dataset.noticeNames=JSON.stringify(active);
@@ -150,10 +166,17 @@ function updateTimerReminders(reading){
   if(summary.hidden)summary.setAttribute('aria-expanded','false');
   document.getElementById('autoSkillCount').textContent=names.length?names.length+' off':skills?'Auto skills OK':'Auto skills —';
   document.getElementById('autoSkillNames').textContent=[settings,names.join(', ')].filter(Boolean).join(' · ');
-  summary.title=[settings,...names].filter(Boolean).join(' · ');
+  summary.title=[settings,...names,...mismatches].filter(Boolean).join(' · ');
+  if(mismatches.length)document.getElementById('autoSkillCount').textContent=(names.length+mismatches.length)+' need attention';
   rail.replaceChildren(...controls);
   if(settings){
-    const detail=document.createElement('span');detail.textContent=settings;
+    const detail=document.createElement('div');detail.className='huntSettingDetails';
+    for(const [key,label] of huntSettingFields){
+      if(prefs[key]?.show===false)continue;
+      const item=document.createElement('span');item.textContent=label+': '+huntSettingValue(reading.huntSettings,key);
+      if(mismatches.some(message=>message.startsWith(label+' ')))item.className='huntSettingMismatch';
+      detail.append(item);
+    }
     rail.prepend(detail);
   }else if(!controls.length)rail.textContent=status;
   document.getElementById('autoSkillStatus').textContent=status;
@@ -179,8 +202,32 @@ function updateTimerReminders(reading){
 
 document.addEventListener('DOMContentLoaded',()=>{
   bindHuntCompletionSettings();
-  const summary=document.getElementById('autoSkillSummary');
-  if(summary)summary.onclick=()=>summary.setAttribute('aria-expanded',String(summary.getAttribute('aria-expanded')!=='true'));
+  const fields=document.getElementById('huntSettingChoices');
+  if(fields){
+    const prefs=huntSettingPrefs();
+    for(const [key,name] of huntSettingFields){
+      const row=document.createElement('div'),show=document.createElement('input'),label=document.createElement('label'),select=document.createElement('select');
+      show.type='checkbox';show.checked=prefs[key]?.show!==false;
+      label.append(show,' Show '+name);select.setAttribute('aria-label','Expected '+name);
+      for(const [value,text] of [['any','Any'],['on','On'],['off','Off']]){
+        const option=document.createElement('option');option.value=value;option.textContent=text;select.append(option);
+      }
+      select.value=prefs[key]?.expected||'any';
+      const save=()=>{const current=huntSettingPrefs();current[key]={show:show.checked,expected:select.value};localStorage.setItem(huntSettingPrefsKey,JSON.stringify(current));renderTimers()};
+      show.onchange=save;select.onchange=save;row.append(label,select);fields.append(row);
+    }
+    window.addEventListener('storage',event=>{
+      if(!event.key||event.key===huntSettingPrefsKey){
+        const current=huntSettingPrefs();
+        [...fields.children].forEach((row,index)=>{
+          const pref=current[huntSettingFields[index][0]];
+          row.querySelector('input').checked=pref?.show!==false;
+          row.querySelector('select').value=pref?.expected||'any';
+        });
+        renderTimers();
+      }
+    });
+  }
   const alert=document.getElementById('autoSkillAlert');
   if(alert){
     alert.value=autoSkillAlertMode();

@@ -186,6 +186,15 @@ test('auto skills reappear when a watched skill needs attention and minimize whe
   assert.equal(names.textContent,'Waking Eye on · Cycling on · Wait: Sentry, Chest');
   assert.equal(rail.dataset.alert,'off');
   assert.deepEqual(states.at(-1),['autoSkillsPanel',false]);
+  storage.set('hunt-setting-preferences',JSON.stringify({eye:{expected:'off',show:false},boss:{expected:'on'}}));
+  ctx.updateTimerReminders({skills:[{id:'heal',auto:true}],huntSettings});
+  assert.equal(rail.dataset.alert,'pulse');
+  assert.equal(count.textContent,'2 need attention');
+  assert.match(summary.title,/Waking Eye on \(expected off\)/);
+  assert.equal(rail.children[0].children.some(item=>item.textContent.startsWith('Waking Eye:')),false);
+  ctx.updateTimerReminders({skills:[{id:'heal',auto:true}],huntSettings:{...huntSettings,eye:'unknown',boss:undefined}});
+  assert.equal(rail.dataset.alert,'off');
+  storage.delete('hunt-setting-preferences');
   ctx.updateTimerReminders({...disabled,huntSettings:{...huntSettings,eye:'off',sentry:false,boss:true}});
   assert.equal(names.textContent,'Waking Eye off · Cycling on · Wait: Boss, Chest · Heal');
   assert.equal(count.textContent,'1 off');

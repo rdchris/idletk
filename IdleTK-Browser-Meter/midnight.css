@@ -428,4 +428,13 @@
 #autoSkillNames {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #autoSkillsPanel:not([data-panel-minimized]) .dashboardPanelActions {order:1}
 #main #autoSkillsPanel:not([data-panel-minimized]) #autoSkillReadings {order:2;flex-basis:100%}
-#autoSkillsPanel:not([data-panel-minimized]):has(#autoSkillSummary:not([hidden])[aria-expanded="false"]) #autoSkillReadings {display:none}
+#autoSkillsPanel[data-view-mode="detailed"] #autoSkillReadings {display:flex;gap:6px;flex-wrap:wrap}
+#autoSkillsPanel[data-view-mode="simple"] #autoSkillReadings,
+#autoSkillsPanel[data-view-mode="minimal"] #autoSkillReadings {display:none !important}
+#autoSkillsPanel #autoSkillSummary::before {display:none}
+#autoSkillsPanel[data-view-mode="minimal"] #autoSkillNames {display:none}
+#autoSkillsPanel[data-view-mode="minimal"] {flex-wrap:nowrap !important}
+#autoSkillsPanel[data-view-mode="minimal"] .dashboardPanelActions {flex:none}
+.huntSettingDetails {display:flex;flex-wrap:wrap;gap:4px 10px}
+.huntSettingMismatch {color:#ffbf56;font-weight:bold}
+#huntSettingChoices > div {display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px 0}

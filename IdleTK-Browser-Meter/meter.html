@@ -345,9 +345,9 @@
 </section>
 <section id="autoSkillsPanel" class="arcPanel" data-dashboard-row data-dashboard-panel="Hunt settings" data-compact-label="Settings" aria-labelledby="autoSkillsTitle">
   <div class="dashboardSectionHeader"><h2 id="autoSkillsTitle">Hunt settings</h2></div>
-  <button type="button" id="autoSkillSummary" hidden aria-expanded="false" aria-controls="autoSkillReadings">
+  <div id="autoSkillSummary" hidden>
     <strong id="autoSkillCount"></strong><span id="autoSkillNames"></span>
-  </button>
+  </div>
   <div id="autoSkillReadings" class="arcSkills dashboardSummary"></div>
 </section>
 <section id="cooldownPanel" class="arcPanel" data-dashboard-row data-dashboard-panel="Skill cooldowns" data-compact-label="Cooldowns" aria-labelledby="cooldownTitle">
@@ -421,7 +421,9 @@
     <fieldset><legend>Skills to track</legend><div id="cooldownChoices"></div></fieldset>
   </div>
   <div data-settings-for="autoSkillsPanel" hidden>
-    <label>Auto-off alert
+    <p>Choose which readings appear in Detailed view and set expected values to alert on mismatches. Unknown readings do not alert.</p>
+    <div id="huntSettingChoices"></div>
+    <label>Hunt settings alert
       <select id="autoSkillAlert">
         <option value="colors">Cycling colors + shake</option>
         <option value="pulse">Amber pulse + shake</option>
