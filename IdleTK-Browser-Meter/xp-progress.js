@@ -100,6 +100,7 @@ function collectXpProgress(groups, rows) {
       if (!sample || typeof sample.character !== 'string' || !sample.character ||
           (recorded && (!Number.isSafeInteger(sample.ascension) || sample.ascension < 0)) ||
           typeof sample.day !== 'string' || !/^\d{4}-\d\d-\d\d$/.test(sample.day) || !Number.isFinite(Date.parse(sample.day)) ||
+          new Date(sample.day).toISOString().slice(0,10)!==sample.day ||
           ![sample.ms, sample.xp, sample.manaMs, sample.manaArea].every(n => Number.isFinite(n) && n >= 0)) continue;
       const {character, ascension, day} = sample;
       const key = JSON.stringify([character, ascension]);

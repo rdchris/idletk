@@ -101,13 +101,14 @@ const huntSettingPrefsKey='hunt-setting-preferences';
 function huntSettingPrefs(){try{return JSON.parse(localStorage.getItem(huntSettingPrefsKey))||{}}catch{return {}}}
 function huntSettingValue(settings,key){
   const value=settings?.[key];
+  if(key==='eye'&&value==='locked')return 'locked';
   return value===true||value==='on'?'on':value===false||value==='off'?'off':'unknown';
 }
 function huntSettingMismatches(settings,prefs){
   if(!settings)return [];
   return huntSettingFields.flatMap(([key,label])=>{
     const expected=prefs[key]?.expected,actual=huntSettingValue(settings,key);
-    return expected&&expected!=='any'&&actual!=='unknown'&&actual!==expected?[label+' '+actual+' (expected '+expected+')']:[];
+    return expected&&expected!=='any'&&['on','off'].includes(actual)&&actual!==expected?[label+' '+actual+' (expected '+expected+')']:[];
   });
 }
 function huntSettingsText(settings){
@@ -163,18 +164,18 @@ function updateTimerReminders(reading){
     cmd('Runtime.evaluate',{expression}).catch(()=>{});
   }
   summary.hidden=!names.length&&!settings;
-  if(summary.hidden)summary.setAttribute('aria-expanded','false');
   document.getElementById('autoSkillCount').textContent=names.length?names.length+' off':skills?'Auto skills OK':'Auto skills —';
   document.getElementById('autoSkillNames').textContent=[settings,names.join(', ')].filter(Boolean).join(' · ');
   summary.title=[settings,...names,...mismatches].filter(Boolean).join(' · ');
-  if(mismatches.length)document.getElementById('autoSkillCount').textContent=(names.length+mismatches.length)+' need attention';
+  if(mismatches.length)document.getElementById('autoSkillCount').textContent=(names.length+mismatches.length)+(names.length+mismatches.length===1?' needs attention':' need attention');
   rail.replaceChildren(...controls);
   if(settings){
     const detail=document.createElement('div');detail.className='huntSettingDetails';
     for(const [key,label] of huntSettingFields){
       if(prefs[key]?.show===false)continue;
       const item=document.createElement('span');item.textContent=label+': '+huntSettingValue(reading.huntSettings,key);
-      if(mismatches.some(message=>message.startsWith(label+' ')))item.className='huntSettingMismatch';
+      const mismatch=mismatches.find(message=>message.startsWith(label+' '));
+      if(mismatch){item.className='huntSettingMismatch';item.textContent=mismatch}
       detail.append(item);
     }
     rail.prepend(detail);

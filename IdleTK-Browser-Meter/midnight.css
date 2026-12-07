@@ -421,7 +421,7 @@
   height:24px;padding:0 6px;border:0;border-radius:4px;background:transparent;
   color:inherit;text-align:left;font:12px/1.25 system-ui,sans-serif;
 }
-#autoSkillsPanel:not([data-panel-minimized]) #autoSkillSummary:hover {background:var(--theme-control)}
+#autoSkillsPanel[data-view-mode="detailed"] #autoSkillNames {display:none}
 #autoSkillSummary::before {content:"";border:4px solid transparent;border-left-color:currentColor}
 #autoSkillSummary[aria-expanded="true"]::before {transform:rotate(90deg);transform-origin:2px center}
 #autoSkillCount {flex:none;color:var(--theme-highlight,currentColor)}
@@ -436,5 +436,5 @@
 #autoSkillsPanel[data-view-mode="minimal"] {flex-wrap:nowrap !important}
 #autoSkillsPanel[data-view-mode="minimal"] .dashboardPanelActions {flex:none}
 .huntSettingDetails {display:flex;flex-wrap:wrap;gap:4px 10px}
-.huntSettingMismatch {color:#ffbf56;font-weight:bold}
+.huntSettingMismatch {color:var(--theme-highlight,#ffbf56);font-weight:bold}
 #huntSettingChoices > div {display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px 0}

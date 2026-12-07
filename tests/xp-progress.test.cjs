@@ -156,3 +156,13 @@ test('all recorded days includes overlapping ascensions without mixing their rat
   assert.deepEqual(result.days,expected);
   assert.deepEqual(result.caves,expected);
 });
+
+test('an impossible calendar date cannot contribute to daily XP', () => {
+  const run = loadMeter();
+  assert.equal(run(`(()=>{
+    const groups = new Map();
+    const sample = {character:'Sonia',ascension:0,day:'2026-02-30',ms:1000,xp:100,manaMs:0,manaArea:0};
+    collectXpProgress(groups,[{source:'Capture',segment:'a',room:'room',xpProgress:[sample]}]);
+    return groups.size;
+  })()`),0);
+});
