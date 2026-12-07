@@ -141,7 +141,7 @@ test('auto skills retain confirmed settings through scene gaps and reset on reco
 test('auto skills reappear when a watched skill needs attention and minimize when it clears',()=>{
   const rail={dataset:{},replaceChildren(...children){this.children=children}};
   const restore={},status={},summary={setAttribute(){}},count={},names={},storage=new Map();
-  const states=[];
+  const states=[],notices=[];
   const ctx=vm.createContext({
     document:{
       addEventListener(){},
@@ -149,6 +149,7 @@ test('auto skills reappear when a watched skill needs attention and minimize whe
       createElement:()=>({setAttribute(){},append(...children){this.children=children}})
     },
     localStorage:{getItem:key=>storage.get(key)??null,setItem:(key,value)=>storage.set(key,value)},
+    cmd:async(method,{expression})=>notices.push(expression),
     setDashboardPanelEmpty:(id,empty)=>states.push([id,empty])
   });
   vm.runInContext(readFileSync(path.join(__dirname,'../IdleTK-Browser-Meter/timer-reminders.js'),'utf8'),ctx);
@@ -162,7 +163,9 @@ test('auto skills reappear when a watched skill needs attention and minimize whe
   assert.equal(names.textContent,'Heal');
   assert.equal(rail.dataset.alert,'colors');
   ctx.updateTimerReminders(disabled,'tiger_palace');
-  assert.equal(rail.dataset.alert,'off');
+  assert.equal(rail.dataset.alert,'colors');
+  assert.equal(notices.length,1);
+  assert.match(notices[0],/\["Heal"\],true/);
   storage.set('auto-skill-panel-alert','pulse');
   ctx.updateTimerReminders(disabled,'arctic');
   assert.equal(rail.dataset.alert,'pulse');

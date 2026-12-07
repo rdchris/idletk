@@ -76,7 +76,27 @@ function autoSkillAlertMode(){
   return ['pulse','steady','off'].includes(saved)?saved:'colors';
 }
 
-function updateTimerReminders(reading,cave){
+// Runs in the connected game tab. Keep the notice independent of the game scene.
+function showAutoSkillNotice(names,animated){
+  const id='poet-companion-auto-skill-notice';
+  document.getElementById(id)?.remove();
+  const notice=document.createElement('div');
+  notice.id=id;
+  notice.setAttribute('role','status');
+  notice.textContent='Auto off · '+names.join(', ');
+  notice.style.cssText='position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:2147483647;pointer-events:none;max-width:85vw;padding:7px 14px;border:2px solid #ffbf56;border-radius:4px;background:#231a15;color:#fff1ce;font:bold 14px/1.4 system-ui;text-align:center';
+  (document.fullscreenElement||document.body).append(notice);
+  if(animated&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+    notice.animate([
+      {translate:'0',boxShadow:'0 0 0 0 #ffbf56'},
+      {translate:'-4px'},{translate:'4px'},{translate:'-2px'},
+      {translate:'0',boxShadow:'0 0 0 12px transparent'}
+    ],{duration:620,easing:'ease-out'});
+  }
+  setTimeout(()=>notice.remove(),4000);
+}
+
+function updateTimerReminders(reading){
   const skills=reading?.skills;
   if(Array.isArray(skills)){
     const catalog=JSON.stringify([...new Set([...timerSkillIds(timerCatalogKey),...skills.map(s=>s.id)])].sort());
@@ -86,8 +106,8 @@ function updateTimerReminders(reading,cave){
   const rail=document.getElementById('autoSkillReadings');
   if(!rail)return;
   const watchTotem=localStorage.getItem(timerTotemKey)!=='false';
-  const alert=typeof cave==='string' && cave!=='tiger_palace'?autoSkillAlertMode():'off';
-  const state=JSON.stringify([skills,reading?.totem?.on,watchTotem,[...ignored],alert]);
+  const alert=autoSkillAlertMode();
+  const state=JSON.stringify([skillSession,skills,reading?.totem?.on,watchTotem,[...ignored],alert]);
   if(rail.dataset.state===state)return;
   rail.dataset.state=state;
   const controls=[];
@@ -108,6 +128,14 @@ function updateTimerReminders(reading,cave){
     skills?'No watched auto skills need attention.':'Waiting for skill readings.';
   const summary=document.getElementById('autoSkillSummary');
   const names=controls.map(chip=>chip.children[0].textContent);
+  const active=alert==='off'?[]:names;
+  const previous=rail.dataset.noticeSession===String(skillSession)?JSON.parse(rail.dataset.noticeNames||'[]'):[];
+  rail.dataset.noticeSession=String(skillSession);
+  rail.dataset.noticeNames=JSON.stringify(active);
+  if(active.some(name=>!previous.includes(name))){
+    const expression='('+showAutoSkillNotice.toString()+')('+JSON.stringify(active)+','+(alert!=='steady')+')';
+    cmd('Runtime.evaluate',{expression}).catch(()=>{});
+  }
   summary.hidden=!names.length;
   if(!names.length)summary.setAttribute('aria-expanded','false');
   document.getElementById('autoSkillCount').textContent=names.length+' off';
@@ -120,7 +148,7 @@ function updateTimerReminders(reading,cave){
   restore.onclick=()=>{
     localStorage.setItem(timerIgnoreKey,'[]');
     localStorage.setItem(timerTotemKey,'true');
-    updateTimerReminders(reading,cave);
+    updateTimerReminders(reading);
   };
   function offAlert(name,hide){
     const chip=document.createElement('span');chip.className='arcSkill autoOff';
@@ -129,7 +157,7 @@ function updateTimerReminders(reading,cave){
     status.textContent='Auto off';
     const button=document.createElement('button');button.type='button';button.textContent='Hide';
     button.setAttribute('aria-label','Hide '+name+' alerts');
-    button.onclick=()=>{hide();updateTimerReminders(reading,cave)};
+    button.onclick=()=>{hide();updateTimerReminders(reading)};
     chip.append(label,status,button);
     return chip;
   }

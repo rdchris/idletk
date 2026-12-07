@@ -391,8 +391,13 @@
   outline-offset: -2px;
 }
 @media (prefers-reduced-motion: no-preference) {
-  #autoSkillsPanel:has(#autoSkillReadings[data-alert="colors"]) {animation: autoSkillColors 3s linear infinite}
-  #autoSkillsPanel:has(#autoSkillReadings[data-alert="pulse"]) {animation: autoSkillPulse 2s ease-in-out infinite}
+  #autoSkillsPanel:has(#autoSkillReadings[data-alert="colors"]) {animation: autoSkillColors 3s linear infinite, autoSkillShake 6s ease-in-out infinite}
+  #autoSkillsPanel:has(#autoSkillReadings[data-alert="pulse"]) {animation: autoSkillPulse 2s ease-in-out infinite, autoSkillShake 6s ease-in-out infinite}
+}
+@keyframes autoSkillShake {
+  0%,8%,100% {translate:0}
+  2%,6% {translate:-2px}
+  4% {translate:2px}
 }
 @keyframes autoSkillColors {
   0%,100% {outline-color: #ffbf56}
