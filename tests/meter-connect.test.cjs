@@ -7,6 +7,37 @@ const vm = require('node:vm');
 const source = readFileSync(path.join(__dirname, '../IdleTK-Browser-Meter/meter.js'), 'utf8');
 const game = 'https://play.idletk.com';
 
+test('closing a meter removes its tracker and reconnect recovers missed cleanup', async () => {
+  const page = vm.createContext({});
+  const support = readFileSync(path.join(__dirname, '../IdleTK-Browser-Meter/support.js'), 'utf8');
+  const tracker = vm.runInNewContext(support + '\nbuildSupportTracker()');
+  const other = 'IdleTK meter ' + crypto.randomUUID();
+  page[other] = 'page-owned value';
+  const calls = [];
+  let close;
+  const event = {addListener() {}};
+  const meter = vm.createContext({
+    crypto, URLSearchParams, location: {search: '?tab=17'},
+    document: {getElementById: () => ({})},
+    window: {addEventListener(name, handler) { if (name === 'pagehide') close = handler; }},
+    pendingSegments: new Map(),
+    chrome: {tabs: {getCurrent: async () => ({id: 5})}, runtime: {onMessage: event}, debugger: {
+      onDetach: event, onEvent: event,
+      async sendCommand(target, method, {expression}) { calls.push(method); vm.runInContext(expression, page); },
+      async detach() { calls.push('detach'); }
+    }}
+  });
+  vm.runInContext(source, meter);
+  const tag = vm.runInContext('connected=true; tag', meter);
+  page[tag] = tracker;
+  close();
+  assert.deepEqual(calls, ['Runtime.evaluate', 'detach']);
+  assert.equal(Object.hasOwn(page, tag), false);
+  for (let i = 0; i < 5; i++) page['IdleTK meter ' + crypto.randomUUID()] = tracker;
+  vm.runInContext('(' + vm.runInContext('removeStaleTrackers.toString()', meter) + ')()', page);
+  assert.deepEqual(Object.keys(page), [other]);
+});
+
 async function tryConnection(url, targets) {
   const attempts = [];
   const classes = new Map();

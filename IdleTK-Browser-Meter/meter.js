@@ -1,6 +1,19 @@
 const tabId=Number(new URLSearchParams(location.search).get('tab'));
 const target={tabId}, tag='IdleTK meter '+crypto.randomUUID(), $=id=>document.getElementById(id);
 const cmd=(method,params={})=>chrome.debugger.sendCommand(target,method,params);
+// Runs in the game page on connection. A closed meter may have lost its
+// debugger before its cleanup command arrived, including on older releases.
+function removeStaleTrackers(){
+  const meterKey=/^IdleTK meter [\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/i;
+  for(const key of Object.getOwnPropertyNames(globalThis)){
+    if(!meterKey.test(key))continue;
+    const descriptor=Object.getOwnPropertyDescriptor(globalThis,key);
+    if(descriptor.configurable&&typeof descriptor.value?.consume==='function'&&typeof descriptor.value?.cast==='function')delete globalThis[key];
+  }
+}
+function removeTracker(){
+  return cmd('Runtime.evaluate',{expression:'delete globalThis['+JSON.stringify(tag)+']'}).catch(()=>{});
+}
 let connected=false,ready=false,pending=false,scriptId='',plan=null,state={},generation=0,updated=true;
 let found=null;
 let updatePause=null;
@@ -37,7 +50,7 @@ async function disconnect(reason){
   if(attached){
     pending=true;controls('Disconnecting…');status('Disconnecting from the IdleTK tab…');
     try{
-      await cmd('Runtime.evaluate',{expression:'delete globalThis['+JSON.stringify(tag)+']'}).catch(()=>{});
+      await removeTracker();
       await chrome.debugger.detach(target);
     }catch{}
     pending=false;
@@ -158,7 +171,7 @@ async function connect(){
     const emoteBinding=emoteAtlasBinding(scriptSource);
     const trackerKey=JSON.stringify(tag);
     const tracker='globalThis['+trackerKey+']';
-    await cmd('Runtime.evaluate',{expression:tracker+'=('+buildSupportTracker.toString()+')((actor,key)=>console.debug('+trackerKey+',"buff-cast",actor,key),('+createMobDebuffReader.toString()+')());'+
+    await cmd('Runtime.evaluate',{expression:'('+removeStaleTrackers.toString()+')();'+tracker+'=('+buildSupportTracker.toString()+')((actor,key)=>console.debug('+trackerKey+',"buff-cast",actor,key),('+createMobDebuffReader.toString()+')());'+
       tracker+'.hits=('+createHitReader.toString()+')();'+tracker+'.emit=(...args)=>console.debug('+trackerKey+',...args);'+tracker+'.activations=('+makeActivationObserver.toString()+')('+tracker+'.emit);'+tracker+'.huntDrops='+reportHuntDrops.toString()+';void 0'});
 
     const locationsToTrace=new Map();let vitaFoodTraced=false;
@@ -266,5 +279,9 @@ window.addEventListener('load',async()=>{
 window.addEventListener('pagehide',()=>{
   const rows=finalCheckpointRows();
   if(rows.length)chrome.runtime.sendMessage({type:'final-checkpoint',rows}).catch(()=>{});
-  if(connected)chrome.debugger.detach(target).catch(()=>{});
+  if(connected){
+    // Dispatch both commands while this window still exists.
+    removeTracker();
+    chrome.debugger.detach(target).catch(()=>{});
+  }
 });
