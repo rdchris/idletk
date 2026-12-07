@@ -242,14 +242,14 @@ async function pollHunt(){
   try{
     const priorRoom=context,priorEpoch=roomEpoch;
     const tracker='globalThis['+JSON.stringify(tag)+']';
-    const expression='(()=>{const t='+tracker+',s=t?.scene?.();if(!s?.player||!s.sys.isActive()||s._mapLoadFailed)return null;return [('+readHuntState.toString()+').call(s,t.weaponInfo,t.xpBarFor,('+readExpCharms.toString()+'),t.mealSupplyFor,'+trialGearReader+'),t.roomInfo(s),t.readCrafters?.(s),t.xpCharmBonusFor?.(s.player)]})()';
+    const expression='(()=>{const t='+tracker+',s=t?.scene?.();if(!s?.player||!s.sys.isActive()||s._mapLoadFailed)return null;return [('+readHuntState.toString()+').call(s,t.weaponInfo,t.xpBarFor,('+readExpCharms.toString()+'),t.mealSupplyFor,'+trialGearReader+'),t.roomInfo(s),t.readCrafters?.(s),t.xpCharmBonusFor?.(s.player),'+cooldownPollExpression()+']})()';
     const result=await cmd('Runtime.evaluate',{expression,returnByValue:true});
     const observation=result.result?.value;
     if(token!==generation)return;
-    const [character,location,crafters,charmBonus]=observation || [];
+    const [character,location,crafters,charmBonus,cooldowns]=observation || [];
     if(!observation)return;
     observeAutoSkills(character?.timerReminders,token);
-    timerReading=character ? {generation:token,at:crafters?.at ?? Date.now(),jobs:crafters?.jobs,
+    timerReading=character ? {generation:token,at:crafters?.at ?? Date.now(),jobs:crafters?.jobs,cooldowns,
       xpBar:character.xpBar,cave:location?.cave,charmBonus} : null;
     if(sceneProbeId){
       const id=sceneProbeId;sceneProbeId='';

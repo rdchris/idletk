@@ -1,0 +1,15 @@
+#cooldownReadings {display:flex;flex-wrap:wrap;gap:8px;padding:8px 12px}
+.cooldownCard {display:flex;position:relative;align-items:center;gap:8px;flex-wrap:wrap;
+  padding:6px 10px;border:1px solid var(--theme-trim,#80644c);border-radius:6px;
+  background:var(--theme-control,#39281e);color:var(--theme-text,#f4dfbe)}
+.cooldownCard img {width:30px;height:30px;object-fit:contain;image-rendering:pixelated}
+.cooldownCard span {margin-inline-start:auto;font-variant-numeric:tabular-nums;font-weight:600}
+.cooldownCard[data-ready=true] span {color:var(--theme-highlight,#edd09a)}
+.cooldownCard progress {display:none;width:100%;height:5px;accent-color:var(--theme-highlight,#edd09a)}
+#cooldownPanel[data-view-mode=detailed] .cooldownCard {flex:1 1 180px;max-width:320px;padding:10px}
+#cooldownPanel[data-view-mode=detailed] img {width:38px;height:38px}
+#cooldownPanel[data-view-mode=detailed] progress {display:block}
+#cooldownPanel[data-view-mode=minimal] .cooldownCard {background:none;border:0;padding:0 6px;gap:4px}
+#cooldownPanel[data-view-mode=minimal] img {display:none}
+#cooldownChoices {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:4px;max-height:54vh;overflow:auto}
+#cooldownChoices label {display:flex;align-items:center;gap:6px;cursor:pointer;padding:5px}

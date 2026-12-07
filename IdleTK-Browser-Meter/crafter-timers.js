@@ -270,6 +270,7 @@ function renderTimers() {
   const now=Date.now();
   const reading=ready && timerReading?.generation===generation && now-timerReading.at<=8000 ? timerReading : null;
   updateTimerReminders(ready&&skillSession===generation?skillSnapshot:null,reading?.cave);
+  renderCooldowns(reading,now);
   const jobs=reading?.jobs;
   const rows=orderCrafterJobs(jobs || [],Math.max(0,now-(reading?.at ?? now)));
   const xp=huntingTimerValue(reading);
