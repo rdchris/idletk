@@ -196,14 +196,26 @@ const buildC050Names={
   LNe:'d$e', jde:'T1e', gl:'Fl', i7t:'WLt', Oe:'Ne', dt:'dt', os:'Yt', ke:'xe', Lvt:'fDt',
   Ade:'i1e', Sde:'o1e', QNe:'E$e', qNe:'M$e', Nvt:'cDt', Ovt:'lDt', J$e:'gJe'
 };
-const currentClientBuild='c050a5a5c018';
-const clientProfiles=new Map([
-  [currentClientBuild,decemberProfile(buildC050Names,'ALe',{
+const buildEa698Names={
+  ...buildC050Names, kk:'Cv', Dw:'K2', y_:'pp', ou:'A0', YDe:'KGe', wn:'Os', cV:'vJ', Pm:'Bg',
+  Ude:'H1e', Bm:'Fg', n7:'PT', ts:'Et', en:'Us', E1:'o3', RDe:'bB', zm:'Zg', Ede:'b1e', Pvt:'ODt',
+  ZS:'MT', VL:'lB', EDe:'kGe', BNe:'O$e', pf:'od', C_:'Mp', B1:'w3', T1:'a3', A1:'n3', X7:'C5',
+  D1:'g3', p7:'zT', m8:'RB', r7:'FT', j0:'Hu', H1:'y3', j4:'nC', k2:'Mx', Um:'qg', h4:'g6',
+  l0e:'sye', MV:'KJ', EV:'BJ', bV:'tC', y0e:'_ye', H_:'Dp', Y0:'Bu', H7t:'B8t', z1:'I3', bSt:'pLt',
+  FDe:'NGe', KDe:'OGe', IL:'UH', R1:'f3', qL:'hB', ld:'f0', F0:'Nu', XR:'eC', s8:'mB', Zz:'fJ',
+  LNe:'R$e', jde:'P1e', i7t:'r8t', Lvt:'CDt', Ade:'m1e', Sde:'p1e', QNe:'j$e', qNe:'U$e', Nvt:'RDt',
+  Ovt:'EDt', J$e:'fet', Bz:'ZZ', KNe:'N$e', h7:'$T', g2:'vx', l7:'Ax', T2:'Ox', T_:'xp'
+};
+const december7SiteNames={
     ...decemberSiteNames,'heal-player':{g:'b'},'wind-master':{g:'b'},'poet-retribution':{g:'b'},
     'poet-requiem':{g:'b',b:'g'},'poet-requiem-effect':{g:'b',b:'g'},'poet-awe':{g:'b',b:'g'},
     'physical-estimate':{I:'R',M:'I',b:'g',g:'b',A:'M'},'amber-drops':{O:'N',R:'E',I:'O'},
     'hunt-xp':{b:'g'}
-  })],
+};
+const currentClientBuild='ea698342caa7';
+const clientProfiles=new Map([
+  [currentClientBuild,decemberProfile(buildEa698Names,'$Le',december7SiteNames)],
+  ['c050a5a5c018',decemberProfile(buildC050Names,'ALe',december7SiteNames)],
   ['ea86289d086c',decemberProfile(buildEa86Names,'vDe',{
     ...decemberSiteNames,'physical-estimate':{...decemberSiteNames['physical-estimate'],A:'T'}
   })],
