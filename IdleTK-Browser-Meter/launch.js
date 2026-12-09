@@ -9,7 +9,7 @@ chrome.runtime.onMessage.addListener((message,sender,reply)=>{
   writeRuns(rows).then(()=>recordProfiles(rows.map(r=>({name:r.actor,role:r.role})))).then(()=>Promise.all([...new Set(rows.map(r=>r.hunt))].map(saveHuntReview))).then(()=>reply(true),()=>reply(false));
   return true;
 });
-importScripts('screen-reload.js');
+importScripts('screen-reload.js','automatic-updates.js');
 const archiveUrl=chrome.runtime.getURL('archive.html');
 let openingArchive=Promise.resolve();
 function openArchive(section){

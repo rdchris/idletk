@@ -60,7 +60,8 @@ test('the background entry point saves completed party reports without generatin
   const context = vm.createContext({
     IDBKeyRange: {only: key => key, bound: () => null},
     chrome: {
-      runtime: {getURL: p => 'qa://'+p, onInstalled: {addListener() {}}, onMessage: {addListener: handler => messageHandlers.push(handler)}},
+      runtime: {getURL: p => 'qa://'+p, onInstalled: {addListener() {}}, onStartup: {addListener() {}}, onMessage: {addListener: handler => messageHandlers.push(handler)}},
+      alarms: {onAlarm: {addListener() {}}},
       tabs: {onUpdated: {addListener() {}}, onRemoved: {addListener() {}}},
       action: {onClicked: {addListener() {}}}
     },
