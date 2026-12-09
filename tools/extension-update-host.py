@@ -22,7 +22,7 @@ MAX_ZIP_BYTES = 16 * 1024 * 1024
 MAX_MESSAGE_BYTES = 4 * ((MAX_ZIP_BYTES + 2) // 3) + 1024
 
 
-def install_from_message(folder):
+def install_from_message(folder, source=None):
     stream = sys.stdin.buffer
     header = stream.read(4)
     if len(header) != 4:
@@ -48,6 +48,19 @@ def install_from_message(folder):
             manifest = json.loads(archive.read(MANIFEST_ENTRY))
             if manifest["version"] != version or manifest["manifest_version"] != 3:
                 raise ValueError("The ZIP manifest does not match the checked update version.")
+        if source is not None:
+            updater = source / "tools" / "Update-InstalledMeter.ps1"
+            result = subprocess.run([
+                "powershell.exe", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "RemoteSigned",
+                "-File", str(updater), "-SourceRepository", str(source),
+                "-InstalledRepository", str(folder.parent), "-UpdateOnly",
+            ], capture_output=True, text=True)
+            if result.returncode:
+                raise ValueError(result.stderr.strip() or "The Windows update helper failed.")
+            installed = json.loads((folder / "manifest.json").read_bytes())
+            if installed["version"] != version:
+                raise ValueError("The installed release changed during the update. Check again.")
+            return {"version": version}
         result = subprocess.run(
             [sys.executable, "-I", INSTALLER, package, folder], capture_output=True, text=True,
         )
@@ -56,9 +69,14 @@ def install_from_message(folder):
     return {"version": version}
 
 
-def serve(folder):
+def serve(folder, source=None):
     try:
-        response = install_from_message(folder)
+        if sys.platform == "win32":
+            import msvcrt
+            import os
+            msvcrt.setmode(sys.stdin.fileno(), os.O_BINARY)
+            msvcrt.setmode(sys.stdout.fileno(), os.O_BINARY)
+        response = install_from_message(folder, source)
     except (BadZipFile, KeyError, OSError, TypeError, ValueError) as error:
         response = {"error": str(error) or "The update helper received an invalid request."}
     data = json.dumps(response).encode("utf-8")
@@ -79,10 +97,12 @@ def write_file(path, data, mode=0o600):
             temporary.unlink(missing_ok=True)
 
 
-def setup(folder, extension_id, previous_release):
+def setup(folder, extension_id, previous_release, source=None):
     manifest = json.loads((folder / "manifest.json").read_bytes())
     if manifest.get("name") != "Poet companion":
         raise ValueError("Choose the unpacked Poet companion folder loaded in Chrome.")
+    if not extension_id and sys.platform == "win32":
+        raise ValueError("Supply the extension ID shown in chrome://extensions on Windows.")
     if not extension_id:
         # Chrome uses the SHA-256 of the absolute path for unpacked extensions without a key.
         id_source = base64.b64decode(manifest["key"]) if "key" in manifest else bytes(folder)
@@ -91,6 +111,25 @@ def setup(folder, extension_id, previous_release):
         )
     if not re.fullmatch(r"[a-p]{32}", extension_id):
         raise ValueError("Supply the 32-letter extension ID from chrome://extensions.")
+    if sys.platform == "win32":
+        if source is None or not (source / "tools" / "Update-InstalledMeter.ps1").is_file():
+            raise ValueError("Supply the development repository with --source-repository.")
+        import winreg
+        install_dir = Path.home() / "AppData/Local/IdleTK Extension/native-updater"
+        host_script = install_dir / Path(__file__).name
+        launcher = install_dir / "run-updater.cmd"
+        write_file(host_script, Path(__file__).read_bytes())
+        command = subprocess.list2cmdline([sys.executable, "-I", str(host_script), "--serve-windows", str(folder), str(source)])
+        write_file(launcher, ("@echo off\r\n" + command + "\r\n").encode())
+        manifest_path = install_dir / (HOST + ".json")
+        host_manifest = {"name": HOST, "description": "Install IdleTK updates into the existing checkout",
+                         "path": str(launcher), "type": "stdio",
+                         "allowed_origins": [f"chrome-extension://{extension_id}/"]}
+        write_file(manifest_path, (json.dumps(host_manifest, indent=2) + "\n").encode())
+        with winreg.CreateKey(winreg.HKEY_CURRENT_USER, "Software\\Google\\Chrome\\NativeMessagingHosts\\" + HOST) as key:
+            winreg.SetValueEx(key, "", 0, winreg.REG_SZ, str(manifest_path))
+        print(f"Registered Chrome's IdleTK update helper for {extension_id} in {folder}")
+        return
     if not (folder / ".idletk-installed-release.zip").is_file():
         if not previous_release:
             raise ValueError("Supply --previous-release with the published ZIP matching this installation.")
@@ -119,6 +158,9 @@ def setup(folder, extension_id, previous_release):
 
 
 def main():
+    if len(sys.argv) == 4 and sys.argv[1] == "--serve-windows":
+        serve(Path(sys.argv[2]), Path(sys.argv[3]))
+        return
     if len(sys.argv) == 3 and sys.argv[1] == "--serve":
         serve(Path(sys.argv[2]))
         return
@@ -126,11 +168,13 @@ def main():
     parser.add_argument("folder", type=Path, help="The existing unpacked folder loaded in Chrome.")
     parser.add_argument("--extension-id", help="Override the Chrome extension ID derived from the folder.")
     parser.add_argument("--previous-release", type=Path, help="Matching published ZIP for a folder without a baseline.")
+    parser.add_argument("--source-repository", type=Path, help="Windows development repository containing the updater.")
     args = parser.parse_args()
-    if sys.platform != "darwin":
-        parser.error("The Chrome update helper setup is available on macOS.")
+    if sys.platform not in ("darwin", "win32"):
+        parser.error("The Chrome update helper setup is available on macOS and Windows.")
     try:
-        setup(args.folder.resolve(strict=True), args.extension_id, args.previous_release)
+        setup(args.folder.resolve(strict=True), args.extension_id, args.previous_release,
+              args.source_repository.resolve(strict=True) if args.source_repository else None)
     except (OSError, ValueError, subprocess.CalledProcessError) as error:
         parser.exit(1, f"{error}\n")
 

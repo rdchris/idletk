@@ -161,7 +161,7 @@
     try {
       result = await chrome.runtime.sendNativeMessage('com.rdchris.idletk_updater', {version: release.version, zip});
     } catch {
-      throw Error('Chrome could not reach the macOS update helper. Run the helper setup from the IdleTK repository, or download the ZIP.');
+      throw Error('Chrome could not reach the update helper. Run the helper setup from the IdleTK repository, or download the ZIP.');
     }
     if (result?.version !== release.version) throw Error(result?.error || 'The update helper could not install this release.');
   }
@@ -216,6 +216,9 @@
       const version = await check();
       if (!unsupported || !version) return;
       if (!staged && !available) return showNoUpdate();
+      if (staged || (canInstall && await chrome.permissions.contains(nativePermission))) {
+        return updateAndReconnect(true);
+      }
       render('Poet companion '+version+' is available.');
       retry.textContent = 'Update Poet companion';
     }, 'Checking for a Poet companion update…');
@@ -264,6 +267,6 @@
     const [settings, platform] = await Promise.all([chrome.storage.local.get(storageKey), chrome.runtime.getPlatformInfo()]);
     token = settings[storageKey];
     form.elements.token.value = token || '';
-    canInstall = platform.os === 'mac';
+    canInstall = platform.os === 'mac' || platform.os === 'win';
   });
 })();
