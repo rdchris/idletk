@@ -152,7 +152,9 @@ try {
     } elseif ($branch -or !(Has-Commit $installed "refs/idletk/installed/$current")) {
         throw 'The installed checkout is on a user-selected revision. Preserving this checkout.'
     }
-    if (Invoke-MeterGit $installed @('status','--porcelain','--untracked-files=no')) { throw 'The installed checkout has local edits. Preserving those files.' }
+    # The release only replaces extension files. Git still protects other local
+    # edits if a later branch switch would overwrite them.
+    if (Invoke-MeterGit $installed @('status','--porcelain','--untracked-files=no','--','IdleTK-Browser-Meter')) { throw 'The installed extension has local edits. Preserving those files.' }
 
     if (!$Offline) {
         # A failed network check still permits installation of a committed local build.
