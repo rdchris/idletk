@@ -254,6 +254,26 @@
   overflow:hidden;white-space:nowrap;text-overflow:ellipsis;line-height:16px;min-height:16px
 }
 
+#legendaryPanel[data-view-mode="detailed"] #weaponTimerList {
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,275px),1fr));align-items:start
+}
+.detailedLoadoutMember {
+  display:grid;grid-template-columns:minmax(52px,72px) minmax(0,1fr);gap:8px;align-items:center;
+  padding:8px;background:#302a23;border:1px solid #665942;border-radius:5px;color:#ffe4bb
+}
+.loadoutIdentity {display:grid;justify-items:center;gap:4px;text-align:center;overflow-wrap:anywhere;font-size:13px}
+.loadoutIdentity .loadoutFace {width:100%;height:64px}
+.memberWeaponRows {list-style:none;margin:0;padding:0;min-width:0}
+.memberWeaponRows .weaponTimer {border:0;border-radius:0;background:none;padding:5px 0;gap:7px}
+.memberWeaponRows .weaponTimer + .weaponTimer {border-top:1px solid #594d3c}
+.memberWeaponRows .weaponTimerArt {flex-basis:48px;height:48px;background:none;border:0}
+.memberWeaponRows .weaponTimerArt img {width:46px;height:46px}
+.memberWeaponRows .weaponTimerBody {gap:1px}
+.memberWeaponRows .weaponTimerBody strong {font-size:14px;line-height:1.15}
+.memberWeaponRows .weaponTimerBody :is(small,span,b),.loadoutEmpty {font-size:12px}
+#weaponTimerList .memberWeaponRows .weaponTimerBody>span:empty,
+#weaponTimerList .memberWeaponRows .weaponTimerStatus:empty {display:none}
+
 /* Minimal dashboard panels wrap their live readings and controls to fit the panel. */
 #main [data-view-mode="minimal"]:where(:not(:has(> #huntDashboard[hidden]))) {
   display:grid;grid-template-columns:max-content minmax(5rem,1fr) max-content;

@@ -85,11 +85,11 @@ function confirmWeaponTimer(history,row,now){
 }
 
 function weaponTimerCard(row) {
-  const weapon=rankWeapon(row.item), family=rankWeapon(row.key);
+  const weapon=rankWeapon(row.item);
   const card=rankElement('li','weaponTimer');
   card.title=row.owner+' · '+row.slot+' · '+weapon.label;
   const sprite=rankElement('span','weaponTimerArt');
-  const icon=weapon.icon||family.icon;
+  const icon=weapon.icon||(row.key && rankWeapon(row.key).icon);
   if (icon) {
     const img=document.createElement('img');
     img.alt='';img.src='weapon-icons/'+icon+'.png';sprite.append(img);
@@ -180,7 +180,7 @@ function observeWeaponRest(totals,previous,frame) {
 function partyWeaponSummary(party,rows){
   const slots=rows.map(row=>{
     const weapon=rankWeapon(row.item);
-    return {owner:row.owner,slot:row.slot,item:row.item,label:weapon.label,hasTimer:true,
+    return {owner:row.owner,slot:row.slot,item:row.item,label:weapon.label,hasTimer:true,key:row.key,
       icon:weapon.icon||rankWeapon(row.key).icon};
   });
   const summary=[];
@@ -223,7 +223,7 @@ function loadoutWeaponLine({owner,slot,label,hasTimer,icon},member){
   return line;
 }
 
-function minimalLoadoutMembers(party,weapons){
+function groupLoadoutMembers(party,weapons){
   const members=new Map(party.map(({name,role,face})=>[name,{name,role,face,weapons:[]}]));
   for(const weapon of weapons){
     if(!members.has(weapon.owner))members.set(weapon.owner,{name:weapon.owner,weapons:[]});
@@ -265,6 +265,34 @@ function minimalLoadoutMember(member){
   return line;
 }
 
+function weaponTimerKey({owner,slot,item,key}){
+  return JSON.stringify([owner,slot,item,key]);
+}
+
+function detailedLoadoutMember(member,cards){
+  const group=rankElement('li','detailedLoadoutMember');
+  const identity=rankElement('div','loadoutIdentity');
+  const face=rankElement('img','loadoutFace');
+  face.alt='';
+  updateLoadoutFace(face,member.name,member);
+  identity.append(face,rankElement('strong','',member.name));
+  group.append(identity);
+  if(!member.weapons.length){
+    group.append(rankElement('small','loadoutEmpty','No weapon recorded'));
+    return group;
+  }
+  const weapons=rankElement('ul','memberWeaponRows');
+  weapons.setAttribute('aria-label',member.name+' weapons');
+  for(const weapon of member.weapons){
+    const row=weapon.hasTimer?cards.get(weaponTimerKey(weapon)).element:weaponTimerCard(weapon);
+    const body=row.lastElementChild;
+    setText(body.firstElementChild,weapon.slot);
+    weapons.append(row);
+  }
+  group.append(weapons);
+  return group;
+}
+
 function bindWeaponTimers() {
   const panel=$('weaponTimers'),list=$('weaponTimerList'),message=$('weaponTimerMessage');
   const widget=$('legendaryPanel'),body=$('weaponHuntStats'),simple=$('simpleWeapons');
@@ -295,32 +323,43 @@ function bindWeaponTimers() {
     const party=displayedParty();
     const loadout=partyWeaponSummary(party,rows||[]);
     const mode=widget.dataset.viewMode;
-    const minimal=mode==='minimal',normal=mode==='simple';
+    const minimal=mode==='minimal',normal=mode==='simple',detailed=!minimal&&!normal;
     const members=normal?new Map(party.map(member=>[member.name,member])):null;
-    const entries=minimal?minimalLoadoutMembers(party,loadout):loadout;
+    const entries=minimal||detailed?groupLoadoutMembers(party,loadout):loadout;
     const faces=normal?party.map(({name,role,face})=>[name,role,face]):null;
     const key=JSON.stringify([mode,entries,faces,note]);
-    if(key!==lastLoadout){
-      lastLoadout=key;
-      simple.replaceChildren(...entries.map(minimal?minimalLoadoutMember:
-        weapon=>loadoutWeaponLine(weapon,normal?(members.get(weapon.owner)||{}):null)));
-      if(!entries.length)simple.textContent=note||'Waiting for party loadout.';
-    }
     setText(message,note);
     message.hidden=!note;
     const seen=new Set();
     for(const row of rows||[]){
-      const key=JSON.stringify([row.owner,row.slot,row.item,row.key]);
+      const key=weaponTimerKey(row);
       let card=cards.get(key);
       if(!card){
         card={element:weaponTimerCard(row)};
-        cards.set(key,card);list.append(card.element);
+        cards.set(key,card);
       }
       if(normal)updateLoadoutFace(card.element.firstElementChild,row.owner,members.get(row.owner));
       updateWeaponTimerCard(card.element,row,confirmWeaponTimer(card,row,now));
       seen.add(key);
     }
     for(const [key,card] of cards)if(!seen.has(key)){card.element.remove();cards.delete(key)}
+    if(key!==lastLoadout){
+      lastLoadout=key;
+      if(detailed){
+        simple.replaceChildren();
+        list.replaceChildren(...entries.map(member=>detailedLoadoutMember(member,cards)));
+      }else{
+        simple.replaceChildren(...entries.map(minimal?minimalLoadoutMember:
+          weapon=>loadoutWeaponLine(weapon,members.get(weapon.owner)||{})));
+        if(!entries.length)simple.textContent=note||'Waiting for party loadout.';
+        const timers=(rows||[]).map(row=>{
+          const element=cards.get(weaponTimerKey(row)).element;
+          setText(element.lastElementChild.firstElementChild,row.owner+' · '+row.slot);
+          return element;
+        });
+        list.replaceChildren(...timers);
+      }
+    }
   }
   function unavailable(){
     if(!visible())return;
