@@ -208,6 +208,7 @@
 #legendaryPanel[data-simple] .loadoutStrip {
   min-width:0;color:var(--theme-text,#f5e3c8);font:12px/1.25 system-ui,sans-serif
 }
+#legendaryPanel[data-view-mode="detailed"] #simpleWeapons,
 #legendaryPanel[data-simple] #weaponTimerMessage,
 #legendaryPanel[data-view-mode="simple"] [data-has-timer],
 #legendaryPanel[data-view-mode="minimal"] #weaponTimerList {display:none}
