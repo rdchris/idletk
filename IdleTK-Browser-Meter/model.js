@@ -176,7 +176,7 @@ function layout(source,advanced=false,extra=[],profile) {
     return '';
   }
   const run=source.indexOf('s.run({player:this._procActor'),runEnd=source.indexOf('})!==!1',run);
-  const playerRun=source.indexOf('o.run({player:this,scene:this.scene,now:t,primary:r,landed:s,state:e})');
+  const playerRun=source.indexOf(code('o.run({player:this,scene:this.scene,now:t,primary:r,landed:s,state:e})','player-weapon-roll'));
   const playerEnd=source.indexOf('})!==!1',playerRun);
   const staffHits=staffEffects.map(([key])=>{
     const def=source.indexOf(key+':{label:"'),method=source.indexOf('run({',def);

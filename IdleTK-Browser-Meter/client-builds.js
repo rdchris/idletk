@@ -212,9 +212,49 @@ const december7SiteNames={
     'physical-estimate':{I:'R',M:'I',b:'g',g:'b',A:'M'},'amber-drops':{O:'N',R:'E',I:'O'},
     'hunt-xp':{b:'g'}
 };
-const currentClientBuild='ea698342caa7';
+const buildCb326Names={
+  ...buildEa698Names,
+  kk:'eS', Dw:'a2', y_:'Np', ou:'W0', YDe:'dYe', wn:'Ds', cV:'Lee',
+  Pm:'nb', Ude:'E3e', Fr:'Er', Bm:'ob', n7:'i5', ts:'Rt', en:'js',
+  pt:'ut', Ft:'$t', ro:'Lo', yh:'pf', E1:'A3', RDe:'MK', zm:'gb',
+  Ede:'c3e', Pvt:'Y9t', ZS:'JT', VL:'gK', EDe:'Vje', Bz:'hee', BNe:'oje',
+  KNe:'rje', pf:'_d', Ho:'or', C_:'jp', Bo:'rr', B1:'F3', h7:'u5',
+  T1:'S3', A1:'v3', X7:'dM', D1:'H3', kr:'Qi', p7:'b5', m8:'BK',
+  Dn:'Hn', g2:'U2', r7:'f5', j0:'t_', H1:'K3', j4:'$C', l7:'Y2',
+  k2:'V2', Um:'pb', h4:'sC', T2:'J2', l0e:'z3e', MV:'Qee', EV:'qee',
+  bV:'FC', y0e:'owe', H_:'Zp', xa:'$a', Y0:'s_', H7t:'ZHt', z1:'q3',
+  bSt:'RPt', Ms:'Es', FDe:'rYe', KDe:'oYe', IL:'JB', T_:'Fp', R1:'C3',
+  qL:'yK', ld:'A0', F0:'Qu', XR:'KC', s8:'AK', Zz:'vee', LNe:'sje',
+  jde:'M3e', gl:'Ul', i7t:'kHt', dt:'_t', os:'zt', Lvt:'j9t', Ade:'i3e',
+  Sde:'r3e', QNe:'bje', qNe:'gje', Nvt:'G9t', Ovt:'$9t', J$e:'Xst'
+};
+const december11SiteNames={
+  ...december7SiteNames,
+  'player-weapon-roll':{r:'i'}, 'player-weapon-fired':{i:'r'},
+  'rend-chung_ryong_scale':{i:'r',r:'i'},
+  'spite-estimate':{e:'t',i:'r',r:'i'},
+  'revival':{i:'r',r:'i'},
+  'ally-sea-breeze':{i:'r',r:'i'},
+  'ally-requiem-start':{i:'r',r:'i'},
+  'vex-target':{i:'r',r:'i'},
+  'ju-jak-curse':{i:'r',r:'i'},
+  'crystal-curse':{i:'r',r:'i'},
+  'cutlass-sunder':{i:'r',r:'i'},
+  'blade-curse':{i:'r',r:'i'},
+  'charge-estimate':{i:'r',r:'i'},
+  'charge-credit':{i:'r',r:'i'},
+  'swing-estimate':{i:'r',r:'i'},
+  'swing-credit':{i:'r',r:'i'},
+  'enlighten-full':{i:'r',r:'i'},
+  'enlighten-restore':{i:'r',r:'i'},
+  'spell-credit':{i:'r',r:'i'},
+  'physical-estimate':{...december7SiteNames['physical-estimate'],I:'E',A:'R'},
+  'amber-drops':{O:'D',R:'M',I:'O'}
+};
+const currentClientBuild='cb326bd771d8';
 const clientProfiles=new Map([
-  [currentClientBuild,decemberProfile(buildEa698Names,'$Le',december7SiteNames)],
+  [currentClientBuild,decemberProfile(buildCb326Names,'V9e',december11SiteNames)],
+  ['ea698342caa7',decemberProfile(buildEa698Names,'$Le',december7SiteNames)],
   ['c050a5a5c018',decemberProfile(buildC050Names,'ALe',december7SiteNames)],
   ['ea86289d086c',decemberProfile(buildEa86Names,'vDe',{
     ...decemberSiteNames,'physical-estimate':{...decemberSiteNames['physical-estimate'],A:'T'}
