@@ -170,3 +170,33 @@ test('party DPS pools only confirmed Sentry visits and counts idle Sentry time',
   visit(30000,'guard|',true);
   assert.deepEqual({...ctx.sentryPartyTotals(32000)},{damage:400,ms:10000});
 });
+
+test('carousel stops share a hunt across laps and finalize on leaving either cave or depth',()=>{
+  for(const exit of ['town','ox','dragon7']){
+    const ctx=meter();
+    const caves={DRAGON_6:{name:'Dragon 6'},TIGER_1:{name:'Tiger',zoneKey:'tiger_zone'},DRAGON_7:{name:'Dragon 7'},OX_2:{name:'Ox 2'}};
+    const rooms={dragon:{caveSystem:'DRAGON_6'},tiger:{caveSystem:'TIGER_1'},town:{safe:true},ox:{caveSystem:'OX_2'},dragon7:{caveSystem:'DRAGON_7'}};
+    const parse=key=>({family:key.split('_')[0].toLowerCase(),tier:Number(key.split('_')[1])});
+    const scene={player:{threadPerks:{mythic_carousel:1}},caveCycleEnabled:true,
+      caveCarouselStops:[{family:'dragon',tier:6},{family:'tiger',tier:1}],_tierZoneKey:(f,t)=>f+t+'_zone',
+      carouselStopLabel:({family,tier})=>family[0].toUpperCase()+family.slice(1)+' '+tier};
+    function visit(id){
+      scene._mapId=id;
+      const info=ctx.gameRoomInfo(scene,rooms,caves,parse);
+      ctx.receiveRoom({room:id+'|',name:'Poet',roster:[{name:'Poet',role:'Player'}],bags:[]},info);
+      return vm.runInContext('huntId',ctx);
+    }
+    const first=visit('dragon');
+    assert.deepEqual(Array.from(vm.runInContext('activeCycleStops',ctx),s=>s.zone),['dragon6_zone','tiger_zone']);
+    for(const id of ['tiger','dragon','tiger']){ctx.now+=2000;assert.equal(visit(id),first)}
+    if(exit==='dragon7')assert.equal(visit('dragon'),first);
+    assert.notEqual(visit(exit),first);
+    assert.equal(vm.runInContext('activeCycleStops',ctx),null);
+    scene.caveCycleEnabled=false;
+    const single=visit('dragon');
+    assert.notEqual(visit('tiger'),single);
+    scene.caveCycleEnabled=true;
+    scene.caveCarouselStops.pop();
+    assert.notEqual(visit('dragon'),visit('tiger'));
+  }
+});

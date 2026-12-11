@@ -1,7 +1,7 @@
 // This reader runs in the game scene. Use the cave's boss definition even when the boss has not spawned.
-function readHuntingBoss() {
+function readHuntingBoss(_weaponInfo,zoneOverride) {
   const scene=this, map=scene._mapId;
-  const zoneKey=scene.currentZoneKey?.();
+  const zoneKey=zoneOverride || scene.currentZoneKey?.();
   const zone=zoneKey && scene.cache?.json?.get(zoneKey);
   const definitions=Object.entries(zone?.mobs ?? {});
   const chizaoTomb=/^(?:chizao_tomb|chizaotomb\d+)_zone$/.test(zoneKey);
@@ -38,8 +38,8 @@ function readHuntingBoss() {
     highestLevel=level;
     boss={identifier:id, atlasKey:mob.atlasKey || id, label:mob.name};
   }
-  const monsters=scene.monsters ?? [];
-  if (!boss) {
+  const monsters=zoneOverride ? [] : scene.monsters ?? [];
+  if (!boss && !zoneOverride) {
     const isBoss=type=>type?.isBoss && !type.isDummy && !type.isSentry && !type.identifier?.endsWith('_sentry');
     boss=monsters.find(mob=>mob?.alive && isBoss(mob.type))?.type ||
       scene._bossPool?.find(entry=>isBoss(entry.type))?.type ||
@@ -70,20 +70,22 @@ function readHuntingBoss() {
 }
 
 let huntingBossCapture=null;
-function huntingBossArt(cave) {
-  if (huntingBossCapture?.cave!==cave || huntingBossCapture.generation!==generation || huntingBossCapture.hunt!==huntId) {
-    huntingBossCapture={cave,generation,hunt:huntId,retryAt:0};
+function huntingBossArt(cave,zone) {
+  if (huntingBossCapture?.generation!==generation || huntingBossCapture?.hunt!==huntId) {
+    huntingBossCapture={generation,hunt:huntId,entries:new Map()};
   }
-  const capture=huntingBossCapture;
-  if (capture.art || capture.pending || performance.now()<capture.retryAt) return capture.art;
+  const capture=huntingBossCapture, key=zone||cave;
+  if (!capture.entries.has(key)) capture.entries.set(key,{retryAt:0});
+  const entry=capture.entries.get(key);
+  if (entry.art || entry.pending || performance.now()<entry.retryAt) return entry.art;
   const map=context.split('|')[0];
-  capture.pending=true;
-  withGameScene(readHuntingBoss).then(art=>{
-    if (huntingBossCapture===capture && generation===capture.generation && art?.map===map &&
-        context.split('|')[0]===map && validCaveArt(art.image)) capture.art=art;
+  entry.pending=true;
+  withGameScene(readHuntingBoss,zone).then(art=>{
+    if (huntingBossCapture===capture && generation===capture.generation && art &&
+        (zone || art.map===map) && validCaveArt(art.image)) entry.art=art;
   }).catch(()=>{}).finally(()=>{
-    capture.pending=false;
-    capture.retryAt=performance.now()+5000;
+    entry.pending=false;
+    entry.retryAt=performance.now()+5000;
   });
 }
 
@@ -181,18 +183,32 @@ function renderHuntingEncounter() {
   const encounter=$('huntingEncounter');
   encounter.toggleAttribute('data-in-cave',hunting);
   encounter.toggleAttribute('data-has-party',members.length>0);
-  const art=cave ? huntingBossArt(cave) : null;
-  setText($('huntingTimerBossName'),art?.name || cave);
-  setText($('huntingTimerCave'),art?.name ? cave : '');
-  $('huntingTimerBossPlaceholder').hidden=!!art;
-  for (const image of [$('huntingTimerBoss'),$('timerSummaryBoss')]) {
-    image.hidden=!art;
-    if (art && image.getAttribute('src')!==art.image) {
-      image.dataset.frameWidth=art.frameWidth || '';
-      image.src=art.image;
-      image.alt=art.name;
-      image.title=art.name;
+  const stops=hunting && typeof activeCycleStops!=='undefined' && activeCycleStops;
+  const bosses=stops ? stops.map(stop=>({label:stop.label,art:stop.zone || stop.label===cave ?
+    huntingBossArt(stop.label,stop.zone) : null})) : [{label:cave,art:cave ? huntingBossArt(cave) : null}];
+  setText($('huntingTimerBossName'),bosses.map(b=>b.art?.name || b.label).join(' / '));
+  setText($('huntingTimerCave'),bosses.some(b=>b.art) ? bosses.map(b=>b.label).join(' / ') : '');
+  $('huntingTimerBossPlaceholder').hidden=bosses.some(b=>b.art);
+  for (const first of [$('huntingTimerBoss'),$('timerSummaryBoss')]) {
+    let image=first;
+    for (const [index,{art}] of bosses.entries()) {
+      if (index) {
+        if (!image.nextElementSibling?.hasAttribute('data-cycle-boss')) {
+          const extra=document.createElement('img');
+          extra.setAttribute('data-cycle-boss','');
+          image.after(extra);
+        }
+        image=image.nextElementSibling;
+      }
+      image.hidden=!art;
+      if (art) {
+        image.dataset.frameWidth=art.frameWidth || '';
+        if (image.getAttribute('src')!==art.image) image.src=art.image;
+        image.alt=art.name;
+        image.title=art.name;
+      }
     }
+    while (image.nextElementSibling?.hasAttribute('data-cycle-boss')) image.nextElementSibling.remove();
   }
 }
 

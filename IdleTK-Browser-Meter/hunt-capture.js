@@ -18,7 +18,24 @@ function gameRoomInfo(scene,rooms,caves,familyOf){
   const base=familyOf(system),active=scene._activeCaveSysKey?.(system,id)||system;
   const tier=familyOf(active);
   const title=caves[system]?.name||system.replaceAll('_',' ');
-  return {cave:base?.family||system,sentry:!!map?.sentryRoom||caves[system]?.sentryRoomId===id,
+  let cycleStops=null;
+  const rank=Number(scene.player?.threadPerks?.mythic_carousel)||0;
+  if(scene.caveCycleEnabled && rank>0 && tier && Array.isArray(scene.caveCarouselStops)){
+    const stops=[];
+    for(const stop of scene.caveCarouselStops){
+      if(!stop || !/^[a-z]+$/.test(stop.family) || !Number.isInteger(stop.tier) || stop.tier<1 || stop.tier>9 ||
+          stops.some(s=>s.family===stop.family && s.tier===stop.tier))continue;
+      const baseSystem=stop.tier===1 && Object.keys(caves).find(key=>{
+        const parsed=familyOf(key);
+        return parsed?.family===stop.family && parsed.tier===1;
+      });
+      const zone=stop.tier===1 ? caves[baseSystem]?.zoneKey : scene._tierZoneKey?.(stop.family,stop.tier);
+      stops.push({family:stop.family,tier:stop.tier,label:scene.carouselStopLabel?.(stop)||stop.family+' '+stop.tier,zone});
+      if(stops.length>=Math.min(rank,5)+1)break;
+    }
+    if(stops.length>1 && stops.some(s=>s.family===tier.family && s.tier===tier.tier))cycleStops=stops;
+  }
+  return {cycleStops,cave:base?.family||system,sentry:!!map?.sentryRoom||caves[system]?.sentryRoomId===id,
     title:tier&&tier.family===base?.family?title.replace(/\s*\d+$/,'')+' '+tier.tier:title,
     name:scene._displayRoomName?.(id)||map?.zoneName};
 }
@@ -95,12 +112,15 @@ function receiveRoom(observed,info){
   }
   if(info){
     const id=observed.room.split('|')[0];
-    if(context===observed.room&&caveTitles.get(id)&&info.title&&caveTitles.get(id)!==info.title)rotateSegment(elapsed());
+    if(context===observed.room && caveTitles.get(id) && info.title && caveTitles.get(id)!==info.title){
+      observeBoundary(observed.room,observed.stamp,elapsed(),info);
+      if(context===observed.room)rotateSegment(elapsed());
+    }
     if(typeof info.sentry==='boolean')sentryMaps.set(id,info.sentry);
     caveMaps.set(id,info.cave);roomNames.set(id,info.name);caveTitles.set(id,info.title);
   }
   observed.wayfareTracked=plan.sites.some(s=>s.kind==='wayfare-cast');
-  journalState(observed);syncLiveRoster(observed.roster);
+  journalState(observed,info);syncLiveRoster(observed.roster);
   if(typeof observePalaceRoom==='function')observePalaceRoom(info,observed.roster);
   if(activeCave && globalThis.localStorage)rememberBestHuntReference(huntId,observed.room,currentCaveTitle(),observed);
   if(activeCave && typeof observeTrialFrame==='function'){

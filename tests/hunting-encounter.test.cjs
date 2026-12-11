@@ -235,6 +235,23 @@ test('the timer shows three idle members with bored poses and assigns stable, di
   assert.equal(elements.huntingTimerBoss.alt,'Ancient dragon');
   assert.equal(elements.timerSummaryBoss.src,image);
   assert.equal(elements.huntingTimerBossPlaceholder.hidden,true);
+  const extraImage=()=>({dataset:{},getAttribute(name){return this[name]},setAttribute(name){this[name]=true},
+    hasAttribute(name){return !!this[name]}});
+  context.document.createElement=extraImage;
+  for(const first of [elements.huntingTimerBoss,elements.timerSummaryBoss]){
+    first.after=extra=>{first.nextElementSibling=extra;extra.remove=()=>{first.nextElementSibling=null}};
+  }
+  context.activeCycleStops=[{label:'Dragon 6',zone:'dragon6_zone'},{label:'Tiger 1',zone:'tiger_zone'}];
+  context.huntingBossArt=(_cave,zone)=>zone==='tiger_zone'?{name:'Tiger lord',image:'tiger sprite'}:bossArt;
+  render(posed,label,true);
+  assert.equal(elements.huntingTimerBossName.textContent,'Ancient dragon / Tiger lord');
+  for(const first of [elements.huntingTimerBoss,elements.timerSummaryBoss]){
+    assert.equal(first.nextElementSibling.src,'tiger sprite');
+    assert.equal(first.nextElementSibling.alt,'Tiger lord');
+  }
+  context.activeCycleStops=null;
+  render(posed,label,true);
+  assert.equal(elements.huntingTimerBoss.nextElementSibling,null);
   context.activeCave='';
   context.Math.random=()=>0;
   render(['bored','recruit','third'],'Sonia (Bored), Recruit, Third',false);

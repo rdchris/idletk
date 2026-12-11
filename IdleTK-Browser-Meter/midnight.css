@@ -163,7 +163,7 @@
   }
   #simpleTimers h3 {display:flex;align-items:center;flex-wrap:wrap;gap:3px;margin:0 0 2px;font-size:12px}
   #timerSummaryParty:not(:empty) {display:inline-flex}
-  #timerSummaryParty img,#timerSummaryBoss {width:22px;height:24px;object-fit:contain;image-rendering:pixelated}
+  #timerSummaryParty img,:is(#timerSummaryBoss, #timerSummaryBoss ~ [data-cycle-boss]) {width:22px;height:24px;object-fit:contain;image-rendering:pixelated}
   #timerSummaryParty img {display:block}
   #timerSummaryParty > div + div {margin-inline-start:-5px}
   #summaryCraftingPreview img {width:30px}
@@ -193,12 +193,13 @@
   }
 }
 .hidePortraits #timerSummaryJobs b img:not([hidden]),#crafterTimers[data-hide-preview] #timerSummaryParty,
-#crafterTimers[data-hide-preview] #timerSummaryBoss,.hidePortraits #timerSummaryParty:not(:empty),
-.hidePortraits #timerSummaryBoss {display:none}
+#crafterTimers[data-hide-preview] :is(#timerSummaryBoss, #timerSummaryBoss ~ [data-cycle-boss]),.hidePortraits #timerSummaryParty:not(:empty),
+.hidePortraits :is(#timerSummaryBoss, #timerSummaryBoss ~ [data-cycle-boss]) {display:none}
 #huntingEncounter .timerLineup {align-items:center;align-self:end}
 #huntingEncounter .timerPartyHeader {align-self:center}
 #huntingEncounter .timerBoss {display:flex;justify-content:center;align-items:end;flex:none;overflow:hidden}
 #huntingEncounter .timerBoss img {display:block;height:clamp(56px,19cqi,124px);max-height:100%;min-height:0}
+#huntingEncounter .timerBoss:has([data-cycle-boss]) img {min-width:0;flex:1 1 0;object-fit:contain}
 #huntingEncounter .timerBoss img[hidden] {display:none}
 #huntingEncounter .timerBossCaption {position:static;align-self:center}
 #huntingEncounter .huntXpTime {width:100%;justify-content:center}

@@ -137,21 +137,32 @@ let huntXpCapped=false,observedOpenXpBar=false,segmentXpCap;
 let started=Date.now(),activeCave=null,mana=null,poetManaRange=null,poetName='';
 function makeHuntId(){return Date.now().toString(36)+'-'+crypto.randomUUID()}
 function newHuntIdentity(){
+  activeCycleStops=null;
   huntXpCapped=false;observedOpenXpBar=false;segmentXpCap=undefined;
   live.lootDrops?.clear();
   segmentGatheredGold=huntGatheredGold=tracksGatheredGold?0:null;
   huntBuffUptime=effectClock();huntDebuffUptime=effectClock();previousDebuffFrame=null;
   closedSentryMs=0;confirmedSentryMs=0;closedSentryDamage=0;closedEffectiveSentryDamage=0;state.retribution=null;huntKills=0;huntXp=0;huntCharmXp=0;huntAmbers=0;huntAmberTypes={};segmentRawGold=huntRawGold=tracksRawGold?0:null;huntId=makeHuntId();started=Date.now();activeCave=null;poetName='';
 }
-function observeBoundary(room,stamp,time){
+let activeCycleStops=null;
+function observeBoundary(room,stamp,time,info){
   if(!room||room==='|')return time;
   const [map,parent]=room.split('|');
-  const cave=caveMaps.get(map)??(isPalaceRun({room:map})?'tiger_palace':parent?caveMaps.get(parent):undefined);
+  const cave=info?.cave??caveMaps.get(map)??(isPalaceRun({room:map})?'tiger_palace':parent?caveMaps.get(parent):undefined);
   if(cave!==undefined){
-    if(activeCave&&activeCave!==cave){rotateSegment(time,true,true);newHuntIdentity();resetLiveHunt();began=0;time=0}
+    // Combat events can arrive between room-ready frames. Use the last confirmed
+    // route and the destination's recorded tier until a fresh scene frame arrives.
+    const nextStops=info ? info.cycleStops : activeCycleStops?.some(stop=>
+      stop.family===cave && stop.label===(caveTitles.get(map)||caveTitles.get(parent))) ? activeCycleStops : null;
+    const sameRoute=activeCycleStops && nextStops && activeCycleStops.length===nextStops.length &&
+      activeCycleStops.every((stop,i)=>stop.family===nextStops[i].family && stop.tier===nextStops[i].tier);
+    const leftRoute=activeCycleStops && !sameRoute && (activeCave!==cave ||
+      (info && !activeCycleStops.some(stop=>stop.family===cave && stop.label===info.title)));
+    if(activeCave && !sameRoute && (activeCave!==cave || leftRoute)){rotateSegment(time,true,true);newHuntIdentity();resetLiveHunt();began=0;time=0}
+    activeCycleStops=nextStops||null;
     if(cave===''){if(activeCave!=='')stopTimer();activeCave=cave;return time}
     if(activeCave===''){live.elapsed=0;began=0;time=0;started=Date.now();startTimer()}
-    const enteringHunt=activeCave!==cave;
+    const enteringHunt=activeCave!==cave && !sameRoute;
     activeCave=cave;
     if(enteringHunt && globalThis.localStorage?.getItem('ledger-live-on-hunt-start')==='true')selectView('live');
   }
@@ -248,9 +259,9 @@ function manaSummary(time){
   const {area,ms,last,...fields}=mana,tail=Math.max(0,time-last);
   return {...fields,capMean:ms+tail?(mana.capArea+tail*mana.cap)/(ms+tail):mana.cap,ms:ms+tail,mean:ms+tail?(area+tail*mana.end)/(ms+tail):mana.end};
 }
-function journalState(s){
+function journalState(s,info){
   if(!s.room||s.room==='|')return;
-  const time=observeBoundary(s.room,s.stamp,elapsed());
+  const time=observeBoundary(s.room,s.stamp,elapsed(),info);
   if(activeCave===''){
     const at=performance.now();
     live.idleSupplies={generation,
