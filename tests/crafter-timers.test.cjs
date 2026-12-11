@@ -81,3 +81,22 @@ test('binding resolves the client dialog helpers and has a safe fallback for old
   vm.runInNewContext(game.crafterReaderBinding(''),ctx);
   assert.equal(ctx.tracker.readCrafters(scene).jobs[0].remaining,null);
 });
+
+test('the hired farmhand shares the crafter list through a full bag, completion, and dismissal', () => {
+  const hand = {hours:2,leftMs:3600000,tally:{cuts:12,watered:1},full:true};
+  const scene = {player:{farmHand:hand,diggerHire:{depth:'earth',leftMs:90000}}};
+  const jobs = read(scene);
+  assert.equal(jobs.length,2);
+  const working = game.orderCrafterJobs(jobs,1000).find(job=>job.sprite==='ssal');
+  assert.equal(working.worker,'Ssal’s farmhand');
+  assert.equal(working.detail,'12 crops cut · 1 cell watered · Bag full');
+  assert.equal(working.remaining,3599000);
+  assert.equal(hand.leftMs,3600000);
+  assert.equal(game.crafterProgress(working),1-3599000/7200000);
+  hand.leftMs=0;
+  const done = game.orderCrafterJobs(read(scene),2000).find(job=>job.sprite==='ssal');
+  assert.equal(game.crafterJobTimer(done),'Report ready');
+  assert.equal(game.crafterProgress(done),1);
+  scene.player.farmHand=null;
+  assert.equal(read(scene).length,1);
+});

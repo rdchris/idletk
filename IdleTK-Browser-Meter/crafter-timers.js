@@ -85,6 +85,17 @@ function readCrafterJobs(scene, orderTime, paceFor, now=Date.now()) {
       left===0 ? 'Ready to collect' : paused ? 'Paused' : 'In progress',
       left===null || left===0 ? null : paused ? left : Math.max(0,left-sinceTick),null,hire.hours>0 ? hire.hours*3600000 : null);
   }
+  const hand=player.farmHand;
+  if (hand) {
+    const left=count(hand.leftMs), cuts=count(hand.tally?.cuts), watered=count(hand.tally?.watered);
+    const detail=[
+      cuts!==null ? quantity.format(cuts)+(cuts===1 ? ' crop cut' : ' crops cut') : '',
+      watered!==null ? quantity.format(watered)+(watered===1 ? ' cell watered' : ' cells watered') : '',
+      hand.full && left>0 ? 'Bag full' : ''
+    ].filter(Boolean).join(' · ');
+    add('Ssal’s farmhand','ssal','Tending fields',detail,left===0 ? 'Report ready' : 'In progress',
+      left===0 ? null : left,null,hand.hours>0 ? hand.hours*3600000 : null);
+  }
   return {at:now,jobs};
 }
 
@@ -249,7 +260,7 @@ function renderTimerSummary(rows,xp,jobs) {
 
   const list=$('timerSummaryJobs'),empty=$('timerSummaryEmpty');
   empty.hidden=!!rows.length;
-  if (!empty.hidden) setText(empty,jobs?'No crafting or digging jobs':'Waiting for jobs');
+  if (!empty.hidden) setText(empty,jobs?'No crafting, digging, or farming jobs':'Waiting for jobs');
   renderCrafterRows(list,rows,$('timerSummaryJob'),(row,item)=>{
     row.dataset.crafterSprite=item.sprite || '';
     const [reading,task]=row.children;
@@ -299,8 +310,8 @@ function renderTimers() {
   }
   $('timerBarHint').hidden=!rows.length && !(hasProgress && (timers.hasAttribute('data-simple') || activeCave));
   empty.hidden=!!jobs?.length;
-  if (!empty.hidden) setText(empty,!ready?'Connect to IdleTK to see your character’s crafting and digging jobs.':
-    !jobs?'Waiting for the game to report your character’s jobs.':'No crafting or digging jobs for this character.');
+  if (!empty.hidden) setText(empty,!ready?'Connect to IdleTK to see your character’s crafting, digging, and farming jobs.':
+    !jobs?'Waiting for the game to report your character’s jobs.':'No crafting, digging, or farming jobs for this character.');
   renderTimerSummary(rows,xp,jobs);
   renderCrafterRows(list,rows,$('timerDetailedJob'),(row,item)=>{
     const [labels,portrait,timer]=row.children;
