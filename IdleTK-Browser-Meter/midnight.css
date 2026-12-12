@@ -203,6 +203,10 @@
 #huntingEncounter .timerBoss img[hidden] {display:none}
 #huntingEncounter .timerBossCaption {position:static;align-self:center}
 #huntingEncounter .huntXpTime {width:100%;justify-content:center}
+#huntHeading {flex-wrap:wrap}
+#huntWakingEye {padding:4px 9px;border:1px solid #9e9789;border-radius:4px;background:#302e2a;color:#eee9df;font:700 13px/1.2 system-ui,sans-serif;white-space:nowrap;letter-spacing:.02em}
+#huntWakingEye[data-state="on"] {background:#153f29;color:#cdffdf;border-color:#74db98}
+#huntWakingEye[data-state="off"] {background:#492b19;color:#ffe1b1;border-color:#eda65d}
 #legendaryPanel.arcPanel[data-simple] {padding:3px 5px}
 #legendaryPanel[data-simple] h2 {font-size:14px;white-space:nowrap}
 #legendaryPanel[data-simple] .loadoutStrip {

@@ -281,7 +281,7 @@ async function pollHunt(){
     if(!observation)return;
     observeAutoSkills(character?.timerReminders,token);
     timerReading=character ? {generation:token,at:crafters?.at ?? Date.now(),jobs:crafters?.jobs,cooldowns,
-      xpBar:character.xpBar,cave:location?.cave,charmBonus} : null;
+      eye:character.timerReminders?.huntSettings?.eye,xpBar:character.xpBar,cave:location?.cave,charmBonus} : null;
     if(sceneProbeId){
       const id=sceneProbeId;sceneProbeId='';
       await cmd('Debugger.removeBreakpoint',{breakpointId:id}).catch(()=>{});
