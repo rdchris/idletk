@@ -280,13 +280,13 @@ function renderTimerSummary(rows,xp,jobs) {
 function renderTimers() {
   const now=Date.now();
   const reading=ready && timerReading?.generation===generation && now-timerReading.at<=8000 ? timerReading : null;
-  const eyeBadge=$('huntWakingEye');
-  eyeBadge.hidden=!ready;
-  if(ready){
-    const eye=huntSettingValue(reading,'eye');
-    if(eyeBadge.dataset.state!==eye){
-      eyeBadge.dataset.state=eye;
-      eyeBadge.textContent='Waking Eye '+eye.toUpperCase();
+  const eye=huntSettingValue(reading,'eye');
+  for(const id of ['huntWakingEye','detailedPartyEye','summaryPartyEye']){
+    const badge=$(id);
+    badge.hidden=!ready || (id!=='huntWakingEye' && !activeCave);
+    if(!badge.hidden && badge.dataset.state!==eye){
+      badge.dataset.state=eye;
+      badge.textContent='Waking Eye '+eye.toUpperCase();
     }
   }
   updateTimerReminders(ready&&skillSession===generation?skillSnapshot:null);
