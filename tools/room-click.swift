@@ -146,24 +146,60 @@ struct Game {
     }
 }
 
-// Encode the actual window number in the native event as well as the Quartz
-// routing fields. All events go to Chrome, without warping the system cursor.
-func doubleClickEvents(point: CGPoint, window: CGWindowID, sequence: Int) -> [CGEvent]? {
+// Send through the system input path only when Chrome owns the exposed point.
+// The old process-only events could post successfully without reaching the canvas.
+func doubleClickEvents(point: CGPoint, sequence: Int) -> [CGEvent]? {
     var events: [CGEvent] = []
     for count in 1...2 {
-        for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
-            guard let event = NSEvent.mouseEvent(with: type, location: .zero, modifierFlags: [],
-                timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: Int(window), context: nil,
-                eventNumber: sequence + count, clickCount: count, pressure: type == .leftMouseDown ? 1 : 0)?.cgEvent
-            else { return nil }
-            event.location = point
+        for type in [CGEventType.leftMouseDown, .leftMouseUp] {
+            guard let event = CGEvent(mouseEventSource: nil, mouseType: type, mouseCursorPosition: point,
+                                      mouseButton: .left) else { return nil }
             event.flags = []
-            event.setIntegerValueField(.mouseEventWindowUnderMousePointer, value: Int64(window))
-            event.setIntegerValueField(.mouseEventWindowUnderMousePointerThatCanHandleThisEvent, value: Int64(window))
+            event.setIntegerValueField(.mouseEventNumber, value: Int64(sequence + count))
+            event.setIntegerValueField(.mouseEventClickState, value: Int64(count))
+            event.setDoubleValueField(.mouseEventPressure, value: type == .leftMouseDown ? 1 : 0)
             events.append(event)
         }
     }
     return events
+}
+
+func exposed(_ point: CGPoint, game: Game) -> Bool {
+    guard NSWorkspace.shared.frontmostApplication?.processIdentifier == game.pid else { return false }
+    var hit: AXUIElement?
+    guard AXUIElementCopyElementAtPosition(AXUIElementCreateSystemWide(),
+        Float(point.x), Float(point.y), &hit) == .success else { return false }
+    for _ in 0..<32 {
+        guard let node = hit else { return false }
+        if node == game.page { return true }
+        hit = element(node, kAXParentAttribute)
+    }
+    return false
+}
+
+func postClicks(_ events: [CGEvent], point: CGPoint, game: Game) -> Bool {
+    guard exposed(point, game: game), !modifiersHeld(),
+          !CGEventSource.buttonState(.combinedSessionState, button: .left),
+          let original = CGEvent(source: nil)?.location else { return false }
+    func near(_ p: CGPoint) -> Bool { hypot(p.x - point.x, p.y - point.y) < 2 }
+    let displaced = !near(original)
+    if displaced {
+        guard let hover = CGEvent(mouseEventSource: nil, mouseType: .mouseMoved,
+            mouseCursorPosition: point, mouseButton: .left),
+            CGWarpMouseCursorPosition(point) == .success else { return false }
+        hover.flags = []
+        hover.post(tap: .cghidEventTap)
+        usleep(12000)
+    }
+    defer {
+        if displaced, let location = CGEvent(source: nil)?.location, near(location) {
+            CGWarpMouseCursorPosition(original)
+        }
+    }
+    guard let location = CGEvent(source: nil)?.location, near(location),
+          !displaced || exposed(point, game: game) else { return false }
+    for event in events { event.post(tap: .cghidEventTap) }
+    return true
 }
 
 // Match the bitmap lettering in the game banner at native display scale.
@@ -233,6 +269,7 @@ func readHeader(_ image: CGImage, viewSize: CGSize) throws -> Room? {
                         width: width * 0.21, height: width * 0.026)
         .applying(CGAffineTransform(scaleX: scale, y: scale)).integral
     let bitmap = image.cropping(to: banner).map(recognize) ?? ""
+    if let match = Room.parse(bitmap) { return match }
     var input = image
     if image.width <= 1800 {
         let w = image.width * 2, h = image.height * 2
@@ -288,10 +325,15 @@ final class Run {
 
     func click() {
         guard CGPreflightPostEventAccess(), let pos = game.position(),
-              let events = doubleClickEvents(point: pos.point, window: game.number, sequence: sequence)
+              let events = doubleClickEvents(point: pos.point, sequence: sequence)
         else { stop("Lost the selected game page, layout or click access. Select again."); return }
         sequence = (sequence + 2) % 32000
-        for event in events { event.postToPid(game.pid) }
+        if modifiersHeld() { scheduleClick(); return }
+        guard postClicks(events, point: pos.point, game: game) else {
+            stop("Keep IdleTK in front with the selected point uncovered and release the mouse button.")
+            return
+        }
+        if sequence % 100 == 2 { print("System double-click at \(pos.point)") }
         scheduleClick()
     }
 
@@ -326,6 +368,7 @@ final class Run {
 
     func check() {
         guard walking, release == nil else { return }
+        guard NSWorkspace.shared.frontmostApplication?.processIdentifier == game.pid else { stop("Chrome lost focus."); return }
         guard !modifiersHeld() else { scheduleCheck(); return }
         guard let pos = game.position() else { stop("Selected page changed."); return }
         let view = pos.view
@@ -356,7 +399,7 @@ final class Run {
 
     func finishCheck(_ room: Room?, captured: UInt64, view: CGRect) {
         guard let pos = game.position() else { stop("Selected game page changed."); return }
-        guard pos.view == view, nowMS() - captured < 1400, !modifiersHeld(), release == nil,
+        guard NSWorkspace.shared.frontmostApplication?.processIdentifier == game.pid, pos.view == view, nowMS() - captured < 1400, !modifiersHeld(), release == nil,
               let next = recovery.eligible(room, captured: captured) else { scheduleCheck(); return }
         let key = CGKeyCode(next.key)
         guard !CGEventSource.keyState(.combinedSessionState, key: CGKeyCode(kVK_ANSI_W)),
@@ -504,14 +547,14 @@ if CommandLine.arguments.contains("--self-test") {
                  == CGPoint(x: point.x + 5, y: point.y + 10))
     precondition(anchor.resolve(window: frame, page: view.insetBy(dx: 2, dy: 0)) == nil)
     precondition(Anchor(point: frame.origin, window: frame, page: view) == nil)
-    let events = doubleClickEvents(point: point, window: 12345, sequence: 4)!
+    let events = doubleClickEvents(point: point, sequence: 4)!
     precondition(events.count == 4)
     for (i,e) in events.enumerated() {
         precondition(e.location == point && e.type == (i%2 == 0 ? .leftMouseDown : .leftMouseUp))
         precondition(e.getIntegerValueField(.mouseEventClickState) == Int64(i/2+1))
-        precondition(NSEvent(cgEvent: e)?.windowNumber == 12345)
+        precondition(e.getIntegerValueField(.mouseEventNumber) == Int64(5+i/2))
     }
-    print("Window-relative points, page bounds, window ID and double clicks passed.")
+    print("Window-relative points, page bounds, paired mouse events and double clicks passed.")
     let glyphs: [Character:[Int]] = [
         "L":[16,16,16,16,16,16,31,0], "o":[0,0,14,17,17,17,14,0],
         "n":[0,0,30,17,17,17,17,0], "g":[0,0,15,17,17,15,1,14],
@@ -587,9 +630,9 @@ let signals = [SIGINT, SIGTERM, SIGHUP].map { sig -> DispatchSourceSignal in
 let termination = NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification,
     object: nil, queue: .main) { _ in stop("Quitting.") }
 print("""
-Room-Click v8 · Shift+2 arms selection. Left-click inside IdleTK to start.
+Room-Click v9 · Shift+2 arms selection. Left-click inside IdleTK to start.
 Shift+2 cancels or stops. Control+Shift+2 marks without clicking while stopped.
 Option+Shift+2 toggles walking. Double clicks continue in unknown rooms.
-Keep IdleTK selected in Chrome, unminimized, with chat closed. Control+C quits.
+Keep IdleTK in front, with chat closed. The pointer briefly returns to the selected point. Control+C quits.
 """)
 app.run()
