@@ -1,7 +1,6 @@
 // Build on macOS with swiftc tools/room-click.swift -o outputs/Room-Click.command
 import AppKit
 import Carbon
-import Vision
 
 func fail(_ message: String) -> Never {
     FileHandle.standardError.write(Data((message + "\n").utf8))
@@ -13,16 +12,29 @@ struct GameWindow: Equatable {
     let frame: CGRect
     let title: String
 
-    func covers(_ point: CGPoint) -> Bool {
-        var element: AXUIElement?
-        var owner: CFTypeRef?
-        guard frame.contains(point),
-              AXUIElementCopyElementAtPosition(AXUIElementCreateSystemWide(), Float(point.x),
-                                              Float(point.y), &element) == .success,
-              let element else { return false }
-        if CFEqual(element, window) { return true }
-        return AXUIElementCopyAttributeValue(element, kAXWindowAttribute as CFString, &owner) == .success
-            && CFEqual(owner, window)
+    // Chrome's canvas can return an AX child without an AXWindow attribute.
+    // Check the front-to-back window order in global display coordinates instead.
+    func obstruction(at point: CGPoint, banner: CGRect) -> String? {
+        var pid: pid_t = 0
+        guard AXUIElementGetPid(window, &pid) == .success,
+              let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements],
+                                                       kCGNullWindowID) as? [[String: Any]]
+        else { return "Cannot verify visible windows." }
+        for info in windows {
+            guard info[kCGWindowLayer as String] as? Int != Int(CGWindowLevelForKey(.cursorWindow)),
+                  let bounds = info[kCGWindowBounds as String] as? [String: Any],
+                  let rect = CGRect(dictionaryRepresentation: bounds as CFDictionary),
+                  (info[kCGWindowAlpha as String] as? Double ?? 1) > 0 else { continue }
+            if info[kCGWindowOwnerPID as String] as? pid_t == pid,
+               info[kCGWindowLayer as String] as? Int == 0,
+               abs(rect.midX-frame.midX) < 3, abs(rect.midY-frame.midY) < 3,
+               abs(rect.width-frame.width) < 4, abs(rect.height-frame.height) < 4 {
+                return rect.contains(point) && rect.contains(banner) ? nil : "Target or banner outside game window."
+            }
+            if rect.contains(point) { return "Click position covered by another window." }
+            if rect.intersects(banner) { return "Room banner covered by another window." }
+        }
+        return "Cannot locate IdleTK window on screen."
     }
 
     static func current() -> GameWindow? {
@@ -101,26 +113,62 @@ func banner(in game: GameWindow) -> CGRect? {
     return nil
 }
 
+// Match the bitmap lettering in the game banner at native display scale.
+// Work in image coordinates so secondary displays and negative origins are valid.
 func recognize(_ image: CGImage) -> String {
-    // Enlarge the small white bitmap lettering before running on-device OCR.
-    let width = 1000, height = max(1, image.height * width / image.width)
-    guard let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8,
-        bytesPerRow: width, space: CGColorSpaceCreateDeviceGray(), bitmapInfo: 0),
-        let pixels = context.data?.assumingMemoryBound(to: UInt8.self) else { return "" }
-    context.interpolationQuality = .high
-    context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
-    for i in 0..<(width * height) {
-        pixels[i] = UInt8(clamping: (190 - Int(pixels[i])) * 3)
+    let w = image.width, h = image.height
+    guard let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8,
+        bytesPerRow: w, space: CGColorSpaceCreateDeviceGray(), bitmapInfo: 0),
+        let pixels = ctx.data?.assumingMemoryBound(to: UInt8.self) else { return "" }
+    ctx.draw(image, in: CGRect(x: 0, y: 0, width: w, height: h))
+    for threshold in [200, 165, 225] {
+        func ink(_ x: Int, _ y: Int) -> Bool { pixels[y*w+x] >= threshold }
+        var spans: [Range<Int>] = []
+        var start: Int?
+        for x in 0...w {
+            if x < w && (0..<h).contains(where: { ink(x,$0) }) {
+                if start == nil { start = x }
+            } else if let left = start {
+                spans.append(left..<x)
+                start = nil
+            }
+        }
+        // "Fire Gate 7" has 4+4+1 glyphs, "Long Descent 7" has 4+7+1.
+        guard [9,12].contains(spans.count) else { continue }
+        let gate = spans.count == 9
+        let first = spans[0], last = spans[spans.count-1]
+        func rows(_ span: Range<Int>) -> [Int] {
+            (0..<h).filter { y in span.contains { ink($0,y) } }
+        }
+        let cap = rows(first)
+        guard let top = cap.first, let bottom = cap.last else { continue }
+        let height = bottom-top+1
+        guard height >= 7, height < h, cap.count == height,
+              abs(first.lowerBound+last.upperBound-w) < w/5,
+              abs(last.count-first.count) <= height/3 else { continue }
+        func wide(_ span: Range<Int>, _ y: Int) -> Bool {
+            span.filter { ink($0,y) }.count * 3 >= span.count * 2
+        }
+        // Distinguish the top bar of F from the bottom bar of L.
+        guard wide(first,top) == gate, wide(first,bottom) != gate,
+              first.count * 2 >= height, first.count <= height else { continue }
+        let gaps = zip(spans,spans.dropFirst()).map { $1.lowerBound - $0.upperBound }
+        guard gaps[3]*2 >= height, gaps.last!*2 >= height,
+              gaps.enumerated().allSatisfy({ i,g in i == 3 || i == gaps.count-1 || g*2 < height }) else { continue }
+        // Both words start with capitals. Require a 7, including its sloping
+        // stroke, so a different tier cannot trigger a movement key.
+        let second = rows(spans[4]), digit = rows(last)
+        guard let y = second.first, abs(y-top) <= 1,
+              let a = digit.first, let b = digit.last, abs(a-top) <= 1, abs(b-bottom) <= 1,
+              wide(last,a), !wide(last,b) else { continue }
+        let upper = last.filter { ink($0,a+height/4) }
+        let lower = last.filter { ink($0,b) }
+        guard let left = upper.first, let right = lower.last,
+              left >= last.lowerBound + last.count/2, right < last.upperBound - last.count/5,
+              upper.count*2 <= last.count, lower.count*2 <= last.count else { continue }
+        return gate ? "Fire Gate 7" : "Long Descent 7"
     }
-    guard let prepared = context.makeImage() else { return "" }
-    let request = VNRecognizeTextRequest()
-    request.recognitionLevel = .accurate
-    request.recognitionLanguages = ["en-US"]
-    request.usesLanguageCorrection = false
-    do { try VNImageRequestHandler(cgImage: prepared).perform([request]) }
-    catch { print(error); return "" }
-    return (request.results ?? []).sorted { $0.boundingBox.minX < $1.boundingBox.minX }
-        .compactMap { $0.topCandidates(1).first?.string }.joined(separator: " ")
+    return ""
 }
 
 enum Action: Equatable { case click, move(Int), wait, stop }
@@ -164,13 +212,11 @@ func stop(_ reason: String) {
 }
 
 var manualBanner: (GameWindow, CGRect)?
-var reading = false
-var runID = UUID()
 
 func toggle() {
     if timer != nil { stop("Stopped by shortcut."); return }
     guard let game = GameWindow.current(), game.title.hasPrefix("IdleTK"),
-          let point = CGEvent(source: nil)?.location, game.covers(point) else {
+          let point = CGEvent(source: nil)?.location, game.frame.contains(point) else {
         print("Focus IdleTK and put the pointer inside its window.")
         NSSound.beep()
         return
@@ -179,38 +225,37 @@ func toggle() {
         print("Hover over the center of the room name and press Option+Shift+2 to mark it.")
         return
     }
-    let id = UUID()
-    runID = id
     var route = Route()
-    print("ON at \(point). Shift+2 to stop.")
+    var blocked = 0
+    print("ON at \(point). Banner \(rect). Shift+2 to stop.")
     timer = Timer.scheduledTimer(withTimeInterval: 0.75, repeats: true) { _ in
-        guard !reading else { return }
-        guard GameWindow.current() == game, game.covers(point), game.covers(CGPoint(x: rect.midX, y: rect.midY))
-        else { stop("Game window changed or covered."); return }
+        guard let current = GameWindow.current(), current.window == game.window,
+              current.title == game.title else { stop("IdleTK lost focus or the tab changed."); return }
+        guard current.frame == game.frame else { stop("Game window moved or resized."); return }
+        if let obstruction = game.obstruction(at: point, banner: rect) {
+            blocked += 1
+            route.clicked = nil
+            if blocked >= 5 { stop(obstruction) }
+            else { print("Paused — \(obstruction)") }
+            return
+        }
+        blocked = 0
+        let flags = CGEventSource.flagsState(.combinedSessionState)
+        guard flags.intersection([.maskShift, .maskAlternate, .maskControl, .maskCommand]).isEmpty
+        else { print("Paused — release modifier keys."); return }
         guard let image = CGWindowListCreateImage(rect, .optionOnScreenOnly, kCGNullWindowID, .bestResolution)
         else { stop("Cannot read banner. Check Terminal Screen Recording permission."); return }
-        reading = true
-        let started = ProcessInfo.processInfo.systemUptime
-        DispatchQueue.global(qos: .userInitiated).async {
-            let label = recognize(image)
-            DispatchQueue.main.async {
-                reading = false
-                guard timer != nil, runID == id else { return }
-                guard GameWindow.current() == game, game.covers(point)
-                else { stop("Game window changed or covered."); return }
-                let flags = CGEventSource.flagsState(.combinedSessionState)
-                guard flags.intersection([.maskShift, .maskAlternate, .maskControl, .maskCommand]).isEmpty,
-                      ProcessInfo.processInfo.systemUptime - started < 0.75 else { return }
-                let room = Room.parse(label)
-                switch route.next(room) {
-                case .click: click(point)
-                case .move(let key):
-                    print("\(label) → \(key == kVK_ANSI_W ? "W" : "S")")
-                    move(key)
-                case .wait: print("Waiting for room label (read “\(label)”).")
-                case .stop: stop("Unknown room. Option+Shift+2 over the room name sets its center.")
-                }
-            }
+        let label = recognize(image)
+        guard GameWindow.current() == game else { stop("Game lost focus during capture."); return }
+        switch route.next(Room.parse(label)) {
+        case .click:
+            print("\(label) → click")
+            click(point)
+        case .move(let key):
+            print("\(label) → \(key == kVK_ANSI_W ? "W" : "S")")
+            move(key)
+        case .wait: print("Waiting for the Long Descent 7 or Fire Gate 7 banner.")
+        case .stop: stop("Unknown room. Option+Shift+2 over the room name sets its center.")
         }
     }
 }
@@ -228,7 +273,7 @@ func handleHotKey(_ call: EventHandlerCallRef?, _ event: EventRef?,
     } else if held.insert(key.id).inserted {
         if key.id == 1 || timer != nil { toggle() }
         else if let game = GameWindow.current(), game.title.hasPrefix("IdleTK"),
-                let point = CGEvent(source: nil)?.location, game.covers(point) {
+                let point = CGEvent(source: nil)?.location, game.frame.contains(point) {
             manualBanner = (game, CGRect(x: point.x - 114, y: point.y - 16, width: 228, height: 32))
             print("Room name marked. Hover over the click target and press Shift+2.")
         }
@@ -248,19 +293,42 @@ if CommandLine.arguments.contains("--self-test") {
     for label in ["Fire Gate 6", "Fire Gate 77", "Fire Gate", "", "Long Descent 8"] {
         precondition(route.next(Room.parse(label)) == (label == "Long Descent 8" ? .stop : .wait))
     }
-    for name in ["Fire Gate 7", "Long Descent", "Long Descent 7", "Fire Gate 6"] {
-        let context = CGContext(data: nil, width: 260, height: 32, bitsPerComponent: 8,
-            bytesPerRow: 260, space: CGColorSpaceCreateDeviceGray(), bitmapInfo: 0)!
-        context.setFillColor(gray: 0.05, alpha: 1)
-        context.fill(CGRect(x: 0, y: 0, width: 260, height: 32))
-        let line = CTLineCreateWithAttributedString(NSAttributedString(string: name, attributes: [
-            .font: NSFont.monospacedSystemFont(ofSize: 17, weight: .medium), .foregroundColor: NSColor.white
-        ]))
-        context.textPosition = CGPoint(x: 60, y: 10)
-        CTLineDraw(line, context)
-        let result = recognize(context.makeImage()!)
-        print("OCR: \(name) → \(result)")
-        if Room.parse(result) != Room.parse(name) { fail("OCR mismatch.") }
+    let glyphs: [Character:[Int]] = [
+        "L":[16,16,16,16,16,16,31,0], "o":[0,0,14,17,17,17,14,0],
+        "n":[0,0,30,17,17,17,17,0], "g":[0,0,15,17,17,15,1,14],
+        "D":[30,17,17,17,17,17,30,0], "e":[0,0,14,17,31,16,14,0],
+        "s":[0,0,15,16,14,1,30,0], "c":[0,0,14,17,16,17,14,0],
+        "t":[0,8,30,8,8,8,6,0], "7":[31,1,2,2,4,4,4,0], "6":[14,16,16,30,17,17,14,0],
+        "F":[31,16,16,30,16,16,16,0], "i":[4,0,4,4,4,4,4,0],
+        "r":[0,0,22,25,16,16,16,0], "G":[14,17,16,23,17,17,14,0],
+        "a":[0,0,14,1,15,17,15,0]
+    ]
+    // Column positions measured from the 174 × 24 Long Descent 7 banner.
+    let columns = [11,23,34,46,0,64,79,91,103,115,126,136,0,152]
+    let widths = [10,7,8,8,0,12,8,8,8,8,8,8,0,10]
+    for name in ["Long Descent 7", "Fire Gate 7", "Fire Gate 6", "Long Descent 6", ""] {
+        let ctx = CGContext(data:nil,width:266,height:33,bitsPerComponent:8,bytesPerRow:266,space:CGColorSpaceCreateDeviceGray(),bitmapInfo:0)!
+        ctx.setFillColor(gray:1,alpha:1)
+        for (i,ch) in name.enumerated() {
+            for (row,bits) in (glyphs[ch] ?? []).enumerated() {
+                for j in 0..<5 where bits & (16 >> j) != 0 {
+                    let base = name.count == 14 ? 46 + columns[i] : 133 - name.count * 6 + i * 12
+                    let size = name.count == 14 ? widths[i] : 10
+                    let x = base + j * size / 5
+                    ctx.fill(CGRect(x:x,y:23-row*2,width:base+(j+1)*size/5-x,height:2))
+                }
+            }
+        }
+        for scale in [1,2] {
+            let width = 266 * scale, height = 33 * scale
+            let scaled = CGContext(data:nil,width:width,height:height,bitsPerComponent:8,
+                bytesPerRow:width,space:CGColorSpaceCreateDeviceGray(),bitmapInfo:0)!
+            scaled.interpolationQuality = .none
+            scaled.draw(ctx.makeImage()!, in: CGRect(x:0,y:0,width:width,height:height))
+            let result = recognize(scaled.makeImage()!)
+            print("Bitmap",scale,name,result)
+            precondition(Room.parse(result) == Room.parse(name))
+        }
     }
     print("Directions, missed moves, changed rooms and unknown labels passed.")
     exit(0)
@@ -288,6 +356,7 @@ for (index, modifiers) in [shiftKey, shiftKey | optionKey].enumerated() {
     else { fail("Shortcut in use. Check for another copy of Room-Click.") }
 }
 print("""
+Room-Click v3 · Pixel detection
 OFF — Focus IdleTK, close chat and hover over your click target.
 Shift+2 captures your target and starts. Long Descent → S. Fire Gate 7 → W.
 If detection fails, hover over the center of the room name and press Option+Shift+2 while stopped.
