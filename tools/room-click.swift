@@ -1,187 +1,169 @@
-// Build on macOS with swiftc tools/room-click.swift -o outputs/Room-Click.command
+// Build on macOS: swiftc tools/room-click.swift -o outputs/Room-Click.command
 import AppKit
 import Carbon
+import Vision
 
 func fail(_ message: String) -> Never {
     FileHandle.standardError.write(Data((message + "\n").utf8))
     exit(1)
 }
 
-struct GameWindow: Equatable {
+func nowMS() -> UInt64 { DispatchTime.now().uptimeNanoseconds / 1_000_000 }
+
+enum Room {
+    case descent, gate
+    var key: Int { self == .descent ? kVK_ANSI_S : kVK_ANSI_W }
+
+    static func parse(_ text: String, bitmap: String = "") -> Room? {
+        func matches(_ pattern: String) -> Bool {
+            text.range(of: pattern, options: [.regularExpression, .caseInsensitive]) != nil
+        }
+        let south = matches(#"\blong\s+[do]escent\b"#) || bitmap == "Long Descent 7"
+        let north = matches(#"\b(?:fire|first)\s+gate\b"#)
+            || matches(#"(?m)^[ \t]*fire[ \t]+[0-9]+[ \t]*\r?$"#) || bitmap == "Fire Gate 7"
+        guard north != south else { return nil }
+        return north ? .gate : .descent
+    }
+}
+
+// Only successful key-downs advance this state. A delayed camera or OCR result
+// cannot turn a frame captured during cooldown into an eligible move.
+struct Recovery {
+    private var last: Room?
+    private var deadline: UInt64 = 0
+
+    func eligible(_ room: Room?, captured: UInt64) -> Room? {
+        guard let room, room != last || captured >= deadline else { return nil }
+        return room
+    }
+
+    mutating func sent(_ room: Room, at time: UInt64, delay: UInt64 = .random(in: 1400...1700)) {
+        deadline = time + (room == last ? 2 * delay : delay)
+        last = room
+    }
+}
+
+func read(_ node: AXUIElement, _ key: String) -> CFTypeRef? {
+    var value: CFTypeRef?
+    guard AXUIElementCopyAttributeValue(node, key as CFString, &value) == .success else { return nil }
+    return value
+}
+
+func element(_ node: AXUIElement, _ key: String) -> AXUIElement? {
+    guard let item = read(node, key), CFGetTypeID(item) == AXUIElementGetTypeID() else { return nil }
+    return (item as! AXUIElement)
+}
+
+func bounds(_ node: AXUIElement) -> CGRect? {
+    var rect = CGRect.zero
+    guard let p = read(node, kAXPositionAttribute), let s = read(node, kAXSizeAttribute),
+          CFGetTypeID(p) == AXValueGetTypeID(), CFGetTypeID(s) == AXValueGetTypeID(),
+          AXValueGetValue(p as! AXValue, .cgPoint, &rect.origin),
+          AXValueGetValue(s as! AXValue, .cgSize, &rect.size), !rect.isEmpty else { return nil }
+    return rect
+}
+
+struct Anchor {
+    let offset: CGPoint
+    let viewport: CGRect
+
+    init?(point: CGPoint, window: CGRect, page: CGRect) {
+        guard window.contains(point), page.contains(point) else { return nil }
+        offset = CGPoint(x: point.x - window.minX, y: point.y - window.minY)
+        viewport = page.offsetBy(dx: -window.minX, dy: -window.minY)
+    }
+
+    func resolve(window: CGRect, page: CGRect) -> CGPoint? {
+        let point = CGPoint(x: window.minX + offset.x, y: window.minY + offset.y)
+        guard page.offsetBy(dx: -window.minX, dy: -window.minY) == viewport,
+              window.contains(point), page.contains(point) else { return nil }
+        return point
+    }
+}
+
+func pageURL(_ page: AXUIElement) -> URL? {
+    let value = read(page, kAXURLAttribute)
+    if let url = value as? URL { return url }
+    return (value as? String).flatMap { URL(string: $0) }
+}
+
+struct Game {
+    let app: AXUIElement
     let window: AXUIElement
-    let frame: CGRect
-    let title: String
+    let page: AXUIElement
     let pid: pid_t
     let number: CGWindowID
+    let anchor: Anchor
 
-    static func current() -> GameWindow? {
-        guard let pid = NSWorkspace.shared.frontmostApplication?.processIdentifier,
-              NSRunningApplication(processIdentifier: pid)?.bundleIdentifier == "com.google.Chrome"
-        else { return nil }
-        func read(_ element: AXUIElement, _ key: String) -> CFTypeRef? {
-            var value: CFTypeRef?
-            guard AXUIElementCopyAttributeValue(element, key as CFString, &value) == .success else { return nil }
-            return value
-        }
+    static func select(at point: CGPoint) -> Game? {
+        guard let front = NSWorkspace.shared.frontmostApplication,
+              front.bundleIdentifier == "com.google.Chrome" else { return nil }
+        let pid = front.processIdentifier
         let app = AXUIElementCreateApplication(pid)
-        guard let focused = read(app, kAXFocusedWindowAttribute) ?? read(app, kAXMainWindowAttribute),
-              CFGetTypeID(focused) == AXUIElementGetTypeID() else { return nil }
-        let window = focused as! AXUIElement
-        var frame = CGRect.zero
-        guard let title = read(window, kAXTitleAttribute) as? String, title.hasPrefix("IdleTK"),
-              let origin = read(window, kAXPositionAttribute),
-              let size = read(window, kAXSizeAttribute),
-              AXValueGetValue(origin as! AXValue, .cgPoint, &frame.origin),
-              AXValueGetValue(size as! AXValue, .cgSize, &frame.size) else { return nil }
-        if let field = read(app, kAXFocusedUIElementAttribute), CFGetTypeID(field) == AXUIElementGetTypeID(),
-           let role = read(field as! AXUIElement, kAXRoleAttribute) as? String,
-           ["AXTextField", "AXTextArea", "AXComboBox", "AXSearchField"].contains(role) { return nil }
-        guard let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements],
-                                                      kCGNullWindowID) as? [[String: Any]] else { return nil }
+        guard let window = element(app, kAXFocusedWindowAttribute), let frame = bounds(window) else { return nil }
+        var hit: AXUIElement?
+        guard AXUIElementCopyElementAtPosition(AXUIElementCreateSystemWide(),
+            Float(point.x), Float(point.y), &hit) == .success else { return nil }
+        for _ in 0..<32 {
+            guard let node = hit else { return nil }
+            if read(node, kAXRoleAttribute) as? String == "AXWebArea" { break }
+            hit = element(node, kAXParentAttribute)
+        }
+        var owner: pid_t = 0
+        guard let page = hit, read(page, kAXRoleAttribute) as? String == "AXWebArea",
+              AXUIElementGetPid(page, &owner) == .success, owner == pid,
+              let view = bounds(page), let anchor = Anchor(point: point, window: frame, page: view),
+              let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements],
+                                                       kCGNullWindowID) as? [[String: Any]] else { return nil }
         for info in windows {
             guard info[kCGWindowOwnerPID as String] as? pid_t == pid,
                   info[kCGWindowLayer as String] as? Int == 0,
-                  let number = info[kCGWindowNumber as String] as? CGWindowID,
-                  let bounds = info[kCGWindowBounds as String] as? [String: Any],
-                  let rect = CGRect(dictionaryRepresentation: bounds as CFDictionary),
+                  let id = info[kCGWindowNumber as String] as? CGWindowID,
+                  let box = info[kCGWindowBounds as String] as? [String:Any],
+                  let rect = CGRect(dictionaryRepresentation: box as CFDictionary),
                   abs(rect.midX-frame.midX) < 3, abs(rect.midY-frame.midY) < 3,
                   abs(rect.width-frame.width) < 4, abs(rect.height-frame.height) < 4 else { continue }
-            return GameWindow(window: window, frame: frame, title: title, pid: pid, number: number)
+            let game = Game(app: app, window: window, page: page, pid: pid, number: id, anchor: anchor)
+            return game.position() == nil ? nil : game
         }
         return nil
     }
 
-    var ready: Bool { GameWindow.current() == self }
-}
-
-// System clicks follow the same input path as Shift+1. Let macOS route the
-// events to the window under the pointer instead of supplying a window ID.
-func systemMouseEvent(_ type: CGEventType, at point: CGPoint) -> CGEvent {
-    guard let event = CGEvent(mouseEventSource: nil, mouseType: type,
-                              mouseCursorPosition: point, mouseButton: .left) else { fail("Click unavailable.") }
-    event.flags = []
-    if type != .mouseMoved { event.setIntegerValueField(.mouseEventClickState, value: 1) }
-    return event
-}
-
-func targetExposed(_ point: CGPoint, game: GameWindow) -> Bool {
-    // A Chrome canvas may lack AXWindow. Check the window stack directly.
-    guard game.frame.contains(point), GameWindow.current() == game,
-          let above = CGWindowListCopyWindowInfo([.optionOnScreenAboveWindow, .excludeDesktopElements],
-                                                 game.number) as? [[String: Any]] else { return false }
-    return !above.contains { info in
-        guard info[kCGWindowLayer as String] as? Int != Int(CGWindowLevelForKey(.cursorWindow)),
-              (info[kCGWindowAlpha as String] as? Double ?? 1) > 0,
-              let bounds = info[kCGWindowBounds as String] as? [String:Any],
-              let rect = CGRect(dictionaryRepresentation: bounds as CFDictionary) else { return false }
-        return rect.contains(point)
+    // Inspect the selected Chrome process, never the app covering it.
+    func position() -> (point: CGPoint, view: CGRect)? {
+        guard let active = element(app, kAXFocusedWindowAttribute) ?? element(app, kAXMainWindowAttribute),
+              active == window, read(window, kAXMinimizedAttribute) as? Bool == false,
+              let title = read(window, kAXTitleAttribute) as? String,
+              title.localizedCaseInsensitiveContains("IdleTK"),
+              let url = pageURL(page),
+              url.scheme == "https", url.host == "play.idletk.com",
+              let frame = bounds(window), let view = bounds(page),
+              let point = anchor.resolve(window: frame, page: view) else { return nil }
+        if let field = element(app, kAXFocusedUIElementAttribute),
+           let role = read(field, kAXRoleAttribute) as? String,
+           ["AXTextField", "AXTextArea", "AXComboBox", "AXSearchField"].contains(role) { return nil }
+        return (point, view)
     }
 }
 
-func foregroundClick(_ point: CGPoint, in game: GameWindow) -> Bool {
-    guard let original = CGEvent(source: nil)?.location,
-          !CGEventSource.buttonState(.combinedSessionState, button: .left) else { return false }
-    func near(_ position: CGPoint) -> Bool {
-        hypot(position.x - point.x, position.y - point.y) < 2
-    }
-    let displaced = !near(original)
-    if displaced {
-        guard targetExposed(point, game: game), CGWarpMouseCursorPosition(point) == .success else { return false }
-        systemMouseEvent(.mouseMoved, at: point).post(tap: .cghidEventTap)
-        usleep(25000)
-    }
-    defer {
-        if displaced, let current = CGEvent(source: nil)?.location, near(current) {
-            CGWarpMouseCursorPosition(original)
+// Encode the actual window number in the native event as well as the Quartz
+// routing fields. All events go to Chrome, without warping the system cursor.
+func doubleClickEvents(point: CGPoint, window: CGWindowID, sequence: Int) -> [CGEvent]? {
+    var events: [CGEvent] = []
+    for count in 1...2 {
+        for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+            guard let event = NSEvent.mouseEvent(with: type, location: .zero, modifierFlags: [],
+                timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: Int(window), context: nil,
+                eventNumber: sequence + count, clickCount: count, pressure: type == .leftMouseDown ? 1 : 0)?.cgEvent
+            else { return nil }
+            event.location = point
+            event.flags = []
+            event.setIntegerValueField(.mouseEventWindowUnderMousePointer, value: Int64(window))
+            event.setIntegerValueField(.mouseEventWindowUnderMousePointerThatCanHandleThisEvent, value: Int64(window))
+            events.append(event)
         }
     }
-    guard targetExposed(point, game: game), let actual = CGEvent(source: nil)?.location,
-          near(actual), !CGEventSource.buttonState(.combinedSessionState, button: .left) else { return false }
-    let down = systemMouseEvent(.leftMouseDown, at: point)
-    down.post(tap: .cghidEventTap)
-    usleep(45000)
-    let up = systemMouseEvent(.leftMouseUp, at: point)
-    up.setIntegerValueField(.mouseEventNumber, value: down.getIntegerValueField(.mouseEventNumber))
-    up.post(tap: .cghidEventTap)
-    if displaced { usleep(15000) }
-    return true
-}
-
-enum Shortcut: UInt32 {
-    case systemClicks = 1, markBanner, markTarget
-    var modifiers: Int {
-        switch self {
-        case .systemClicks: return shiftKey
-        case .markBanner: return shiftKey | optionKey
-        case .markTarget: return shiftKey | controlKey
-        }
-    }
-}
-
-enum Room: String {
-    case descent = "Long Descent"
-    case gate = "Fire Gate 7"
-
-    static func parse(_ label: String) -> Room? {
-        switch label.lowercased().filter({ !$0.isWhitespace }) {
-        case "longdescent", "longdescent7": return .descent
-        case "firegate7": return .gate
-        default: return nil
-        }
-    }
-
-    var key: Int { self == .descent ? kVK_ANSI_S : kVK_ANSI_W }
-}
-
-// The game draws its title inside a centered 4:3 canvas, outside the AX text tree.
-struct Layout {
-    let canvas: CGRect
-    init(view: CGRect) {
-        let width = min(view.width, view.height * 4 / 3)
-        canvas = CGRect(x: view.midX - width/2, y: view.midY - width * 0.375,
-                        width: width, height: width * 0.75)
-    }
-    var banner: CGRect {
-        CGRect(x: canvas.midX - canvas.width * 0.265, y: canvas.minY,
-               width: canvas.width * 0.21, height: canvas.width * 0.026).integral
-    }
-}
-
-// Keep the exact Quartz point. Do not infer a click coordinate from the
-// in-game cursor sprite or scale a previous mark to a different layout.
-struct ClickTarget {
-    let point: CGPoint
-    let canvas: CGRect
-
-    func resolved(in current: CGRect) -> CGPoint? {
-        current == canvas && current.contains(point) ? point : nil
-    }
-}
-var selectedTarget: (game: GameWindow, target: ClickTarget)?
-
-func layout(in game: GameWindow) -> Layout? {
-    var element: AXUIElement?
-    guard AXUIElementCopyElementAtPosition(AXUIElementCreateSystemWide(),
-        Float(game.frame.midX), Float(game.frame.midY), &element) == .success else { return nil }
-    for _ in 0..<24 {
-        guard let node = element else { break }
-        func read(_ key: String) -> CFTypeRef? {
-            var value: CFTypeRef?
-            AXUIElementCopyAttributeValue(node, key as CFString, &value)
-            return value
-        }
-        if read(kAXRoleAttribute) as? String == "AXWebArea" {
-            var view = CGRect.zero
-            guard let origin = read(kAXPositionAttribute), let size = read(kAXSizeAttribute),
-                  AXValueGetValue(origin as! AXValue, .cgPoint, &view.origin),
-                  AXValueGetValue(size as! AXValue, .cgSize, &view.size) else { return nil }
-            let layout = Layout(view: view)
-            return layout.canvas.width > 300 ? layout : nil
-        }
-        guard let parent = read(kAXParentAttribute) else { break }
-        element = (parent as! AXUIElement)
-    }
-    return nil
+    return events
 }
 
 // Match the bitmap lettering in the game banner at native display scale.
@@ -242,119 +224,198 @@ func recognize(_ image: CGImage) -> String {
     return ""
 }
 
-enum Action: Equatable { case click, move(Int), wait, stop }
+enum CaptureError: Error { case empty }
 
-struct Route {
-    // The demonstration had 17 room transitions in 20 seconds. Six clicks
-    // and one movement tick give a nominal 1.155 s between movements.
-    static let interval: TimeInterval = 0.165
-    static let clicksPerVisit = 6
-    private var current: Room?
-    private(set) var clicks = 0
+func readHeader(_ image: CGImage, viewSize: CGSize) throws -> Room? {
+    let scale = CGFloat(image.width) / viewSize.width
+    let width = min(viewSize.width, viewSize.height * 4 / 3)
+    let banner = CGRect(x: viewSize.width/2 - width * 0.265, y: viewSize.height/2 - width * 0.375,
+                        width: width * 0.21, height: width * 0.026)
+        .applying(CGAffineTransform(scaleX: scale, y: scale)).integral
+    let bitmap = image.cropping(to: banner).map(recognize) ?? ""
+    var input = image
+    if image.width <= 1800 {
+        let w = image.width * 2, h = image.height * 2
+        guard let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8,
+            bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { throw CaptureError.empty }
+        ctx.interpolationQuality = .high
+        ctx.draw(image, in: CGRect(x: 0, y: 0, width: w, height: h))
+        guard let doubled = ctx.makeImage() else { throw CaptureError.empty }
+        input = doubled
+    }
+    let request = VNRecognizeTextRequest()
+    request.recognitionLanguages = ["en-US"]
+    request.recognitionLevel = .accurate
+    request.usesLanguageCorrection = false
+    try VNImageRequestHandler(cgImage: input).perform([request])
+    let lines = (request.results ?? []).compactMap { $0.topCandidates(1).first?.string }
+    return Room.parse(lines.joined(separator: "\n"), bitmap: bitmap)
+}
 
-    private var pendingMove: (from: Room, deadline: TimeInterval)?
+func after(_ milliseconds: Int, _ body: @escaping () -> Void) -> Timer {
+    Timer.scheduledTimer(withTimeInterval: Double(milliseconds)/1000, repeats: false) { _ in body() }
+}
 
-    mutating func next(_ detected: Room?, now: TimeInterval = ProcessInfo.processInfo.systemUptime) -> Action {
-        if let pending = pendingMove {
-            if now >= pending.deadline { return .stop }
-            guard let detected, detected != pending.from else { return .wait }
-            pendingMove = nil
+func modifiersHeld() -> Bool {
+    !CGEventSource.flagsState(.combinedSessionState)
+        .intersection([.maskControl, .maskCommand, .maskAlternate, .maskShift]).isEmpty
+}
+
+final class Run {
+    let game: Game
+    var clickTimer: Timer?
+    var walkTimer: Timer?
+    var releaseTimer: Timer?
+    var release: CGEvent?
+    var recovery = Recovery()
+    var generation = 0
+    var sequence = 0
+    var walking = false
+
+    init(_ game: Game) { self.game = game }
+
+    func start() {
+        guard let pos = game.position() else { stop("Reselect the IdleTK page."); return }
+        print("ON — window \(game.number), target \(pos.point). Shift+2 stops.")
+        scheduleClick()
+        setWalking(walkingEnabled)
+    }
+
+    func scheduleClick() {
+        clickTimer = after(.random(in: 90...110)) { [weak self] in self?.click() }
+    }
+
+    func click() {
+        guard CGPreflightPostEventAccess(), let pos = game.position(),
+              let events = doubleClickEvents(point: pos.point, window: game.number, sequence: sequence)
+        else { stop("Lost the selected game page, layout or click access. Select again."); return }
+        sequence = (sequence + 2) % 32000
+        for event in events { event.postToPid(game.pid) }
+        scheduleClick()
+    }
+
+    func releaseKey() {
+        releaseTimer?.invalidate()
+        releaseTimer = nil
+        release?.postToPid(game.pid)
+        release = nil
+    }
+
+    func setWalking(_ enabled: Bool) {
+        generation += 1
+        walkTimer?.invalidate()
+        walkTimer = nil
+        releaseKey()
+        recovery = Recovery()
+        walking = enabled
+        print(enabled ? "Walking ON" : "Walking OFF")
+        if enabled { scheduleCheck() }
+    }
+
+    func cancel() {
+        clickTimer?.invalidate()
+        clickTimer = nil
+        setWalking(false)
+    }
+
+    func scheduleCheck() {
+        guard walking else { return }
+        walkTimer = after(.random(in: 450...600)) { [weak self] in self?.check() }
+    }
+
+    func check() {
+        guard walking, release == nil else { return }
+        guard !modifiersHeld() else { scheduleCheck(); return }
+        guard let pos = game.position() else { stop("Selected page changed."); return }
+        let view = pos.view
+        let crop = CGRect(x: view.minX, y: view.minY, width: view.width, height: min(220, view.height/3))
+        let token = generation
+        let number = game.number
+        // Keep Vision and window capture off the click and key-release timers.
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            let captured = nowMS()
+            let result = Result<Room?,Error> {
+                guard let image = CGWindowListCreateImage(crop, .optionIncludingWindow, number, .bestResolution)
+                else { throw CaptureError.empty }
+                return try readHeader(image, viewSize: view.size)
+            }
+            DispatchQueue.main.async { [weak self] in
+                guard let self, self.walking, self.generation == token else { return }
+                switch result {
+                case .failure(let error):
+                    self.setWalking(false)
+                    walkingEnabled = false
+                    print("Room read failed (\(error)). Clicks continue. Option+Shift+2 retries walking.")
+                case .success(let detected):
+                    self.finishCheck(detected, captured: captured, view: view)
+                }
+            }
         }
-        guard let room = detected else { return .wait }
-        if current != room {
-            current = room
-            clicks = 0
+    }
+
+    func finishCheck(_ room: Room?, captured: UInt64, view: CGRect) {
+        guard let pos = game.position() else { stop("Selected game page changed."); return }
+        guard pos.view == view, nowMS() - captured < 1400, !modifiersHeld(), release == nil,
+              let next = recovery.eligible(room, captured: captured) else { scheduleCheck(); return }
+        let key = CGKeyCode(next.key)
+        guard !CGEventSource.keyState(.combinedSessionState, key: CGKeyCode(kVK_ANSI_W)),
+              !CGEventSource.keyState(.combinedSessionState, key: CGKeyCode(kVK_ANSI_S))
+        else { scheduleCheck(); return }
+        guard CGPreflightPostEventAccess(),
+              let down = CGEvent(keyboardEventSource: nil, virtualKey: key, keyDown: true),
+              let up = CGEvent(keyboardEventSource: nil, virtualKey: key, keyDown: false)
+        else { stop("Movement input unavailable."); return }
+        down.flags = []
+        up.flags = []
+        release = up
+        down.postToPid(game.pid)
+        recovery.sent(next, at: nowMS())
+        releaseTimer = after(85) { [weak self] in
+            self?.releaseKey()
+            self?.scheduleCheck()
         }
-        if clicks < Self.clicksPerVisit {
-            clicks += 1
-            return .click
-        }
-        clicks = 0
-        pendingMove = (room, now + 2)
-        return .move(room.key)
+        print(next == .gate ? "Fire Gate → W" : "Long Descent → S")
     }
 }
 
-func move(_ key: Int, to pid: pid_t) {
-    guard let down = CGEvent(keyboardEventSource: nil, virtualKey: CGKeyCode(key), keyDown: true),
-          let up = CGEvent(keyboardEventSource: nil, virtualKey: CGKeyCode(key), keyDown: false)
-    else { fail("Keystroke unavailable.") }
-    down.flags = []
-    up.flags = []
-    down.postToPid(pid)
-    usleep(50000)
-    up.postToPid(pid)
+var walkingEnabled = true
+var run: Run?
+var selection: Any?
+var marked: Game?
+
+func cancelSelection() {
+    if let selection { NSEvent.removeMonitor(selection) }
+    selection = nil
 }
 
-var timer: Timer?
 func stop(_ reason: String) {
-    timer?.invalidate()
-    timer = nil
+    cancelSelection()
+    run?.cancel()
+    run = nil
+    marked = nil
     print("OFF — \(reason)")
 }
 
-var manualBanner: (GameWindow, CGRect)?
+func start(_ game: Game) {
+    cancelSelection()
+    marked = nil
+    run = Run(game)
+    run?.start()
+}
 
 func toggle() {
-    if timer != nil { stop("Stopped by shortcut."); return }
-    guard let game = GameWindow.current(), let view = layout(in: game) else {
-        print("Focus the IdleTK game in Chrome and close chat.")
-        NSSound.beep()
-        return
+    if run != nil || selection != nil { stop("Stopped by shortcut."); return }
+    if let marked { start(marked); return }
+    selection = NSEvent.addGlobalMonitorForEvents(matching: .leftMouseUp) { event in
+        guard selection != nil else { return }
+        cancelSelection()
+        guard let point = event.cgEvent?.location, let game = Game.select(at: point)
+        else { stop("Selection outside the IdleTK page or page unavailable."); return }
+        start(game)
     }
-    guard let mark = selectedTarget, mark.game == game,
-          let point = mark.target.resolved(in: view.canvas) else {
-        selectedTarget = nil
-        print("No target for this layout. Hover over the exact click spot and press Control+Shift+2.")
-        NSSound.beep()
-        return
-    }
-    let rect = (manualBanner?.0 == game ? manualBanner?.1 : nil) ?? view.banner
-    var route = Route()
-    var paused: String?
-    func pause(_ reason: String) {
-        if paused != reason { print("Paused — \(reason) Will retry automatically.") }
-        paused = reason
-    }
-    print("System clicks — keep IdleTK in front.")
-    print("ON at \(point). Chrome window \(game.number). Shift+2 to stop.")
-    timer = Timer.scheduledTimer(withTimeInterval: Route.interval, repeats: true) { _ in
-        guard let app = NSRunningApplication(processIdentifier: game.pid), !app.isTerminated
-        else { stop("Chrome closed."); return }
-        if !CGEventSource.flagsState(.combinedSessionState)
-            .intersection([.maskShift, .maskControl, .maskAlternate, .maskCommand]).isEmpty {
-            pause("Release modifier keys.")
-            return
-        }
-        guard game.ready, layout(in: game)?.canvas == view.canvas else {
-            selectedTarget = nil
-            stop("Window, focus or layout changed. Mark the target again.")
-            return
-        }
-        // Capture just this window's banner, even when another app covers it.
-        guard let image = CGWindowListCreateImage(rect, .optionIncludingWindow, game.number, .bestResolution)
-        else { stop("Window capture unavailable. Check Screen Recording access."); return }
-        let label = recognize(image)
-        guard game.ready else { stop("Chrome selection changed."); return }
-        let room = Room.parse(label)
-        let action = route.next(room)
-        switch action {
-        case .wait:
-            pause(room == nil ? "Waiting for a readable level 7 banner." : "Waiting for room change.")
-        case .stop:
-            selectedTarget = nil
-            stop("Room change unconfirmed after 2 seconds. Check your position and mark the target again.")
-        case .click:
-            paused = nil
-            let sent = foregroundClick(point, in: game)
-            guard sent else { stop("Target covered or cursor moved during click. Check the target before restarting."); return }
-            if route.clicks == 1 { print("\(label) → clicking at \(point)") }
-        case .move(let key):
-            paused = nil
-            print("\(label) → \(key == kVK_ANSI_W ? "W" : "S")")
-            move(key, to: game.pid)
-        }
-    }
+    if selection == nil { stop("Could not monitor mouse release. Check Accessibility access."); return }
+    print("Armed — left-click the exact IdleTK target. Shift+2 cancels.")
 }
 
 var held = Set<UInt32>()
@@ -368,75 +429,89 @@ func handleHotKey(_ call: EventHandlerCallRef?, _ event: EventRef?,
     if GetEventKind(event) == UInt32(kEventHotKeyReleased) {
         held.remove(key.id)
     } else if held.insert(key.id).inserted {
-        guard let shortcut = Shortcut(rawValue: key.id) else { return noErr }
-        if shortcut == .systemClicks || timer != nil { toggle() }
-        else if let game = GameWindow.current(),
-                let point = CGEvent(source: nil)?.location, game.frame.contains(point) {
-            if shortcut == .markTarget {
-                selectedTarget = nil
-                guard let view = layout(in: game), view.canvas.contains(point), targetExposed(point, game: game) else {
-                    print("Place the pointer inside the uncovered game canvas.")
-                    return noErr
-                }
-                selectedTarget = (game, ClickTarget(point: point, canvas: view.canvas))
-                print("Marked exact target \(point). No click sent. Press Shift+2 to start.")
-                return noErr
-            }
-            manualBanner = (game, CGRect(x: point.x - 114, y: point.y - 16, width: 228, height: 32))
-            print("Room name marked. Press Shift+2 to start.")
+        switch key.id {
+        case 1: toggle()
+        case 2:
+            walkingEnabled.toggle()
+            if let run { run.setWalking(walkingEnabled) }
+            else { print("Walking \(walkingEnabled ? "enabled" : "disabled") for next start.") }
+        case 3:
+            if run != nil { stop("Stopped. Mark while idle."); return noErr }
+            cancelSelection()
+            marked = CGEvent(source: nil).flatMap { Game.select(at: $0.location) }
+            print(marked == nil ? "Hover inside the IdleTK page." : "Marked. Shift+2 starts at that point.")
+        default: break
         }
     }
     return noErr
 }
 
-if CommandLine.arguments.contains("--self-test") {
-    precondition(Shortcut.systemClicks.modifiers == shiftKey)
-    precondition(Shortcut.markTarget.modifiers == (shiftKey | controlKey))
-    var route = Route()
-    for label in ["Fire Gate 7", "Long Descent", "FireGate7", "Long Descent 7", "Fire Gate 7"] {
-        for _ in 0..<6 { precondition(route.next(Room.parse(label)!) == .click) }
-        let key = label.hasPrefix("Fire") ? kVK_ANSI_W : kVK_ANSI_S
-        precondition(route.next(Room.parse(label)!) == .move(key))
-    }
-    for _ in 0..<5 { precondition(route.next(.descent) == .click) }
-    for _ in 0..<6 { precondition(route.next(.gate) == .click) }
-    precondition(route.next(.gate) == .move(kVK_ANSI_W))
-    var stalled = Route()
-    for _ in 0..<6 { precondition(stalled.next(.gate, now: 0) == .click) }
-    precondition(stalled.next(.gate, now: 1) == .move(kVK_ANSI_W))
-    precondition(stalled.next(nil, now: 1.1) == .wait)
-    precondition(stalled.next(.gate, now: 2.9) == .wait)
-    precondition(stalled.next(.gate, now: 3) == .stop)
-    print("Stalled Fire Gate 7 transition blocks all further clicks and keys.")
-    var simulation = Route()
-    var location = Room.gate
-    var moves = 0
-    for tick in 0..<Int(20 / Route.interval) {
-        if case .move(let key) = simulation.next(location, now: Double(tick) * Route.interval) {
-            precondition(key == (location == .gate ? kVK_ANSI_W : kVK_ANSI_S))
-            location = location == .gate ? .descent : .gate
-            moves += 1
+if CommandLine.arguments.contains("--ocr-test") {
+    for scale in [1,2] {
+        for name in ["Long Descent 7", "Fire Gate 7", "Unrelated room"] {
+            let size = CGSize(width: 1024, height: 768)
+            let ctx = CGContext(data: nil, width: 1024*scale, height: 220*scale, bitsPerComponent: 8,
+                bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+            ctx.scaleBy(x: CGFloat(scale), y: CGFloat(scale))
+            ctx.setFillColor(gray: 0.03, alpha: 1)
+            ctx.fill(CGRect(x: 0, y: 0, width: 1024, height: 220))
+            let line = CTLineCreateWithAttributedString(NSAttributedString(string: name, attributes: [
+                .font: NSFont.monospacedSystemFont(ofSize: 18, weight: .medium), .foregroundColor: NSColor.white
+            ]))
+            ctx.textPosition = CGPoint(x: 300, y: 195)
+            CTLineDraw(line, ctx)
+            do {
+                let room = try readHeader(ctx.makeImage()!, viewSize: size)
+                guard room == Room.parse(name) else { fail("OCR mismatch: \(name)") }
+                print("OCR \(scale)x \(name) passed")
+            } catch { fail("OCR error: \(error)") }
         }
     }
-    precondition(moves == 17)
-    print("20-second simulation: 17 moves with six left clicks before each move.")
-    for label in ["Fire Gate 6", "Fire Gate 77", "Fire Gate", "", "Long Descent 8"] {
-        precondition(Room.parse(label) == nil)
+    exit(0)
+}
+
+if CommandLine.arguments.contains("--self-test") {
+    var recovery = Recovery()
+    let timeline: [(UInt64,String,Room?)] = [
+        (0,"Fire Gate 7",.gate), (600,"Fire 7",nil), (1500,"Fire Gate 7",.gate),
+        (2100,"Unreadable",nil), (4499,"First Gate",nil), (4500,"Fire Gate 7",.gate),
+        (7500,"Fire Gate 7",.gate), (8100,"Long Descent",.descent),
+        (8700,"Long Descent and Fire Gate",nil), (9600,"Long Oescent",.descent)
+    ]
+    for (time,text,expected) in timeline {
+        let move = recovery.eligible(Room.parse(text), captured: time)
+        precondition(move == expected)
+        if let move { recovery.sent(move, at: time, delay: 1500) }
+        print(time, text, move.map { $0 == .gate ? "W" : "S" } ?? "wait")
     }
-    let saved = CGPoint(x: 4516.375, y: -579.375)
-    for kind in [CGEventType.mouseMoved, .leftMouseDown, .leftMouseUp] {
-        let system = systemMouseEvent(kind, at: saved)
-        precondition(system.type == kind && system.location == saved && system.flags.isEmpty)
-        precondition(system.getIntegerValueField(.mouseEventButtonNumber) == 0)
-        if kind != .mouseMoved { precondition(system.getIntegerValueField(.mouseEventClickState) == 1) }
+    recovery.sent(.gate, at: 10000, delay: 1500)
+    precondition(recovery.eligible(.gate, captured: 11499) == nil)
+    precondition(recovery.eligible(.gate, captured: 11500) == .gate)
+    precondition(Recovery().eligible(.gate, captured: 0) == .gate)
+    for text in ["bonfire 7", "Fire 7 now", "first gates", "Fire\n7", "Long DescentX", "Long Descent\nFire 7"] {
+        precondition(Room.parse(text) == nil)
     }
-    let external = Layout(view: CGRect(x: 3500, y: -1100, width: 1728, height: 942))
-    let mark = ClickTarget(point: saved, canvas: external.canvas)
-    precondition(selectedTarget == nil)
-    precondition(mark.resolved(in: external.canvas) == saved)
-    precondition(mark.resolved(in: external.canvas.offsetBy(dx: 1, dy: 0)) == nil)
-    precondition(mark.resolved(in: external.canvas.insetBy(dx: 10, dy: 10)) == nil)
-    print("Exact marked position and rejection of moved or resized layouts passed.")
+    precondition(Room.parse("entry\n  FiRe\t27  \nexit") == .gate)
+    precondition(Room.parse("LONG   Oescent 7") == .descent)
+    precondition(Room.parse("Fire Gate", bitmap: "Long Descent 7") == nil)
+    let point = CGPoint(x: 4516.375, y: -579.375)
+    let frame = CGRect(x: 3500, y: -1100, width: 1728, height: 1050)
+    let view = CGRect(x: 3500, y: -1000, width: 1728, height: 950)
+    let anchor = Anchor(point: point, window: frame, page: view)!
+    precondition(anchor.resolve(window: frame, page: view) == point)
+    precondition(anchor.resolve(window: frame.offsetBy(dx: 5, dy: 10), page: view.offsetBy(dx: 5, dy: 10))
+                 == CGPoint(x: point.x + 5, y: point.y + 10))
+    precondition(anchor.resolve(window: frame, page: view.insetBy(dx: 2, dy: 0)) == nil)
+    precondition(Anchor(point: frame.origin, window: frame, page: view) == nil)
+    let events = doubleClickEvents(point: point, window: 12345, sequence: 4)!
+    precondition(events.count == 4)
+    for (i,e) in events.enumerated() {
+        precondition(e.location == point && e.type == (i%2 == 0 ? .leftMouseDown : .leftMouseUp))
+        precondition(e.getIntegerValueField(.mouseEventClickState) == Int64(i/2+1))
+        precondition(NSEvent(cgEvent: e)?.windowNumber == 12345)
+    }
+    print("Window-relative points, page bounds, window ID and double clicks passed.")
     let glyphs: [Character:[Int]] = [
         "L":[16,16,16,16,16,16,31,0], "o":[0,0,14,17,17,17,14,0],
         "n":[0,0,30,17,17,17,17,0], "g":[0,0,15,17,17,15,1,14],
@@ -473,19 +548,20 @@ if CommandLine.arguments.contains("--self-test") {
             scaled.draw(ctx.makeImage()!, in: CGRect(x:0,y:0,width:width,height:height))
             let result = recognize(scaled.makeImage()!)
             print("Bitmap",scale,name,result)
-            precondition(Room.parse(result) == Room.parse(name))
+            precondition(result == (name.hasSuffix(" 7") ? name : ""))
         }
     }
-    print("Directions, missed moves, changed rooms and unknown labels passed.")
+    print("All simulated checks passed. No input sent.")
     exit(0)
 }
 
 guard AXIsProcessTrusted() && CGPreflightPostEventAccess() else {
     _ = CGRequestPostEventAccess()
-    fail("Enable Terminal in System Settings → Privacy & Security → Accessibility, then quit Terminal and reopen Room-Click.command.")
+    fail("Enable Terminal in Privacy & Security → Accessibility, quit Terminal and reopen Room-Click.command.")
 }
-guard CGPreflightScreenCaptureAccess() || CGRequestScreenCaptureAccess() else {
-    fail("Allow Terminal in Privacy & Security → Screen & System Audio Recording, then quit Terminal and reopen Room-Click.command.")
+if !(CGPreflightScreenCaptureAccess() || CGRequestScreenCaptureAccess()) {
+    walkingEnabled = false
+    print("Clicks only. Enable Terminal in Privacy & Security → Screen & System Audio Recording and restart Terminal for walking.")
 }
 let app = NSApplication.shared
 app.setActivationPolicy(.accessory)
@@ -495,18 +571,25 @@ var events = [kEventHotKeyPressed, kEventHotKeyReleased].map {
 }
 guard InstallEventHandler(target, handleHotKey, events.count, &events, nil, nil) == noErr
 else { fail("Could not install hotkeys.") }
-for shortcut in [Shortcut.systemClicks, .markBanner, .markTarget] {
+for (i,mods) in [shiftKey, shiftKey | optionKey, shiftKey | controlKey].enumerated() {
     var ref: EventHotKeyRef?
-    let key = EventHotKeyID(signature: 0x524F4F4D, id: shortcut.rawValue)
-    guard RegisterEventHotKey(UInt32(kVK_ANSI_2), UInt32(shortcut.modifiers), key, target, 0, &ref) == noErr
+    let key = EventHotKeyID(signature: 0x524F4F4D, id: UInt32(i+1))
+    guard RegisterEventHotKey(UInt32(kVK_ANSI_2), UInt32(mods), key, target, 0, &ref) == noErr
     else { fail("Shortcut in use. Check for another copy of Room-Click.") }
 }
+let signals = [SIGINT, SIGTERM, SIGHUP].map { sig -> DispatchSourceSignal in
+    signal(sig, SIG_IGN)
+    let source = DispatchSource.makeSignalSource(signal: sig, queue: .main)
+    source.setEventHandler { stop("Quitting."); exit(0) }
+    source.resume()
+    return source
+}
+let termination = NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification,
+    object: nil, queue: .main) { _ in stop("Quitting.") }
 print("""
-Room-Click v7 · Six left clicks per move, about 1.16 seconds between moves
-OFF — Keep IdleTK in front with chat closed. Shift+2 starts or stops.
-First hover over your exact click spot and press Control+Shift+2 to mark it.
-Shift+2 uses that point and returns the pointer after each click. No default target.
-Option+Shift+2 marks the room name if automatic detection fails.
-Long Descent → S. Fire Gate 7 → W. Control+C in Terminal quits.
+Room-Click v8 · Shift+2 arms selection. Left-click inside IdleTK to start.
+Shift+2 cancels or stops. Control+Shift+2 marks without clicking while stopped.
+Option+Shift+2 toggles walking. Double clicks continue in unknown rooms.
+Keep IdleTK selected in Chrome, unminimized, with chat closed. Control+C quits.
 """)
 app.run()
