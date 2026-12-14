@@ -69,11 +69,11 @@ func mouseEvent(_ type: CGEventType, point: CGPoint, window: CGWindowID) -> CGEv
 
 func click(_ point: CGPoint, in game: GameWindow) -> Bool {
     mouseEvent(.mouseMoved, point: point, window: game.number).postToPid(game.pid)
-    usleep(40000)
+    usleep(22000)
     guard game.ready else { return false }
     let down = mouseEvent(.leftMouseDown, point: point, window: game.number)
     down.postToPid(game.pid)
-    usleep(80000)
+    usleep(45000)
     let up = mouseEvent(.leftMouseUp, point: point, window: game.number)
     up.setIntegerValueField(.mouseEventNumber, value: down.getIntegerValueField(.mouseEventNumber))
     up.postToPid(game.pid)
@@ -102,10 +102,10 @@ func foregroundClick(_ point: CGPoint, in game: GameWindow) -> Bool {
     guard CGWarpMouseCursorPosition(point) == .success else { return false }
     defer { if atTarget() { CGWarpMouseCursorPosition(original) } }
     mouseEvent(.mouseMoved, point: point, window: game.number).post(tap: .cghidEventTap)
-    usleep(50000)
+    usleep(25000)
     guard atTarget(), exposed() else { return false }
     mouseEvent(.leftMouseDown, point: point, window: game.number).post(tap: .cghidEventTap)
-    usleep(80000)
+    usleep(45000)
     mouseEvent(.leftMouseUp, point: point, window: game.number).post(tap: .cghidEventTap)
     usleep(20000)
     return true
@@ -215,14 +215,23 @@ func recognize(_ image: CGImage) -> String {
 enum Action: Equatable { case click, move(Int) }
 
 struct Route {
-    var clicked: Room?
+    // The demonstration had 17 room transitions in 20 seconds. Six clicks
+    // and one movement tick give a nominal 1.155 s between movements.
+    static let interval: TimeInterval = 0.165
+    static let clicksPerVisit = 6
+    private var current: Room?
+    private(set) var clicks = 0
 
     mutating func next(_ room: Room) -> Action {
-        guard room == clicked else {
-            clicked = room
+        if current != room {
+            current = room
+            clicks = 0
+        }
+        if clicks < Self.clicksPerVisit {
+            clicks += 1
             return .click
         }
-        clicked = nil
+        clicks = 0
         return .move(room.key)
     }
 }
@@ -268,7 +277,7 @@ func toggle(foreground: Bool) {
     }
     print(foreground ? "Foreground mode — moves the pointer briefly." : "Background mode")
     print("ON at \(point). Chrome window \(game.number). Shift+2 to stop.")
-    timer = Timer.scheduledTimer(withTimeInterval: 0.75, repeats: true) { _ in
+    timer = Timer.scheduledTimer(withTimeInterval: Route.interval, repeats: true) { _ in
         guard let app = NSRunningApplication(processIdentifier: game.pid), !app.isTerminated
         else { stop("Chrome closed."); return }
         if foreground && GameWindow.current() != game {
@@ -293,7 +302,7 @@ func toggle(foreground: Bool) {
         case .click:
             let sent = foreground ? foregroundClick(point, in: game) : click(point, in: game)
             guard sent else { pause("Check game focus and click position."); return }
-            print("\(label) → sent click at \(point)")
+            if route.clicks == 1 { print("\(label) → clicking at \(point)") }
         case .move(let key):
             print("\(label) → \(key == kVK_ANSI_W ? "W" : "S")")
             move(key, to: game.pid)
@@ -325,12 +334,25 @@ func handleHotKey(_ call: EventHandlerCallRef?, _ event: EventRef?,
 if CommandLine.arguments.contains("--self-test") {
     var route = Route()
     for label in ["Fire Gate 7", "Fire Gate 7", "Long Descent", "Long Descent 7", "FireGate7"] {
-        precondition(route.next(Room.parse(label)!) == .click)
+        for _ in 0..<6 { precondition(route.next(Room.parse(label)!) == .click) }
         let key = label.hasPrefix("Fire") ? kVK_ANSI_W : kVK_ANSI_S
         precondition(route.next(Room.parse(label)!) == .move(key))
     }
-    precondition(route.next(.descent) == .click)
-    precondition(route.next(.gate) == .click)
+    for _ in 0..<5 { precondition(route.next(.descent) == .click) }
+    for _ in 0..<6 { precondition(route.next(.gate) == .click) }
+    precondition(route.next(.gate) == .move(kVK_ANSI_W))
+    var simulation = Route()
+    var location = Room.gate
+    var moves = 0
+    for _ in 0..<Int(20 / Route.interval) {
+        if case .move(let key) = simulation.next(location) {
+            precondition(key == (location == .gate ? kVK_ANSI_W : kVK_ANSI_S))
+            location = location == .gate ? .descent : .gate
+            moves += 1
+        }
+    }
+    precondition(moves == 17)
+    print("20-second simulation: 17 moves with six left clicks before each move.")
     for label in ["Fire Gate 6", "Fire Gate 77", "Fire Gate", "", "Long Descent 8"] {
         precondition(Room.parse(label) == nil)
     }
@@ -352,17 +374,19 @@ if CommandLine.arguments.contains("--self-test") {
         "r":[0,0,22,25,16,16,16,0], "G":[14,17,16,23,17,17,14,0],
         "a":[0,0,14,1,15,17,15,0]
     ]
-    // Column positions measured from the 174 × 24 Long Descent 7 banner.
+    // Column positions from the two room banners, including the narrow i.
     let columns = [11,23,34,46,0,64,79,91,103,115,126,136,0,152]
     let widths = [10,7,8,8,0,12,8,8,8,8,8,8,0,10]
+    let fireColumns = [50,62,68,76,0,93,109,119,129,0,146]
+    let fireWidths = [10,2,6,8,0,12,8,8,8,0,10]
     for name in ["Long Descent 7", "Fire Gate 7", "Fire Gate 6", "Long Descent 6", ""] {
         let ctx = CGContext(data:nil,width:266,height:33,bitsPerComponent:8,bytesPerRow:266,space:CGColorSpaceCreateDeviceGray(),bitmapInfo:0)!
         ctx.setFillColor(gray:1,alpha:1)
         for (i,ch) in name.enumerated() {
             for (row,bits) in (glyphs[ch] ?? []).enumerated() {
                 for j in 0..<5 where bits & (16 >> j) != 0 {
-                    let base = name.count == 14 ? 46 + columns[i] : 133 - name.count * 6 + i * 12
-                    let size = name.count == 14 ? widths[i] : 10
+                    let base = name.count == 14 ? 46 + columns[i] : 31 + fireColumns[i]
+                    let size = name.count == 14 ? widths[i] : fireWidths[i]
                     let x = base + j * size / 5
                     ctx.fill(CGRect(x:x,y:23-row*2,width:base+(j+1)*size/5-x,height:2))
                 }
@@ -405,7 +429,7 @@ for (index, modifiers) in [shiftKey, shiftKey | optionKey, shiftKey | controlKey
     else { fail("Shortcut in use. Check for another copy of Room-Click.") }
 }
 print("""
-Room-Click v4 · Chrome window targeting
+Room-Click v5 · Six left clicks per move, about 1.16 seconds between moves
 OFF — Focus IdleTK, close chat and hover over your click target.
 Shift+2 captures your target and starts. Long Descent → S. Fire Gate 7 → W.
 Control+Shift+2 starts foreground mode if Chrome ignores background clicks. This briefly moves your pointer.
