@@ -14,8 +14,8 @@ struct GameWindow: Equatable {
     let pid: pid_t
     let number: CGWindowID
 
-    static func current(pid requested: pid_t? = nil) -> GameWindow? {
-        guard let pid = requested ?? NSWorkspace.shared.frontmostApplication?.processIdentifier,
+    static func current() -> GameWindow? {
+        guard let pid = NSWorkspace.shared.frontmostApplication?.processIdentifier,
               NSRunningApplication(processIdentifier: pid)?.bundleIdentifier == "com.google.Chrome"
         else { return nil }
         func read(_ element: AXUIElement, _ key: String) -> CFTypeRef? {
@@ -23,7 +23,6 @@ struct GameWindow: Equatable {
             guard AXUIElementCopyAttributeValue(element, key as CFString, &value) == .success else { return nil }
             return value
         }
-        // Ask Chrome which window would receive its keys, even if another app is active.
         let app = AXUIElementCreateApplication(pid)
         guard let focused = read(app, kAXFocusedWindowAttribute) ?? read(app, kAXMainWindowAttribute),
               CFGetTypeID(focused) == AXUIElementGetTypeID() else { return nil }
@@ -52,63 +51,71 @@ struct GameWindow: Equatable {
         return nil
     }
 
-    var ready: Bool { GameWindow.current(pid: pid) == self }
+    var ready: Bool { GameWindow.current() == self }
 }
 
-// Send directly to Chrome. No global mouse warps, system-wide clicks or typing.
-func mouseEvent(_ type: CGEventType, point: CGPoint, window: CGWindowID) -> CGEvent {
+// System clicks follow the same input path as Shift+1. Let macOS route the
+// events to the window under the pointer instead of supplying a window ID.
+func systemMouseEvent(_ type: CGEventType, at point: CGPoint) -> CGEvent {
     guard let event = CGEvent(mouseEventSource: nil, mouseType: type,
                               mouseCursorPosition: point, mouseButton: .left) else { fail("Click unavailable.") }
     event.flags = []
-    event.setIntegerValueField(.mouseEventWindowUnderMousePointer, value: Int64(window))
-    event.setIntegerValueField(.mouseEventWindowUnderMousePointerThatCanHandleThisEvent, value: Int64(window))
-    event.setIntegerValueField(.mouseEventClickState, value: type == .mouseMoved ? 0 : 1)
-    event.setDoubleValueField(.mouseEventPressure, value: type == .leftMouseDown ? 1 : 0)
+    if type != .mouseMoved { event.setIntegerValueField(.mouseEventClickState, value: 1) }
     return event
 }
 
-func click(_ point: CGPoint, in game: GameWindow) -> Bool {
-    mouseEvent(.mouseMoved, point: point, window: game.number).postToPid(game.pid)
-    usleep(22000)
-    guard game.ready else { return false }
-    let down = mouseEvent(.leftMouseDown, point: point, window: game.number)
-    down.postToPid(game.pid)
+func targetExposed(_ point: CGPoint, game: GameWindow) -> Bool {
+    // A Chrome canvas may lack AXWindow. Check the window stack directly.
+    guard game.frame.contains(point), GameWindow.current() == game,
+          let above = CGWindowListCopyWindowInfo([.optionOnScreenAboveWindow, .excludeDesktopElements],
+                                                 game.number) as? [[String: Any]] else { return false }
+    return !above.contains { info in
+        guard info[kCGWindowLayer as String] as? Int != Int(CGWindowLevelForKey(.cursorWindow)),
+              (info[kCGWindowAlpha as String] as? Double ?? 1) > 0,
+              let bounds = info[kCGWindowBounds as String] as? [String:Any],
+              let rect = CGRect(dictionaryRepresentation: bounds as CFDictionary) else { return false }
+        return rect.contains(point)
+    }
+}
+
+func foregroundClick(_ point: CGPoint, in game: GameWindow) -> Bool {
+    guard let original = CGEvent(source: nil)?.location,
+          !CGEventSource.buttonState(.combinedSessionState, button: .left) else { return false }
+    func near(_ position: CGPoint) -> Bool {
+        hypot(position.x - point.x, position.y - point.y) < 2
+    }
+    let displaced = !near(original)
+    if displaced {
+        guard targetExposed(point, game: game), CGWarpMouseCursorPosition(point) == .success else { return false }
+        systemMouseEvent(.mouseMoved, at: point).post(tap: .cghidEventTap)
+        usleep(25000)
+    }
+    defer {
+        if displaced, let current = CGEvent(source: nil)?.location, near(current) {
+            CGWarpMouseCursorPosition(original)
+        }
+    }
+    guard targetExposed(point, game: game), let actual = CGEvent(source: nil)?.location,
+          near(actual), !CGEventSource.buttonState(.combinedSessionState, button: .left) else { return false }
+    let down = systemMouseEvent(.leftMouseDown, at: actual)
+    down.post(tap: .cghidEventTap)
     usleep(45000)
-    let up = mouseEvent(.leftMouseUp, point: point, window: game.number)
+    let up = systemMouseEvent(.leftMouseUp, at: actual)
     up.setIntegerValueField(.mouseEventNumber, value: down.getIntegerValueField(.mouseEventNumber))
-    up.postToPid(game.pid)
+    up.post(tap: .cghidEventTap)
+    if displaced { usleep(15000) }
     return true
 }
 
-// Opt-in fallback for games that ignore process-directed events. Only use
-// physical input with the original window frontmost and the target exposed.
-func foregroundClick(_ point: CGPoint, in game: GameWindow) -> Bool {
-    func exposed() -> Bool {
-        var hit: AXUIElement?
-        var owner: CFTypeRef?
-        guard GameWindow.current() == game,
-              AXUIElementCopyElementAtPosition(AXUIElementCreateSystemWide(),
-                  Float(point.x), Float(point.y), &hit) == .success, let hit else { return false }
-        if CFEqual(hit, game.window) { return true }
-        return AXUIElementCopyAttributeValue(hit, kAXWindowAttribute as CFString, &owner) == .success
-            && CFEqual(owner, game.window)
+enum Shortcut: UInt32 {
+    case systemClicks = 1, markBanner, markTarget
+    var modifiers: Int {
+        switch self {
+        case .systemClicks: return shiftKey
+        case .markBanner: return shiftKey | optionKey
+        case .markTarget: return shiftKey | controlKey
+        }
     }
-    guard exposed(), !CGEventSource.buttonState(.combinedSessionState, button: .left),
-          let original = CGEvent(source: nil)?.location else { return false }
-    func atTarget() -> Bool {
-        guard let position = CGEvent(source: nil)?.location else { return false }
-        return hypot(position.x - point.x, position.y - point.y) < 2
-    }
-    guard CGWarpMouseCursorPosition(point) == .success else { return false }
-    defer { if atTarget() { CGWarpMouseCursorPosition(original) } }
-    mouseEvent(.mouseMoved, point: point, window: game.number).post(tap: .cghidEventTap)
-    usleep(25000)
-    guard atTarget(), exposed() else { return false }
-    mouseEvent(.leftMouseDown, point: point, window: game.number).post(tap: .cghidEventTap)
-    usleep(45000)
-    mouseEvent(.leftMouseUp, point: point, window: game.number).post(tap: .cghidEventTap)
-    usleep(20000)
-    return true
 }
 
 enum Room: String {
@@ -127,7 +134,31 @@ enum Room: String {
 }
 
 // The game draws its title inside a centered 4:3 canvas, outside the AX text tree.
-func banner(in game: GameWindow) -> CGRect? {
+struct Layout {
+    let canvas: CGRect
+    init(view: CGRect) {
+        let width = min(view.width, view.height * 4 / 3)
+        canvas = CGRect(x: view.midX - width/2, y: view.midY - width * 0.375,
+                        width: width, height: width * 0.75)
+    }
+    var banner: CGRect {
+        CGRect(x: canvas.midX - canvas.width * 0.265, y: canvas.minY,
+               width: canvas.width * 0.21, height: canvas.width * 0.026).integral
+    }
+    func target(_ fraction: CGPoint) -> CGPoint {
+        CGPoint(x: canvas.minX + fraction.x * canvas.width, y: canvas.minY + fraction.y * canvas.height)
+    }
+    func fraction(_ point: CGPoint) -> CGPoint? {
+        guard canvas.contains(point) else { return nil }
+        return CGPoint(x: (point.x-canvas.minX)/canvas.width, y: (point.y-canvas.minY)/canvas.height)
+    }
+}
+
+// Pointer tip in the recorded 4:3 game canvas, independent of monitor origin.
+let demonstratedTarget = CGPoint(x: 0.605, y: 0.545)
+var selectedTarget = demonstratedTarget
+
+func layout(in game: GameWindow) -> Layout? {
     var element: AXUIElement?
     guard AXUIElementCopyElementAtPosition(AXUIElementCreateSystemWide(),
         Float(game.frame.midX), Float(game.frame.midY), &element) == .success else { return nil }
@@ -143,10 +174,8 @@ func banner(in game: GameWindow) -> CGRect? {
             guard let origin = read(kAXPositionAttribute), let size = read(kAXSizeAttribute),
                   AXValueGetValue(origin as! AXValue, .cgPoint, &view.origin),
                   AXValueGetValue(size as! AXValue, .cgSize, &view.size) else { return nil }
-            let width = min(view.width, view.height * 4 / 3)
-            guard width > 300 else { return nil }
-            return CGRect(x: view.midX - width * 0.265, y: view.midY - width * 0.375,
-                          width: width * 0.21, height: width * 0.026).integral
+            let layout = Layout(view: view)
+            return layout.canvas.width > 300 ? layout : nil
         }
         guard let parent = read(kAXParentAttribute) else { break }
         element = (parent as! AXUIElement)
@@ -256,18 +285,15 @@ func stop(_ reason: String) {
 
 var manualBanner: (GameWindow, CGRect)?
 
-func toggle(foreground: Bool) {
+func toggle() {
     if timer != nil { stop("Stopped by shortcut."); return }
-    guard let game = GameWindow.current(),
-          let point = CGEvent(source: nil)?.location, game.frame.contains(point) else {
-        print("Focus IdleTK and put the pointer inside its window.")
+    guard let game = GameWindow.current(), let view = layout(in: game) else {
+        print("Focus the IdleTK game in Chrome and close chat.")
         NSSound.beep()
         return
     }
-    guard let rect = manualBanner?.0 == game ? manualBanner?.1 : banner(in: game) else {
-        print("Hover over the center of the room name and press Option+Shift+2 to mark it.")
-        return
-    }
+    let point = view.target(selectedTarget)
+    let rect = (manualBanner?.0 == game ? manualBanner?.1 : nil) ?? view.banner
     var route = Route()
     var paused: String?
     func pause(_ reason: String) {
@@ -275,17 +301,18 @@ func toggle(foreground: Bool) {
         paused = reason
         route = Route()
     }
-    print(foreground ? "Foreground mode — moves the pointer briefly." : "Background mode")
+    print("System clicks — keep IdleTK in front.")
     print("ON at \(point). Chrome window \(game.number). Shift+2 to stop.")
     timer = Timer.scheduledTimer(withTimeInterval: Route.interval, repeats: true) { _ in
         guard let app = NSRunningApplication(processIdentifier: game.pid), !app.isTerminated
         else { stop("Chrome closed."); return }
-        if foreground && GameWindow.current() != game {
-            pause("Bring IdleTK to the front for foreground mode.")
+        if !CGEventSource.flagsState(.combinedSessionState)
+            .intersection([.maskShift, .maskControl, .maskAlternate, .maskCommand]).isEmpty {
+            pause("Release modifier keys.")
             return
         }
         guard game.ready else {
-            pause("Restore the original IdleTK tab and window size, with chat and address bar closed.")
+            pause("Bring IdleTK to the front with the original window size and close chat.")
             return
         }
         // Capture just this window's banner, even when another app covers it.
@@ -300,8 +327,8 @@ func toggle(foreground: Bool) {
         if paused != nil { print("Resumed."); paused = nil }
         switch route.next(room) {
         case .click:
-            let sent = foreground ? foregroundClick(point, in: game) : click(point, in: game)
-            guard sent else { pause("Check game focus and click position."); return }
+            let sent = foregroundClick(point, in: game)
+            guard sent else { pause("Keep the target uncovered and release the left mouse button."); return }
             if route.clicks == 1 { print("\(label) → clicking at \(point)") }
         case .move(let key):
             print("\(label) → \(key == kVK_ANSI_W ? "W" : "S")")
@@ -321,17 +348,29 @@ func handleHotKey(_ call: EventHandlerCallRef?, _ event: EventRef?,
     if GetEventKind(event) == UInt32(kEventHotKeyReleased) {
         held.remove(key.id)
     } else if held.insert(key.id).inserted {
-        if key.id != 2 || timer != nil { toggle(foreground: key.id == 3) }
+        guard let shortcut = Shortcut(rawValue: key.id) else { return noErr }
+        if shortcut == .systemClicks || timer != nil { toggle() }
         else if let game = GameWindow.current(),
                 let point = CGEvent(source: nil)?.location, game.frame.contains(point) {
+            if shortcut == .markTarget {
+                guard let target = layout(in: game)?.fraction(point) else {
+                    print("Place the pointer inside the game canvas.")
+                    return noErr
+                }
+                selectedTarget = target
+                print("Target set for this session. Press Shift+2 to start.")
+                return noErr
+            }
             manualBanner = (game, CGRect(x: point.x - 114, y: point.y - 16, width: 228, height: 32))
-            print("Room name marked. Hover over the click target and press Shift+2.")
+            print("Room name marked. Press Shift+2 to start.")
         }
     }
     return noErr
 }
 
 if CommandLine.arguments.contains("--self-test") {
+    precondition(Shortcut.systemClicks.modifiers == shiftKey)
+    precondition(Shortcut.markTarget.modifiers == (shiftKey | controlKey))
     var route = Route()
     for label in ["Fire Gate 7", "Fire Gate 7", "Long Descent", "Long Descent 7", "FireGate7"] {
         for _ in 0..<6 { precondition(route.next(Room.parse(label)!) == .click) }
@@ -358,12 +397,19 @@ if CommandLine.arguments.contains("--self-test") {
     }
     let saved = CGPoint(x: 4516.375, y: -579.375)
     for kind in [CGEventType.mouseMoved, .leftMouseDown, .leftMouseUp] {
-        let event = mouseEvent(kind, point: saved, window: 1234)
-        precondition(event.type == kind && event.location == saved)
-        precondition(event.getIntegerValueField(.mouseEventWindowUnderMousePointer) == 1234)
-        precondition(event.getIntegerValueField(.mouseEventWindowUnderMousePointerThatCanHandleThisEvent) == 1234)
+        let system = systemMouseEvent(kind, at: saved)
+        precondition(system.type == kind && system.location == saved && system.flags.isEmpty)
+        precondition(system.getIntegerValueField(.mouseEventButtonNumber) == 0)
+        if kind != .mouseMoved { precondition(system.getIntegerValueField(.mouseEventClickState) == 1) }
     }
-    print("Saved multi-monitor point and window targeting passed.")
+    let view = Layout(view: CGRect(x: 0, y: 0, width: 1728, height: 942))
+    let demo = view.target(demonstratedTarget)
+    precondition(abs(demo.x - 995) < 3 && abs(demo.y - 511) < 4)
+    let external = Layout(view: CGRect(x: 3500, y: -1100, width: 1728, height: 942))
+    let normalized = external.fraction(saved)!
+    precondition(external.target(normalized) == saved)
+    precondition(external.fraction(.zero) == nil)
+    print("Demonstrated target, secondary monitor and left-button events passed.")
     let glyphs: [Character:[Int]] = [
         "L":[16,16,16,16,16,16,31,0], "o":[0,0,14,17,17,17,14,0],
         "n":[0,0,30,17,17,17,17,0], "g":[0,0,15,17,17,15,1,14],
@@ -422,19 +468,18 @@ var events = [kEventHotKeyPressed, kEventHotKeyReleased].map {
 }
 guard InstallEventHandler(target, handleHotKey, events.count, &events, nil, nil) == noErr
 else { fail("Could not install hotkeys.") }
-for (index, modifiers) in [shiftKey, shiftKey | optionKey, shiftKey | controlKey].enumerated() {
+for shortcut in [Shortcut.systemClicks, .markBanner, .markTarget] {
     var ref: EventHotKeyRef?
-    let key = EventHotKeyID(signature: 0x524F4F4D, id: UInt32(index + 1))
-    guard RegisterEventHotKey(UInt32(kVK_ANSI_2), UInt32(modifiers), key, target, 0, &ref) == noErr
+    let key = EventHotKeyID(signature: 0x524F4F4D, id: shortcut.rawValue)
+    guard RegisterEventHotKey(UInt32(kVK_ANSI_2), UInt32(shortcut.modifiers), key, target, 0, &ref) == noErr
     else { fail("Shortcut in use. Check for another copy of Room-Click.") }
 }
 print("""
-Room-Click v5 · Six left clicks per move, about 1.16 seconds between moves
-OFF — Focus IdleTK, close chat and hover over your click target.
-Shift+2 captures your target and starts. Long Descent → S. Fire Gate 7 → W.
-Control+Shift+2 starts foreground mode if Chrome ignores background clicks. This briefly moves your pointer.
-If detection fails, hover over the center of the room name and press Option+Shift+2 while stopped.
-Shift+2 stops. Control+C in Terminal quits.
-Other apps may cover IdleTK. Keep it selected in Chrome and leave the window unminimized.
+Room-Click v6 · Six left clicks per move, about 1.16 seconds between moves
+OFF — Keep IdleTK in front with chat closed. Shift+2 starts or stops.
+The pointer briefly moves to the demonstrated spot and returns after each click.
+To change the spot for this session, hover there while stopped and press Control+Shift+2.
+Option+Shift+2 marks the room name if automatic detection fails.
+Long Descent → S. Fire Gate 7 → W. Control+C in Terminal quits.
 """)
 app.run()
