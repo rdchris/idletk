@@ -251,9 +251,35 @@ const december11SiteNames={
   'physical-estimate':{...december7SiteNames['physical-estimate'],I:'E',A:'R'},
   'amber-drops':{O:'D',R:'M',I:'O'}
 };
-const currentClientBuild='cb326bd771d8';
+const build197fNames={
+  kk:'S7', Dw:'mv', y_:'_m', ou:'vu', YDe:'CQe', wn:'Ls', cV:'gae', Pm:'Rm', Ude:'Hw',
+  Fr:'nr', Bm:'Zg', n7:'FM', ts:'Mt', en:'js', pt:'_t', Ft:'jt', ro:'Fo', yh:'Kf', E1:'Ew',
+  RDe:'d$', zm:'h1', Ede:'B2e', Pvt:'EGt', ZS:'OM', VL:'s$', EDe:'mae', Bz:'Vne', BNe:'Aqe',
+  KNe:'Tqe', pf:'zd', Ho:'ur', C_:'Mm', Bo:'_r', B1:'Uw', h7:'YM', T1:'Mw', A1:'Tw', X7:'GE',
+  D1:'Ww', kr:'ml', p7:'QM', m8:'S$', Dn:'zn', g2:'lS', r7:'UM', j0:'H_', H1:'Gw', j4:'FN',
+  l7:'hS', k2:'dS', Um:'l1', h4:'tN', T2:'bS', l0e:'kve', MV:'Dae', EV:'Nae', bV:'BN',
+  y0e:'Nve', H_:'Lm', xa:'eo', Y0:'B_', H7t:'Njt', z1:'ek', bSt:'fUt', Ms:'Rs', FDe:'AQe',
+  KDe:'SQe', IL:'BW', T_:'xm', R1:'Dw', qL:'a$', ld:'ou', F0:'N_', XR:'HN', s8:'h$', Zz:'iae',
+  LNe:'kqe', jde:'tve', gl:'Fl', i7t:'sjt', Oe:'Ne', dt:'pt', os:'Vt', ke:'ve', Lvt:'MGt',
+  Ade:'P2e', Sde:'L2e', QNe:'Bqe', qNe:'Hqe', Nvt:'AGt', Ovt:'SGt', J$e:'Flt'
+};
+const december14SiteNames={
+  ...december11SiteNames,
+  'heal-player':{}, 'wind-master':{}, 'poet-retribution':{}, 'poet-requiem':{},
+  'poet-requiem-effect':{}, 'poet-awe':{}, 'hunt-xp':{},
+  'physical-estimate':{I:'R',M:'I',A:'E'}, 'amber-drops':{O:'N',R:'A',I:'O'}
+};
+const december14Profile=mappedProfile(build197fNames,december14SiteNames,{
+  ...build9f6SiteOverrides,
+  player:{prefix:'recordDamage(e,t){let s=aWe(this,e,this.scene?.time?.now??0);s>0&&this.applyHeal(s),'},
+  'player-weapon-roll':{prefix:'let r=(a?.alive?a:s[0])??null;if('},
+  // The game now reports a successful roll after it advances the cooldown.
+  'player-weapon-fired':{prefix:'W1(this,e,o.key)}finally{'}
+});
+const currentClientBuild='197f60b3326e';
 const clientProfiles=new Map([
-  [currentClientBuild,decemberProfile(buildCb326Names,'V9e',december11SiteNames)],
+  [currentClientBuild,december14Profile],
+  ['cb326bd771d8',decemberProfile(buildCb326Names,'V9e',december11SiteNames)],
   ['ea698342caa7',decemberProfile(buildEa698Names,'$Le',december7SiteNames)],
   ['c050a5a5c018',decemberProfile(buildC050Names,'ALe',december7SiteNames)],
   ['ea86289d086c',decemberProfile(buildEa86Names,'vDe',{

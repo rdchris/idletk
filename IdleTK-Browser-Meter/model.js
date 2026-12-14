@@ -176,8 +176,9 @@ function layout(source,advanced=false,extra=[],profile) {
     return '';
   }
   const run=source.indexOf('s.run({player:this._procActor'),runEnd=source.indexOf('})!==!1',run);
-  const playerRun=source.indexOf(code('o.run({player:this,scene:this.scene,now:t,primary:r,landed:s,state:e})','player-weapon-roll'));
-  const playerEnd=source.indexOf('})!==!1',playerRun);
+  const playerCall=code('o.run({player:this,scene:this.scene,now:t,primary:r,landed:s,state:e})','player-weapon-roll');
+  const playerRun=source.indexOf(playerCall);
+  const playerEnd=playerRun+playerCall.length-1;
   const staffHits=staffEffects.map(([key])=>{
     const def=source.indexOf(key+':{label:"'),method=source.indexOf('run({',def);
     const call=source.indexOf(code('Ft(n,s,ro(n,s,this.dmgMult,this.floorPct,t),e,{color:13395711,honorAC:!1})'),method);
@@ -198,7 +199,7 @@ function layout(source,advanced=false,extra=[],profile) {
   function origin(frames,id){
     if(frames.some(f=>f.scriptId===id&&f.functionName.split('.').pop()===forcedHelper))return 'forced';
     if(frames.some(f=>f.scriptId===id&&lines[f.lineNumber]+f.columnNumber>=run&&lines[f.lineNumber]+f.columnNumber<=runEnd+2&&run>=0))return 'natural';
-    if(playerRun>=0&&frames.some(f=>f.scriptId===id&&lines[f.lineNumber]+f.columnNumber>=playerRun&&lines[f.lineNumber]+f.columnNumber<=playerEnd+2))return 'natural';
+    if(playerRun>=0&&frames.some(f=>f.scriptId===id&&lines[f.lineNumber]+f.columnNumber>=playerRun&&lines[f.lineNumber]+f.columnNumber<=playerEnd))return 'natural';
     return '';
   }
   // For a pre-defended weapon hit require a direct helper call on the same actor and monster.
