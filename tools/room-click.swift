@@ -26,6 +26,15 @@ enum Room {
     }
 }
 
+// W heads into Long Descent. Check sooner on arrival and while waiting
+// to retry S. Only add an occasional pause on the return trip to Fire Gate.
+func checkDelay(afterMove from: Room? = nil, observed: Room? = nil,
+                pause: Bool = Int.random(in: 1...16) == 1) -> Int {
+    if from == .gate || observed == .descent { return .random(in: 350...450) }
+    let normal = Int.random(in: 450...600)
+    return from == .descent && pause ? normal + Int.random(in: 200...350) : normal
+}
+
 // Only successful key-downs advance this state. A delayed camera or OCR result
 // cannot turn a frame captured during cooldown into an eligible move.
 struct Recovery {
@@ -37,8 +46,9 @@ struct Recovery {
         return room
     }
 
-    mutating func sent(_ room: Room, at time: UInt64, delay: UInt64 = .random(in: 1400...1700)) {
-        deadline = time + (room == last ? 2 * delay : delay)
+    mutating func sent(_ room: Room, at time: UInt64, delay: UInt64? = nil) {
+        let base = delay ?? UInt64.random(in: room == .descent ? 850...1050 : 1400...1700)
+        deadline = time + (room == last ? 2 * base : base)
         last = room
     }
 }
@@ -361,9 +371,9 @@ final class Run {
         setWalking(false)
     }
 
-    func scheduleCheck() {
+    func scheduleCheck(afterMove from: Room? = nil, observed: Room? = nil) {
         guard walking else { return }
-        walkTimer = after(.random(in: 450...600)) { [weak self] in self?.check() }
+        walkTimer = after(checkDelay(afterMove: from, observed: observed)) { [weak self] in self?.check() }
     }
 
     func check() {
@@ -400,7 +410,7 @@ final class Run {
     func finishCheck(_ room: Room?, captured: UInt64, view: CGRect) {
         guard let pos = game.position() else { stop("Selected game page changed."); return }
         guard NSWorkspace.shared.frontmostApplication?.processIdentifier == game.pid, pos.view == view, nowMS() - captured < 1400, !modifiersHeld(), release == nil,
-              let next = recovery.eligible(room, captured: captured) else { scheduleCheck(); return }
+              let next = recovery.eligible(room, captured: captured) else { scheduleCheck(observed: room); return }
         let key = CGKeyCode(next.key)
         guard !CGEventSource.keyState(.combinedSessionState, key: CGKeyCode(kVK_ANSI_W)),
               !CGEventSource.keyState(.combinedSessionState, key: CGKeyCode(kVK_ANSI_S))
@@ -416,7 +426,7 @@ final class Run {
         recovery.sent(next, at: nowMS())
         releaseTimer = after(85) { [weak self] in
             self?.releaseKey()
-            self?.scheduleCheck()
+            self?.scheduleCheck(afterMove: next)
         }
         print(next == .gate ? "Fire Gate → W" : "Long Descent → S")
     }
@@ -515,6 +525,21 @@ if CommandLine.arguments.contains("--ocr-test") {
 }
 
 if CommandLine.arguments.contains("--self-test") {
+    for _ in 0..<100 {
+        precondition((350...450).contains(checkDelay(afterMove: .gate, pause: true)))
+        precondition((350...450).contains(checkDelay(observed: .descent)))
+        precondition((450...600).contains(checkDelay(afterMove: .descent, pause: false)))
+        precondition((650...950).contains(checkDelay(afterMove: .descent, pause: true)))
+        var retry = Recovery()
+        retry.sent(.descent, at: 0)
+        precondition(retry.eligible(.descent, captured: 849) == nil)
+        precondition(retry.eligible(.descent, captured: 1050) == .descent)
+        retry.sent(.descent, at: 1050)
+        precondition(retry.eligible(.descent, captured: 2749) == nil)
+        precondition(retry.eligible(.descent, captured: 3150) == .descent)
+        precondition(retry.eligible(.gate, captured: 1051) == .gate)
+    }
+    print("Long Descent timing, return pauses and retry bounds passed.")
     var recovery = Recovery()
     let timeline: [(UInt64,String,Room?)] = [
         (0,"Fire Gate 7",.gate), (600,"Fire 7",nil), (1500,"Fire Gate 7",.gate),
@@ -630,7 +655,7 @@ let signals = [SIGINT, SIGTERM, SIGHUP].map { sig -> DispatchSourceSignal in
 let termination = NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification,
     object: nil, queue: .main) { _ in stop("Quitting.") }
 print("""
-Room-Click v9 · Shift+2 arms selection. Left-click inside IdleTK to start.
+Room-Click v9.1 · Shift+2 arms selection. Left-click inside IdleTK to start.
 Shift+2 cancels or stops. Control+Shift+2 marks without clicking while stopped.
 Option+Shift+2 toggles walking. Double clicks continue in unknown rooms.
 Keep IdleTK in front, with chat closed. The pointer briefly returns to the selected point. Control+C quits.
