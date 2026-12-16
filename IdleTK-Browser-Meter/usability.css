@@ -1,0 +1,37 @@
+/* Keep the recording state and recovery actions outside the scrolling dashboard. */
+#localBackupPanel:only-child {grid-column:1/-1}
+.meterToolbar .navigationGroup[data-group=xp-standings] ul:has(li:only-child) {grid-template-columns:1fr}
+#saveReceipt button:focus-visible,#editLayout:focus-visible,#startCapture:focus-visible,.compactParty:focus-visible {outline:3px solid #27b4ca;outline-offset:2px}
+.viewPicker,.compactParty,#liveView:not([data-editing]) .movePanel,
+body.meter:has(#connect:disabled) #welcomeConnect,
+body.meter:has(#disconnect:not([hidden])) #connect,
+body.meter:has(#disconnect:not([hidden])) .connectionDivider {display:none}
+#saveReceipt,#layoutTools {color:var(--theme-text,#fae9cf);background:var(--theme-well,#291e17);padding:6px 10px}
+#saveReceipt:has(#journalStatus:empty),#backupReceipt:empty {display:none}
+#saveReceipt button,#layoutTools button,#editLayout,.compactParty {
+  color:var(--theme-text,#fff2d5);background:var(--theme-control,#422e21);
+  border:1px solid var(--theme-trim,#a57e56);border-radius:4px;padding:6px 10px;min-height:32px;
+}
+#saveReceipt button {margin-inline-start:6px}
+#meterIdle #startCapture,#editLayout[aria-pressed=true] {
+  background:#ffda91;color:#32200d;border:1px solid #ffdca3;border-radius:5px;
+  padding:8px 14px;font-weight:700;min-height:40px;
+}
+#meterIdle #idleArchive {background:none;border:0;text-decoration:underline;text-underline-offset:3px;padding-inline:0}
+#meterIdle #welcomeConnect p {max-width:72ch;font:14px/1.45 system-ui,sans-serif}
+#backupReceipt {font-weight:600;overflow-wrap:anywhere}
+#bestHuntReset {margin-block:5px}
+body:has(#connect:not(:disabled)) #liveView:not([data-editing]):has(#meterIdle:not([hidden])) #main > [data-dashboard-row]:not(#huntResults) {display:none}
+body:has(#connect:not(:disabled)) #liveView:not([data-editing]):has(#meterIdle:not([hidden])) :is(#minimizedPanels,.dashboardPanelActions) {display:none}
+@media(max-width:700px){
+  .meter .meterToolbar .navigationDirectory,body.archive #archiveNav .navigationDirectory,#archiveNav .navigationDirectory {display:none}
+  .viewPicker {display:block;max-width:100%;padding:6px 9px;min-height:36px;color:#281c13;background:#ffebc6;border:1px solid #ab8755;border-radius:4px}
+  .meter .meterToolbar .libraryBar {display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .meter .libraryBar #status {color:var(--theme-text,#fff1ce);flex:1 1 145px;font-size:13px;overflow-wrap:anywhere}
+  .compactParty {display:block;grid-column:1/-1;justify-self:start}
+  .recentCardHeader:has(.compactParty[aria-expanded=false]) ~ :is(.recentCardParty,.recentCardDetails) {display:none}
+  .recentCardScores {grid-row:2;grid-column:1/-1}
+  #liveView:not([data-editing]) #main:not(:has([data-panel-minimized]#huntResults)) {display:flex;flex-direction:column;align-items:stretch}
+  #liveView:not([data-editing]) #huntResults {order:-1}
+  #saveReceipt button {margin:4px 4px 0 0}
+}

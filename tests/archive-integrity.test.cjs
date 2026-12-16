@@ -13,9 +13,10 @@ function load(context, file) {
 test('an invalid backup after a full batch leaves the archive untouched', async () => {
   const elements = {backup: {}, restore: {}}, writes = [];
   let notice;
+  elements.backupReceipt={set textContent(value){notice=value}};
   const context = vm.createContext({
     TextDecoderStream, document: {getElementById: id => elements[id]},
-    note: message => { notice = message; },
+    window:{confirm:()=>true}, restoreState:{unchanged:0,updated:1,added:2},
     recordProfiles: async rows => writes.push(...rows),
     writeRuns: async rows => writes.push(...rows),
     refresh: async () => {}, updateTiers() {}, readTierCycle: async () => {}
@@ -33,7 +34,7 @@ test('an invalid backup after a full batch leaves the archive untouched', async 
   assert.match(notice, /0 records.*line 105/);
   await restore([header, ...records]);
   assert.equal(writes.length, 103);
-  assert.match(notice, /103 backup records restored/);
+  assert.match(notice, /Profile records processed · 103/);
 });
 
 test('checkpoint arrival order preserves the longest capture and its completion flags', () => {

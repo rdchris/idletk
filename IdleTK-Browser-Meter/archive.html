@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Poet companion &middot; Hunt archive</title><link rel="icon" type="image/png" sizes="16x16" href="icons/charm-window-16.png"><link rel="icon" type="image/png" sizes="32x32" href="icons/charm-window-32.png"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="ledger.css"><link rel="stylesheet" href="power-board.css"><link rel="stylesheet" href="hunt-simulator.css"><link rel="stylesheet" href="hunt-archive.css"><link rel="stylesheet" href="weapon-records.css"><link rel="stylesheet" href="panel-views.css"><link rel="stylesheet" href="themes.css"><link rel="stylesheet" href="reflow.css"><script src="choice-buttons.js"></script><script src="timer-reminders.js"></script><script src="themes.js"></script><script src="display-number.js"></script><script src="historical-targeting.js"></script><script defer src="app-version.js"></script></head><body class="archive"><a class="skip" href="#main">Skip to archive</a>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Poet companion &middot; Hunt archive</title><link rel="icon" type="image/png" sizes="16x16" href="icons/charm-window-16.png"><link rel="icon" type="image/png" sizes="32x32" href="icons/charm-window-32.png"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="ledger.css"><link rel="stylesheet" href="power-board.css"><link rel="stylesheet" href="hunt-simulator.css"><link rel="stylesheet" href="hunt-archive.css"><link rel="stylesheet" href="weapon-records.css"><link rel="stylesheet" href="panel-views.css"><link rel="stylesheet" href="themes.css"><link rel="stylesheet" href="reflow.css"><script src="choice-buttons.js"></script><script src="timer-reminders.js"></script><script src="themes.js"></script><script src="display-number.js"></script><script src="historical-targeting.js"></script><script defer src="app-version.js"></script><link rel="stylesheet" href="usability.css"></head><body class="archive"><a class="skip" href="#main">Skip to archive</a>
 <header><img src="icons/charm-header.png" width="40" height="40" alt=""><h1>Poet companion <small class="appVersion" id="appVersion" title="Extension version"></small></h1>
 <nav id="settingsShortcut" class="settingsShortcut" aria-label="Application"></nav>
 </header><nav id="archiveNav" aria-label="Archive sections"></nav><main id="main" tabindex="-1">
@@ -79,24 +79,25 @@
 </div>
 </section>
 <section id="cave-rankings" data-archive-view="icons/compass.png" data-view-group="cave-rankings caveRankFourPanel caveRankNinePanel" aria-labelledby="cave-rankings-title" hidden><div class="damageTitle"><h2 id="cave-rankings-title">Cave Data</h2></div>
-<div class="archiveFilters"><label>Sonia's max mana <input id="caveRankMana" type="number" inputmode="numeric" min="1" step="1" placeholder="Latest recorded"></label>
+<div class="archiveFilters"><label>Player max mana <input id="caveRankMana" type="number" inputmode="numeric" min="1" step="1" placeholder="Latest recorded"></label>
 <label>Mana tolerance <select id="caveRankTolerance"><option value="0">Exact match</option><option value="5">&plusmn;5%</option><option value="10" selected>&plusmn;10%</option><option value="25">&plusmn;25%</option></select></label>
 <label><input type="checkbox" id="caveRankCharms" checked autocomplete="off"> Include charm bonus XP</label></div>
 <p id="caveRankStatus" role="status"></p>
 <div class="caveRankBoards"><section id="caveRankFourPanel" data-archive-view="" aria-labelledby="caveRankFourTitle"><h2 id="caveRankFourTitle">Four-player parties</h2><div id="caveRankFour"></div></section>
 <section id="caveRankNinePanel" data-archive-view="" aria-labelledby="caveRankNineTitle"><h2 id="caveRankNineTitle">Nine-player raids</h2><div id="caveRankNine"></div></section></div>
-<p data-view-detail>Ranks use median XP/hour through the XP cap. Each completed hunt longer than 15 minutes counts once. The cave tier and party size must stay the same, and Sonia's equipped max mana must be recorded for at least 95% of the XP sample. Party size includes Sonia.</p>
+<p data-view-detail>Ranks use median XP/hour through the XP cap. Each completed hunt longer than 15 minutes counts once. The cave tier and party size must stay the same, and the player’s equipped max mana must be recorded for at least 95% of the XP sample. Party size includes the player.</p>
 </section><div id="huntBoardHeader" hidden>
 <div class="damageTitle"><h2>Best Hunts</h2></div><nav id="huntBoardModes" aria-label="Best Hunts views"></nav>
 <div id="bestHuntFilters" role="group" aria-label="Filter Best Hunts">
   <div class="huntBoardPrimary archiveFilters">
     <label>Cave<select id="bestHuntCave" autocomplete="off"></select></label>
-    <label id="huntMetricLabel">Rank by<select id="huntMetric"><option value="rate">Kill XP/hour</option><option value="dps">Sentry DPS</option><option value="totalDps">Total DPS</option><option value="xp">Total kill XP</option><option value="sentryMs">Sentry Room time</option></select></label>
-    <label id="huntGroupModeLabel" hidden><input type="checkbox" id="huntGroupMode" autocomplete="off"> Group by party members and cave</label>
+    <label id="huntMetricLabel">Rank by<select id="huntMetric"><option value="rate">XP/hour with charms</option><option value="dps">Sentry DPS</option><option value="totalDps">Total DPS</option><option value="xp">Kill XP with charms</option><option value="sentryMs">Sentry Room time</option></select></label>
+    <label id="huntGroupModeLabel" hidden><input type="checkbox" id="huntGroupMode" checked autocomplete="off"> Group by party members and cave</label>
     <label id="huntRankSampleLabel" hidden>Hunt sample<select id="huntRankSample" autocomplete="off">
       <option value="latest">Latest hour</option><option value="best">Best single hunt</option><option value="top-five">Top 5 average</option>
     </select></label>
   </div>
+  <button type="button" id="bestHuntReset">Clear filters</button>
   <details id="bestHuntMoreFilters">
     <summary>More filters <span id="bestHuntActiveFilters" hidden></span></summary>
     <div class="archiveFilters">
@@ -117,10 +118,9 @@
         <label>Vita tolerance (%)<input id="vitaRangeTolerance" type="number" min="0" max="100" step="0.1" value="10" required autocomplete="off"></label>
       </div>
       <div id="huntScoreOptions" class="archiveFilters">
-        <label id="huntBasisLabel">Score basis<select id="huntBasis"><option value="raw">Overall</option><option value="mana">Per 1M Sonia max mana</option></select></label>
+        <label id="huntBasisLabel">Score basis<select id="huntBasis"><option value="raw">Overall</option><option value="mana">Per 1M player max mana</option></select></label>
         <label><input type="checkbox" id="rankIncludeCharms" checked autocomplete="off"> Include charm bonus XP</label>
       </div>
-      <button type="button" id="bestHuntReset">Clear filters</button>
       <button type="button" id="bestHuntUseLatest">Use latest live hunt</button>
     </div>
   </details>
@@ -131,7 +131,7 @@
 <p>Average Sentry DPS from each character’s last 10 qualifying hunts that match the cave, party type, max mana, and max vita filters. Each hunt counts once.</p>
 <p id="recentCharacterStatus" role="status" hidden></p>
 <div id="recentCharacterTable" class="tablewrap" role="region" aria-label="Top 10 characters by average Sentry DPS" tabindex="0" hidden></div></details>
-<p id="rankExplanation" data-view-detail>#1 has the highest Kill XP/hour. Party kill XP divided by captured hours through the XP cap.</p>
+<p id="rankExplanation" data-view-detail>#1 has the highest XP/hour. Party kill XP divided by captured hours through the XP cap.</p>
 <p data-view-detail>Each entry is one completed hunt outside Tiger Palace that ran over 15 minutes or filled the XP bar. Equal scores share a place. Mana rankings require 95% coverage of the time used by the selected metric.</p>
 <div class="huntRankTools"><span id="rankStatus" role="status"></span><div id="rankSort" hidden><label for="rankOrder">Display order</label>
 <select id="rankOrder"><option value="rank">Leaderboard position</option><option value="date">Hunt date</option><option value="cave">Cave</option><option value="ms">Hunt duration</option><option value="sentryMs">Sentry Room time</option><option value="sentryPct">Sentry time %</option><option value="cap">Avg max mana</option></select>
@@ -165,7 +165,7 @@
 <div class="archiveDataTools" data-view-detail>
   <details id="damageCoverage"><summary>Overkill coverage</summary><p id="healthCoverage" role="status"></p></details>
 </div>
-<p id="archiveEmpty" role="status" hidden>Open the meter from the IdleTK game tab, connect, and finish a hunt to see it here.</p>
+<p id="archiveEmpty" role="status" hidden>Switch to your IdleTK game tab, click Poet companion in Chrome’s Extensions menu, then choose Connect to IdleTK. Finish a hunt for Recent Hunts or disconnect early to save a partial capture here.</p>
 <div id="archiveCaveLibrary">
 <section class="archiveBrowse" id="archiveBrowse" data-archive-view="" aria-labelledby="archiveBrowseTitle">
 <h3 id="archiveBrowseTitle">Browse caves</h3>
@@ -184,7 +184,7 @@
 <a class="archiveAllCaves" href="#history">← All caves</a>
 <div class="archiveCaveHeading">
 <div><h3 id="archiveCaveTitle" tabindex="-1"></h3><p id="archiveCaveCount"></p></div>
-<label>Order <select id="archiveHuntSort"><option value="sentryDps">Highest Sentry DPS</option><option value="sentryDpsPerMana">Highest DPS per 1M Sonia max mana</option><option value="poetMaxMana">Highest Poet max mana</option><option value="sentryMs">Longest Sentry Room time</option><option value="sentryPct">Highest Sentry time %</option><option value="date">Most recent</option></select></label>
+<label>Order <select id="archiveHuntSort"><option value="sentryDps">Highest Sentry DPS</option><option value="sentryDpsPerMana">Highest DPS per 1M player max mana</option><option value="poetMaxMana">Highest Poet max mana</option><option value="sentryMs">Longest Sentry Room time</option><option value="sentryPct">Highest Sentry time %</option><option value="date">Most recent</option></select></label>
 </div>
 <div id="archiveCaveHunts" class="archiveHuntRows"></div>
 <button id="archiveMoreHunts" type="button" hidden>Show more hunts</button>
@@ -192,7 +192,7 @@
 </div>
 <a class="archiveAllCaves" id="archiveReportBack" href="#history" hidden>← Hunt archive</a>
 <div id="huntDetails" class="tablewrap" role="region" aria-label="Hunt report" tabindex="-1" hidden></div>
-<p class="archiveRankMethod" data-view-detail>Both XP/hour rates use captured time through the XP cap. Only the charm bonus is subtracted from XP/hour without charms. Cave ranks use DPS in confirmed Sentry Rooms. DPS per 1M Sonia max mana uses her time-weighted maximum mana in those rooms and requires 95% mana coverage.</p>
+<p class="archiveRankMethod" data-view-detail>Both XP/hour rates use captured time through the XP cap. Only the charm bonus is subtracted from XP/hour without charms. Cave ranks use DPS in confirmed Sentry Rooms. DPS per 1M player max mana uses her time-weighted maximum mana in those rooms and requires 95% mana coverage.</p>
 </div>
 </section><section id="recent-hunts" data-archive-view="weapon-icons/war_axe.png" data-view-group="recent-hunts recapRuns recentReportsPanel" hidden aria-labelledby="recentTitle">
 <div class="damageTitle"><h2 id="recentTitle">Recent Hunts</h2></div>
@@ -212,8 +212,8 @@
 <div class="archiveFilters">
 <label>Caves <select id="recentScope"><option id="recentScopeCave" value="cave">Same cave</option><option value="all">All caves</option></select></label>
 <label>Card order <select id="recentOrder"><option value="default">Default order</option><option value="poetMaxMana">Highest Poet max mana</option></select></label>
-<label>Top 3 by <select id="recentMetric"><option value="rate">Kill XP/hour</option><option value="dps">Sentry DPS</option><option value="totalDps">Total DPS</option><option value="xp">Total kill XP</option></select></label>
-<label>Score basis <select id="recentBasis"><option value="raw">Overall</option><option value="mana">Per 1M Sonia max mana</option></select></label>
+<label>Top 3 by <select id="recentMetric"><option value="rate">XP/hour with charms</option><option value="dps">Sentry DPS</option><option value="totalDps">Total DPS</option><option value="xp">Total kill XP</option></select></label>
+<label>Score basis <select id="recentBasis"><option value="raw">Overall</option><option value="mana">Per 1M player max mana</option></select></label>
 <label><input id="recentIncludeCharms" type="checkbox" checked autocomplete="off"> Include charm bonus in ranks and kill XP</label></div>
 <p id="recentRankStatus" role="status" hidden>No qualifying hunts for this ranking.</p>
 <details id="recentPair" class="recentPair">
@@ -227,7 +227,7 @@
     <div id="pairEvidence" data-view-detail></div>
   </div>
 </details>
-<p class="archiveRankMethod" data-view-detail>Difference shows this hunt minus the highest-ranked other hunt. Sonia is matched with Sonia and recruits are matched by Sentry DPS rank.</p>
+<p class="archiveRankMethod" data-view-detail>Difference shows this hunt minus the highest-ranked other hunt. The player is matched by name and recruits are matched by Sentry DPS rank.</p>
 <div id="recapRunRows" class="huntScorecards"></div>
 <p class="archiveRankMethod" data-view-detail>All-time ranks require hunts that ran over 15 minutes or filled the XP bar. Mana ranks require 95% max mana coverage. Tiger Palace is excluded.</p></section>
 <section id="recentReportsPanel" data-archive-view="" aria-labelledby="recentReportsTitle">
@@ -244,12 +244,12 @@
   <div class="settingsCard" role="group" aria-labelledby="appearanceTitle">
     <h3 id="appearanceTitle">Appearance</h3>
     <div class="displayModes" role="group" aria-labelledby="viewLabel">
-      <span id="viewLabel" class="displayModesLabel">Default view</span>
-      <button type="button" data-global-view="simple" aria-pressed="true">Simple</button>
+      <span id="viewLabel" class="displayModesLabel">Panel detail</span>
+      <button type="button" data-global-view="simple" aria-pressed="true">Normal</button>
       <button type="button" data-global-view="detailed" aria-pressed="false">Detailed</button>
       <button type="button" data-global-view="custom" aria-pressed="false">Custom</button>
     </div>
-    <p class="settingsHint">Applies to all panels. You can adjust individual panels afterward.</p>
+    <p class="settingsHint">Normal shows summaries. Detailed expands panels. Use Custom for individual choices. Focus mode hides layout controls without changing these choices.</p>
     <label><input type="checkbox" id="liveOnHuntStart"> Open Live Hunt when a hunt starts</label>
     <label>After Update <select id="updateStartView"><option value="live">Live Hunt</option><option value="remember">Last open tab</option></select></label>
     <label class="themePicker" hidden>
@@ -294,15 +294,18 @@
   <a id="backToSettings" class="settingsButton" href="#settings">← Settings</a>
 </div>
 <div class="settingsBody backupGrid">
+<div class="backupCard" id="localBackupPanel" data-archive-view="" aria-labelledby="localBackupPanelTitle">
+<h3 id="localBackupPanelTitle">Saved on this device</h3>
+<p>Export before moving the extension or changing Chrome profiles. Restore merges hunts by ID.</p>
+<p id="backupReceipt" role="status"></p>
+
+<div class="backupFields"><button id="backup" type="button">Export backup</button><label>Restore backup <input id="restore" type="file" accept=".ndjson"></label></div>
+</div>
 <div class="backupCard" id="syncPanel" data-archive-view="" aria-labelledby="syncPanelTitle" data-view-label="Private hunt sync">
 <h3 id="syncPanelTitle">Private GitHub hunt sync</h3>
 <p data-view-detail>Sync Sonia’s hunts across your PCs through the private repository <strong>rdchris/idletk-sonia-hunts</strong>.</p>
 <form id="shareConnect" class="backupFields" hidden><label>Fine-grained GitHub token<input id="shareToken" type="password" autocomplete="off" spellcheck="false" required></label><button id="shareSubmit">Connect and sync</button><small>Limit token access to <strong>idletk-sonia-hunts</strong>. <a href="https://github.com/settings/personal-access-tokens/new?name=IdleTK+Sonia+hunt+sync&amp;target_name=rdchris&amp;contents=write&amp;administration=read" target="_blank" rel="noopener noreferrer">Create a fine-grained token</a></small></form>
 <p id="shareResult" role="status"></p><div id="shareActions" hidden><button id="shareNow" type="button">Sync now</button> <button id="shareOff" type="button">Disconnect this profile</button></div>
 </div>
-<div class="backupCard" id="localBackupPanel" data-archive-view="" aria-labelledby="localBackupPanelTitle">
-<h3 id="localBackupPanelTitle">Local backup</h3>
-<p data-view-detail>Export a copy of your archive. Restoring a backup merges it into this Chrome profile.</p>
-<div class="backupFields"><button id="backup" type="button">Export backup</button><label>Restore backup <input id="restore" type="file" accept=".ndjson"></label></div>
-</div></div></section></main>
+</div></section></main>
 <script src="weapon-data.js"></script><script src="table-sort.js"></script><script src="hunt-insights.js"></script><script src="portrait-view.js"></script><script src="cave-catalog.js"></script><script src="cave-labels.js"></script><script src="cave-art.js"></script><script src="database.js"></script><script src="catalog.js"></script><script src="backup.js"></script><script src="evidence-pickers.js"></script><script src="archive.js"></script><script src="hunt-summary.js"></script><script src="previous-hunt.js"></script><script src="hunt-lineups.js"></script><script src="performance.js"></script><script src="hunt-companions.js"></script><script src="records.js"></script><script src="hunt-archive-ranks.js"></script><script src="hunt-celebration.js"></script><script src="hunt-pair.js"></script><script src="hunt-pair-view.js"></script><script src="hunt-search.js"></script><script src="share-chart.js"></script><script src="wayfare.js"></script><script src="member-rankings.js"></script><script src="hunt-history.js"></script><script src="tier-catalog.js"></script><script src="hunt-rank-roster.js"></script><script src="damage-views.js"></script><script src="held-model.js"></script><script src="role-ratings.js"></script><script src="tier-model.js"></script><script src="tier-cycle.js"></script><script src="poet-dps.js"></script><script src="recruit-dps.js"></script><script src="simulator-check.js"></script><script src="hunt-simulator.js"></script><script src="best-hunt-context.js"></script><script src="best-hunt-filters.js"></script><script src="hunt-leaderboard.js"></script><script src="hunt-power-rankings.js"></script><script src="simulator-records.js"></script><script src="power-board.js"></script><script src="power-board-store.js"></script><script src="power-board-view.js"></script><script src="cave-rankings.js"></script><script src="xp-progress.js"></script><script src="xp-progress-view.js"></script><script src="xp-progress-chart.js"></script><script src="weapon-history.js"></script><script src="weapon-history-view.js"></script><script src="weapon-mana.js"></script><script src="weapon-records.js"></script><script src="weapon-records-view.js"></script><script src="ledger-navigation.js"></script><script src="damage-preference.js"></script><script src="panel-views.js"></script><script src="archive-views.js"></script><script src="archive-nav.js"></script><script src="shared-store.js"></script><script src="shared-panel.js"></script><script src="extension-updates.js"></script></body></html>

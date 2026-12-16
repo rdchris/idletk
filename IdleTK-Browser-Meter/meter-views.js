@@ -110,6 +110,8 @@ function syncSimplifiedLive(){
   const enabled=localStorage.getItem(simplifiedLivePreference)==='true';
   const focusedControl=document.activeElement?.closest('#liveView .dashboardPanelActions,#minimizedPanels');
   liveView.toggleAttribute('data-simplified',enabled);
+  $('editLayout').disabled=enabled;
+  if(enabled)setEditing(false);
   simplifiedLive.setAttribute('aria-pressed',String(enabled));
   if(enabled&&focusedControl)simplifiedLive.focus({preventScroll:true});
 }
@@ -121,6 +123,22 @@ window.addEventListener('storage',event=>{
   if(event.key===simplifiedLivePreference||event.key===null)syncSimplifiedLive();
 });
 syncSimplifiedLive();
+
+function setEditing(enabled){
+  liveView.toggleAttribute('data-editing',enabled);
+  $('layoutTools').hidden=!enabled;
+  $('editLayout').setAttribute('aria-pressed',String(enabled));
+  $('editLayout').textContent=enabled?'Done editing':'Edit layout';
+  $('gameHeap').hidden=!enabled;
+}
+setEditing(false);
+$('editLayout').onclick=()=>setEditing(!liveView.hasAttribute('data-editing'));
+$('resetRows').onclick=()=>{
+  localStorage.removeItem(dashboardRowOrderKey);
+  restoreDashboardRowOrder();
+};
+$('startCapture').onclick=()=>{ $('connect').focus(); $('connect').click() };
+$('retryCheckpoint').onclick=()=>flushJournal();
 
 const archiveFrame=$('archiveView');
 const libraryBar=document.querySelector('.libraryBar');
@@ -243,6 +261,7 @@ const dashboardMoveButtons=new Map(defaultDashboardRows.map(row=>{
     const button=document.createElement('button');
     button.type='button';
     button.textContent=arrow;
+    button.className='movePanel';
     button.title='Move '+label+' '+direction;
     button.setAttribute('aria-label',button.title);
     button.onclick=()=>moveDashboardRow(row,move);
@@ -413,7 +432,7 @@ function selectView(view,huntId){
   if(!meterNavigation.views.has(view))return;
   const live=view==='live';
   if(isSettingsView(view)&&!$('liveView').hidden)settingsOpenedFromLive=true;
-  liveView.hidden=simplifiedLive.hidden=!live;
+  liveView.hidden=simplifiedLive.hidden=$('editLayout').hidden=!live;
   updateDashboardPanels();
   archiveFrame.hidden=live;
   skip.href=live?'#main':'#archiveView';
@@ -455,7 +474,7 @@ function updateHuntClock(){
   if(ready&&activeCave==='')status('Awaiting hunt');
   else if(ready&&context){
     const cave=caveLabel(context,currentCaveTitle(),roomNames.get(context.split('|')[0]));
-    status('Tracking '+cave.replace(/([A-Za-z])(\d+)$/,'$1 $2'));
+    status((poetName?poetName+' · ':'')+'Tracking '+cave.replace(/([A-Za-z])(\d+)$/,'$1 $2'));
   }
 }
 setInterval(updateHuntClock,1000);
@@ -466,7 +485,7 @@ const restoredScreen=new URL(location.href).searchParams;
 const restoredView=restoredScreen.get('view');
 if(restoredView==='leaderboard'){
   const board=restoredScreen.get('board');
-  selectView(board==='power'?'power-board':board==='hunts'?'hunt-leaderboard':'group-power-rankings');
+  selectView(board==='power'&&meterNavigation.views.has('power-board')?'power-board':board==='hunts'?'hunt-leaderboard':'group-power-rankings');
 }else if(restoredView==='loadout-trials'){
   selectView('group-power-rankings');
 }else if(restoredView==='records'){

@@ -43,7 +43,7 @@ function renderPairEvidence(a,b) {
   const boards = huntBoardXp([ha,hb].map(huntBoardMeasurements),charms);
   const [sa,sb] = boards.map(h => huntScore(h,metric,weighted));
   const delta = recapDifference(sb,sa);
-  const label = rankMetricNames[metric]+(weighted ? ' per 1M Sonia max mana' : '')+
+  const label = rankMetricNames[metric]+(weighted ? ' per 1M player max mana' : '')+
     (isXp ? (charms ? ' with charms' : ' without charms') : '');
   status.textContent = delta === null ? 'The archive has too little data to compare '+label+'.' :
     delta === 0 ? 'The hunts tied on '+label+' at '+pairNumber(sa)+'.' :

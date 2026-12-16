@@ -25,7 +25,7 @@ function leaderboardCapture(rows,meta){
   else if(size===4&&(!recorded||recorded==='Fellowship'))mode='four';
   return {ms,eligible:qualifiesLeaderboardDuration(ms,xpCapped),mode};
 }
-const rankMetricNames={dps:'Sentry DPS',totalDps:'Total DPS',xp:'Total kill XP',rate:'Kill XP/hour',sentryMs:'Sentry Room time'};
+const rankMetricNames={dps:'Sentry DPS',totalDps:'Total DPS',xp:'Total kill XP',rate:'XP/hour',sentryMs:'Sentry Room time'};
 function partyRankExplanation(metric,weighted=false){
   if(metric==='sentryMs')return '#1 spent the longest in Sentry Rooms. All recorded visits count, including idle time.';
   const definitions={
@@ -34,7 +34,7 @@ function partyRankExplanation(metric,weighted=false){
     totalDps:'Party damage across all rooms divided by captured hunt seconds, including idle time.',
     xp:'Party kill XP during the capture.'
   };
-  return '#1 has the highest '+rankMetricNames[metric]+(weighted?' per 1M Sonia max mana':'')+'. '+definitions[metric]+(['rate','xp'].includes(metric)?' XP and time count through the XP cap.':'');
+  return '#1 has the highest '+rankMetricNames[metric]+(weighted?' per 1M player max mana':'')+'. '+definitions[metric]+(['rate','xp'].includes(metric)?' XP and time count through the XP cap.':'');
 }
 function rememberMemberModel(models,row,time){
   let model=models.get(row.actor);

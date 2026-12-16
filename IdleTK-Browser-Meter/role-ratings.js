@@ -30,7 +30,7 @@ const roleNotes = {
 const weaponJudgments = {
   corrupted_blade:['BABA','A 4% application raises neighboring enemy armor by 24 for ten seconds. Its damage depends on follow-up party hits and overlap with Scourge.'],
   forsaken_blade:['BABA','A 4% application raises neighboring enemy armor by 27 for ten seconds. Raid focus fire can exploit that window, while capped armor break removes the gain.'],
-  spectral_leaf:['SSSS','A natural activation grants each recruit up to three 25%-mana charges. Sonia can also strike up to three times. Repeated casts refresh the shared recruit effect. A separate 150%-mana eruption favors targets that can absorb the hit.'],
+  spectral_leaf:['SSSS','A natural activation grants each recruit up to three 25%-mana charges. The player can also strike up to three times. Repeated casts refresh the shared recruit effect. A separate 150%-mana eruption favors targets that can absorb the hit.'],
   white_moon_axe:['BSSS','A 250%-mana hit is the strongest standard eruption in this lineup. It improves with high target HP and good Overcharge or Retribution reach. Natural activations cost 20% of current vita. Compare effective DPS in fast-clearing rooms.'],
   flameblade:['BBAA','Hellfire starts at one mana pool per target before spell scaling and defenses. Retribution extends it to each target in range. The natural hit and its six-second rest favor frequent bursts on one foe.'],
   zibong_staff:['ASSS','Annihilate hits the entire room on a natural activation. It is a reliable second relic for broad coverage, especially in denser ordinary cave rooms, and contributes between Retribution casts on a recruit.'],
@@ -42,7 +42,7 @@ const weaponJudgments = {
   zibong_blade:['SAAA','Five 60%-mana wisps give three mana pools of potential direct damage and healing. Wisp targeting and overkill determine how much lands.'],
   dark_staff:['AABB','Hits half the enemies within ten tiles for 70% mana. With 20 eligible enemies, the ordinary activation yields seven mana pools versus ten for Zibong.'],
   chung_ryong_scale:['AABA','Three area pulses and an 18-second break reward clustered survivors. A larger group can capitalize on the break, particularly without other sunder coverage.'],
-  corrupted_staff:['BB--','A 45%-mana hit and +8 armor for 18 seconds concentrate value on one surviving target. The effect is available to Sonia and the staff gives recruits its rare gear bonus.'],
+  corrupted_staff:['BB--','A 45%-mana hit and +8 armor for 18 seconds concentrate value on one surviving target. The effect is available to the player and the staff gives recruits its rare gear bonus.'],
   cursed_staff:['CC--','The 30%-mana hit and +6 armor for 18 seconds are both smaller than Corrupted Staff’s with the same base chance and rest. The staff gives recruits its rare gear bonus.'],
   do:['ABBB','A caster can double casts during its three-second window. Rogue Invisible changes the payoff and timing, so a rogue can outperform the general recruit grade.'],
   stone_axe:['BBBB','Up to eight nearby hits at half a mana pool make four pools per ordinary activation. A twenty-second rest and target cap limit dense-room output.'],
@@ -181,5 +181,5 @@ function heldEstimate(id){
   const rows=heldSwaps[id];
   if(!rows)return null;
   const note=rows.map(([shield,mana,four,clan])=>shield+' ('+meterNumber(mana)+' max mana), '+four+'M/min in four-person hunts and '+clan+'M/min in clan hunts').join('. ');
-  return 'Sonia’s Scales 6 model versus Sa san Dark Staff+++ and Immortality Charm++. '+note+'. Assumes 20 living enemies and one eligible event per second. Unpriced support, survival and newer trigger estimates can change the result.';
+  return 'Reference Scales 6 model versus Sa san Dark Staff+++ and Immortality Charm++. '+note+'. Assumes 20 living enemies and one eligible event per second. Unpriced support, survival and newer trigger estimates can change the result.';
 }

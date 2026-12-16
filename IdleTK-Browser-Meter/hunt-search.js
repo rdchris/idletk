@@ -30,13 +30,14 @@ function archiveCaveLink(parent,caveKey,caveName){
   return link;
 }
 function orderedPartyMembers(roster){
-  const leader=m=>m.role==='Player'||m.name==='Sonia';
+  const leader=m=>m.role==='Player'||(!m.role&&m.name==='Sonia');
   return [...roster].sort((a,b)=>Number(leader(b))-Number(leader(a))||a.name.localeCompare(b.name));
 }
 const byArchiveMemberDps=(a,b)=>(b.dps??-1)-(a.dps??-1)||a.name.localeCompare(b.name);
 function recentPartyPositions(roster){
-  const sonia=roster.find(member=>member.name.toLowerCase()==='sonia')||roster.find(member=>member.role==='Player');
-  return [sonia,...roster.filter(member=>member!==sonia).sort(byArchiveMemberDps)];
+  const leader=roster.find(member=>member.role==='Player')||roster.find(member=>!member.role&&member.name.toLowerCase()==='sonia');
+  // Reserve position zero for the player even when a historical row has no leader.
+  return [leader,...roster.filter(member=>member!==leader).sort(byArchiveMemberDps)];
 }
 function usesWholeHuntDamage(run){
   return run.confirmedSentryMs===0&&Number.isFinite(run.totalDamage)&&run.roster.some(m=>Number.isFinite(m.wholeDamage));
@@ -96,7 +97,7 @@ function renderRecentMemberDps(figure,member,position,reference,whole=false){
   const measured=Number.isFinite(member.dps);
   const label=position&&measured?'#'+position+' '+member.name:member.name;
   const caption=lineupElement(figure,'figcaption','',label);
-  const comparable=measured&&Number.isFinite(reference?.dps);
+  const comparable=measured&&Number.isFinite(reference?.dps)&&(position!==0||member.name===reference.name);
   const higher=comparable&&member.dps>reference.dps,lower=comparable&&member.dps<reference.dps;
   const direction=higher?' above':lower?' below':'';
   const arrow=higher?'▲ ':lower?'▼ ':'';
@@ -120,7 +121,7 @@ function archiveVerdict(parent,actual,baseline,unit='DPS'){
 }
 const archiveTrendMetrics=[
   {key:'sentryDps',label:'Party Sentry DPS',column:'Party DPS',unit:'DPS'},
-  {key:'sentryDpsPerMana',label:'DPS / 1M Sonia mana',column:'DPS / 1M',unit:'DPS'},
+  {key:'sentryDpsPerMana',label:'DPS / 1M player mana',column:'DPS / 1M',unit:'DPS'},
   {key:'rate',label:'XP/hour with charms',column:'XP/hour with charms',unit:'XP/hour'},
   {key:'rankRate',label:'XP/hour without charms',column:'XP/hour without charms',unit:'XP/hour'}
 ];
@@ -362,10 +363,10 @@ function renderMobDebuffs(parent,run){
   }
 }
 function renderArchiveBag(parent,roster){
-  const sonia=roster.find(member=>isSoniaName(member.name));
+  const player=roster.find(member=>member.role==='Player')||roster.find(member=>!member.role&&isSoniaName(member.name));
   const bag=lineupElement(parent,'div','archiveBag');
-  lineupElement(bag,'span','','Sonia’s bag');
-  bag.append(soniaBagBadge(sonia?.bagItems));
+  lineupElement(bag,'span','',(player?.name||'Player')+'’s bag');
+  bag.append(soniaBagBadge(player?.bagItems));
 }
 function renderArchiveHunt(parent,run,recent){
   const card=lineupElement(parent,'article','archiveHuntCard');
@@ -507,7 +508,7 @@ function renderHuntArchive(){
     scope.value=option.disabled?'all':preferredRecentScope;
     const {recent}=huntArchive.recentScopes[scope.value];
     $('recentStatus').hidden=!!focus;
-    $('recentStatus').textContent=focus?'':'Completed hunts will appear here when you finish a hunt with the meter connected.';
+    $('recentStatus').textContent=focus?'':'Finish a hunt while connected to see it here. Stopped early? Find partial captures in Archived Hunts.';
     $('recentReports').hidden=!recent.length;
     $('recentCaveTitle').textContent=recent.length?'Last '+recent.length+(recent.length===1?' hunt':' hunts')+
       (scope.value==='cave'?' in '+focus.caveName:' across all caves'):'Recent hunt reports';
@@ -578,14 +579,16 @@ function renderRecentDifference(rows,currentParty,scores,benchmark,benchmarkRank
   const referenceParty=recentMembers(benchmark);
   for(const [position,member] of currentParty.entries()){
     if(!member)continue;
-    const reference=usesWholeHuntDamage(huntArchive.latest)===usesWholeHuntDamage(benchmark)?referenceParty[position]:null,pair=lineupElement(list,'span');
+    const sameBasis=usesWholeHuntDamage(huntArchive.latest)===usesWholeHuntDamage(benchmark);
+    const reference=sameBasis&&(position!==0||member.name===referenceParty[0]?.name)?referenceParty[position]:null;
+    const pair=lineupElement(list,'span');
     pair.title=reference?member.name+' vs '+reference.name:'No matching party position';
     lineupElement(pair,'span','',position?'#'+position+' '+member.name:member.name);
     showRecentDelta(lineupElement(pair,'strong'),member.dps,reference?.dps);
   }
   if(!list.children.length)list.textContent='—';
   const baseline=recentScores(benchmark,includeCharms,weighted);
-  if(weighted)lineupElement(row,'small','recentScoreBasis','DPS and XP differences per 1M Sonia max mana');
+  if(weighted)lineupElement(row,'small','recentScoreBasis','DPS and XP differences per 1M player max mana');
   const metrics=lineupElement(row,'dl','recentDeltaMetrics');
   scores.forEach((score,i)=>showRecentDelta(scorecardMetric(metrics,recentScoreLabels[i],''),score,baseline[i]));
 }
@@ -639,6 +642,14 @@ function renderRecentComparison(){
     }
     lineupElement(open,'span','recentOpenLabel','View report');
     bindHuntReportButton(open,run.id);
+    const disclosure=lineupElement(heading,'button','compactParty','Show party and loot');
+    disclosure.type='button';
+    disclosure.setAttribute('aria-expanded','false');
+    disclosure.onclick=()=>{
+      const expanded=disclosure.getAttribute('aria-expanded')!=='true';
+      disclosure.setAttribute('aria-expanded',String(expanded));
+      disclosure.textContent=expanded?'Hide party and loot':'Show party and loot';
+    };
     if(current)lineupElement(heading,'span','recentLatestLabel',recentHuntId===run.id?'This hunt':'Latest hunt');
     if(best)lineupElement(heading,'span','recentWinnerLabel','Cave best');
     if(rank)lineupElement(heading,'span','recentWinnerLabel','All-time #'+rank);
@@ -649,7 +660,7 @@ function renderRecentComparison(){
     });
     renderArchiveBag(party,run.roster);
     const panel=lineupElement(row,'div','recentCardScores');
-    if(weighted)lineupElement(panel,'small','recentScoreBasis','DPS and XP per 1M Sonia max mana');
+    if(weighted)lineupElement(panel,'small','recentScoreBasis','DPS and XP per 1M player max mana');
     const metrics=lineupElement(panel,'dl','recentScoreMetrics');
     scores.forEach((score,i)=>{
       const cell=scorecardMetric(metrics,recentScoreLabels[i],archiveNumber(score));

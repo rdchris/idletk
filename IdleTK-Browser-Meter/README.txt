@@ -8,7 +8,7 @@ Poet companion • Chrome
    The game tab can stay open throughout. By default, Chrome displays its debugging banner while attached.
 5. Live returns to the meter and shows the cave being tracked. The Hunts frame also has Recent Hunts, Archived Hunts, and Best Hunts. Open Hunt Data for Weapons Data and Cave Data, and XP & Standings for Your XP History and Top 100. Use Settings in the meter or standalone archive to set the default view, choose a theme, or open Backups & Sync. Hunt elapsed, beside Full XP in, measures observed time in the current cave across room changes. Connecting partway through a hunt starts timing from connection.
 
-Best Hunts opens with Dragon 6 and all party types. Choose another recorded cave or All caves
+Best Hunts opens with all caves and all party types. Choose another recorded cave or All caves
 from the Cave menu. Use latest live hunt selects the live cave and party type, or the last
 recorded setup if the meter has no live reference. The cave, party, and stat filters apply across
 all four Best Hunts views, including the Top 10 characters table. Party and stat filters are under More filters.
@@ -23,9 +23,10 @@ Recent Hunts starts with the latest hunt and its main scores. Open Lineup and hu
 full breakdown. Loot starts collapsed in archive lists. Use the report’s back link to return to the
 row you opened it from.
 
-Simple is the default view across the meter and archive. Under View in the header, choose Detailed
+Normal is the default level of detail. Under Settings > Panel detail, choose Detailed
 to see every breakdown, or use Details on a panel to expand just that panel. Changing a panel saves the layout as Custom.
-Switch to Simple or Detailed at any time, then choose Custom to restore your saved panel choices.
+Use Edit layout for row order and diagnostics. Focus mode hides layout controls.
+Switch to Normal or Detailed at any time, then choose Custom to restore your saved panel choices.
 Each Chrome profile saves its layout and panel choices. Existing explicit panel choices carry forward.
 
 Open Hunt Results settings to change damage and XP options or reorder its four boxes.
@@ -82,7 +83,7 @@ Rank by selects the score used for every place on the board. Display order lets 
 The latest completed hunt appears above the standings with its finish time and a link to its report. Its score and standing follow the selected ranking. Unranked hunts show the reason.
 The all-time board and the Leaderboard section in each hunt report include XP charm bonuses by default.
 Clear Include charm bonus XP to see charm-free scores. Other XP bonuses stay in both views.
-Total XP/hour always shows the party's kill XP, including charm bonuses, divided by captured time through the XP cap. Older hunts use the first archived segment that recorded a full bar. It stays visible on DPS, Sentry time and mana-adjusted rankings.
+XP/hour with charms always shows the party's kill XP, including charm bonuses, divided by captured time through the XP cap. Older hunts use the first archived segment that recorded a full bar. It stays visible on DPS, Sentry time and mana-adjusted rankings.
 Leaderboard scores use shorthand such as 27.5T.
 Older hunts with unknown charm contributions qualify for the inclusive XP view and for DPS.
 “All EXP charms in the bag” shows the total usable charm count and estimated hunting time. It counts the active charm’s remaining charge once, along with every usable spare.
@@ -240,7 +241,7 @@ The latest hunt comes first. The Difference row subtracts the highest-ranked oth
 from the latest hunt. The all-time top three follow in rank order, then the cave best if it is outside that group,
 and then the remaining recent hunts from newest to oldest.
 The latest hunt is highlighted in green and all-time ranks in gold. Each hunt appears once and keeps all its labels.
-Recent hunts ranks by Kill XP/hour by default. You can also select Sentry DPS, Total DPS or Total kill XP. Choose overall or per million Sonia max mana.
+Recent hunts ranks by XP/hour with charms by default. You can also select Sentry DPS, Total DPS or Total kill XP. Choose overall or per million player max mana.
 XP includes charm bonuses by default. Older hunts use their saved XP total when the charm breakdown is unavailable.
 Clear Include charm bonus XP to compare hunts with a known charm-free total. The five recent hunt reports have full details.
 Hunt Archive lists the five highest kill XP/hour rates across completed hunts above the cave library.

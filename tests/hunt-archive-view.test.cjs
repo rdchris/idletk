@@ -414,25 +414,25 @@ test('party leaderboard cards retain the absolute XP/hour with charms for every 
     const [score,label]=head.children[2].children;
     return [[label.textContent,score.textContent],...facts.children.map(pair=>pair.children.map(el=>el.textContent))];
   }
-  const totals=()=>readings().filter(([label])=>label==='Total XP/hour');
+  const totals=()=>readings().filter(([label])=>label==='XP/hour with charms');
   await env.loadHuntRanks();
   assert.equal($('rankTable').children[0].children[1].children.length,1);
-  assert.deepEqual(totals(),[['Total XP/hour','600']]);
+  assert.deepEqual(totals(),[['XP/hour with charms','600']]);
   assert.deepEqual(readings()[0],totals()[0]);
   $('huntMetric').value='dps';$('huntMetric').onchange();
-  assert.deepEqual(totals(),[['Total XP/hour','600']]);
-  assert.match($('rankLatestStatus').textContent,/Total XP\/hour · 600/);
+  assert.deepEqual(totals(),[['XP/hour with charms','600']]);
+  assert.match($('rankLatestStatus').textContent,/XP\/hour with charms · 600/);
   $('huntMetric').value='rate';$('huntBasis').value='mana';$('huntMetric').onchange();
-  assert.deepEqual(totals(),[['Total XP/hour','600']]);
-  assert.deepEqual(readings()[0],['Total XP/hour / 1M mana','300']);
+  assert.deepEqual(totals(),[['XP/hour with charms','600']]);
+  assert.deepEqual(readings()[0],['XP/hour with charms / 1M mana','300']);
   $('rankIncludeCharms').checked=false;$('rankIncludeCharms').onchange();
-  assert.deepEqual(totals(),[['Total XP/hour','600']]);
+  assert.deepEqual(totals(),[['XP/hour with charms','600']]);
   assert.deepEqual(readings()[0],['XP/hour without charms / 1M mana','240']);
   $('huntMetric').value='sentryMs';$('huntMetric').onchange();
   for(const [xp,expected] of [[200,'600'],[0,'0'],[undefined,'—']]){
     Object.assign(segment,{xp,charmXp:undefined});
     await env.loadHuntRanks();
-    assert.deepEqual(totals(),[['Total XP/hour',expected]]);
+    assert.deepEqual(totals(),[['XP/hour with charms',expected]]);
   }
 });
 
@@ -769,8 +769,8 @@ test('Recent hunts highlights the selected all-time ranks alongside the latest h
   assert.equal(difference().children[0].children[0].textContent,'This hunt − all-time #1');
   assert.deepEqual(difference().lastElementChild.children.slice(-3).map(metric=>metric.lastElementChild.textContent),['+400','+400','—']);
   $('recentMetric').value='dps';$('recentMetric').onchange();
-  assert.equal(rows()[0].children[0].children[1].textContent,'Latest hunt');
-  assert.equal(rows()[1].children[0].children[1].textContent,'Cave best');
+  assert.equal(rows()[0].children[0].children[2].textContent,'Latest hunt');
+  assert.equal(rows()[1].children[0].children[2].textContent,'Cave best');
   assert.deepEqual(rows().map(huntId),['short','old','other','charmed','tied','efficient','legacy',
     'filler-8','filler-7','filler-6','filler-5','filler-4']);
   const old=rows()[1],figures=old.children[1].children[0].children[0].children[0].children;
@@ -809,7 +809,7 @@ test('Recent hunts highlights the selected all-time ranks alongside the latest h
   add('latest-and-first',16,'Dragon 6',1000,1000,1000,1e6);
   await env.refreshHuntArchive();
   assert.equal(rows()[0].className,'recentWinner recentLatest');
-  assert.deepEqual(rows()[0].children[0].children.slice(1).map(label=>label.textContent),['Latest hunt','Cave best','All-time #1']);
+  assert.deepEqual(rows()[0].children[0].children.slice(2).map(label=>label.textContent),['Latest hunt','Cave best','All-time #1']);
   assert.equal(rows().filter(row=>huntId(row)==='latest-and-first').length,1);
   assert.equal(difference().children[0].children[0].textContent,'This hunt − all-time #2');
   assert.equal(difference().lastElementChild.children[2].lastElementChild.textContent,'+860');
@@ -835,7 +835,7 @@ test('Recent hunts highlights the selected all-time ranks alongside the latest h
 test('podium XP/hour and table sorting use compact magnitudes',()=>{
   const {env,$}=view();
   env.renderRecentPodium({id:'trillions',roster:[],rate:29184189234206.3,caveName:'Dragon 6'},2,'rate',false,true,'cave');
-  assert.equal($('podiumResult').textContent,'29.2T Kill XP/hour · With charms · Dragon 6');
+  assert.equal($('podiumResult').textContent,'29.2T XP/hour · With charms · Dragon 6');
   for(const [number,label] of [[0,'0'],[32.3,'32.3'],[-12345,'-12.3K'],[999999,'1M'],[32.3e9,'32.3B'],[32.3e12,'32.3T'],[1e15,'1Qa']]){
     assert.equal(env.meterNumber(number),label);
   }

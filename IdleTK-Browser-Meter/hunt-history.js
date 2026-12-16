@@ -129,7 +129,7 @@ async function showHunt(id,{actor}={}){
   }
   const slices=[...segments.values()],ms=slices.reduce((a,b)=>a+b.ms,0),parts=slices.map(s=>s.mana).filter(Boolean);
   const time=parts.reduce((a,b)=>a+b.ms,0),avg=time?parts.reduce((a,b)=>a+b.ms*b.mean,0)/time:parts[0]?.mean;
-  const mp=parts.length?'Sonia’s current mana '+format(avg)+' avg ('+format(Math.min(...parts.map(m=>m.min)))+'–'+format(Math.max(...parts.map(m=>m.max)))+'). Max mana '+format(Math.min(...parts.map(m=>m.capMin)))+'–'+format(Math.max(...parts.map(m=>m.capMax)))+'. Coverage '+format(time/1000)+' s.':'Sonia’s mana was unavailable for this hunt.';
+  const mp=parts.length?'Player current mana '+format(avg)+' avg ('+format(Math.min(...parts.map(m=>m.min)))+'–'+format(Math.max(...parts.map(m=>m.max)))+'). Max mana '+format(Math.min(...parts.map(m=>m.capMin)))+'–'+format(Math.max(...parts.map(m=>m.capMax)))+'. Coverage '+format(time/1000)+' s.':'Player mana was unavailable for this hunt.';
   const xp=huntExperience(slices);
   const withCharms=killXpPerHour(xp,ms),withoutCharms=killXpPerHour(huntExperience(slices,true),ms);
   const damageMs=slices.reduce((n,s)=>n+s.damageMs,0),sentryMs=totalSentryMs(slices),sentry=formatSentryPercent(sentryPercent(sentryMs,ms));
@@ -185,7 +185,7 @@ async function showHunt(id,{actor}={}){
   lineupElement(overview,'small','archiveTargeting',huntTargetingText(targetReadings)).setAttribute('data-view-detail','');
   if(wayfare.size){
     const note=document.createElement('p');
-    note.textContent='Sonia’s Wayfare · '+[...wayfare].map(([label,w])=>label+' for '+comparisonDuration(w.ms)+
+    note.textContent='Player Wayfare · '+[...wayfare].map(([label,w])=>label+' for '+comparisonDuration(w.ms)+
       (w.tracked?' · '+w.auto+' auto / '+w.manual+' manual enemy casts'+(w.tracked<w.ms?' in '+comparisonDuration(w.tracked)+' of tracked time':''):' · cast counts unavailable')).join(' | ');
     note.setAttribute('data-view-detail','');
     overview.append(note);

@@ -3,7 +3,7 @@ const partyShareReadings=new WeakMap(),partyShareMembers=new Map();
 function rosterClassIcon(name,person){
   const role=String(person.role||'').toLowerCase();
   if(['warrior','rogue','mage','poet'].includes(role))return role+'.png';
-  return (name.toLowerCase()==='sonia'?'poet':'ally')+'.png';
+  return (role==='player'||(!role&&name.toLowerCase()==='sonia')?'poet':'ally')+'.png';
 }
 function metricShareRows(rows,mode,measured){
   if(mode==='total')return rows;

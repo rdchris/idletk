@@ -248,7 +248,7 @@ function observeMana(name,current,max,time){
   if(name&&!isSoniaName(name)&&Number.isFinite(max)&&max>0){
     poetManaRange=poetManaRange?[Math.min(poetManaRange[0],max),Math.max(poetManaRange[1],max)]:[max,max];
   }
-  if(name?.toLowerCase()!=='sonia'||!Number.isFinite(current)||!Number.isFinite(max)||max<=0)return;
+  if(!name||!Number.isFinite(current)||!Number.isFinite(max)||max<=0)return;
   if(!mana)mana={start:current,end:current,min:current,max:current,capMin:max,capMax:max,cap:max,capArea:0,area:0,ms:0,last:time};
   const dt=Math.max(0,time-mana.last);
   mana.capArea+=dt*mana.cap;mana.area+=dt*mana.end;mana.ms+=dt;mana.last=time;mana.end=current;mana.cap=max;
@@ -302,7 +302,7 @@ function journalState(s,info){
   for(const p of s.roster){if(!p.name)continue;const b=benchActor(p.name);if(!b)continue;
     b.present=true;b.bagReading=p.bagReading;b.defensiveSlots=p.defensiveSlots;if(p.activeProc!==undefined)b.activeProc=p.activeProc;if(p.weaponCheck!==undefined)b.weaponCheck=p.weaponCheck;
     b.role=b.role||p.role;b.weapon=b.weapon||p.item||(p.effect?'Effect · '+p.effect:'');b.kit=b.kit||p.kit||''}
-  if(s.wayfareTracked&&s.name?.toLowerCase()==='sonia'){
+  if(s.wayfareTracked&&s.name){
     const actor=benchActor(s.name);
     if(actor)actor.stats.wayfare??={auto:0,manual:0};
   }
@@ -318,7 +318,16 @@ function journalState(s,info){
   revision++;
 }
 const pendingSegments=new Map();
-function journalError(e){$('journalStatus').textContent='Archive needs attention · '+(e?.message||e)}
+function journalFeedback(message,report,retry=false){
+  $('journalStatus').textContent=message;
+  const view=$('viewCheckpoint'),again=$('retryCheckpoint');
+  if(view){
+    view.hidden=!report;
+    view.onclick=report?()=>selectView('history',report):null;
+  }
+  if(again)again.hidden=!retry;
+}
+function journalError(e){journalFeedback('Archive needs attention · '+(e?.message||e),null,pendingSegments.size>0||written!==revision)}
 function createStats(){return {skills:Object.create(null),buffs:Object.create(null),procs:Object.create(null)}}
 function actorStats(map,name){
   if(!map.has(name)&&map.size>=96)return null;
@@ -366,7 +375,7 @@ function recordBuff(caster,key,damage,cast=false,healing=0,effective=damage===0?
   revision++;updated=true;
 }
 function recordWayfare(actor,automatic){
-  if(activeCave===''||actor?.toLowerCase()!=='sonia')return;
+  if(activeCave===''||!actor||actor!==poetName)return;
   const row=benchActor(actor);
   if(!row)return;
   const counts=row.stats.wayfare??={auto:0,manual:0};
@@ -489,6 +498,7 @@ async function flushJournal(){
     const current=segmentRecords(elapsed());
     const records=[...ids.flatMap(id=>pendingSegments.get(id)),...current];
     if(records.length){
+      if(records.some(r=>r.finished))journalFeedback('Saving hunt on this device…');
       await writeRuns(structuredClone(records),false,{liveHunt:current[0]?.hunt??null,finished:records.some(r=>r.finished)});
       await recordProfiles(records.map(r=>({name:r.actor,role:r.role,bagReading:r.bagReading})));
     }
@@ -497,11 +507,16 @@ async function flushJournal(){
     const completed=records.findLast(r=>r.huntComplete);
     if(completed)showCompletedHunt(completed.hunt);
     for(const id of ids)pendingSegments.delete(id);written=version;
-    if(records.length)$('journalStatus').textContent='Archived on this device · '+new Date().toLocaleTimeString();
+    const last=records.findLast(r=>r.finished);
+    if(last)journalFeedback(last.huntComplete?'Completed hunt saved on this device.':
+      'Partial hunt saved on this device. Recent Hunts shows completed runs.',last.hunt);
+    else if(records.length)journalFeedback('Saved on this device · '+new Date().toLocaleTimeString());
   }catch(e){journalError(e)}finally{busy=false;if(pendingSegments.size&&revision!==version)queueMicrotask(flushJournal)}
 }
 function journalStop(complete=false){
-  const time=elapsed();rotateSegment(time,true,complete);
+  const time=elapsed();
+  if(!bench.size&&!pendingSegments.size)journalFeedback('No new hunt data to save.');
+  rotateSegment(time,true,complete);
   for(const s of huntAnalysis.values())windows(s,'0,0,0,0,0',time,0);
 }
 function journalReset(){journalStop(true);huntAnalysis.clear();newHuntIdentity();began=0}

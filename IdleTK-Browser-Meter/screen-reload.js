@@ -156,7 +156,7 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
 });
 
 // Pick up a newly installed unpacked build between uses of the meter.
-if (chrome.alarms) {
+if (chrome.alarms && (typeof localBeta==='undefined'||!localBeta)) {
   const updateAlarm = 'check-installed-meter-version';
   const scheduleCheck = () => chrome.alarms.create(updateAlarm, {periodInMinutes: 5});
   chrome.runtime.onInstalled.addListener(scheduleCheck);

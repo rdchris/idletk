@@ -360,7 +360,7 @@ function rankTable(body,entries,{prefix,total,ms,meta,selectedName,action,side,c
     if(party){
       tr.style.setProperty('--c',colors.get(name)??color('actor'+name));
       const im=button.querySelector('img.portrait');
-      updatePortraitBag(im.parentElement,name,recordedBagItems(person));
+      updatePortraitBag(im.parentElement,name,recordedBagItems(person,true));
       showPortrait(im,portrait);
       im.title=portrait.startsWith('data:')?'Character’s in-game sprite':'Illustrated class icon';
     }else{
@@ -482,7 +482,7 @@ function drawSkills(hunt,side,view,member,scopeDamage,skills){
     const role=String(meta.role||'').toLowerCase(),im=$('selectedPortrait');
     const src=(meta.pose==='front-idle'&&meta.portrait)||(['warrior','rogue','mage','poet'].includes(role)?role:'ally')+'.png';
     showPortrait(im,src,'center',64);
-    updatePortraitBag($('selectedRole'),selected,recordedBagItems(meta));
+    updatePortraitBag($('selectedRole'),selected,recordedBagItems(meta,true));
     setText($('selectedName'),selected);setText($('selectedRole'),meta.role||'');
     const procLine=$('selectedProc'),observed=!!meta.weaponCheck||typeof meta.activeProc==='string';
     procLine.hidden=!observed;

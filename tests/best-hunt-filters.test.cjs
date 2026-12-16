@@ -59,7 +59,7 @@ test('the latest live hunt uses equipped max stats, and archives can recover its
   assert.equal(model.bestHuntContext([segment({size:9})]).latest.party, 'clan');
 });
 
-test('Best Hunts defaults to Dragon 6 and keeps manual cave choices during archive refreshes', () => {
+test('Best Hunts defaults to all caves and keeps manual cave choices during archive refreshes', () => {
   const ids = new Map();
   function element(id) {
     if (!ids.has(id)) {
@@ -82,13 +82,13 @@ test('Best Hunts defaults to Dragon 6 and keeps manual cave choices during archi
   const cave = element('bestHuntCave');
   const older = model.bestHuntContext([segment()]);
   const other = model.bestHuntContext([segment({cave:'Dragon 5'})]);
-  assert.equal(cave.selectedOptions[0].textContent,'Dragon 6');
+  assert.equal(cave.selectedOptions[0].textContent,'All caves');
   filters.setRecords([other]);
-  assert.equal(filters.read().cave,'dragon 6');
+  assert.equal(filters.read().cave,'');
   filters.setRecords([older, other]);
   assert.equal(element('bestHuntParty').selectedOptions[0].textContent,'All party types');
   assert.ok(model.matchesBestHunt(older,filters.read()));
-  assert.equal(model.matchesBestHunt(other,filters.read()),false);
+  assert.ok(model.matchesBestHunt(other,filters.read()));
   cave.value = 'dragon 5';
   element('bestHuntFilters').change();
   assert.equal(changed,'dragon 5');

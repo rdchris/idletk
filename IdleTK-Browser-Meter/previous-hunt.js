@@ -249,12 +249,12 @@ function compareConsecutiveHunts(previous,current,cave){
     return r.roomYields.reduce((sum,room)=>sum+room[key],0)*unit/r.duration;
   };
   const xpRate=r=>caveHuntResult(r).xpRate;
-  const metrics=[['Sentry DPS',partyDps(previous),partyDps(current)],['Kill XP/hour',xpRate(previous),xpRate(current)],
+  const metrics=[['Sentry DPS',partyDps(previous),partyDps(current)],['XP/hour with charms',xpRate(previous),xpRate(current)],
     ['Kills/min',rate(previous,'kills',60000),rate(current,'kills',60000)],
     ['Sentry time',sentryPercent(previous.sentryMs,previous.duration),sentryPercent(current.sentryMs,current.duration),'pp']];
   const context=[];
   const caps=r=>r.manaRange&&[...new Set(r.manaRange)].map(n=>comparisonNumber.format(n)).join('–');
-  if(caps(previous)!==caps(current))context.push('Sonia’s max mana '+(caps(previous)||'unrecorded')+' → '+(caps(current)||'unrecorded'));
+  if(caps(previous)!==caps(current))context.push('Player max mana '+(caps(previous)||'unrecorded')+' → '+(caps(current)||'unrecorded'));
   const oldCombat=rate(previous,'combatMs',100),newCombat=rate(current,'combatMs',100);
   if(oldCombat!==null&&newCombat!==null&&Math.abs(oldCombat-newCombat)>=1)
     context.push('in combat '+comparisonNumber.format(oldCombat)+'% → '+comparisonNumber.format(newCombat)+'% of capture time');

@@ -34,14 +34,20 @@ def check_package(path, files):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true", help="Verify the current ZIP.")
+    parser.add_argument("--beta", action="store_true", help="Package the local tester edition.")
     args = parser.parse_args()
     files = extension_files()
+    package_path = PACKAGE
+    if args.beta:
+        from beta_package import local_beta
+        files = local_beta(files)
+        package_path = ROOT / "Poet-companion-beta.zip"
     version = json.loads(files[f"{EXTENSION.name}/manifest.json"])["version"]
     if args.check:
-        check_package(PACKAGE, files)
+        check_package(package_path, files)
     else:
         with TemporaryDirectory(dir=ROOT) as directory:
-            output = Path(directory) / PACKAGE.name
+            output = Path(directory) / package_path.name
             with ZipFile(output, "w") as package:
                 for name, data in files.items():
                     entry = ZipInfo(name, date_time=FIXED_TIMESTAMP)
@@ -49,8 +55,8 @@ def main():
                     entry.external_attr = 0o100644 << 16
                     package.writestr(entry, data, compress_type=ZIP_DEFLATED)
             check_package(output, files)
-            output.replace(PACKAGE)
-    print(f"Verified {PACKAGE.name} v{version} ({len(files)} files)")
+            output.replace(package_path)
+    print(f"Verified {package_path.name} v{version} ({len(files)} files)")
 
 
 if __name__ == "__main__":

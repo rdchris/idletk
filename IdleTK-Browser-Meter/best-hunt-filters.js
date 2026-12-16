@@ -6,7 +6,7 @@ function setupBestHuntFilters(onChange) {
   const integers = new Intl.NumberFormat(undefined, {maximumFractionDigits:0});
   const number = value => value >= 1e6 ? meterNumber(value) : integers.format(value);
   const partyLabel = value => value === 'clan' ? 'Clan hunt' : value === '1' ? 'Solo' : value + '-person';
-  const defaultCave = 'Dragon 6';
+
   let contexts = [], fallback = null, reference = null;
 
   function options(select, any, choices, field, label = value => value) {
@@ -33,7 +33,7 @@ function setupBestHuntFilters(onChange) {
     $('bestHuntPlayerStats').textContent = reference
       ? 'Your stats (' + source + ') · Max mana ' + pool(reference.mana) + ' · Max vita ' + pool(reference.vita)
       : 'Your stats · No recorded hunt setup yet.';
-    const caves = new Map([[defaultCave.toLowerCase(), defaultCave]]), parties = new Map();
+    const caves = new Map(), parties = new Map();
     for (const context of contexts) {
       if (context.cave) caves.set(context.cave.toLowerCase(), context.cave);
       if (context.party) parties.set(context.party, partyLabel(context.party));
@@ -123,7 +123,7 @@ function setupBestHuntFilters(onChange) {
     read();
   }
   updateReference();
-  cave.value = defaultCave.toLowerCase();
+  cave.value = '';
   read();
   return {read, setRecords};
 }

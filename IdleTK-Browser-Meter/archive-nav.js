@@ -18,6 +18,15 @@ function navigateArchiveView(view,state=null){
   window.dispatchEvent(new HashChangeEvent('hashchange',{oldURL,newURL:location.href}));
   return true;
 }
+function syncRankLabels(){
+  for(const [picker,toggle] of [['huntMetric','rankIncludeCharms'],['recentMetric','recentIncludeCharms']]){
+    const suffix=$(toggle).checked?' with charms':' without charms';
+    $(picker).querySelector('[value="rate"]').textContent='XP/hour'+suffix;
+    $(picker).querySelector('[value="xp"]').textContent='Kill XP'+suffix;
+  }
+}
+for(const toggle of ['rankIncludeCharms','recentIncludeCharms'])$(toggle).addEventListener('change',syncRankLabels);
+syncRankLabels();
 const archiveNav=$('archiveNav');
 const archiveNavigation=createLedgerNavigation(archiveNav,{
   openView:navigateArchiveView,settingsShortcut:$('settingsShortcut')
@@ -32,6 +41,7 @@ const huntRankSample=$('huntRankSample');
 function updateGroupControls(section) {
   const groups = section === 'group-power-rankings';
   $('huntGroupModeLabel').hidden = !groups;
+  if(groups)$('groupPowerTitle').textContent=$('huntGroupMode').checked?'Groups':'Hunt entries';
   $('huntRankSampleLabel').hidden = !boardLinks.has(section) || section === 'hunt-leaderboard' ||
     (groups && !$('huntGroupMode').checked);
 }
@@ -89,7 +99,7 @@ function openArchivePage(){
   const [key,tool,hunt,actor]=location.hash.slice(1).split('/');
   if(key==='options'){location.replace('#history');return}
   if(key==='leaderboard'){
-    location.replace(tool==='hunts'?'#hunt-leaderboard':tool==='power'?'#power-board':'#group-power-rankings');return;
+    location.replace(tool==='hunts'?'#hunt-leaderboard':tool==='power'&&archivePages.includes('power-board')?'#power-board':'#group-power-rankings');return;
   }
   if(key==='loadout-trials'||(key==='hunt-power-rankings'&&tool==='groups')){
     location.replace('#group-power-rankings');return;
@@ -98,6 +108,7 @@ function openArchivePage(){
     location.replace(tool==='poet'?'#hunt-leaderboard':'#recruit-power-rankings');return;
   }
   const section=archivePages.includes(key)?key:'history';
+  if(section!=='backups')$('backupReceipt').textContent='';
   $('huntBoardHeader').hidden=!boardLinks.has(section);
   const allTime=section==='recruit-power-rankings';
   $('huntMetricLabel').hidden=$('huntScoreOptions').hidden=allTime;

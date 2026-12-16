@@ -1,3 +1,6 @@
+function backupNotice(message){
+  document.getElementById('backupReceipt').textContent=message;
+}
 // Export in IndexedDB key order, with bounded batches even for long-running archives.
 async function backupPage(name,after){
   const db=await archiveDB();return new Promise((resolve,reject)=>{
@@ -17,8 +20,8 @@ document.getElementById('backup').onclick=async()=>{
         after=name==='profiles'?batch.at(-1).name:batch.at(-1).id;
       }
     }
-    await output.close();note('Archive backup saved.');
-  }catch(e){if(output)await output.abort().catch(()=>{});if(e.name!=='AbortError')fail(e)}
+    await output.close();backupNotice('Archive backup saved.');
+  }catch(e){if(output)await output.abort().catch(()=>{});if(e.name!=='AbortError')backupNotice('Backup failed · '+e.message)}
 };
 async function readBackup(file,consumeBatch){
   let header=false,batch=[],lineNumber=0,tail='';
@@ -59,19 +62,33 @@ document.getElementById('restore').onchange=async event=>{
   input.disabled=true;
   let count=0;
   try{
-    note('Checking backup.');
-    await readBackup(file);
-    note('Restoring backup.');
+    backupNotice('Checking backup…');
+    const hunts=new Set(),restoreCounts=new Map();
+    let profileCount=0;
+    await readBackup(file, batch=>{
+      for(const [type,row] of batch){
+        if(type==='runs')hunts.add(row.hunt);
+        else profileCount++;
+      }
+    });
+    if(!window.confirm('Merge '+file.name+' into this profile?\n'+hunts.size+(hunts.size===1?' hunt':' hunts')+' and '+profileCount+' profile records. Existing hunts keep the most complete checkpoints.')){
+      backupNotice('Restore canceled. No changes made.');
+      return;
+    }
+    backupNotice('Restoring backup…');
     await readBackup(file,async batch=>{
       const profiles=batch.filter(([type])=>type==='profiles').map(([,row])=>row);
       const runs=batch.filter(([type])=>type==='runs').map(([,row])=>{
-        const note=targetingCorrections.get(row.id);
+        const note=typeof targetingCorrections==='undefined'?null:targetingCorrections.get(row.id);
         return note&&!row.targetingNote?{...row,targetingNote:note}:row;
       });
-      if(profiles.length){await recordProfiles(profiles);count+=profiles.length}
-      if(runs.length){await writeRuns(runs,true);count+=runs.length}
+      if(profiles.length){await recordProfiles(profiles,{fillMissing:true});count+=profiles.length}
+      if(runs.length){await writeRuns(runs,true,{restoreCounts});count+=runs.length}
     });
-    await refresh();note(count+' backup records restored.');
-  }catch(err){note('Restore stopped after '+count+' records · '+err.message)}
+    await refresh();
+    const totals=[0,0,0];
+    for(const state of restoreCounts.values())totals[state]++;
+    backupNotice('Hunts · '+totals[restoreState.added]+' new, '+totals[restoreState.updated]+' updated, '+totals[restoreState.unchanged]+' unchanged. Profile records processed · '+profileCount+'.');
+  }catch(err){backupNotice('Restore stopped after '+count+' records · '+err.message)}
   finally{input.value='';input.disabled=false}
 };

@@ -1,7 +1,7 @@
 const wayfareId='wayfare_poet';
 
 function wayfareSetting(row){
-  if(row.actor?.toLowerCase()!=='sonia'||!row.control)return null;
+  if(!(row.role==='Player'||(row.actor&&row.actor===row.player)||(!row.player&&row.actor?.toLowerCase()==='sonia'))||!row.control)return null;
   let control;
   try{control=JSON.parse(row.control)}catch{return null}
   if(!Array.isArray(control)||control.length!==3||!control.every(Array.isArray))return null;

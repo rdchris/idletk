@@ -2,7 +2,7 @@ const huntDateFormat=new Intl.DateTimeFormat(undefined,{month:'short',day:'numer
 const lineupNumber=n=>Number.isFinite(n)?meterNumber(Math.round(n)):'—';
 const leaderboardNumber = {format: n => meterNumber(n, 1)};
 const leaderboardScore=n=>Number.isFinite(n)?leaderboardNumber.format(n):'—';
-const totalXpRateLabel='Total XP/hour';
+const totalXpRateLabel='XP/hour with charms';
 const totalXpRateText=rate=>totalXpRateLabel+' · '+leaderboardScore(rate);
 function lineupElement(parent,tag,className,text){
   const el=document.createElement(tag);
@@ -35,7 +35,7 @@ function renderHuntParty(parent,run,profiles,dpsLabel='DPS',{compact=false,bagBe
     }
     if(!items.length||items.length<member.items.length)
       lineupElement(caption,'span','huntWeapon',items.length?'Partial weapon readings':'Weapon unrecorded');
-    if(bagBelowWeapon&&isSoniaName(member.name)&&(!compact||member.bagItems?.length))
+    if(bagBelowWeapon&&(member.role==='Player'||isSoniaName(member.name))&&(!compact||member.bagItems?.length))
       caption.append(soniaBagBadge(member.bagItems,member.bagSource));
     if(!compact&&Object.hasOwn(member,'effectiveDamage')){
       const damage=hideOverkill?member.effectiveDamage:member.damage;

@@ -52,7 +52,7 @@ function soniaBagBadge(items,source='Recorded bag'){
 const portraitBags=new WeakMap();
 function updatePortraitBag(anchor,name,items){
   const prior=portraitBags.get(anchor);
-  if(name?.toLowerCase()!=='sonia'){
+  if(!items&&name?.toLowerCase()!=='sonia'){
     if(prior){prior.badge.remove();portraitBags.delete(anchor)}
     return;
   }
@@ -81,14 +81,14 @@ function memberAvatar(member,profile,align,showBag=true,{celebrate=false}={}){
     img.onerror=()=>{img.onerror=fallBack;img.title=title;showPortrait(img,standard,align)};
   }
   showPortrait(img,posed?profile.celebratePortrait:standard,align);
-  if(!showBag||member.name?.toLowerCase()!=='sonia')return img;
+  if(!showBag||(member.role!=='Player'&&member.name?.toLowerCase()!=='sonia'))return img;
   const group=document.createElement('span');group.className='soniaPortrait';
   group.append(img,soniaBagBadge(member.bagItems,member.bagSource));
   return group;
 }
 
 function latestBagItems(name,profile,model){
-  if(name?.toLowerCase()!=='sonia')return;
+  if(profile?.role!=='Player'&&model?.role!=='Player'&&name?.toLowerCase()!=='sonia')return;
   const latest=model?.bagReading&&(!profile?.bagReading||model.bagAt>(profile.fieldTimes?.bagReading||0))?model:profile;
-  return recordedBagItems({name,bagReading:latest?.bagReading});
+  return recordedBagItems({name,role:'Player',bagReading:latest?.bagReading},true);
 }

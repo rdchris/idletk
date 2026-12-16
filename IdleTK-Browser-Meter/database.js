@@ -102,17 +102,22 @@ async function transact(store,mode,action){
     try{result=action(tx.objectStore(store))}catch(e){tx.abort();reject(e)}
   });
 }
+// The local beta has no sharing worker. Keep its database schema compatible.
+const localBeta=globalThis.chrome?.runtime?.getManifest?.()?.name==='Poet companion (Local beta)';
+const restoreState={unchanged:0,updated:1,added:2};
 function queuedArchivePut(store, row, key) {
   store.put(row);
-  store.transaction.objectStore('shareQueue').put(crypto.randomUUID(), [store.name, key]);
+  if(!localBeta)store.transaction.objectStore('shareQueue').put(crypto.randomUUID(), [store.name, key]);
 }
-function recordProfiles(records){
+function recordProfiles(records,{fillMissing=false}={}){
   return transact('profiles','readwrite',s=>{
     const merged=new Map();
     for(const p of records){if(!p.name)continue;const row=merged.get(p.name)||{name:p.name};
       for(const k of ['role','portrait','celebratePortrait','kit','weapon','bagReading'])if(p[k])row[k]=p[k];merged.set(p.name,row)}
     for(const row of merged.values()){const q=s.get(row.name);q.onsuccess=()=>{
-      const old=q.result, changed=Object.keys(row).filter(k=>k!=='name'&&row[k]!==old?.[k]);
+      const old=q.result;
+      if(fillMissing&&old)for(const key of Object.keys(row))if(key!=='name'&&old[key]!=null)delete row[key];
+      const changed=Object.keys(row).filter(k=>k!=='name'&&row[k]!==old?.[k]);
       if(old&&!changed.length)return;
       const fieldTimes={...old?.fieldTimes};
       for(const k of changed)fieldTimes[k]=Math.max(Date.now(),(fieldTimes[k]||0)+1);
@@ -328,7 +333,7 @@ function trackCompactChanges(tx,queue){
         const rows=[...merged.values()].sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0);
         putCompactEvidence(tx,row.hunt,rows,excluded);
         // Early rows can precede a reading that identifies the local character.
-        if(queue&&saved.result&&!isSoniaHunt(saved.result.rows)&&isSoniaHunt(rows)){
+        if(queue&&!localBeta&&saved.result&&!isSoniaHunt(saved.result.rows)&&isSoniaHunt(rows)){
           for(const priorRow of saved.result.rows){
             if(!updates.has(priorRow.id))queue.put(crypto.randomUUID(),['runs',priorRow.id]);
           }
@@ -380,13 +385,17 @@ function archiveDamageMs(row){
   if(row.sentryDamageUnavailable)return 0;
   return row.archiveSentryOnly?(recordedSentryMs(row)||0):row.duration;
 }
-async function writeRuns(records,restoring=false,{announce=true,liveHunt,finished=false}={}){
+async function writeRuns(records,restoring=false,{announce=true,liveHunt,finished=false,restoreCounts}={}){
   const db=await archiveDB();
   return new Promise((resolve,reject)=>{
+    const restored=new Map();
     const stores=['runs','excludedHunts','shareQueue',...compactArchiveStores];
     const tx=db.transaction(stores,'readwrite'),runs=tx.objectStore('runs'),excluded=tx.objectStore('excludedHunts');
     const compact=trackCompactChanges(tx,tx.objectStore('shareQueue'));
     tx.oncomplete=()=>{
+      if(restoreCounts)for(const [id,state] of restored){
+        restoreCounts.set(id,Math.max(state,restoreCounts.get(id)??0));
+      }
       const changedHunts=[...compact.changes.keys()];
       if(announce)announceArchiveChange(changedHunts,liveHunt,finished);
       resolve(changedHunts);
@@ -404,6 +413,15 @@ async function writeRuns(records,restoring=false,{announce=true,liveHunt,finishe
       const q=runs.get(r.id);
       q.onsuccess=()=>{
         const next=mergeRunCheckpoint(q.result,r,restoring);
+        if(restoreCounts){
+          // The evidence lookup runs before this batch writes its compact records.
+          const state=next===q.result?restoreState.unchanged:restoreState.updated;
+          if(!restored.has(r.hunt)){
+            const prior=tx.objectStore('huntRevisions').getKey(r.hunt);
+            prior.onsuccess=()=>{if(prior.result===undefined)restored.set(r.hunt,restoreState.added)};
+          }
+          restored.set(r.hunt,Math.max(state,restored.get(r.hunt)??0));
+        }
         if(next!==q.result){
           queuedArchivePut(runs,next,r.id);
           compact.mark(next);
@@ -423,8 +441,9 @@ function readableItem(value){return String(value||'Unknown weapon').replaceAll('
 
 // An empty array is an observed empty active slot. Missing evidence stays unknown.
 function recordedBagItems(row,includePlayer=false){
-  if((row.actor||row.name)?.toLowerCase()!=='sonia'&&
-    !(includePlayer===true&&(row.role==='Player'||(row.actor&&row.actor===row.player))))return;
+  if(row.player && row.actor && row.actor!==row.player)return;
+  const legacy=(row.actor||row.name)?.toLowerCase()==='sonia';
+  if(!legacy&&!(includePlayer===true&&(row.role==='Player'||(row.actor&&row.actor===row.player))))return;
   let items;
   try{
     if(row.bagReading!==undefined)items=JSON.parse(row.bagReading);
@@ -437,7 +456,7 @@ function recordedBagItems(row,includePlayer=false){
   }
 }
 function addBagObservation(member,row){
-  const items=recordedBagItems(row);
+  const items=recordedBagItems(row,true);
   if(!items)return;
   const observed=member.bagItems??=[];
   const copies=new Map();
@@ -449,7 +468,7 @@ function addBagObservation(member,row){
 }
 function rememberBagReading(member,row,time){
   if(time<(member.bagAt??-Infinity))return;
-  const items=recordedBagItems(row);
+  const items=recordedBagItems(row,true);
   if(items){member.bagReading=JSON.stringify(items);member.bagAt=time}
 }
 function identifiedPartyWeapon(weapon){

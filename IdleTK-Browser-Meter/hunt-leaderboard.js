@@ -53,7 +53,7 @@ function renderHuntDuel(){
   rows.push(['Sentry Room time',formatSentryDuration(A.sentryMs),formatSentryDuration(B.sentryMs),
     timeDifference===null?'—':(timeDifference>0?'+':timeDifference<0?'−':'')+formatSentryDuration(Math.abs(timeDifference))]);
   compare('Sentry seconds with damage coverage',A.confirmedSentryMs/1000,B.confirmedSentryMs/1000);
-  compare('DPS per 1M Sonia max mana',A.sentryDpsPerMana,B.sentryDpsPerMana);
+  compare('DPS per 1M player max mana',A.sentryDpsPerMana,B.sentryDpsPerMana);
   rows.push(['Cave / rooms',A.cave||A.rooms||'—',B.cave||B.rooms||'—','—']);
   compare('Full-hunt average max mana',A.cap,B.cap);
   const summary=lineupElement(box,'div','duelScores tablewrap');
@@ -158,7 +158,8 @@ function boardValue(metric,score){
 
 function boardMetricLabel(metric,weighted,includeCharms){
   if(metric==='sentryMs')return rankMetricNames[metric];
-  const label=metric==='rate'?(includeCharms?totalXpRateLabel:'XP/hour without charms'):rankMetricNames[metric];
+  const label=metric==='rate'?(includeCharms?totalXpRateLabel:'XP/hour without charms'):
+    metric==='xp'?(includeCharms?'Kill XP with charms':'Kill XP without charms'):rankMetricNames[metric];
   return label+(weighted?' / 1M mana':'');
 }
 

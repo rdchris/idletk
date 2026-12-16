@@ -85,7 +85,7 @@ chrome.debugger?.onEvent.addListener((t,method,p)=>{
   if(method==='Debugger.scriptParsed'&&scripts(p.url)){found=p;return}
   if(method!=='Runtime.consoleAPICalled'||!ready||p.type!=='debug'||p.args?.[0]?.value!==tag)return;
   const values=p.args.map(a=>a.value),frames=p.stackTrace?.callFrames||[];
-  if(values[1]==='scene-ready'){if(sceneProbeId){cmd('Debugger.removeBreakpoint',{breakpointId:sceneProbeId}).catch(()=>{});sceneProbeId=''}pollHunt();checkDailyPowerBoard();return}
+  if(values[1]==='scene-ready'){if(sceneProbeId){cmd('Debugger.removeBreakpoint',{breakpointId:sceneProbeId}).catch(()=>{});sceneProbeId=''}pollHunt();if(typeof checkDailyPowerBoard==='function')checkDailyPowerBoard();return}
   if(values[1]==='room-ready'){roomEpoch++;receiveRoom(JSON.parse(values[2]),JSON.parse(values[3]));return}
   if(activeCave!==''){
     const [,kind,actor,label]=values;
@@ -187,7 +187,7 @@ async function connect(){
       profile=discovered;
       plan=captureLayout();
     }
-    const boardBinding=PowerBoard.readerBinding(scriptSource);
+    const boardBinding=typeof PowerBoard==='undefined'?'':PowerBoard.readerBinding(scriptSource);
     const eyeBinding=wakingEyeBinding(scriptSource);
     const mealBinding=mealReaderBinding(scriptSource);
     const charmBonusBinding=xpCharmBonusBinding(scriptSource);
@@ -248,15 +248,16 @@ async function connect(){
     ready=true;newHuntIdentity();resetLiveHunt();began=0;startTimer();pending=false;controls();status('Live · collecting combat events');pollHunt();sampleGameHeap(token);
     window.dispatchEvent(new Event('idletk-capture-connected'));
   }catch(e){
+    const clientBuild=found?.url?.match(/[?&]v=([a-z0-9]+)/i)?.[1];
     const unsupported=/^(Unsupported client source at |Could not identify recruit skill dispatch|No matching trace location for |Trace location mismatch)/.test(e.message);
-    const portrait=unsupported&&connected?await unsupportedPlayerPortrait():null;
+    const portrait=unsupported&&connected&&!localBeta?await unsupportedPlayerPortrait():null;
     if(token!==generation)return;
     await disconnect('Connection stopped · '+e.message);
-    if(unsupported)window.dispatchEvent(new CustomEvent('idletk-unsupported-client',{detail:{portrait}}));
+    if(unsupported)window.dispatchEvent(new CustomEvent('idletk-unsupported-client',{detail:{portrait,clientBuild}}));
   }
 }
 $('connect').onclick=connect;
-$('disconnect').onclick=()=>disconnect('Totals retained.');
+$('disconnect').onclick=()=>disconnect('Capture stopped.');
 function finalCheckpointRows(){
   const finalSegment=ready?segmentRecords(elapsed()):[];
   if(finalSegment.length){

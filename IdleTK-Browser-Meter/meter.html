@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Poet companion</title><link rel="icon" type="image/png" sizes="16x16" href="icons/charm-window-16.png"><link rel="icon" type="image/png" sizes="32x32" href="icons/charm-window-32.png"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="ledger.css"><link rel="stylesheet" href="compact-combat.css"><link rel="stylesheet" href="panel-views.css"><link rel="stylesheet" href="themes.css"><link rel="stylesheet" href="midnight.css"><link rel="stylesheet" href="timer-bars.css"><link rel="stylesheet" href="live-simplified.css"><link rel="stylesheet" href="reflow.css"><script src="choice-buttons.js"></script><script src="timer-reminders.js"></script><script src="cooldowns.js"></script><link rel="stylesheet" href="cooldowns.css"><script src="themes.js"></script><script defer src="app-version.js"></script></head>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Poet companion</title><link rel="icon" type="image/png" sizes="16x16" href="icons/charm-window-16.png"><link rel="icon" type="image/png" sizes="32x32" href="icons/charm-window-32.png"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="ledger.css"><link rel="stylesheet" href="compact-combat.css"><link rel="stylesheet" href="panel-views.css"><link rel="stylesheet" href="themes.css"><link rel="stylesheet" href="midnight.css"><link rel="stylesheet" href="timer-bars.css"><link rel="stylesheet" href="live-simplified.css"><link rel="stylesheet" href="reflow.css"><script src="choice-buttons.js"></script><script src="timer-reminders.js"></script><script src="cooldowns.js"></script><link rel="stylesheet" href="cooldowns.css"><script src="themes.js"></script><script defer src="app-version.js"></script><link rel="stylesheet" href="usability.css"></head>
 <body class="meter"><a class="skip" href="#main">Skip to dashboard</a><header><img src="icons/charm-header.png" width="40" height="40" alt=""><div class="mastTitle"><h1>Poet companion <small class="appVersion" id="appVersion" title="Extension version"></small></h1><span id="status" role="status" data-live="false">Not recording</span>
 </div>
 <div id="meterControls" role="group" aria-label="Connection controls">
@@ -8,11 +8,16 @@
 <span class="connectionDivider" aria-hidden="true"></span>
 <button type="button" id="disconnect" hidden disabled>Disconnect</button>
 </div></div>
-<button type="button" id="simplifiedLive" aria-pressed="false" aria-controls="liveView">Simplified</button>
+<button type="button" id="simplifiedLive" aria-pressed="false" aria-controls="liveView" title="Hide panel controls and decoration without changing panel detail">Focus mode</button>
+<button type="button" id="editLayout" aria-pressed="false" aria-controls="main">Edit layout</button>
 <nav id="settingsShortcut" class="settingsShortcut" aria-label="Application"></nav>
 </header>
 <div class="meterToolbar"><nav class="libraryBar" aria-label="Poet companion views"></nav></div>
+<div id="saveReceipt"><span id="journalStatus" role="status"></span>
+<button type="button" id="viewCheckpoint" hidden>View in Archived Hunts</button>
+<button type="button" id="retryCheckpoint" hidden>Retry save</button></div>
 <div id="liveView">
+<div id="layoutTools" hidden>Use the arrows to move panels. <button type="button" id="resetRows">Reset panel order</button></div>
 <div id="minimizedPanels" class="minimizedPanels" role="group" aria-label="Minimized dashboard panels" hidden></div>
 <main id="main" tabindex="-1">
 <section id="palacePanel" class="huntSection" hidden aria-labelledby="palaceTitle">
@@ -118,6 +123,10 @@
   <div>
     <h3 id="meterIdleTitle">Ready for your next hunt</h3>
     <p id="meterIdleMessage">Connect to IdleTK to track party damage, XP and loot.</p>
+    <div id="welcomeConnect">
+      <p>Chrome shows a debugging banner while the meter reads this game tab. Hunts are saved in this Chrome profile. Disconnect to stop recording.</p>
+      <button type="button" id="startCapture">Connect to IdleTK</button>
+    </div>
     <a id="idleArchive" href="archive.html#history">Browse hunt archive <span aria-hidden="true">→</span></a>
   </div>
   <div id="idleParty" class="idleParty" hidden></div>
@@ -363,7 +372,7 @@
   <div class="dashboardSectionHeader"><h2 id="cooldownTitle">Skill cooldowns</h2></div>
   <div id="cooldownReadings" class="dashboardSummary"></div>
 </section>
-<p id="journalStatus" role="status"></p></main></div>
+</main></div>
 <dialog id="widgetSettings" aria-labelledby="widgetSettingsTitle">
   <h2 id="widgetSettingsTitle"></h2>
   <div id="widgetDamageOptions" hidden>

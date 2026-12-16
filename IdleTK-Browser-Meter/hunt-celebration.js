@@ -62,7 +62,7 @@ function renderRecentPodium(run, rank, metric, weighted, includeCharms, scope) {
   const congrats = player?.name ? 'Congrats, ' + player.name + '!' : 'Congrats on your hunt!';
   const board = huntBoardMeasurements(run);
   const score = huntScore(includeCharms ? board : withoutRankCharms(board), metric, weighted);
-  const parts = [meterNumber(score) + ' ' + rankMetricNames[metric] + (weighted ? ' per 1M Sonia max mana' : '')];
+  const parts = [meterNumber(score) + ' ' + rankMetricNames[metric] + (weighted ? ' per 1M player max mana' : '')];
   if (metric === 'xp' || metric === 'rate') parts.push(includeCharms ? 'With charms' : 'Without charms');
   parts.push(scope === 'cave' ? run.caveName : 'Across all caves');
   // Routine archive refreshes should leave the live announcement and artwork in place.

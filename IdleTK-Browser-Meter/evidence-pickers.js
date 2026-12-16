@@ -8,7 +8,7 @@ function drawEvidencePicker(id,kind,models){
     const model=models?.get(value),profile=profiles.get(value);
     const item=kind==='weapon'&&value?rankWeapon(value):null;
     const label=item?.icon?item.label:name;
-    const bagItems=kind==='actor'&&value.toLowerCase()==='sonia'?latestBagItems(value,profile,model):undefined;
+    const bagItems=kind==='actor'?latestBagItems(value,profile,model):undefined;
     const key=[label,model?.portrait||profile?.portrait,model?.role||profile?.role,JSON.stringify(bagItems)];
     let button=old.get(value);
     if(!button||key.some((part,i)=>button.pickerKey[i]!==part)){

@@ -9,7 +9,7 @@ function huntPowerSegmentEnd(row) {
 
 function huntPowerMember(name, row, role = row?.role) {
   return {name, role, portrait:row?.portrait, items:row?.weapon ? [row.weapon] : [],
-    bagItems:row && isSoniaName(name) ? recordedBagItems(row) : undefined};
+    bagItems:row ? recordedBagItems(row,true) : undefined};
 }
 
 function collectHuntPowerSegments(rows, hunt) {
@@ -26,7 +26,7 @@ function collectHuntPowerSegments(rows, hunt) {
     const ended = huntPowerSegmentEnd(clock);
     if (!Number.isFinite(ended)) continue;
     const player = lead?.actor || clock.player || (players.size === 1 ? players.values().next().value : null);
-    const observed = members.filter(r => evidenceActor(r) && r.actor !== player && r.role !== 'Player' && !isSoniaName(r.actor));
+    const observed = members.filter(r => evidenceActor(r) && r.actor !== player && r.role !== 'Player' && (player || !isSoniaName(r.actor)));
     const listed = (clock.lineup || '').split(' / ').filter(Boolean);
     const names = [...new Set(listed.length ? listed : observed.map(r => r.actor))].sort();
     // Captures list recruits separately from the player and repeat party time and XP on each actor row.
@@ -193,6 +193,7 @@ function setupHuntPowerRankings() {
     if (boards && filterKey === key) return boards;
     const matching = [...samples.values()].filter(hunt => matchesBestHunt(hunt.context, filters));
     boards = huntPowerMetrics(matching.flatMap(hunt => hunt.segments), huntPowerHour);
+    boards.eligibleCount = matching.filter(hunt=>hunt.segments.length).length;
     boards.hunts = matching.map(hunt => hunt.totals ??= huntPowerMetrics(hunt.segments, Infinity));
     filterKey = key;
     return boards;
@@ -221,10 +222,13 @@ function setupHuntPowerRankings() {
     const rows = rankHuntPowerRows(boards, history, scope, metric, weighted, includeCharms, method);
     const huntLabel = individual ? 'hunt' : method === 'latest' ? 'last hunt' : 'best hunt';
     let previous, place;
-    const filtered = filters.cave || filters.party || filters.mana || filters.vita;
+    const eligibleText=' · '+boards.eligibleCount+' eligible '+(boards.eligibleCount===1?'capture':'captures');
     status.textContent = rows.length ? rows.length + ' matching ' + (scope === 'groups'
-      ? (individual ? (rows.length === 1 ? 'hunt entry' : 'hunt entries') : (rows.length === 1 ? 'lineup' : 'lineups')) : (rows.length === 1 ? 'recruit and weapon pair' : 'recruit and weapon pairs'))
-      : filtered ? 'No rankings match these filters. Try a wider range or another cave or party type.' : empty;
+      ? (individual ? (rows.length === 1 ? 'hunt entry' : 'hunt entries') : (rows.length === 1 ? 'lineup' : 'lineups')) : (rows.length === 1 ? 'recruit and weapon pair' : 'recruit and weapon pairs')) + eligibleText
+      : !samples.size ? 'Connect to IdleTK and finish a hunt to start ranking.'
+      : !boards.hunts.length ? 'No captures match. Clear filters to see all caves.'
+      : !boards.eligibleCount
+        ? 'No eligible captures here. Record over 15 minutes or fill the XP bar outside Tiger Palace. See all captures in Archived Hunts.' : empty;
     const cards = rows.map((entry, index) => {
       if (entry.score !== previous) place = index + 1;
       previous = entry.score;

@@ -285,7 +285,7 @@ function renderPerformance(box,report,comparisonRoot=box,{heading:showHeading=tr
     if(!report.excluded){
       renderRoomYields(box,report.roomYields);
       const study=document.createElement('details'),summary=document.createElement('summary');
-      summary.textContent='Weapon swaps and Sonia’s mana scaling';study.append(summary);box.append(study);
+      summary.textContent='Weapon swaps and Player mana scaling';study.append(summary);box.append(study);
       const note=document.createElement('p');note.textContent='Compares party DPS across independent hunts with at least one minute in the same room, party, recorded skills and bag setup. Mana estimates hold equipped weapons fixed. Whole-loadout comparisons label changes in both weapon and mana.';
       study.append(note);
       if(report.loadoutFindings?.length)metricTable(study,['Room','Comparison','Observed change'],report.loadoutFindings);
