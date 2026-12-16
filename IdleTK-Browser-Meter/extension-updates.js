@@ -192,7 +192,6 @@
 
   function showNoUpdate() {
     retry.textContent = 'Check again';
-    dialog.removeAttribute('data-update-needed');
     render('No Poet companion update available for this version of Idletk');
     if (portrait) {
       player.src = portrait.image;

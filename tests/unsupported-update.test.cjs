@@ -11,7 +11,8 @@ test('unsupported client checks GitHub, shows character B, retries and finds a n
   let version = '1.0', online = true;
   function element(id) {
     if (!elements.has(id)) elements.set(id, {
-      classList: {add(){}, remove(){}, toggle(){}}, setAttribute(){}, removeAttribute(){},
+      classList: {names:new Set(), add(name){this.names.add(name)}, remove(name){this.names.delete(name)}, toggle(){}},
+      attributes:new Set(), setAttribute(name){this.attributes.add(name)}, removeAttribute(name){this.attributes.delete(name)},
       showModal(){this.open=true}, close(){this.open=false}, prepend(){}
     });
     return elements.get(id);
@@ -33,8 +34,14 @@ test('unsupported client checks GitHub, shows character B, retries and finds a n
     }});
   vm.runInContext(source,context);
   const portrait={name:'Current player',image:'data:image/png;base64,test'};
+  const checkAlert = expected => {
+    assert.equal(element('button').classList.names.has('unsupportedUpdate'),expected);
+    assert.equal(element('.extensionUpdateDialog').attributes.has('data-update-needed'),expected);
+  };
+  checkAlert(false);
   await events['idletk-unsupported-client']({detail:{portrait}});
   await settle();
+  checkAlert(true);
   assert.equal(element('extensionUpdateStatus').textContent,'No Poet companion update available for this version of Idletk');
   assert.equal(element('unsupportedPlayer').src,portrait.image);
   assert.match(element('unsupportedPlayer').alt,/Current player/);
@@ -42,12 +49,15 @@ test('unsupported client checks GitHub, shows character B, retries and finds a n
   assert.equal(retry.textContent,'Check again');
   online=false;retry.onclick();await settle();
   assert.equal(element('extensionUpdateStatus').textContent,'Network unavailable');
+  checkAlert(true);
   assert.equal(element('unsupportedPlayer').hidden,true);
   online=true;version='1.1';retry.onclick();await settle();
   assert.equal(requests.filter(u=>u.includes('/git/ref/')).length,3);
   assert.match(element('extensionUpdateStatus').textContent,/Allow access to the local update helper/);
   assert.equal(element('extensionDownload').hidden,false);
+  checkAlert(true);
   events['idletk-capture-connected']();
+  checkAlert(false);
   assert.equal(element('.extensionUpdateDialog').open,false);
 });
 
