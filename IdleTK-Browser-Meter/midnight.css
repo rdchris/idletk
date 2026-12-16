@@ -467,8 +467,14 @@
 #autoSkillsPanel[data-view-mode="detailed"] #autoSkillNames {display:none}
 #autoSkillSummary::before {content:"";border:4px solid transparent;border-left-color:currentColor}
 #autoSkillSummary[aria-expanded="true"]::before {transform:rotate(90deg);transform-origin:2px center}
-#autoSkillCount {flex:none;color:var(--theme-highlight,currentColor)}
-#autoSkillNames {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#autoSkillCount {flex:none;color:var(--theme-highlight,#ffda91)}
+#autoSkillsPanel[data-view-mode="simple"]:not([data-panel-minimized]) #autoSkillSummary:not([hidden]) {
+  flex-wrap:wrap;gap:3px 10px;height:auto;min-height:24px;padding-block:4px;
+  background:var(--theme-well,#251910);color:var(--theme-text,#faf4e8);
+  font-size:14px;line-height:1.45;
+}
+#autoSkillsPanel[data-view-mode="simple"] #autoSkillCount {flex:0 1 auto;overflow-wrap:anywhere}
+#autoSkillNames {flex:1 1 20rem;min-width:0;white-space:normal;overflow-wrap:anywhere}
 #autoSkillsPanel:not([data-panel-minimized]) .dashboardPanelActions {order:1}
 #main #autoSkillsPanel:not([data-panel-minimized]) #autoSkillReadings {order:2;flex-basis:100%}
 #autoSkillsPanel[data-view-mode="detailed"] #autoSkillReadings {display:flex;gap:6px;flex-wrap:wrap}
