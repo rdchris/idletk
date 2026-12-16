@@ -276,9 +276,30 @@ const december14Profile=mappedProfile(build197fNames,december14SiteNames,{
   // The game now reports a successful roll after it advances the cooldown.
   'player-weapon-fired':{prefix:'W1(this,e,o.key)}finally{'}
 });
-const currentClientBuild='197f60b3326e';
+const buildD020Names={
+  kk:'C7', Dw:'xv', y_:'xm', ou:'Eu', YDe:'CZe', wn:'Ls', cV:'Yae', Pm:'Hm', Ude:'Yw',
+  Fr:'or', Bm:'n1', n7:'nE', ts:'vt', en:'Ys', pt:'ut', Ft:'Ut', ro:'$o', yh:'$f',
+  E1:'Hw', RDe:'G$', zm:'p1', Ede:'xve', Pvt:'njt', ZS:'X5', VL:'N$', EDe:'Uae', Bz:'xae',
+  BNe:'AQe', KNe:'TQe', pf:'Zd', Ho:'gr', C_:'Lm', Bo:'yr', B1:'ek', h7:'cE', T1:'Pw',
+  A1:'Lw', X7:'o4', D1:'Qw', kr:'wl', p7:'_E', m8:'tG', Dn:'Vn', g2:'uS', r7:'iE',
+  j0:'$_', H1:'Jw', j4:'oD', l7:'pS', k2:'bS', Um:'u1', h4:'yN', T2:'xS', l0e:'oSe',
+  MV:'loe', EV:'ioe', bV:'nD', y0e:'bSe', H_:'Um', xa:'so', Y0:'G_', H7t:'lzt', z1:'hk',
+  bSt:'Fjt', Ms:'Rs', FDe:'AZe', KDe:'SZe', IL:'p$', T_:'Im', R1:'Gw', qL:'L$', ld:'fu',
+  F0:'B_', XR:'sD', s8:'W$', Zz:'Lae', LNe:'kQe', jde:'Kve', gl:'Ul', i7t:'CYt', Oe:'Oe',
+  dt:'_t', os:'Vt', ke:'ve', Lvt:'sjt', Ade:'wve', Sde:'yve', QNe:'BQe', qNe:'HQe', Nvt:'ejt',
+  Ovt:'JUt', J$e:'Vct'
+};
+const december16Profile=mappedProfile(buildD020Names,december14SiteNames,{
+  ...build9f6SiteOverrides,
+  player:{prefix:'recordDamage(e,t){let s=XWe(this,e,this.scene?.time?.now??0);s>0&&this.applyHeal(s),'},
+  'player-weapon-roll':{prefix:'let r=(a?.alive?a:s[0])??null;if('},
+  // The game now reports a successful roll after it advances the cooldown.
+  'player-weapon-fired':{prefix:'Y1(this,e,o.key)}finally{'}
+});
+const currentClientBuild='d020a1439528';
 const clientProfiles=new Map([
-  [currentClientBuild,december14Profile],
+  [currentClientBuild,december16Profile],
+  ['197f60b3326e',december14Profile],
   ['cb326bd771d8',decemberProfile(buildCb326Names,'V9e',december11SiteNames)],
   ['ea698342caa7',decemberProfile(buildEa698Names,'$Le',december7SiteNames)],
   ['c050a5a5c018',decemberProfile(buildC050Names,'ALe',december7SiteNames)],
