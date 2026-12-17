@@ -22,18 +22,28 @@ test('build profiles select their own recruit credit function and Wind Master re
 
 test('unversioned and retagged bundles use the matching party profile', () => {
   const probe = vm.runInContext('probes[0]', meter);
-  for (const [id,helper] of [['722672a1fed8','kk'],['00dd2ff6f25e','Ek'],['c316a79ef396','Lk'],['90eec88e5d79','P2'],['9f6aeea5afea','fx'],['bd557f63090e','Dx'],['aa4fe554f42e','jx'],['00c2d493a42c','Qx'],['7314107697b7','uv'],['f1b2e63d5109','uv'],['ea86289d086c','_v'],['c050a5a5c018','Av'],['ea698342caa7','Cv'],['cb326bd771d8','eS'],['197f60b3326e','S7'],['d020a1439528','C7']]) {
+  for (const [id,helper] of [['722672a1fed8','kk'],['00dd2ff6f25e','Ek'],['c316a79ef396','Lk'],['90eec88e5d79','P2'],['9f6aeea5afea','fx'],['bd557f63090e','Dx'],['aa4fe554f42e','jx'],['00c2d493a42c','Qx'],['7314107697b7','uv'],['f1b2e63d5109','uv'],['ea86289d086c','_v'],['c050a5a5c018','Av'],['ea698342caa7','Cv'],['cb326bd771d8','eS'],['197f60b3326e','S7'],['d020a1439528','C7'],['d5fd8db9a041','kA']]) {
     const source = 'function '+helper+'(n,e,t=n?._scene?.time?.now??0){let s=Number(e)||0';
     const profile = meter.clientProfile(id);
     assert.equal(profile.site(probe).prefix+profile.site(probe).anchor, source);
     const player = profile.site(vm.runInContext("probes.find(site=>site.kind==='player')", meter));
     for (const build of ['future-build', null]) assert.equal(meter.clientProfile(build, source+';'+player.prefix+player.anchor), profile);
   }
-  assert.equal(meter.clientProfile(null).code('kk'), 'C7');
+  assert.equal(meter.clientProfile(null).code('kk'), 'kA');
   const swing=meter.clientProfile('ea86289d086c').site(vm.runInContext("supportSites.find(p=>p.kind==='physical-estimate')",meter));
   assert.equal(swing.prefix+swing.anchor,'E=k*b*w*g*h*v*T*M,I=n.applyDefenseModifiers(E,t,s)');
   assert.equal(meter.clientProfile('c316a79ef396').code('O,I', 'amber-drops'), 'I,C');
   assert.equal(meter.clientProfile('90eec88e5d79').code('O,I', 'amber-drops'), 'C,I');
+});
+
+test('December 17 client tracks credit, cooldown and separate staff armor values', () => {
+  const profile = meter.clientProfile('d5fd8db9a041');
+  const site = kind => profile.site(vm.runInContext('[...probes,...weaponObservationSites]',meter).find(p=>p.kind===kind));
+  const player = site('player');
+  assert.equal(player.prefix+player.anchor,'recordDamage(e,t){let s=QUe(this,e,this.scene?.time?.now??0);s>0&&this.applyHeal(s),this.totalDamage+=e');
+  const fired = site('player-weapon-fired');
+  assert.equal(fired.prefix+fired.anchor,'Dy(this,e,o.key)}finally{ks.exit(r)');
+  assert.equal(profile.code('Bz,BNe,KNe'), 'Cre,Rtt,Itt');
 });
 
 test('December 16 client maps player credit, cooldown and both staff effects', () => {

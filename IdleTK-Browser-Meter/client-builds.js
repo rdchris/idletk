@@ -296,9 +296,28 @@ const december16Profile=mappedProfile(buildD020Names,december14SiteNames,{
   // The game now reports a successful roll after it advances the cooldown.
   'player-weapon-fired':{prefix:'Y1(this,e,o.key)}finally{'}
 });
-const currentClientBuild='d020a1439528';
+const buildD5fdNames={
+  kk:'kA', Dw:'gv', y_:'sb', ou:'zu', YDe:'Kst', wn:'ks', cV:'tie', Pm:'Ku', Ude:'Lk', Fr:'fr',
+  Bm:'$1', n7:'qE', ts:'At', en:'Zs', pt:'_t', Ft:'Kt', ro:'Xo', yh:'Sh', E1:'Ek', RDe:'eL',
+  zm:'ey', Ede:'aAe', Pvt:'Eqt', ZS:'WE', VL:'JG', EDe:'Jre', Bz:'Cre', BNe:'Rtt', KNe:'Itt',
+  pf:'S0', Ho:'Tr', C_:'pb', Bo:'Mr', B1:'Gk', h7:'s4', T1:'Tk', A1:'Ak', X7:'K4', D1:'Fk',
+  kr:'Pl', p7:'i4', m8:'kU', Dn:'ea', g2:'lS', r7:'e4', j0:'xp', H1:'$k', j4:'lL', l7:'hS',
+  k2:'dS', Um:'Z1', h4:'xD', T2:'bS', l0e:'UAe', MV:'bie', EV:'mie', bV:'rL', y0e:'sTe', H_:'vb',
+  xa:'fo', Y0:'vp', H7t:'DZt', z1:'Jk', bSt:'fQt', Ms:'ps', FDe:'Ost', KDe:'Cst', IL:'LG',
+  T_:'hb', R1:'Ck', qL:'sU', ld:'Hu', F0:'gp', XR:'oL', s8:'cU', Zz:'Gre', LNe:'Att', jde:'vAe',
+  gl:'ic', i7t:'nZt', Oe:'Oe', dt:'bt', os:'Ut', ke:'ve', Lvt:'Mqt', Ade:'sAe', Sde:'tAe',
+  QNe:'$tt', qNe:'Wtt', Nvt:'Aqt', Ovt:'Sqt', J$e:'F0t'
+};
+const december17Profile=mappedProfile(buildD5fdNames,december14SiteNames,{
+  ...build9f6SiteOverrides,
+  player:{prefix:'recordDamage(e,t){let s=QUe(this,e,this.scene?.time?.now??0);s>0&&this.applyHeal(s),'},
+  'player-weapon-roll':{prefix:'let r=(a?.alive?a:s[0])??null;if('},
+  'player-weapon-fired':{prefix:'Dy(this,e,o.key)}finally{'}
+});
+const currentClientBuild='d5fd8db9a041';
 const clientProfiles=new Map([
-  [currentClientBuild,december16Profile],
+  [currentClientBuild,december17Profile],
+  ['d020a1439528',december16Profile],
   ['197f60b3326e',december14Profile],
   ['cb326bd771d8',decemberProfile(buildCb326Names,'V9e',december11SiteNames)],
   ['ea698342caa7',decemberProfile(buildEa698Names,'$Le',december7SiteNames)],
