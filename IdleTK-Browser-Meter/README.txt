@@ -1,12 +1,30 @@
 Poet companion • Chrome
 =======================
 
-1. Extract the ZIP. In Chrome, open chrome://extensions and enable Developer mode if needed.
-2. Choose Load unpacked and select the extracted IdleTK-Browser-Meter folder (the folder containing manifest.json).
-3. In your existing play.idletk.com game tab, open the Extensions menu and click Poet companion.
-4. In the separate meter window, click Connect to IdleTK. Chrome requires debugger permission when loading the extension.
-   The game tab can stay open throughout. By default, Chrome displays its debugging banner while attached.
-5. Live returns to the meter and shows the cave being tracked. The Hunts frame also has Recent Hunts, Archived Hunts, and Best Hunts. Open Hunt Data for Weapons Data and Cave Data, and XP & Standings for Your XP History and Top 100. Use Settings in the meter or standalone archive to set the default view, choose a theme, or open Backups & Sync. Hunt elapsed, beside Full XP in, measures observed time in the current cave across room changes. Connecting partway through a hunt starts timing from connection.
+INSTALL ONCE
+1. Extract the ZIP somewhere permanent, such as Documents.
+2. In your IdleTK Chrome profile, open chrome://extensions and turn on Developer mode.
+3. Click Load unpacked. Choose the IdleTK-Browser-Meter folder containing manifest.json.
+4. Check that the Poet companion card appears and is switched on.
+
+RECORD YOUR FIRST HUNT
+1. Sign in at https://play.idletk.com/ and keep the game tab selected.
+2. Click Chrome's puzzle piece, then Poet companion, then Connect to IdleTK.
+   Chrome shows a debugging banner while the extension reads the game tab.
+3. Keep the meter open. Check that Live shows your cave and damage totals
+   increase as hits land. If only the archive opens, retry from the game tab.
+4. When done, click Disconnect and wait for the save confirmation.
+   Check Archived Hunts for your recording.
+
+USING AN AI AGENT? Give it the ZIP and this request.
+"Follow this README in my IdleTK Chrome profile. Check for an existing
+installation first. Preserve my folder, archive and any active recording.
+Let me sign in and approve prompts. Skip sync and scheduled updates.
+Report the version and whether damage totals increased during combat.
+If you cannot see Chrome, tell me which checks remain."
+
+FEATURE GUIDE
+The Hunts frame has Recent Hunts, Archived Hunts, and Best Hunts. Open Hunt Data for Weapons Data and Cave Data, and XP & Standings for Your XP History and Top 100. Use Settings in the meter or standalone archive to set the default view, choose a theme, or open Backups & Sync. Hunt elapsed, beside Full XP in, measures observed time in the current cave across room changes. Connecting partway through a hunt starts timing from connection.
 
 Best Hunts opens with all caves and all party types. Choose another recorded cave or All caves
 from the Cave menu. Use latest live hunt selects the live cave and party type, or the last

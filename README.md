@@ -1,20 +1,44 @@
 # Poet companion
 
-The Chrome extension records combat from an open IdleTK game tab and displays a live party damage ledger, hunt history, and weapon tier lists. This repository also includes the macOS meter app and packaged ZIPs.
+Poet companion is a Chrome extension that shows party damage and saves your IdleTK hunts.
 
-## Install Poet companion in Chrome
+**Testing the app?** Use [Poet-companion-beta.zip](Poet-companion-beta.zip) or the copy your inviter sent you. You only need desktop Chrome and an IdleTK account. The beta saves hunts in your Chrome profile. You can skip GitHub, scripts, and sync.
 
-1. In the [IdleTK repository](https://github.com/rdchris/idletk), sign in with an account that has read access. Open [IdleTK-Browser-Meter.zip](IdleTK-Browser-Meter.zip) and download the raw file. If you already have a clone, use its `IdleTK-Browser-Meter` folder or extract the packaged ZIP.
-2. Extract the ZIP to a permanent location. Find the `IdleTK-Browser-Meter` folder containing `manifest.json` and keep its path for future updates.
-3. In the Chrome profile you use for IdleTK, open `chrome://extensions`, turn on **Developer mode**, choose **Load unpacked**, and select that folder. Confirm the **Poet companion** card appears. You can pin it from Chrome’s **Extensions** menu.
-4. Open [IdleTK](https://play.idletk.com) in that profile and sign in. With the game tab active, open **Poet companion** and choose **Connect to IdleTK**. Chrome displays a debugger banner by default. The meter shows **Live** once it starts recording.
-5. When you finish a hunt, use **Disconnect** and wait for the final archive save before closing the meter. Click **Poet companion** from a non-game tab to open **Archived Hunts**. The archive is available with the game closed.
+## 1. Install once
 
-For a manual update, disconnect, finish saving, and export a backup. Replace the extension files in the existing unpacked folder, then click **Reload** on the extension card. Keep the same Chrome profile and folder to retain access to your archive. If you need to move folders or change profiles, export from the old copy and restore in the new copy before removing the old one.
+1. Extract the ZIP somewhere you can keep it, such as Documents.
+2. Open the extracted `IdleTK-Browser-Meter` folder. Check that you see `manifest.json` inside.
+3. In the Chrome profile you use for IdleTK, type `chrome://extensions` in the address bar and press Enter.
+4. Turn on **Developer mode**. Click **Load unpacked** and select the folder from step 2.
+5. Check that **Poet companion (Local beta)** appears and is switched on.
 
-The [Chrome extension guide](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world#load-unpacked) covers Developer mode and loading an unpacked folder.
+## 2. Record a hunt
 
-See the [meter guide](IdleTK-Browser-Meter/README.txt) for debugger permissions, hunt controls, and damage attribution.
+1. Open [IdleTK](https://play.idletk.com/) and sign in. Keep the game tab selected.
+2. Click Chrome’s puzzle piece → **Poet companion** → **Connect to IdleTK**. Chrome’s debugging banner is expected while the meter reads the game tab.
+3. Leave the meter open. During combat, check that **Live** shows your cave and the damage totals increase as hits land.
+4. When you finish, click **Disconnect** and wait for the save confirmation. Check **Archived Hunts** for your recording.
+
+## Need help?
+
+- **Only the archive opens?** Switch to the game tab and click the extension again.
+- **Chrome can’t find the manifest?** Open the extracted folders until you see `manifest.json`. Select the folder that contains it.
+- **Still not recording?** Copy the exact error. In the beta, click **Update → Copy versions** and send your inviter the versions and the steps you tried.
+
+## Using an AI agent?
+
+Give the agent the beta ZIP and this request:
+
+> Set up Poet companion in my IdleTK Chrome profile using the steps above. Check for an existing installation first. Keep the same folder and profile, and leave active recordings alone. Let me handle sign-in and permission prompts. Skip sync and scheduled updates. Report the installed version and whether you saw damage totals increase during combat. If you cannot see Chrome, tell me which checks remain.
+
+## Updating the beta
+
+After saving your hunt, export a backup under **Settings → Local backup**. Close the meter. Extract the new ZIP and replace the files inside the **same** extension folder. Keep the same Chrome profile and leave the extension installed. Click **Reload** at `chrome://extensions`, then reconnect from the game tab.
+
+<details>
+<summary>Other editions and advanced setup for maintainers</summary>
+
+For the full Chrome edition, download [IdleTK-Browser-Meter.zip](IdleTK-Browser-Meter.zip) with repository access or use the existing `IdleTK-Browser-Meter` folder in your clone. Follow the same Chrome steps above. The card is named **Poet companion**. See the [meter guide](IdleTK-Browser-Meter/README.txt) for details.
 
 ### Install the standalone macOS meter
 
@@ -188,3 +212,5 @@ rm -f ~/Library/LaunchAgents/com.rdchris.idletk-sync.plist
 ```
 
 Run the installer again to re-enable it.
+
+</details>
