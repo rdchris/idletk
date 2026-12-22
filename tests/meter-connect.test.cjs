@@ -7,6 +7,47 @@ const vm = require('node:vm');
 const source = readFileSync(path.join(__dirname, '../IdleTK-Browser-Meter/meter.js'), 'utf8');
 const game = 'https://play.idletk.com';
 
+test('debugger recovery respects other meters, foreign sessions and navigation', async () => {
+  async function run({owned=false, peer=false, released=false, navigated=false}={}) {
+    const calls=[];
+    const event={addListener() {}};
+    const context=vm.createContext({
+      URL, URLSearchParams, crypto, GAME_ORIGIN:game, location:{search:'?tab=17'},
+      document:{getElementById:()=>({dataset:{}})}, window:{addEventListener() {}}, setTimeout:fn=>fn(),
+      chrome:{
+        tabs:{getCurrent:async()=>({id:5}), get:async()=>({url:navigated&&calls.length?'https://example.org':game})},
+        runtime:{onMessage:event, getURL:name=>'https://extension.test/'+name,
+          getContexts:async()=>[5,...(peer?[6]:[])].map(tabId=>({
+            tabId,frameId:0,documentUrl:'https://extension.test/meter.html?tab=17'
+          }))},
+        debugger:{onDetach:event,onEvent:event,
+          async attach(){
+            calls.push('attach');
+            if(!calls.includes('detach')&&!(released&&calls.length>1))
+              throw Error('Another debugger is already attached to the tab with id: 17.');
+          },
+          async sendCommand(target,method){calls.push(method);if(!owned)throw Error('Not attached')},
+          async detach(){calls.push('detach')}
+        }
+      }
+    });
+    vm.runInContext(source,context);
+    let message='';
+    try{await context.attachGameDebugger()}catch(error){message=error.message}
+    return {calls,message};
+  }
+  assert.deepEqual(await run({released:true}),{calls:['attach','attach'],message:''});
+  const probe=['attach','attach','Runtime.getHeapUsage'];
+  assert.deepEqual(await run({owned:true}),{calls:[...probe,'detach','attach'],message:''});
+  const duplicate=await run({owned:true,peer:true});
+  assert.deepEqual(duplicate.calls,probe);
+  assert.match(duplicate.message,/other Poet companion/);
+  const external=await run();
+  assert.deepEqual(external.calls,[...probe,'attach']);
+  assert.match(external.message,/Close DevTools/);
+  assert.deepEqual((await run({navigated:true})).calls,['attach']);
+});
+
 test('closing a meter removes its tracker and reconnect recovers missed cleanup', async () => {
   const page = vm.createContext({});
   const support = readFileSync(path.join(__dirname, '../IdleTK-Browser-Meter/support.js'), 'utf8');

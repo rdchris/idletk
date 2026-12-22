@@ -156,17 +156,42 @@ chrome.debugger?.onEvent.addListener((t,method,p)=>{
     }
   }
 });
+async function attachGameDebugger(){
+  const busy=/another debugger is already attached/i;
+  for(let attempt=0;attempt<3;attempt++){
+    // Recheck the destination on retries in case the game tab navigated.
+    const tab=await chrome.tabs.get(tabId);
+    const url=tab.url || (await chrome.debugger.getTargets()).find(t=>t.type==='page'&&t.tabId===tabId)?.url;
+    if(new URL(url||'about:blank').origin!==GAME_ORIGIN)throw Error('Open the meter from the IdleTK game tab.');
+    try{return await chrome.debugger.attach(target,'1.3')}
+    catch(error){if(!busy.test(error.message))throw error}
+    if(attempt===2)break;
+    status('Waiting for the IdleTK tab…');
+    await new Promise(resolve=>setTimeout(resolve,attempt?500:250));
+    if(attempt===0)continue;
+
+    // A restored window can inherit an orphaned attachment. Only this
+    // extension's own session can answer a command sent through chrome.debugger.
+    try{await cmd('Runtime.getHeapUsage')}catch{continue}
+    const current=await chrome.tabs.getCurrent();
+    const contexts=await chrome.runtime.getContexts({contextTypes:['TAB']});
+    const meters=contexts.filter(c=>{
+      if(c.frameId!==0||!c.documentUrl)return false;
+      const page=new URL(c.documentUrl);
+      return page.origin+page.pathname===chrome.runtime.getURL('meter.html')&&Number(page.searchParams.get('tab'))===tabId;
+    });
+    if(meters.some(c=>c.tabId!==current?.id))throw Error('Use the other Poet companion window for this tab.');
+    if(meters.length===1)await chrome.debugger.detach(target).catch(()=>{});
+  }
+  throw Error('Close DevTools or disconnect the other debugger on the game tab, then click Connect.');
+}
 async function connect(){
   if(connected||pending||updatePause)return;
   pending=true;controls();let token=++generation;
   try{
     if(!chrome.debugger)throw Error('Reload Poet companion in Chrome Extensions and approve its debugger permission.');
     status('Connecting to the IdleTK tab…');
-    const tab=await chrome.tabs.get(tabId);
-    // Chrome can restore the meter after an extension reload without restoring activeTab's URL access.
-    const url=tab.url || (await chrome.debugger.getTargets()).find(t=>t.type==='page'&&t.tabId===tabId)?.url;
-    if(new URL(url||'about:blank').origin!==GAME_ORIGIN)throw Error('Open the meter from the IdleTK game tab.');
-    await chrome.debugger.attach(target,'1.3');connected=true;found=null;
+    await attachGameDebugger();connected=true;found=null;
     await cmd('Page.enable');await cmd('Runtime.enable');
     // Capture only reads the live game bundle. Discard sources of collected polling scripts.
     await cmd('Debugger.enable',{maxScriptsCacheSize:0});
