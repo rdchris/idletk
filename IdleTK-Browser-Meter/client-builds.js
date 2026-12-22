@@ -314,9 +314,33 @@ const december17Profile=mappedProfile(buildD5fdNames,december14SiteNames,{
   'player-weapon-roll':{prefix:'let r=(a?.alive?a:s[0])??null;if('},
   'player-weapon-fired':{prefix:'Dy(this,e,o.key)}finally{'}
 });
-const currentClientBuild='d5fd8db9a041';
+// The unversioned download is identified by its content. Tagged copies
+// also match via the party and player signatures in clientProfile.
+const currentClientBuild='sha256:1340642beac819830ba7f552966ea6a239620cd627f9ea605c0dbc23a9025bcc';
+const december22Profile=mappedProfile({
+  kk:'cT', Dw:'s7', y_:'Ab', ou:'u_', YDe:'nit', wn:'vs', cV:'Ace', Pm:'o_', Ude:'ux',
+  Fr:'br', Bm:'by', n7:'nR', ts:'Mt', en:'tn', pt:'ht', Ft:'$t', ro:'Qo', yh:'Nh',
+  E1:'rx', RDe:'T8', zm:'Ey', Ede:'l5e', Pvt:'Vss', ZS:'V4', VL:'XU', EDe:'vce', BNe:'zot',
+  pf:'F0', Ho:'pr', C_:'Fb', Bo:'Ir', B1:'kx', T1:'ax', A1:'nx', X7:'XR', D1:'gx',
+  kr:'jl', p7:'mR', m8:'bY', Dn:'on', r7:'lR', j0:'Up', H1:'wx', j4:'L8', k2:'Z7',
+  Um:'My', h4:'VL', T2:'nA', l0e:'X5e', MV:'Wce', EV:'Fce', bV:'O8', y0e:'rEe', H_:'Vb',
+  xa:'po', Y0:'Yp', H7t:'oos', z1:'Cx', bSt:'Cns', Ms:'bs', FDe:'qrt', KDe:'Xrt', IL:'CU',
+  R1:'cx', qL:'ZU', ld:'n_', F0:'Wp', XR:'C8', s8:'oY', Zz:'uce', LNe:'Got', jde:'M5e',
+  gl:'_c', i7t:'Aas', Oe:'Oe', dt:'yt', os:'Xt', ke:'Ae', Lvt:'zss', Ade:'r5e', Sde:'o5e',
+  QNe:'rrt', qNe:'ort', Nvt:'Uss', Ovt:'jss', J$e:'ybt', Bz:'tce', KNe:'Vot', h7:'fR', g2:'V7',
+  l7:'q7', T_:'Lb'
+},{
+  ...december14SiteNames,
+  'physical-estimate':{I:'C',M:'R',A:'E'}, 'amber-drops':{O:'D',R:'A',I:'O'}
+},{
+  ...build9f6SiteOverrides,
+  player:{prefix:'recordDamage(e,t){let s=iXe(this,e,this.scene?.time?.now??0);s>0&&this.applyHeal(s),'},
+  'player-weapon-roll':{prefix:'let r=(a?.alive?a:s[0])??null;if('},
+  'player-weapon-fired':{prefix:'f3(this,e,o.key)}finally{'}
+});
 const clientProfiles=new Map([
-  [currentClientBuild,december17Profile],
+  [currentClientBuild,december22Profile],
+  ['d5fd8db9a041',december17Profile],
   ['d020a1439528',december16Profile],
   ['197f60b3326e',december14Profile],
   ['cb326bd771d8',decemberProfile(buildCb326Names,'V9e',december11SiteNames)],

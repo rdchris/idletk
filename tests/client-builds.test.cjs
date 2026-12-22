@@ -29,11 +29,23 @@ test('unversioned and retagged bundles use the matching party profile', () => {
     const player = profile.site(vm.runInContext("probes.find(site=>site.kind==='player')", meter));
     for (const build of ['future-build', null]) assert.equal(meter.clientProfile(build, source+';'+player.prefix+player.anchor), profile);
   }
-  assert.equal(meter.clientProfile(null).code('kk'), 'kA');
+  assert.equal(meter.clientProfile(null).code('kk'), 'cT');
   const swing=meter.clientProfile('ea86289d086c').site(vm.runInContext("supportSites.find(p=>p.kind==='physical-estimate')",meter));
   assert.equal(swing.prefix+swing.anchor,'E=k*b*w*g*h*v*T*M,I=n.applyDefenseModifiers(E,t,s)');
   assert.equal(meter.clientProfile('c316a79ef396').code('O,I', 'amber-drops'), 'I,C');
   assert.equal(meter.clientProfile('90eec88e5d79').code('O,I', 'amber-drops'), 'C,I');
+});
+
+test('December 22 client resolves damage, loot and staff effects by source', () => {
+  const party='function cT(n,e,t=n?._scene?.time?.now??0){let s=Number(e)||0';
+  const player='recordDamage(e,t){let s=iXe(this,e,this.scene?.time?.now??0);s>0&&this.applyHeal(s),this.totalDamage+=e';
+  const profile=meter.clientProfile('retagged',party+player);
+  assert.equal(profile,vm.runInContext('december22Profile',meter));
+  assert.equal(profile.code('I,M,A','physical-estimate'),'C,R,E');
+  assert.equal(profile.code('O,R,I','amber-drops'),'D,A,O');
+  assert.equal(profile.code('Bz,BNe,KNe'),'tce,zot,Vot');
+  const fired=profile.site(vm.runInContext("weaponObservationSites.find(p=>p.kind==='player-weapon-fired')",meter));
+  assert.equal(fired.prefix+fired.anchor,'f3(this,e,o.key)}finally{vs.exit(r)');
 });
 
 test('December 17 client tracks credit, cooldown and separate staff armor values', () => {
