@@ -316,7 +316,7 @@ const december17Profile=mappedProfile(buildD5fdNames,december14SiteNames,{
 });
 // The unversioned download is identified by its content. Tagged copies
 // also match via the party and player signatures in clientProfile.
-const currentClientBuild='sha256:1340642beac819830ba7f552966ea6a239620cd627f9ea605c0dbc23a9025bcc';
+const currentClientBuild='sha256:036e9fcf05662d2807c1becdcf078127befa2951d18ddda4d0428c8ec5fa4d3a';
 const december22Profile=mappedProfile({
   kk:'cT', Dw:'s7', y_:'Ab', ou:'u_', YDe:'nit', wn:'vs', cV:'Ace', Pm:'o_', Ude:'ux',
   Fr:'br', Bm:'by', n7:'nR', ts:'Mt', en:'tn', pt:'ht', Ft:'$t', ro:'Qo', yh:'Nh',
@@ -338,8 +338,31 @@ const december22Profile=mappedProfile({
   'player-weapon-roll':{prefix:'let r=(a?.alive?a:s[0])??null;if('},
   'player-weapon-fired':{prefix:'f3(this,e,o.key)}finally{'}
 });
+const december22LateProfile=mappedProfile({
+  kk:'uM', Dw:'q7', y_:'lg', ou:'K_', YDe:'MI', wn:'Ts', cV:'Fde', Pm:'I_', Ude:'e2',
+  Fr:'xr', Bm:'s3', n7:'RI', ts:'bt', en:'Zs', pt:'ft', Ft:'$t', ro:'ar', yh:'Vh',
+  E1:'Yx', RDe:'bP', zm:'d3', Ede:'rIe', Pvt:'Hhs', ZS:'yI', VL:'oV', EDe:'Bde', BNe:'Hft',
+  pf:'ru', Ho:'yr', C_:'mm', Bo:'wr', B1:'c2', T1:'jx', A1:'Gx', X7:'x6', D1:'r2',
+  kr:'tc', p7:'$I', m8:'MV', Dn:'ns', r7:'DI', j0:'ym', H1:'l2', j4:'TP', k2:'sT',
+  Um:'Eg', h4:'B9', T2:'iT', l0e:'zIe', MV:'s0e', EV:'t0e', bV:'SP', y0e:'a6e', H_:'Cg',
+  xa:'eo', Y0:'km', H7t:'zds', z1:'y2', bSt:'wfs', Ms:'gs', FDe:'Wdt', KDe:'Fdt', IL:'Wz',
+  R1:'Xx', qL:'lV', ld:'E_', F0:'pm', XR:'xP', s8:'pV', Zz:'Ede', LNe:'Nft', jde:'AIe',
+  gl:'Ac', i7t:'_ds', Oe:'Ne', dt:'xt', os:'Qt', ke:'ve', Lvt:'Phs', Ade:'aIe', Sde:'nIe',
+  QNe:'qft', qNe:'Xft', Nvt:'Dhs', Ovt:'Nhs', J$e:'Okt', Bz:'gde', KNe:'Bft', h7:'HI', g2:'ZA',
+  l7:'eT', T_:'yg'
+},{
+  ...december14SiteNames,
+  'heal-ally':{v:'S'}, scourge:{v:'S'},
+  'physical-estimate':{v:'S',M:'R',A:'E'}, 'amber-drops':{O:'L',R:'A',I:'O'}
+},{
+  ...build9f6SiteOverrides,
+  player:{prefix:'recordDamage(e,t){let s=BJe(this,e,this.scene?.time?.now??0);s>0&&this.applyHeal(s),'},
+  'player-weapon-roll':{prefix:'let r=(a?.alive?a:s[0])??null;if('},
+  'player-weapon-fired':{prefix:'J3(this,e,o.key)}finally{'}
+});
 const clientProfiles=new Map([
-  [currentClientBuild,december22Profile],
+  [currentClientBuild,december22LateProfile],
+  ['1340642beac8',december22Profile],
   ['d5fd8db9a041',december17Profile],
   ['d020a1439528',december16Profile],
   ['197f60b3326e',december14Profile],
