@@ -29,18 +29,28 @@ test('unversioned and retagged bundles use the matching party profile', () => {
     const player = profile.site(vm.runInContext("probes.find(site=>site.kind==='player')", meter));
     for (const build of ['future-build', null]) assert.equal(meter.clientProfile(build, source+';'+player.prefix+player.anchor), profile);
   }
-  assert.equal(meter.clientProfile(null).code('kk'), 'uM');
+  assert.equal(meter.clientProfile(null).code('kk'), 'vM');
   const swing=meter.clientProfile('ea86289d086c').site(vm.runInContext("supportSites.find(p=>p.kind==='physical-estimate')",meter));
   assert.equal(swing.prefix+swing.anchor,'E=k*b*w*g*h*v*T*M,I=n.applyDefenseModifiers(E,t,s)');
   assert.equal(meter.clientProfile('c316a79ef396').code('O,I', 'amber-drops'), 'I,C');
   assert.equal(meter.clientProfile('90eec88e5d79').code('O,I', 'amber-drops'), 'C,I');
 });
 
+test('December 23 client resolves party damage, staff effects, curses and weapon firing', () => {
+  const party='function vM(n,e,t=n?._scene?.time?.now??0){let s=Number(e)||0';
+  const player='recordDamage(e,t){let s=xet(this,e,this.scene?.time?.now??0);s>0&&this.applyHeal(s),this.totalDamage+=e';
+  const profile=meter.clientProfile(null,party+player);
+  assert.equal(profile,meter.clientProfile('sha256:138d2f6c14bd5228a4e3077762c07cd135f4d5edeaf4b139df8d69ed215570f9'));
+  assert.equal(profile.code('Bz,BNe,KNe,H7t,z1'),'Bde,wdt,kdt,U0s,C2');
+  const fired=profile.site(vm.runInContext("weaponObservationSites.find(p=>p.kind==='player-weapon-fired')",meter));
+  assert.equal(fired.prefix+fired.anchor,'hw(this,e,o.key)}finally{Es.exit(r)');
+});
+
 test('December 22 afternoon client tracks party damage, healing, loot and staff effects', () => {
   const party='function uM(n,e,t=n?._scene?.time?.now??0){let s=Number(e)||0';
   const player='recordDamage(e,t){let s=BJe(this,e,this.scene?.time?.now??0);s>0&&this.applyHeal(s),this.totalDamage+=e';
   const profile=meter.clientProfile(null,party+player);
-  assert.equal(profile,meter.clientProfile(null));
+  assert.equal(profile,meter.clientProfile('036e9fcf0566'));
   assert.equal(profile.code('Bz,BNe,KNe'),'gde,Hft,Bft');
   assert.equal(profile.code('O,R,I','amber-drops'),'L,A,O');
   const site=kind=>profile.site(vm.runInContext('[...supportSites,...weaponObservationSites]',meter).find(p=>p.kind===kind));
