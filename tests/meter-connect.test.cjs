@@ -7,8 +7,8 @@ const vm = require('node:vm');
 const source = readFileSync(path.join(__dirname, '../IdleTK-Browser-Meter/meter.js'), 'utf8');
 const game = 'https://play.idletk.com';
 
-test('debugger recovery respects other meters, foreign sessions and navigation', async () => {
-  async function run({owned=false, peer=false, released=false, navigated=false}={}) {
+test('debugger recovery handles orphaned sessions, failed saves and navigation', async () => {
+  async function run({owned=false, saveError=false, released=false, navigated=false}={}) {
     const calls=[];
     const event={addListener() {}};
     const context=vm.createContext({
@@ -16,18 +16,22 @@ test('debugger recovery respects other meters, foreign sessions and navigation',
       document:{getElementById:()=>({dataset:{}})}, window:{addEventListener() {}}, setTimeout:fn=>fn(),
       chrome:{
         tabs:{getCurrent:async()=>({id:5}), get:async()=>({url:navigated&&calls.length?'https://example.org':game})},
-        runtime:{onMessage:event, getURL:name=>'https://extension.test/'+name,
-          getContexts:async()=>[5,...(peer?[6]:[])].map(tabId=>({
-            tabId,frameId:0,documentUrl:'https://extension.test/meter.html?tab=17'
-          }))},
+        runtime:{onMessage:event,async sendMessage(message){
+          assert.equal(message.gameTab,17);
+          calls.push(message.type);
+          return saveError?{error:'Save failed'}:{ok:true};
+        }},
         debugger:{onDetach:event,onEvent:event,
           async attach(){
             calls.push('attach');
             if(!calls.includes('detach')&&!(released&&calls.length>1))
               throw Error('Another debugger is already attached to the tab with id: 17.');
           },
-          async sendCommand(target,method){calls.push(method);if(!owned)throw Error('Not attached')},
-          async detach(){calls.push('detach')}
+          async detach({tabId}){
+            assert.equal(tabId,17);
+            if(!owned)throw Error('Not attached');
+            calls.push('detach');
+          }
         }
       }
     });
@@ -37,14 +41,14 @@ test('debugger recovery respects other meters, foreign sessions and navigation',
     return {calls,message};
   }
   assert.deepEqual(await run({released:true}),{calls:['attach','attach'],message:''});
-  const probe=['attach','attach','Runtime.getHeapUsage'];
+  const probe=['attach','attach','request-meter-handoff'];
   assert.deepEqual(await run({owned:true}),{calls:[...probe,'detach','attach'],message:''});
-  const duplicate=await run({owned:true,peer:true});
+  const duplicate=await run({owned:true,saveError:true});
   assert.deepEqual(duplicate.calls,probe);
-  assert.match(duplicate.message,/other Poet companion/);
+  assert.match(duplicate.message,/Save failed/);
   const external=await run();
   assert.deepEqual(external.calls,[...probe,'attach']);
-  assert.match(external.message,/Close DevTools/);
+  assert.match(external.message,/busy game tab/);
   assert.deepEqual((await run({navigated:true})).calls,['attach']);
 });
 
@@ -127,4 +131,77 @@ test('a restored meter rejects a different tab, origin or target type', async ()
   ];
   assert.deepEqual(await tryConnection(undefined, wrongTargets), []);
   assert.deepEqual(await tryConnection('https://example.org/', [{type: 'page', tabId: 17, url: game}]), []);
+});
+
+function launcher(states){
+  const calls=[],listeners=[];
+  let click;
+  const page=id=>'chrome-extension://poet/meter.html?tab='+id;
+  const runtime={id:'poet',getURL:name=>'chrome-extension://poet/'+name,
+    onMessage:{addListener:fn=>listeners.push(fn)},onInstalled:{addListener(){}},
+    getContexts:async()=>Object.keys(states).map(id=>({tabId:+id,frameId:0,documentUrl:page(states[id].gameTab)})),
+    async sendMessage({meterTabId:id,type}){
+      calls.push([type,id]);
+      if(type==='release-meter')return {released:true};
+      if(states[id].crashed)throw Error('No receiver');
+      if(states[id].hung)return new Promise(()=>{});
+      return states[id];
+    }};
+  const context=vm.createContext({URL,localBeta:true,clearTimeout,setTimeout:fn=>setTimeout(fn,10),
+    chrome:{runtime,action:{onClicked:{addListener:fn=>click=fn}},
+      tabs:{onUpdated:{addListener(){}},onRemoved:{addListener(){}},
+        async update(id){calls.push(['tab',id]);return {windowId:88}}},
+      windows:{get:async id=>({state:'minimized',id}),
+        async update(id,options){calls.push([options.state||'focus',id])},
+        async create({url}){calls.push(['create',url])}}}});
+  const load=name=>vm.runInContext(readFileSync(path.join(__dirname,'../IdleTK-Browser-Meter',name),'utf8'),context);
+  context.importScripts=name=>{if(name==='screen-reload.js')load(name)};
+  load('launch.js');
+  return {calls,open:()=>click({url:game,id:17}),handoff:()=>new Promise(resolve=>{
+    const sender={id:'poet',frameId:0,tab:{id:5},url:page(17)};
+    assert.ok(listeners.some(fn=>fn({type:'request-meter-handoff',gameTab:17},sender,resolve)));
+  })};
+}
+
+test('toolbar selects and restores the recording meter even behind a duplicate',async()=>{
+  const app=launcher({5:{gameTab:17,active:false},6:{gameTab:17,active:true},7:{gameTab:18,active:true}});
+  await app.open();
+  assert.deepEqual(app.calls,[['meter-state',5],['meter-state',6],['tab',6],['normal',88],['focus',88]]);
+});
+
+test('double click opens one replacement for crashed and hung windows',async()=>{
+  const app=launcher({5:{gameTab:17,crashed:true},6:{gameTab:17,hung:true}});
+  await Promise.all([app.open(),app.open()]);
+  assert.deepEqual(app.calls,[['meter-state',5],['meter-state',6],['create','chrome-extension://poet/meter.html?tab=17']]);
+});
+
+test('handoff only releases a responsive owner of this game, never the requester',async()=>{
+  const app=launcher({5:{gameTab:17,active:true},6:{gameTab:17,active:true},7:{gameTab:18,active:true},8:{gameTab:17,crashed:true}});
+  assert.equal((await app.handoff()).ok,true);
+  assert.deepEqual(app.calls,[['meter-state',6],['release-meter',6],['meter-state',8]]);
+  const busy=launcher({6:{gameTab:17,active:true,pending:true}});
+  assert.match((await busy.handoff()).error,/still connecting/);
+});
+
+test('handoff checkpoints before disconnect and preserves capture on storage failure',async()=>{
+  const calls=[],event={addListener(){}};
+  let saved=false,listener;
+  const ctx=vm.createContext({URLSearchParams,crypto,structuredClone,setTimeout,clearTimeout,location:{search:'?tab=17'},
+    document:{getElementById:()=>({})},window:{addEventListener(){}},
+    chrome:{tabs:{getCurrent:async()=>({id:6})},debugger:{onDetach:event,onEvent:event},
+      runtime:{id:'poet',onMessage:{addListener:fn=>listener=fn},async sendMessage(msg){
+        calls.push(msg.type);assert.equal(msg.rows[0].hunt,123);return saved;
+      }}}});
+  vm.runInContext(source,ctx);
+  await Promise.resolve();
+  ctx.finalCheckpointRows=()=>[{hunt:123}];
+  ctx.disconnect=async()=>calls.push('disconnect');
+  vm.runInContext('connected=ready=true',ctx);
+  const release=(expires=Date.now()+18000)=>new Promise(resolve=>listener({type:'release-meter',meterTabId:6,gameTab:17,expires},{id:'poet'},resolve));
+  assert.match((await release()).error,/still recording/);
+  assert.deepEqual(calls,['final-checkpoint']);
+  saved=true;
+  assert.match((await release(1)).error,/expired/);
+  assert.equal((await release()).released,true);
+  assert.deepEqual(calls,['final-checkpoint','final-checkpoint','disconnect']);
 });

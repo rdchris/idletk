@@ -1,6 +1,19 @@
 const tabId=Number(new URLSearchParams(location.search).get('tab'));
 const target={tabId}, tag='IdleTK meter '+crypto.randomUUID(), $=id=>document.getElementById(id);
-const cmd=(method,params={})=>chrome.debugger.sendCommand(target,method,params);
+async function withMeterTimeout(task,ms,message){
+  let timer;
+  try{
+    return await Promise.race([task,new Promise((_,reject)=>{
+      timer=setTimeout(()=>reject(Error(message)),ms);
+    })]);
+  }finally{clearTimeout(timer)}
+}
+function cmd(method,params={}){
+  const task=chrome.debugger.sendCommand(target,method,params);
+  if(!pending)return task;
+  // A stalled renderer must not hold Connect or Disconnect indefinitely.
+  return withMeterTimeout(task,connected?15000:1500,'IdleTK stopped responding. Try Connect again.');
+}
 // Runs in the game page on connection. A closed meter may have lost its
 // debugger before its cleanup command arrived, including on older releases.
 function removeStaleTrackers(){
@@ -157,6 +170,14 @@ chrome.debugger?.onEvent.addListener((t,method,p)=>{
   }
 });
 async function attachGameDebugger(){
+  // Two restored windows must not both try to reclaim the same attachment.
+  if(globalThis.navigator?.locks)return navigator.locks.request('poet-attach-'+tabId,{ifAvailable:true},lock=>{
+    if(!lock)throw Error('Another meter is connecting. Try Connect again in a moment.');
+    return attachOrRecover();
+  });
+  return attachOrRecover();
+}
+async function attachOrRecover(){
   const busy=/another debugger is already attached/i;
   for(let attempt=0;attempt<3;attempt++){
     // Recheck the destination on retries in case the game tab navigated.
@@ -170,20 +191,14 @@ async function attachGameDebugger(){
     await new Promise(resolve=>setTimeout(resolve,attempt?500:250));
     if(attempt===0)continue;
 
-    // A restored window can inherit an orphaned attachment. Only this
-    // extension's own session can answer a command sent through chrome.debugger.
-    try{await cmd('Runtime.getHeapUsage')}catch{continue}
-    const current=await chrome.tabs.getCurrent();
-    const contexts=await chrome.runtime.getContexts({contextTypes:['TAB']});
-    const meters=contexts.filter(c=>{
-      if(c.frameId!==0||!c.documentUrl)return false;
-      const page=new URL(c.documentUrl);
-      return page.origin+page.pathname===chrome.runtime.getURL('meter.html')&&Number(page.searchParams.get('tab'))===tabId;
-    });
-    if(meters.some(c=>c.tabId!==current?.id))throw Error('Use the other Poet companion window for this tab.');
-    if(meters.length===1)await chrome.debugger.detach(target).catch(()=>{});
+    status('Recovering the previous Poet companion connection…');
+    const handoff=await chrome.runtime.sendMessage({type:'request-meter-handoff',gameTab:tabId});
+    if(!handoff?.ok)throw Error(handoff?.error||'Could not contact Poet companion. Reload the extension and try again.');
+    // Chrome scopes detach to our extension ID and this target. An orphan
+    // can survive a crashed window even when Runtime commands no longer work.
+    await chrome.debugger.detach(target).catch(()=>{});
   }
-  throw Error('Close DevTools or disconnect the other debugger on the game tab, then click Connect.');
+  throw Error('Chrome still reports a busy game tab. Reload Poet companion in Extensions, then reconnect.');
 }
 async function connect(){
   if(connected||pending||updatePause)return;
@@ -301,9 +316,30 @@ async function pauseForExtensionUpdate(){
   }
   return updatePause;
 }
+async function releaseMeter(expires){
+  if(!Number.isFinite(expires)||Date.now()>expires)throw Error('Transfer expired. Try Connect again.');
+  if(pending||updatePause)throw Error('The previous meter is busy. Try Connect again in a moment.');
+  if(!connected)return {released:true};
+  const rows=structuredClone(finalCheckpointRows());
+  if(rows.length&&!await withMeterTimeout(chrome.runtime.sendMessage({type:'final-checkpoint',rows}),15000,
+      'Saving the previous hunt timed out. Try Connect again.')){
+    throw Error('The latest hunt could not be saved. The previous meter is still recording.');
+  }
+  if(Date.now()>expires)throw Error('Transfer expired. Try Connect again.');
+  await disconnect('Capture transferred to another Poet companion window.');
+  return {released:true};
+}
 chrome.tabs.getCurrent().then(meterTab=>{
   chrome.runtime.onMessage.addListener((message,sender,reply)=>{
     if(sender.id!==chrome.runtime.id || sender.tab || message?.meterTabId!==meterTab?.id)return;
+    if(message.type==='meter-state'){
+      reply({gameTab:tabId,active:connected||pending||Boolean(updatePause),pending});
+      return;
+    }
+    if(message.type==='release-meter'&&message.gameTab===tabId){
+      releaseMeter(message.expires).then(reply,error=>reply({error:error.message}));
+      return true;
+    }
     if(message.type==='pause-for-extension-update'){
       pauseForExtensionUpdate().then(reply,error=>reply({error:error.message}));
       return true;
