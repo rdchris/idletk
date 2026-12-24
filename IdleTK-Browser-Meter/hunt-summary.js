@@ -448,6 +448,8 @@ async function visitHuntSummaries(visit,capturedOnly=false,options={}){
     if(cached?.revision!==meta.revision){
       cached={revision:meta.revision,views:new Map()};
       cachedHuntSummaries.set(meta.id,cached);
+      // Segment maps include loadouts, loot and debuff histories.
+      if(cachedHuntSummaries.size>32)cachedHuntSummaries.delete(cachedHuntSummaries.keys().next().value);
     }
     if(!cached.views.has(capturedOnly)){
       const hunt=newHuntSummary(meta.id);

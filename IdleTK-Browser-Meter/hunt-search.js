@@ -680,12 +680,36 @@ function renderRecentComparison(){
 
   }
 }
-async function refreshHuntArchive(){
-  const request=++archiveRequest,entries=[],recentVisible=!$('recent-hunts').hidden;
+// The completion checkpoint, review and navigation can all request the same scan.
+let archiveRefresh=null;
+function refreshHuntArchive(){
+  archiveRequest++;
+  if(!archiveRefresh){
+    archiveRefresh=Promise.resolve().then(async()=>{
+      try{
+        let request;
+        do{
+          request=archiveRequest;
+          await readHuntArchive(request);
+        }while(request!==archiveRequest);
+      }finally{archiveRefresh=null}
+    });
+  }
+  return archiveRefresh;
+}
+async function readHuntArchive(request){
+  const entries=[],sprites=new Map(),recentVisible=!$('recent-hunts').hidden;
   const leaders=[];
   await visitHuntSummaries((hunt,segments)=>{
+    if(request!==archiveRequest)return;
     let entry=archiveEntries.get(hunt);
     if(!entry){entry=huntArchiveEntry(hunt,segments);archiveEntries.set(hunt,entry)}
+    for(const member of entry.roster){
+      if(!member.portrait)continue;
+      const shared=sprites.get(member.portrait);
+      if(shared)member.portrait=shared;
+      else sprites.set(member.portrait,member.portrait);
+    }
     entries.push(entry);
     if(recentVisible){
       const leader=huntBoardEntry(hunt);

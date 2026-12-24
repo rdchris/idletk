@@ -1,7 +1,6 @@
 // IndexedDB is local to this extension and this Chrome profile.
 let databasePromise;
 const compactArchiveStores=['huntEvidence','huntRevisions'];
-const compactEvidenceCache=new Map();
 const widgetOverkillPrefix='ledger-widget-hide-overkill-';
 const overkillPreference='ledger-hide-overkill';
 let hideOverkill=globalThis.localStorage?.getItem(overkillPreference)==='true';
@@ -85,7 +84,7 @@ function archiveDB(){
       if(needsEvidence)rebuildCompactEvidence(req.transaction,runs);
     };
     req.onsuccess=()=>{
-      req.result.onversionchange=()=>{req.result.close();databasePromise=null;compactEvidenceCache.clear()};
+      req.result.onversionchange=()=>{req.result.close();databasePromise=null};
       if(typeof backfillHuntTargeting==='function'){
         backfillHuntTargeting(req.result).then(()=>resolve(req.result),err=>{req.result.close();databasePromise=null;reject(err)});
       }else resolve(req.result);
@@ -347,36 +346,41 @@ function trackCompactChanges(tx,queue){
 
 async function visitCompactEvidenceHunts(visit,{includeExcluded=false,ids,effective=hideOverkill}={}){
   const db=await archiveDB();
-  const snapshot=await new Promise((resolve,reject)=>{
-    const tx=db.transaction(compactArchiveStores,'readonly'),store=tx.objectStore('huntEvidence');
-    const revisions=tx.objectStore('huntRevisions');
-    const result=[];
-    tx.oncomplete=()=>resolve(result);tx.onabort=()=>reject(tx.error||Error('Archive read cancelled'));
-    function load(meta){
-      if(!meta||(meta.excluded&&!includeExcluded))return;
-      const item={meta};
-      result.push(item);
-      const cached=compactEvidenceCache.get(meta.id);
-      if(cached?.revision===meta.revision)item.rows=cached.rows;
-      else{
-        const query=store.get(meta.id);
-        query.onsuccess=()=>{item.rows=query.result?.rows||[]};
-      }
+  // Keep one consistent transaction, but release each hunt's detailed rows
+  // before reading the next. Never queue a get for the entire archive at once.
+  await new Promise((resolve,reject)=>{
+    const tx=db.transaction(compactArchiveStores,'readonly');
+    const store=tx.objectStore('huntEvidence'),revisions=tx.objectStore('huntRevisions');
+    tx.oncomplete=()=>resolve();
+    tx.onabort=()=>reject(tx.error||Error('Archive read cancelled'));
+    function load(meta,next){
+      if(!meta||(meta.excluded&&!includeExcluded)){next();return}
+      const query=store.get(meta.id);
+      query.onsuccess=()=>{
+        try{
+          const rows=query.result?.rows||[];
+          visit(effective?rows.map(effectiveRun):rows,effective?{...meta,revision:meta.revision+'-effective'}:meta);
+          next();
+        }catch(error){reject(error);tx.abort()}
+      };
     }
     if(ids){
-      for(const id of new Set(ids)){
-        const query=revisions.get(id);
-        query.onsuccess=()=>load(query.result);
+      const keys=new Set(ids).values();
+      function next(){
+        const key=keys.next();
+        if(key.done)return;
+        const query=revisions.get(key.value);
+        query.onsuccess=()=>load(query.result,next);
       }
+      next();
     }else{
-      const query=revisions.getAll();
-      query.onsuccess=()=>query.result.forEach(load);
+      const query=revisions.openCursor();
+      query.onsuccess=()=>{
+        const cursor=query.result;
+        if(cursor)load(cursor.value,()=>cursor.continue());
+      };
     }
   });
-  for(const {meta,rows} of snapshot){
-    compactEvidenceCache.set(meta.id,{revision:meta.revision,rows});
-    visit(effective?rows.map(effectiveRun):rows,effective?{...meta,revision:meta.revision+'-effective'}:meta);
-  }
 }
 function isDragonSix(cave){
   return /^dragon[ _]*6$/i.test(String(cave||'').trim());

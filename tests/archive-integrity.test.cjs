@@ -148,3 +148,37 @@ test('restoring actor rows publishes the latest complete batch and retains parti
   assert.equal(reviews.has('tier-receipt:disconnected'), false);
   assert.equal((await context.readTierCycle()).count, 12);
 });
+
+test('archive scan consumes each hunt before requesting another and respects exclusions',async()=>{
+  const context=vm.createContext({}),events=[];
+  load(context,'database.js');
+  const revisions=[{id:'a'},{id:'b',excluded:true},{id:'c'}];
+  context.archiveDB=async()=>({transaction(){
+    const tx={objectStore:name=>name==='huntRevisions'?{
+      openCursor(){
+        let index=0;
+        const request={};
+        function advance(){
+          queueMicrotask(()=>{
+            const value=revisions[index++];
+            request.result=value?{value,continue:advance}:null;
+            request.onsuccess();
+            if(!value)tx.oncomplete();
+          });
+        }
+        advance();
+        return request;
+      }
+    }:{
+      get(id){
+        events.push('read '+id);
+        const request={result:{rows:[{hunt:id}]}};
+        queueMicrotask(()=>request.onsuccess());
+        return request;
+      }
+    }};
+    return tx;
+  }});
+  await context.visitCompactEvidenceHunts(rows=>events.push('visit '+rows[0].hunt));
+  assert.deepEqual(events,['read a','visit a','read c','visit c']);
+});

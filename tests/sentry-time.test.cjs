@@ -200,3 +200,25 @@ test('carousel stops share a hunt across laps and finalize on leaving either cav
     assert.notEqual(visit('dragon'),visit('tiger'));
   }
 });
+
+test('Store Room return saves the hunt once even with a stale sentry return map',async()=>{
+  const ctx=meter({persist:true}),saved=[],opened=[];
+  ctx.writeRuns=async rows=>saved.push(...rows);
+  ctx.recordProfiles=async()=>{};
+  ctx.saveHuntReview=async()=>{};
+  ctx.showCompletedHunt=id=>opened.push(id);
+  const roster=[{name:'Sonia',role:'Player'}];
+  ctx.receiveRoom({room:'guard|sheep',name:'Sonia',roster,bags:[]},
+    {cave:'sheep',title:'Sheep 6',name:'Sentry Room',sentry:true});
+  ctx.now=965000;
+  const map='TK002988',name='Kugnae Palace Store Room';
+  const info=ctx.gameRoomInfo({_mapId:map,_sentryReturnMapId:'sheep'},
+    {[map]:{safe:true,zoneName:name},sheep:{caveSystem:'sheep'}},{sheep:{maps:['sheep']}});
+  assert.equal(info.cave,'');
+  for(let i=0;i<3;i++)ctx.receiveRoom({room:map+'|',name:'Sonia',roster,bags:[]},info);
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(saved.length,1);
+  assert.equal(saved[0].huntComplete,true);
+  assert.equal(saved[0].duration,965000);
+  assert.deepEqual(opened,[saved[0].hunt]);
+});

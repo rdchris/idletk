@@ -1029,3 +1029,23 @@ test('member share legend follows the sprite order and skips incomplete or zero-
   assert.deepEqual(panel.children[0].lastElementChild.children.map(item=>item.textContent),
     ['Sonia 30.0%','Beck 70.0%','Ari 0.0%']);
 });
+
+test('completion, checkpoint and review refreshes never scan the archive concurrently',async()=>{
+  const {env,$}=view();
+  $('recent-hunts').hidden=false;
+  let scans=0,active=0,peak=0,release;
+  const blocked=new Promise(resolve=>{release=resolve});
+  env.visitHuntSummaries=async()=>{
+    scans++;
+    peak=Math.max(peak,++active);
+    await blocked;
+    active--;
+  };
+  const first=env.refreshHuntArchive();
+  await new Promise(resolve=>setImmediate(resolve));
+  const pending=[env.refreshHuntArchive(),env.refreshHuntArchive()];
+  release();
+  await Promise.all([first,...pending]);
+  assert.equal(peak,1);
+  assert.equal(scans,2);
+});
