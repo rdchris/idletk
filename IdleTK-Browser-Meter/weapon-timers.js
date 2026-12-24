@@ -90,10 +90,7 @@ function weaponTimerCard(row) {
   card.title=row.owner+' · '+row.slot+' · '+weapon.label;
   const sprite=rankElement('span','weaponTimerArt');
   const icon=weapon.icon||(row.key && rankWeapon(row.key).icon);
-  if (icon) {
-    const img=document.createElement('img');
-    img.alt='';img.src='weapon-icons/'+icon+'.png';sprite.append(img);
-  } else sprite.append(lootIcon(null,row.item));
+  sprite.append(weaponImage(weapon,icon));
   const body=rankElement('div','weaponTimerBody');
   body.append(rankElement('small','',row.owner+' · '+row.slot),rankElement('strong','',weapon.label));
   body.append(rankElement('span'),rankElement('b','weaponTimerStatus'));
@@ -199,11 +196,11 @@ function partyWeaponSummary(party,rows){
   return [...summary,...slots];
 }
 
-function loadoutWeaponLine({owner,slot,label,hasTimer,icon},member){
+function loadoutWeaponLine({owner,slot,label,hasTimer,icon,item},member){
   const line=rankElement('span','arcWeapon');
   line.toggleAttribute('data-has-timer',!!hasTimer);
   line.title=owner+' · '+slot+' · '+label;
-  if(!hasTimer&&(icon||member)){
+  if(!hasTimer){
     const art=member?rankElement('span','loadoutWeaponIcons'):line;
     if(member){
       const portrait=rankElement('img','loadoutFace');
@@ -211,10 +208,7 @@ function loadoutWeaponLine({owner,slot,label,hasTimer,icon},member){
       updateLoadoutFace(portrait,owner,member);
       art.append(portrait);
     }
-    if(icon){
-      const image=document.createElement('img');
-      image.alt='';image.src='weapon-icons/'+icon+'.png';art.append(image);
-    }
+    art.append(weaponImage(rankWeapon(item),icon));
     if(member)line.append(art);
   }
   const description=member?rankElement('span','loadoutWeaponLabel'):line;
@@ -253,12 +247,8 @@ function minimalLoadoutMember(member){
   for(const {item,icon,slot,label} of weapons){
     const equipped=rankElement('span','loadoutWeapon');
     equipped.title=slot+' · '+label;
-    const graphic=icon?document.createElement('img'):lootIcon(null,item);
+    const graphic=weaponImage(rankWeapon(item),icon);
     graphic.alt=label;
-    if(icon){
-      graphic.onerror=()=>{graphic.hidden=true};
-      graphic.src='weapon-icons/'+icon+'.png';
-    }
     equipped.append(graphic,rankElement('span','loadoutWeaponName',label));
     line.append(equipped);
   }

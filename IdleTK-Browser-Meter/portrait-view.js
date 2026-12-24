@@ -34,10 +34,10 @@ function soniaBagBadge(items,source='Recorded bag'){
   for(const item of items?.length?items:[items?'':null]){
     const weapon=item?rankWeapon(item):null;
     const row=document.createElement('span');row.className='bagItem';
-    if(weapon?.icon){
-      const sprite=document.createElement('img');
-      sprite.className='bagWeapon';sprite.src='weapon-icons/'+weapon.icon+'.png';sprite.alt='';
-      sprite.loading='lazy';sprite.onerror=()=>sprite.remove();row.append(sprite);
+    if(weapon){
+      const sprite=weaponImage(weapon);
+      sprite.className='bagWeapon';
+      row.append(sprite);
     }
     const label=weapon?.label||(item===null?'Unrecorded':'No active relic');
     const name=document.createElement('span');name.className='bagItemLabel';name.textContent=label;

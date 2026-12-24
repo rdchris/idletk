@@ -9,7 +9,19 @@ function rankWeapon(item){
   const name=rankWeaponNames.get(base)||title(base);
   const forge=plus||'+'.repeat(p?.length||0);
   const rank=[title(edition).trim(),forge].filter(Boolean).join(' ');
-  return {label:title(edition)+name+forge,name,rank,icon:rankWeaponNames.has(base)?base:null};
+  return {label:title(edition)+name+forge,name,rank,base,icon:rankWeaponNames.has(base)?base:null};
+}
+
+// New relics can appear in captures before their art ships with the meter.
+// Keep the edition in the label, and share one inventory lookup per weapon family.
+function weaponImage(weapon,icon=weapon.icon){
+  if(!icon)return lootIcon(null,weapon.base);
+  const image=document.createElement('img');
+  image.alt='';
+  image.loading='lazy';
+  image.onerror=()=>image.remove();
+  image.src='weapon-icons/'+icon+'.png';
+  return image;
 }
 
 function rankElement(tag,className,text){

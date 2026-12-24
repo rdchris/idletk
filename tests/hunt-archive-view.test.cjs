@@ -252,6 +252,50 @@ test('Recent hunts shows the bag recorded for each party while the reports are c
   assert.deepEqual(labels,[['Ee San Spectral leaf+','Winter scepter'],['No active relic'],['Unrecorded']]);
 });
 
+test('Sonia shows both relic icons in either order and shares inventory art across editions',async()=>{
+  const {env}=view(),requests=[];
+  env.chrome={storage:{local:{get:async()=>({}),set:async()=>{}}}};
+  const png='data:image/png;base64,AAAA';
+  env.readGameLootIcon=async id=>{requests.push(id);return png};
+  const bag=items=>env.soniaBagBadge(items).children[0].children.map(row=>row.children[0]);
+  const first=bag(['sa_san_winter_scepter','sa_san_holy_sword']);
+  const second=bag(['holy_sword_ppp','winter_scepter']);
+  const copies=bag(['holy_sword','holy_sword']);
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.deepEqual(requests,['holy_sword']);
+  assert.notEqual(copies[0],copies[1]);
+  for(const [winter,holy] of [first,second.reverse()]){
+    assert.equal(winter.src,'weapon-icons/winter_scepter.png');
+    assert.equal(holy.src,png);
+    holy.onload();
+    assert.equal(holy.hidden,false);
+    assert.equal(holy.className,'bagWeapon');
+  }
+  assert.deepEqual(copies.map(img=>img.src),[png,png]);
+});
+
+test('live timer, normal and minimal loadouts resolve the same second relic',()=>{
+  const {env}=view();
+  env.rosterClassIcon=()=>'poet.png';
+  env.MutationObserver=class{observe(){}};
+  env.setInterval=()=>{};
+  const create=env.document.createElement;
+  env.document.createElement=tag=>({...create(tag),toggleAttribute(){}});
+  vm.runInContext(fs.readFileSync('IdleTK-Browser-Meter/weapon-timers.js','utf8'),env);
+  const player={name:'Sonia',role:'Player',item:'dark_staff',
+    bagReading:'["sa_san_winter_scepter","sa_san_holy_sword"]'};
+  const weapons=env.partyWeaponSummary([player],[]);
+  const holy=weapons[2];
+  assert.equal(holy.slot,'Bag 2');
+  const minimal=env.minimalLoadoutMember({...player,weapons});
+  assert.equal(minimal.children[3].children[0].src,'weapon-icons/winter_scepter.png');
+  for(const image of [minimal.children[4].children[0],
+    env.loadoutWeaponLine(holy,player).children[0].children[1],
+    env.weaponTimerCard(holy).children[1].children[0]]){
+    assert.equal(image.dataset.lootItemId,'holy_sword');
+  }
+});
+
 test('poet max mana uses equipped capacity and keeps changes across a hunt',()=>{
   const {env}=view();
   const range=env.recordedPoetMana([{mana:{mean:160,cap:11400000}},
