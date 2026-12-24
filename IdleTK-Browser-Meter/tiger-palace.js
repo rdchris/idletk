@@ -16,7 +16,7 @@ function makePalaceReader(){
       frame.names=[...new Set(bosses.map(m=>m.type.label).filter(Boolean))];
       frame.hp=bosses.length?bosses.reduce((n,m)=>n+(m.alive?Math.max(0,m.currentHp):0),0):null;
     }else{
-      frame.boss=!!target?.type?.isBoss&&tower.mobs?.includes(target)===true;
+      frame.boss=target&&tower.mobs?.includes(target)?!!target.type?.isBoss:null;
     }
     return JSON.stringify(frame);
   };
@@ -31,13 +31,13 @@ function endPalaceAttempt(){
 }
 
 function palaceAttempt(frame){
-  const key=generation+'-'+frame.id;
+  const key=[typeof huntId==='undefined'?'':huntId,generation,frame.id,frame.floor].join('-');
   let floor=palaceAttempts.get(key);
   if(!floor){
     endPalaceAttempt();
-    floor={key,number:frame.floor,members:new Map(),bossStart:null,last:frame.at,unknown:0};
+    floor={key,number:frame.floor,members:new Map(),bossStart:null,last:frame.at,unknown:0,sequence:0};
     palaceAttempts.set(key,floor);
-    // The picker is a live history, separate from archived hunts.
+    // Saved attempts live on the hunt rows. Keep only a bounded live picker.
     if(palaceAttempts.size>100){
       const oldest=palaceAttempts.values().next().value;
       oldest.option?.remove();
@@ -47,6 +47,21 @@ function palaceAttempt(frame){
     palaceVisible=true;
   }
   if(frame.at>=floor.last){
+    const fighting=['trash','boss','hold'].includes(frame.phase);
+    const finished=['clear','failed'].includes(frame.phase);
+    if(fighting)floor.start??=frame.at;
+    if(floor.start!=null&&!floor.result&&(fighting||finished)){
+      floor.end=frame.at;
+      if(floor.phase==='boss')floor.bossEnd=frame.at;
+      if(finished)floor.result=frame.phase;
+      if(typeof segmentFloors!=='undefined'){
+        segmentFloors.set(key,floor);
+        if(finished){
+          revision++;
+          queueMicrotask(flushJournal);
+        }
+      }
+    }
     floor.phase=frame.phase;
     floor.mode=frame.mode;
     floor.last=frame.at;
@@ -66,12 +81,22 @@ function palaceAttempt(frame){
       }
     }
   }
+  floor.sequence++;
   return floor;
 }
 
 function palaceMember(floor,name){
-  if(!floor.members.has(name))floor.members.set(name,{name,damage:0,boss:0});
+  if(!floor.members.has(name))floor.members.set(name,{name,damage:0,boss:0,phaseDamage:0,unverified:0});
   return floor.members.get(name);
+}
+
+// Cumulative per attempt. A loadout change can split one attempt across rows.
+// Copy scalars only so checkpoints never retain picker options or live maps.
+function palaceCheckpoint(floor){
+  return {key:floor.key,number:floor.number,start:floor.start,end:floor.end,sequence:floor.sequence,
+    result:floor.result,mode:floor.mode,kind:floor.kind,names:floor.names?.slice(),
+    bossMs:floor.bossStart==null?null:floor.bossEnd-floor.bossStart,
+    members:Array.from(floor.members.values(),member=>({...member}))};
 }
 
 function observePalaceRoom(info,roster){
@@ -85,10 +110,16 @@ function observePalaceRoom(info,roster){
 function recordPalaceHit(frame,rows,verified){
   if(!['trash','boss','hold'].includes(frame.phase))return;
   const floor=palaceAttempt(frame);
+  if(floor.result)return;
   for(const row of rows){
     const member=palaceMember(floor,row.actor);
+    const known=verified&&typeof frame.boss==='boolean'&&Number.isFinite(row.effectiveAmount);
     member.damage+=row.amount;
-    if(!verified)floor.unknown+=row.amount;
+    if(frame.phase==='boss'){
+      member.phaseDamage+=row.amount;
+      if(!known)member.unverified+=row.amount;
+    }
+    if(!known)floor.unknown+=row.amount;
     else if(frame.boss)member.boss+=row.effectiveAmount;
   }
 }

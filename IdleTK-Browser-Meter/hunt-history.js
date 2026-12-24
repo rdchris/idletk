@@ -86,10 +86,65 @@ function archivedShareCharts(party,selectActor,selectSkill,onBack,whole){
     for(const button of legend.querySelectorAll('button'))if(member)button.setAttribute('aria-pressed',String(button.dataset.name===name));
   }};
 }
+function palaceRates(floor){
+  const ms=floor.end-floor.start;
+  const rate=(damage,time)=>time>0&&Number.isFinite(damage)?damage*1000/time:null;
+  const members=floor.members.slice().sort((a,b)=>b.damage-a.damage);
+  const total={name:'Party',damage:0,boss:0,phaseDamage:0,unverified:0};
+  for(const member of members){
+    for(const key of ['damage','boss','phaseDamage','unverified'])total[key]+=member[key];
+  }
+  return [total,...members].map(m=>({...m,dps:rate(m.damage,ms),
+    bossDps:m.unverified&&!m.boss?null:rate(m.boss,floor.bossMs),
+    phaseDps:rate(m.phaseDamage,floor.bossMs)}));
+}
+
+function renderPalaceHistory(box,attempts){
+  const panel=lineupElement(box,'section','reportViewPanel palaceHistory');
+  lineupElement(panel,'h3','','Tiger’s Steps · Floor history');
+  if(!attempts.size){
+    lineupElement(panel,'p','','This capture has no saved floor observations. Room names alone cannot identify tower floors or retries.');
+    return;
+  }
+  lineupElement(panel,'p','','Floor DPS uses captured time and credited damage, including support. Boss DPS counts verified HP damage to bosses only. Phase DPS includes all targets during the boss fight. A dash means unavailable.');
+  const seconds=ms=>(ms/1000).toLocaleString(undefined,{maximumFractionDigits:2})+'s';
+  const counts=new Map();
+  for(const floor of [...attempts.values()].sort((a,b)=>a.start-b.start)){
+    const attempt=(counts.get(floor.number)||0)+1;
+    counts.set(floor.number,attempt);
+    const rows=palaceRates(floor),party=rows[0],boss=floor.bossMs!=null;
+    const detail=lineupElement(panel,'details','palaceFloor');
+    const title=lineupElement(detail,'summary');
+    const result=floor.result==='clear'?'Cleared':floor.result==='failed'?'Failed':'Partial';
+    lineupElement(title,'strong','', 'Floor '+floor.number+(attempt>1?' · Attempt '+attempt:''));
+    lineupElement(title,'span','',[result,seconds(floor.end-floor.start),archiveNumber(party.dps)+' DPS'].join(' · '));
+    const bossRate=m=>archiveNumber(m.bossDps)+(m.unverified&&m.bossDps!=null?'*':'');
+    if(boss)lineupElement(title,'span','palaceBoss',bossRate(party)+' boss DPS');
+    detail.ontoggle=()=>{
+      if(!detail.open||detail.children.length>1)return;
+      const note=[new Date(floor.start).toLocaleTimeString(),floor.mode];
+      if(boss)note.push((floor.names?.join(', ')||'Boss phase')+' · '+seconds(floor.bossMs));
+      lineupElement(detail,'p','',note.filter(Boolean).join(' · '));
+      const headers=['Member','Floor damage','Floor DPS'];
+      if(boss)headers.push('Boss damage','Boss DPS','Phase DPS');
+      const wrap=lineupElement(detail,'div','palaceTable');
+      metricTable(wrap,headers,rows.map(m=>{
+        const cells=[m.name,archiveNumber(m.damage),archiveNumber(m.dps)];
+        if(boss)cells.push(m.unverified&&!m.boss?'—':archiveNumber(m.boss)+(m.unverified?'*':''),bossRate(m),archiveNumber(m.phaseDps));
+        return cells;
+      }),{skip:headers.map((_,i)=>i)});
+      if(party.unverified)lineupElement(detail,'p','',archiveNumber(party.unverified)+' damage during the boss phase could not be verified. * Partial boss totals exclude those hits.');
+    };
+    detail.open=counts.size===1&&attempt===1;
+  }
+}
+
 async function showHunt(id,{actor}={}){
   const selection=archiveHuntDetail={id,actor,effective:hideOverkill};
   let legacySplit=false,legacyTiming=false;
   const targetReadings=new Map();
+  const palaceFloors=new Map();
+  let palace=false;
   const token=++detailVersion,situations=new Map(),actors=new Map(),segments=new Map(),wayfare=new Map(),db=await archiveDB();
   await new Promise((resolve,reject)=>{
     const q=db.transaction('runs').objectStore('runs').index('hunt').openCursor(IDBKeyRange.only(id));
@@ -97,6 +152,8 @@ async function showHunt(id,{actor}={}){
       const c=q.result;if(!c){resolve();return}const r=displayRun(archiveEvidenceRun(c.value),selection.effective);legacySplit||=!Number.isFinite(r.supportDamage)&&!Number.isFinite(r.contributed);
       legacyTiming||=r.sentryDamageUnavailable===true;
       addTargetReading(targetReadings,r);
+      palace||=isPalaceRun(r);
+      collectPalaceFloors(palaceFloors,r.palaceFloors);
       const key=r.segment||(r.source==='Capture'?r.id.slice(0,-(r.actor.length+1)):id);
       addReportSegment(segments,key,r);addMemberSituation(situations,r,key);
       const setting=wayfareSetting(r);
@@ -164,6 +221,7 @@ async function showHunt(id,{actor}={}){
   }
   const mana=lineupElement(overview,'p','huntReportMana',mp);
   mana.setAttribute('data-view-detail','');
+  if(palace||palaceFloors.size)renderPalaceHistory(box,palaceFloors);
   const lootBox=lineupElement(box,'section','reportViewPanel');
   lootBox.id='reportLootPanel';
   mountArchivePanelView(lootBox,{heading:lineupElement(lootBox,'h3','','Loot'),icon:'icons/amber.png'});

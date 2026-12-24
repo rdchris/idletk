@@ -176,6 +176,24 @@ function richerDamageCheckpoint(a,b){
   const aHealth=Object.hasOwn(a,'effectiveDamage'),bHealth=Object.hasOwn(b,'effectiveDamage');
   return aHealth===bHealth?null:aHealth?a:b;
 }
+// Floor totals span loadout segments. Never sum multiple versions of one attempt.
+function collectPalaceFloors(attempts,floors){
+  if(!Array.isArray(floors))return;
+  for(const floor of floors){
+    if(!floor?.key||!Number.isInteger(floor.number)||!Number.isFinite(floor.start)||
+       !Number.isFinite(floor.end)||!Array.isArray(floor.members))continue;
+    const prior=attempts.get(floor.key);
+    if(!prior||floor.sequence>prior.sequence)attempts.set(floor.key,floor);
+  }
+}
+function mergePalaceFloors(kept,other){
+  if(!other)return kept;
+  if(!kept)return other;
+  const attempts=new Map();
+  collectPalaceFloors(attempts,kept);
+  collectPalaceFloors(attempts,other);
+  return attempts.size===kept.length&&kept.every(f=>attempts.get(f?.key)===f)?kept:[...attempts.values()];
+}
 function mergeRunCheckpoint(old,row,restoring){
   if(!old)return row;
   // Elapsed time grows within a captured segment. A close and a periodic save
@@ -190,9 +208,11 @@ function mergeRunCheckpoint(old,row,restoring){
   const weaponBuffs=fullestDebuffCheckpoint(kept.weaponBuffs,other.weaponBuffs);
   const weaponRest=fullestWeaponRestCheckpoint(kept.weaponRest,other.weaponRest);
   const weaponStats=sameIntervalWeaponStats(kept,other);
+  const palaceFloors=mergePalaceFloors(kept.palaceFloors,other.palaceFloors);
   if(kept===old&&targetingNote===old.targetingNote&&targetRules===old.targetRules&&mobDebuffs===old.mobDebuffs&&weaponBuffs===old.weaponBuffs&&weaponRest===old.weaponRest&&weaponStats===old.weaponStats&&(!row.finished||old.finished)&&(!row.huntComplete||old.huntComplete)&&
-    (!cappedHuntXp(row)||cappedHuntXp(old))&&(!row.xpCap||old.xpCap)&&(!row.trial||old.trial)&&(!row.endXpBar||old.endXpBar)&&(!isPalaceRun(row)||isPalaceRun(old)))return old;
+    palaceFloors===old.palaceFloors&&(!cappedHuntXp(row)||cappedHuntXp(old))&&(!row.xpCap||old.xpCap)&&(!row.trial||old.trial)&&(!row.endXpBar||old.endXpBar)&&(!isPalaceRun(row)||isPalaceRun(old)))return old;
   return {...kept,finished:old.finished||row.finished,huntComplete:old.huntComplete||row.huntComplete,
+    ...(palaceFloors&&{palaceFloors}),
     ...(mobDebuffs&&{mobDebuffs}),
     ...(weaponBuffs&&{weaponBuffs}),
     ...(weaponRest&&{weaponRest}),

@@ -283,6 +283,8 @@ The detailed comparison uses the most recent qualifying hunt. It names incoming 
 
 Tiger Palace (the Tiger’s Steps tower floors) is archived for inspection. An entire hunt containing a palace segment is excluded from the evidence used for tiers, records, comparisons, and post-hunt advice.
 
+In Archived Hunts, open Tiger Palace and select a hunt. Expand a floor under Tiger’s Steps to see each party member’s recorded damage and DPS. Each retry has its own entry. Floor time covers observed combat phases and stops at the first clear or failure reading. Joining mid-floor gives only the observed interval. Boss DPS uses verified boss HP damage across the observed boss phase. Phase DPS includes all targets during that phase. An asterisk marks incomplete boss attribution. Floor history is available for new captures starting with 1.74.324.
+
 Private GitHub hunt sync
 Open Settings, then Backups & Sync and Private GitHub hunt sync. Connect each Chrome profile with a
 fine-grained token for Sonia’s private archive, rdchris/idletk-sonia-hunts. The meter merges existing

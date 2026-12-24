@@ -6,6 +6,7 @@ let tracksRawGold=false,segmentRawGold=null,huntRawGold=null,huntAmbers=null;
 let tracksGatheredGold=false,segmentGatheredGold=null,huntGatheredGold=null;
 let segmentAmberTypes={},huntAmberTypes={};
 const segmentLootDrops=new Map();
+const segmentFloors=new Map();
 let tracksVitaFood=false;
 let combatMs=0,lastCombat=null,loadoutSignature='',bagObservation=null;
 let previousDebuffFrame=null,segmentDebuffs=null,segmentWeaponBuffs=null,segmentXpProgress=null;
@@ -166,7 +167,7 @@ function observeBoundary(room,stamp,time,info){
     activeCave=cave;
     if(enteringHunt && globalThis.localStorage?.getItem('ledger-live-on-hunt-start')==='true')selectView('live');
   }
-  if(context&&room!==context)rotateSegment(time);
+  if(context&&(room!==context||segmentFloors.size>=16))rotateSegment(time);
   return time;
 }
 function recordKillEvent(kind,room,amount,detail,cave){
@@ -474,6 +475,7 @@ function segmentRecords(time){
   if(!context)return [];
   const lootDrops=[...segmentLootDrops.values()].map(drop=>({...drop}));
   return [...bench].map(([actor,b],index)=>sentryArchiveRun({
+    ...(!index&&segmentFloors.size&&{palace:true,palaceFloors:[...segmentFloors.values()].map(palaceCheckpoint)}),
     ...(!index&&huntXpCapped&&{xpCapped:true}),
     ...(!index&&segmentXpCap&&{xpCap:segmentXpCap}),
     ...(!index&&segmentDebuffs&&{mobDebuffs:debuffCheckpoint()}),
@@ -510,14 +512,17 @@ function rotateSegment(time,finished=false,complete=false){
   if(records.length)segmentXpCap=undefined;
   segmentDebuffs=null;segmentWeaponBuffs=null;previousDebuffFrame=null;
   segmentAmberTypes={};segmentLootDrops.clear();
+  segmentFloors.clear();
   segmentTargetRules=undefined;
   // A room or loadout change preserves the last level reading until the next observation.
   const player=segmentXpProgress?.player;
   segmentXpProgress=!finished&&player?{buckets:new Map(),player,at:Math.floor(started+time)}:null;
   bench.clear();heldControl='';heldVita=null;segmentKills=0;segmentAmbers=0;segmentRawGold=tracksRawGold?0:null;segmentGatheredGold=tracksGatheredGold?0:null;combatMs=0;lastCombat=null;loadoutSignature='';bagObservation=null;segmentXp=0;segmentCharmXp=0;mana=null;poetManaRange=null;partySize=0;partyMode=undefined;context='';lineup='';began=time;segmentId=crypto.randomUUID();revision++;if(finished||pendingSegments.size>=8)flushJournal();
 }
+let flushRequested=false;
 async function flushJournal(){
-  if(busy||(!pendingSegments.size&&written===revision))return;
+  if(busy){flushRequested=true;return}
+  if(!pendingSegments.size&&written===revision)return;
   busy=true;const version=revision,ids=[...pendingSegments.keys()];
   try{
     const current=segmentRecords(elapsed());
@@ -536,7 +541,11 @@ async function flushJournal(){
     if(last)journalFeedback(last.huntComplete?'Completed hunt saved on this device.':
       'Partial hunt saved on this device. Recent Hunts shows completed runs.',last.hunt);
     else if(records.length)journalFeedback('Saved on this device · '+new Date().toLocaleTimeString());
-  }catch(e){journalError(e)}finally{busy=false;if(pendingSegments.size&&revision!==version)queueMicrotask(flushJournal)}
+  }catch(e){journalError(e)}finally{
+    busy=false;
+    if((pendingSegments.size||flushRequested)&&revision!==version)queueMicrotask(flushJournal);
+    flushRequested=false;
+  }
 }
 function journalStop(complete=false){
   const time=elapsed();

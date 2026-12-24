@@ -173,13 +173,16 @@ chrome.debugger?.onEvent.addListener((t,method,p)=>{
         actor:hit.poet,amount:base.amount,target:hit.target,skill:'Skill support · Retribution',buffKey:retributionKey,support:true});
       rows[0]={...base,rawAmount:base.rawAmount??base.amount,amount:0};
     }
+    let palaceFrame,verified;
     if(hit.side==='Outgoing'){
       const hp=verifiedHitHealth(plan.healthSites,health[0],health[1],frames,scriptId);
       allocateEffectiveDamage(rows,hp,hit.amount);
-      if(health[2])recordPalaceHit(JSON.parse(health[2]),rows,hp!==null);
+      if(health[2]){palaceFrame=JSON.parse(health[2]);verified=hp!==null}
     }
     for(const row of rows){
       if(journalHit(row)===false)continue;
+      // The first hit can change rooms and close the preceding journal segment.
+      if(palaceFrame)recordPalaceHit(palaceFrame,[row],verified);
       remember(row);
       if(row.buffKey)recordBuff(row.actor,row.buffKey,row.amount,false,0,row.effectiveAmount);
       // The cast report also describes forced weapon hits. Their DPS credit belongs to the weapon owner.

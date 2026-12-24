@@ -67,6 +67,29 @@ function view(preferences = new Map()) {
   return {env, $, channels, capture};
 }
 
+test('archived Tiger’s Steps shows attempt, member and boss results without invented legacy values',()=>{
+  const {env,$}=view(),tables=[];
+  env.metricTable=(_,headers,rows)=>tables.push({headers,rows});
+  const floor={number:185,start:1000,end:11000,result:'failed',bossMs:5000,names:['Guardian'],
+    members:[{name:'Sonia',damage:1200,boss:200,phaseDamage:400,unverified:100}]};
+  env.renderPalaceHistory($('report'),new Map([[1,floor],[2,{...floor,start:13000,end:13000,bossMs:null,result:null}]]));
+  const [, ,first,retry]=$('report').children[0].children;
+  assert.equal(first.open,true);
+  assert.match(retry.children[0].children[0].textContent,/Attempt 2/);
+  first.ontoggle();first.ontoggle();
+  assert.equal(tables.length,1);
+  assert.match(first.children[1].textContent,/Guardian/);
+  assert.equal(tables[0].rows[1][0],'Sonia');
+  assert.equal(tables[0].rows[1][2],'120');
+  assert.equal(tables[0].rows[1][4],'40*');
+  assert.equal(tables[0].rows[1][5],'80');
+  retry.open=true;retry.ontoggle();
+  assert.equal(tables[1].headers.length,3);
+  assert.equal(tables[1].rows[0][2],'—');
+  env.renderPalaceHistory($('legacy'),new Map());
+  assert.match($('legacy').children[0].children[1].textContent,/no saved floor/);
+});
+
 test('Poet max mana sorts recent cards and reports while retaining the latest highlight',async()=>{
   const {env,$,capture}=view();
   const hunts=[['latest',30000,120],['older',20000,100],['unknown',10000,null]]

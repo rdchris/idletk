@@ -16,6 +16,86 @@ function meter({persist=false}={}){
   return ctx;
 }
 
+test('Tiger’s Steps survives a journal round trip, retries, gear changes and out-of-order sync',()=>{
+  const ctx=meter(),run=source=>vm.runInContext(source,ctx);
+  ctx.queueMicrotask=queueMicrotask;
+  run(readFileSync('IdleTK-Browser-Meter/tiger-palace.js','utf8'));
+  const frame=(id,at,phase)=>({id,at,phase,floor:185,mode:'climb',names:phase==='boss'?['Guardian']:[]});
+  function visit(id,at,phase){
+    ctx.now=at;
+    ctx.receiveRoom({room:'TK000220|',name:'Sonia',bags:[],roster:[{name:'Sonia',role:'Player'},{name:'Ari',role:'Mage'}]},
+      {cave:'tiger_palace',title:'Tiger Palace',name:'Earth Palace',sentry:false,palace:JSON.stringify(frame(id,at,phase))});
+  }
+  visit(1,1000,'trash');
+  ctx.recordPalaceHit({...frame(1,2000,'trash'),boss:false},[{actor:'Ari',amount:500,effectiveAmount:400}],true);
+  visit(1,6000,'boss');
+  ctx.rotateSegment(6000);
+  const first=run('[...pendingSegments.values()][0]');
+  assert.equal(first.filter(r=>r.palaceFloors).length,1);
+  visit(1,7000,'boss');
+  ctx.recordPalaceHit({...frame(1,8000,'boss'),boss:true},[
+    {actor:'Sonia',amount:300,effectiveAmount:200},{actor:'Ari',amount:100,effectiveAmount:80}],true);
+  ctx.recordPalaceHit({...frame(1,8100,'boss'),boss:false},[{actor:'Ari',amount:100,effectiveAmount:100}],true);
+  const partial=ctx.segmentRecords(8100)[0];
+  visit(1,11000,'failed');
+  visit(1,14000,'failed');
+  visit(2,15000,'boss');
+  ctx.recordPalaceHit({...frame(2,16000,'boss'),boss:null},[{actor:'Sonia',amount:900}],false);
+  visit(2,18000,'clear');
+  visit(2,25000,'clear');
+  const saved=JSON.parse(JSON.stringify(ctx.segmentRecords(25000)));
+  assert.equal(saved[0].damage,0);
+  assert.equal(saved[0].palaceFloors.length,2);
+  assert.equal(first[0].palaceFloors[0].members[1].damage,500);
+  const archive=vm.createContext({});
+  for(const file of ['database','shared-store','hunt-history']){
+    vm.runInContext(readFileSync('IdleTK-Browser-Meter/'+file+'.js','utf8'),archive);
+  }
+  const attempts=new Map();
+  for(const row of [...saved,...first,partial])archive.collectPalaceFloors(attempts,row.palaceFloors);
+  assert.equal(attempts.size,2);
+  const [failed,retry]=attempts.values();
+  assert.equal(failed.result,'failed');
+  assert.equal(failed.bossMs,5000);
+  assert.equal(failed.names[0],'Guardian');
+  const [party,ari,sonia]=archive.palaceRates(failed);
+  assert.equal(party.dps,100);
+  assert.equal(ari.dps,70);
+  assert.equal(ari.bossDps,16);
+  assert.equal(ari.phaseDps,40);
+  assert.equal(sonia.bossDps,40);
+  assert.equal(party.bossDps,56);
+  assert.equal(retry.end,18000);
+  assert.equal(archive.palaceRates(retry)[0].bossDps,null);
+  assert.equal(archive.palaceRates(retry)[0].phaseDps,300);
+  for(const merge of [archive.sharedRun,archive.mergeRunCheckpoint]){
+    for(const [a,b] of [[partial,saved[0]],[saved[0],partial]]){
+      const merged=merge(a,b,true);
+      assert.equal(merged.palaceFloors.length,2);
+      assert.equal(merged.palaceFloors[0].result,'failed');
+    }
+  }
+});
+
+test('the 100-attempt live picker limit does not trim archived floors on a reused map',()=>{
+  const ctx=meter(),run=source=>vm.runInContext(source,ctx);
+  ctx.queueMicrotask=queueMicrotask;
+  run(readFileSync('IdleTK-Browser-Meter/tiger-palace.js','utf8'));
+  for(let id=1;id<=125;id++){
+    ctx.now=id*1000;
+    ctx.receiveRoom({room:'TK000220|',name:'Sonia',bags:[],roster:[{name:'Sonia',role:'Player'}]},
+      {cave:'tiger_palace',title:'Tiger Palace',name:'Earth Palace',sentry:false,
+       palace:JSON.stringify({id,floor:id,at:ctx.now,phase:'trash'})});
+  }
+  assert.equal(run('palaceAttempts.size'),100);
+  const stored=new Map();
+  for(const row of run('[...pendingSegments.values()].flat().concat(segmentRecords(elapsed()))')){
+    ctx.collectPalaceFloors(stored,row.palaceFloors);
+  }
+  assert.equal(stored.size,125);
+  assert.equal([...stored.values()][0].number,1);
+});
+
 test('idle room polls refresh bag stock without creating hunt consumption history',()=>{
   const ctx=meter();
   const read=count=>ctx.receiveRoom({room:'town|',roster:[],

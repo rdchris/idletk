@@ -128,7 +128,9 @@ function sharedRun(old, row) {
   const weaponBuffs=fullestDebuffCheckpoint(kept.weaponBuffs,other.weaponBuffs);
   const weaponRest=fullestWeaponRestCheckpoint(kept.weaponRest,other.weaponRest);
   const weaponStats=sameIntervalWeaponStats(kept,other);
+  const palaceFloors=mergePalaceFloors(kept.palaceFloors,other.palaceFloors);
   return { ...kept, finished: old.finished || row.finished, huntComplete: old.huntComplete || row.huntComplete,
+    ...(palaceFloors&&{palaceFloors}),
     ...(mobDebuffs&&{mobDebuffs}),
     ...(weaponBuffs&&{weaponBuffs}),
     ...(weaponRest&&{weaponRest}),
