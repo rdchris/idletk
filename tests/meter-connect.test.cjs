@@ -205,3 +205,33 @@ test('handoff checkpoints before disconnect and preserves capture on storage fai
   assert.equal((await release()).released,true);
   assert.deepEqual(calls,['final-checkpoint','final-checkpoint','disconnect']);
 });
+
+test('raw client downloads cannot be attached as game pages',async()=>{
+  const raw=game+'/app.min.js?check=321';
+  assert.deepEqual(await tryConnection(raw,[]),[]);
+  assert.deepEqual(await tryConnection(undefined,[{type:'page',tabId:17,url:raw}]),[]);
+});
+
+test('poll exceptions and console handles are released without touching portrait groups',async()=>{
+  const released=[],event={addListener(){}};
+  let onEvent;
+  const ctx=vm.createContext({URLSearchParams,crypto,location:{search:'?tab=17'},
+    document:{getElementById:()=>({})},window:{addEventListener(){}},
+    chrome:{tabs:{getCurrent:async()=>({id:5})},runtime:{onMessage:event},debugger:{
+      onDetach:event,onEvent:{addListener:fn=>onEvent=fn},
+      async sendCommand(target,method,params){
+        if(method==='Runtime.releaseObject'){released.push(params.objectId);return}
+        if(params.objectGroup)return {result:{objectId:'portrait'}};
+        return {result:{objectId:'error'},exceptionDetails:{exception:{objectId:'cause'}}};
+      }
+    }}});
+  vm.runInContext(source,ctx);
+  vm.runInContext('connected=true',ctx);
+  await ctx.cmd('Runtime.evaluate',{returnByValue:true});
+  await ctx.cmd('Runtime.evaluate',{objectGroup:'portrait-read'});
+  const args=[{objectId:'console'},{objectId:'console'},{value:'plain'}];
+  onEvent({tabId:18},'Runtime.consoleAPICalled',{args});
+  onEvent({tabId:17},'Runtime.consoleAPICalled',{args});
+  onEvent({tabId:17},'Runtime.exceptionThrown',{exceptionDetails:{exception:{objectId:'throw'}}});
+  assert.deepEqual(released,['error','cause','console','throw']);
+});

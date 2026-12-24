@@ -34,3 +34,15 @@ test('floor retries, verified boss damage, roster credit and pace remain separat
   assert.equal(run('palaceActive'),null);
   assert.equal(run('palaceVisible'),false);
 });
+
+test('retiring old palace attempts releases picker entries and keeps the latest floor',()=>{
+  const ctx=vm.createContext({generation:1});
+  vm.runInContext(fs.readFileSync('IdleTK-Browser-Meter/tiger-palace.js','utf8'),ctx);
+  let removed=0;
+  for(let id=1;id<=1000;id++){
+    ctx.palaceAttempt({id,floor:id,at:id}).option={remove(){removed++}};
+  }
+  assert.equal(removed,900);
+  assert.equal(vm.runInContext('palaceAttempts.size',ctx),100);
+  assert.equal(vm.runInContext('palaceActive.number',ctx),1000);
+});

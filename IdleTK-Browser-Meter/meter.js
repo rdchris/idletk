@@ -8,8 +8,22 @@ async function withMeterTimeout(task,ms,message){
     })]);
   }finally{clearTimeout(timer)}
 }
+// A thrown evaluation can return two remote handles even for a by-value read.
+// Release only handles owned by this session. Portrait queries manage their own group.
+function releaseRemoteObjects(objects){
+  const ids=new Set();
+  for(const object of objects)if(object?.objectId)ids.add(object.objectId);
+  for(const objectId of ids)chrome.debugger.sendCommand(target,'Runtime.releaseObject',{objectId}).catch(()=>{});
+}
 function cmd(method,params={}){
-  const task=chrome.debugger.sendCommand(target,method,params);
+  let task=chrome.debugger.sendCommand(target,method,params);
+  if(method==='Runtime.evaluate'&&!params.objectGroup){
+    task=task.then(reply=>{
+      if(reply?.exceptionDetails||params.returnByValue)
+        releaseRemoteObjects([reply?.result,reply?.exceptionDetails?.exception]);
+      return reply;
+    });
+  }
   if(!pending)return task;
   // A stalled renderer must not hold Connect or Disconnect indefinitely.
   return withMeterTimeout(task,connected?15000:1500,'IdleTK stopped responding. Try Connect again.');
@@ -96,6 +110,10 @@ chrome.debugger?.onEvent.addListener((t,method,p)=>{
   if(t.tabId!==tabId||!connected)return;
   if(method==='Page.frameNavigated'&&!p.frame.parentId){disconnect('Page navigated. Reconnect to start observing this page.');return}
   if(method==='Debugger.scriptParsed'&&scripts(p.url)){found=p;return}
+  // Only primitive values and stack locations are consumed by the meter.
+  if(method==='Runtime.exceptionThrown'&&p.exceptionDetails?.exception?.objectId)
+    releaseRemoteObjects([p.exceptionDetails.exception]);
+  if(method==='Runtime.consoleAPICalled'&&p.args?.some(a=>a.objectId))releaseRemoteObjects(p.args);
   if(method!=='Runtime.consoleAPICalled'||!ready||p.type!=='debug'||p.args?.[0]?.value!==tag)return;
   const values=p.args.map(a=>a.value),frames=p.stackTrace?.callFrames||[];
   if(values[1]==='scene-ready'){if(sceneProbeId){cmd('Debugger.removeBreakpoint',{breakpointId:sceneProbeId}).catch(()=>{});sceneProbeId=''}pollHunt();if(typeof checkDailyPowerBoard==='function')checkDailyPowerBoard();return}
@@ -183,7 +201,7 @@ async function attachOrRecover(){
     // Recheck the destination on retries in case the game tab navigated.
     const tab=await chrome.tabs.get(tabId);
     const url=tab.url || (await chrome.debugger.getTargets()).find(t=>t.type==='page'&&t.tabId===tabId)?.url;
-    if(new URL(url||'about:blank').origin!==GAME_ORIGIN)throw Error('Open the meter from the IdleTK game tab.');
+    if(new URL(url||'about:blank').origin!==GAME_ORIGIN||scripts(url))throw Error('Open the meter from the IdleTK game tab.');
     try{return await chrome.debugger.attach(target,'1.3')}
     catch(error){if(!busy.test(error.message))throw error}
     if(attempt===2)break;

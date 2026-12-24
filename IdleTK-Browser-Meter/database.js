@@ -46,7 +46,7 @@ function effectiveStats(stats){
   if(!stats)return stats;
   const result={...stats};
   if('otherDamage' in stats)result.otherDamage=effectiveValue(stats,'otherDamage');
-  for(const key of ['skills','procs','buffs','buffCasts']){
+  for(const key of ['skills','procs','buffs','buffCasts','earlierBuffs']){
     if(stats[key])result[key]=Object.fromEntries(Object.entries(stats[key]).map(([id,entry])=>[id,projectDamageEntry(entry)]));
   }
   if(stats.activations)result.activations=Object.fromEntries(Object.entries(stats.activations).map(([id,s])=>
@@ -604,8 +604,14 @@ function renderBuffs(root,actors,ms){
   const previous=root.querySelector('select')?.value;
   let page=Number(root.dataset.page)||0;
   root.replaceChildren();
-  const casts=[];
+  const casts=[],groups=new Map();
+  let trimmed=false;
   for(const [caster,stats] of actors){
+    for(const [skill,total] of Object.entries(stats.earlierBuffs||{})){
+      const key=JSON.stringify([caster,skill]);
+      groups.set(key,{key,caster,skill,...total});
+      trimmed=true;
+    }
     for(const [key,result] of Object.entries(stats.buffCasts||{})){
       if(!key.startsWith('skill:'))continue;
       let identity;try{identity=JSON.parse(key.slice(6))}catch{continue}
@@ -615,7 +621,6 @@ function renderBuffs(root,actors,ms){
     }
   }
   if(!casts.length){root.textContent='No buff casts recorded for this hunt. Cast details are available from captures made with buff tracking enabled.';return}
-  const groups=new Map();
   for(const cast of casts){
     const key=JSON.stringify([cast.caster,cast.skill]);
     if(!groups.has(key))groups.set(key,{key,caster:cast.caster,skill:cast.skill,damage:0,casts:0,healing:0});
@@ -627,7 +632,7 @@ function renderBuffs(root,actors,ms){
   metricTable(root,['Caster','Buff','Casts','Cast impact damage','Cast impact DPS','Damage per cast','Healing'],rows.map(r=>[
     r.caster,r.skill,r.casts,measured(r.skill)?format(r.damage):'Unmeasured',measured(r.skill)&&ms?format(r.damage*1000/ms):'—',measured(r.skill)&&r.casts?format(r.damage/r.casts):'—',r.healing?format(r.healing):'—']));
   const label=document.createElement('label'),select=document.createElement('select'),detail=document.createElement('div');
-  label.textContent='Individual casts ';for(const row of rows)select.add(new Option(row.caster+' · '+row.skill,row.key));
+  label.textContent=trimmed?'Latest 128 casts per skill · totals include earlier casts ':'Individual casts ';for(const row of rows)select.add(new Option(row.caster+' · '+row.skill,row.key));
   if(groups.has(previous))select.value=previous;
   label.append(select);root.append(label,detail);
   function show(){

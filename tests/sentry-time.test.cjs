@@ -222,3 +222,35 @@ test('Store Room return saves the hunt once even with a stale sentry return map'
   assert.equal(saved[0].duration,965000);
   assert.deepEqual(opened,[saved[0].hunt]);
 });
+
+test('long hunts bound live buff detail while preserving totals and segment evidence',()=>{
+  const ctx=meter();
+  for(let i=0;i<4096;i++){
+    const key='skill:'+JSON.stringify(['Valor',i,i]);
+    ctx.recordBuff('Sonia',key,0,true);
+    ctx.recordBuff('Sonia',key,10,false,3,8);
+  }
+  ctx.recordBuff('Sonia','skill:["Inspire",5000,5000]',0,true);
+  const full=ctx.benchActor('Sonia').stats;
+  assert.equal(Object.keys(full.buffCasts).length,4097);
+  assert.equal(full.earlierBuffs,undefined);
+  const live=ctx.journalSummary().Sonia;
+  const recent=Object.values(live.buffCasts);
+  assert.equal(recent.length,129);
+  assert.ok(live.buffCasts['skill:["Valor",4095,4095]']);
+  for(const [key,expected] of [['casts',4097],['damage',40960],['healing',12288],['effectiveDamage',32768]]){
+    assert.equal(recent.reduce((sum,row)=>sum+(row[key]||0),live.earlierBuffs.Valor[key]),expected);
+  }
+  assert.equal(ctx.effectiveStats(live).earlierBuffs.Valor.damage,(4096-128)*8);
+});
+
+test('ordinary rooms keep buff totals without collecting unused checkpoint casts',()=>{
+  const ctx=meter();
+  vm.runInContext("context='normal|';sentryMaps.set('normal',false)",ctx);
+  ctx.recordBuff('Sonia','skill:["Valor",100,100]',5,true,2,4);
+  assert.equal(ctx.benchActor('Sonia').stats.buffCasts,undefined);
+  assert.equal(Object.values(ctx.journalSummary().Sonia.buffCasts)[0].damage,5);
+  vm.runInContext("context='guard|';sentryMaps.set('guard',true)",ctx);
+  ctx.recordBuff('Sonia','skill:["Valor",200,200]',8,true,0,7);
+  assert.equal(Object.values(ctx.benchActor('Sonia').stats.buffCasts)[0].damage,8);
+});

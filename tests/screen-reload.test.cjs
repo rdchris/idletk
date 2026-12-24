@@ -141,3 +141,15 @@ test('remembered navigation survives an Update that recreates the popup', async 
   await next.events.install({reason: 'update'});
   assert.equal(new URL(next.calls[0][1]).searchParams.get('view'), 'tiers');
 });
+
+test('a newer raw source tab cannot steal reconnect focus from the game',async()=>{
+  const meter=base+'meter.html?tab=12';
+  const first=worker([{id:6,url:meter,targetUrl:meter},
+    {id:12,targetUrl:'https://play.idletk.com/',lastAccessed:1},
+    {id:13,targetUrl:'https://play.idletk.com/app.min.js?check=321',lastAccessed:2}]);
+  await requestReload(first,base+'archive.html');
+  const key='extension-update-handoff';
+  const handoff=(await first.local.get(key))[key];
+  assert.equal(handoff.focus,12);
+  assert.deepEqual([...handoff.gameTabs],[12]);
+});

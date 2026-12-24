@@ -365,10 +365,35 @@ function recordWeaponRest({owner,family,slot,items,restMs,observedMs}){
   reading.observedMs+=observedMs;
   revision++;
 }
+// Keep full per-segment evidence for the archive. The live dashboard only needs
+// a recent window of individual casts and the cumulative totals for older ones.
+const liveCastWindows=new WeakMap();
+function rememberLiveCast(stats,casts,key){
+  let windows=liveCastWindows.get(stats);
+  if(!windows)liveCastWindows.set(stats,windows=new Map());
+  const [skill]=JSON.parse(key.slice(6));
+  let keys=windows.get(skill);
+  if(!keys)windows.set(skill,keys=[]);
+  keys.push(key);
+  if(keys.length<=128)return;
+  const oldest=keys.shift(),prior=casts[oldest];
+  delete casts[oldest];
+  const earlier=stats.earlierBuffs??=Object.create(null);
+  const total=earlier[skill]??={damage:0,casts:0,healing:0};
+  total.damage+=prior.damage;
+  total.casts+=prior.casts;
+  total.healing+=prior.healing||0;
+  addEffective(total,'effectiveDamage',prior.effectiveDamage);
+}
 function recordBuff(caster,key,damage,cast=false,healing=0,effective=damage===0?0:null){
   if(!caster||!key?.startsWith('skill:'))return;
-  for(const stats of [benchActor(caster)?.stats,actorStats(huntAnalysis,caster)].filter(Boolean)){
+  const summary=actorStats(huntAnalysis,caster);
+  // Ordinary-room checkpoints discard buff details. Avoid accumulating a second
+  // copy during long stays there. Keep evidence while the room is unresolved.
+  const segment=context&&currentSentryRoom()===false?null:benchActor(caster)?.stats;
+  for(const stats of [segment,summary].filter(Boolean)){
     const casts=stats.buffCasts??=Object.create(null);
+    if(stats===summary&&!casts[key])rememberLiveCast(stats,casts,key);
     const entry=casts[key]??={damage:0,casts:0};
     entry.damage+=damage;addEffective(entry,'effectiveDamage',effective);if(healing)entry.healing=(entry.healing||0)+healing;if(cast)entry.casts=1;
   }

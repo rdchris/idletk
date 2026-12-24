@@ -5,6 +5,9 @@ const isLedgerPage = url => typeof url === 'string' && ledgerPages.has(url.split
 const reloadPlaceholders = new Set(['chrome://newtab/', 'chrome://new-tab-page/', 'about:blank']);
 const updateHandoffKey = 'extension-update-handoff';
 const idleTkOrigin = 'https://play.idletk.com/';
+function isIdleTkGame(url) {
+  return url?.startsWith(idleTkOrigin) && new URL(url).pathname !== '/app.min.js';
+}
 let preparingReload = false;
 
 function boundGameTab(url) {
@@ -89,7 +92,7 @@ async function restoreAfterReload() {
     return refreshOpenScreens();
   }
   const gameTabs = new Set((await chrome.debugger.getTargets()).filter(target =>
-    target.type === 'page' && target.url?.startsWith(idleTkOrigin)).map(target => target.tabId));
+    target.type === 'page' && isIdleTkGame(target.url)).map(target => target.tabId));
   handoff.gameTabs = handoff.gameTabs.filter(id => gameTabs.has(id));
   await chrome.storage.session.set(Object.fromEntries(handoff.gameTabs.map(id =>
     ['extension-update-reconnect:' + id, {nonce: handoff.nonce, focus: handoff.focus === id, expires: handoff.expires}])));
@@ -103,7 +106,7 @@ async function prepareExtensionReload(version, sourceUrl, rememberView) {
     if (!response.ok || (await response.json()).version !== version) throw Error('The installed version changed. Try Update again.');
     const targets = await chrome.debugger.getTargets();
     const games = targets.filter(target => target.type === 'page' && Number.isInteger(target.tabId) &&
-      target.url?.startsWith(idleTkOrigin));
+      isIdleTkGame(target.url));
     const activeGames = new Set(games.map(game => game.tabId));
     const contexts = await chrome.runtime.getContexts({contextTypes: ['TAB']});
     const meters = contexts.filter(context => context.frameId === 0 && boundGameTab(context.documentUrl));
@@ -171,7 +174,7 @@ if (chrome.alarms && (typeof localBeta==='undefined'||!localBeta)) {
       const tabs = await chrome.runtime.getContexts({contextTypes: ['TAB']});
       if (tabs.some(tab => isLedgerPage(tab.documentUrl))) return;
       const targets = await chrome.debugger.getTargets();
-      if (targets.some(t => t.attached && t.url?.startsWith(idleTkOrigin))) return;
+      if (targets.some(t => t.attached && isIdleTkGame(t.url))) return;
       chrome.runtime.reload();
     } catch {
       // A checkout may still be writing files. The next alarm retries.

@@ -37,6 +37,12 @@ function palaceAttempt(frame){
     endPalaceAttempt();
     floor={key,number:frame.floor,members:new Map(),bossStart:null,last:frame.at,unknown:0};
     palaceAttempts.set(key,floor);
+    // The picker is a live history, separate from archived hunts.
+    if(palaceAttempts.size>100){
+      const oldest=palaceAttempts.values().next().value;
+      oldest.option?.remove();
+      palaceAttempts.delete(oldest.key);
+    }
     palaceLatest=palaceActive=floor;
     palaceVisible=true;
   }

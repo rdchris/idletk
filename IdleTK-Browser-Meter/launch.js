@@ -75,7 +75,7 @@ async function openMeter(tab){
 }
 const openingMeters=new Map();
 chrome.action.onClicked.addListener(async tab => {
-  const game=new URL(tab.url||'about:blank').origin==='https://play.idletk.com';
+  const game=isIdleTkGame(new URL(tab.url||'about:blank').href);
   if(!game){await openArchive('history');return}
   if(!openingMeters.has(tab.id)){
     openingMeters.set(tab.id,openMeter(tab).finally(()=>openingMeters.delete(tab.id)));
