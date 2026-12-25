@@ -582,6 +582,7 @@ function draw(force=false){
   renderHuntLoot($('liveLoot'),hunt);
   const combatEffective=widgetExcludesOverkill('combatPanel');
   const view=damageView(hunt.rows,side,combatEffective),{total}=view;
+  $('combatHpNote').hidden=!(combatEffective&&side==='Outgoing'&&!Number.isFinite(total));
   const absent=Object.entries(hunt.people).filter(([name,meta])=>meta.roster&&!view.byActor.has(name));
   const party=absent.length?[...view.party,...absent.map(([name])=>({name,damage:0,supportDamage:0,hits:0,peak:0}))]:view.party;
   if(selected&&!party.some(p=>p.name===selected)){selected='';skillFilter=''}

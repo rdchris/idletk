@@ -115,7 +115,7 @@ function charmBonusArgument(source,start,anchor){
   return match&&anchor==='recordXp('+match[2]+')'?match[1]+'.bonus':'null';
 }
 // Each site identifies a synchronous credit call and the target of its adjacent HP debit.
-function healthCreditSites(source,profile,location){
+function healthCreditSites(source,profile,location,spellCredit){
   const credits=[];
   function add(index,call,target,amount,after){
     const site=credits.length,loc=location(index);
@@ -137,11 +137,12 @@ function healthCreditSites(source,profile,location){
     const call=match[0].slice(0,match[0].indexOf('),'+match[3]+'.currentHp')+1);
     add(match.index,call,match[3],match[1],false);
   }
-  // The spell helper has already subtracted l from e.currentHp when it credits l.
-  const spell=profile?.code('let l=i7t(e,t,s,{honorAC:o});return n.recordDamage(l,i)')||
-    'let l=i7t(e,t,s,{honorAC:o});return n.recordDamage(l,i)';
-  const i=source.indexOf(spell);
-  if(i>=0&&source.lastIndexOf(spell)===i)add(i+spell.indexOf('n.recordDamage'),'n.recordDamage(l,i)','e','l',true);
+  // The helper has already debited the target. Reuse the uniquely resolved
+  // attribution call so profile-specific source argument names stay in sync.
+  if(spellCredit){
+    const local=name=>profile?.code(name,'spell-credit')??name;
+    add(spellCredit.index,spellCredit.anchor,local('e'),local('l'),true);
+  }
   return credits;
 }
 function verifiedHitHealth(sites,index,value,frames,scriptId){
@@ -163,7 +164,8 @@ function layout(source,advanced=false,extra=[],profile) {
       ',this.player.level,this.player.ascensionCount,w,this.player.level>=99&&this.player.xp>='+code('pt.xpCap(this.player)'):p.args;
     return {...p,args,index:idx+p.prefix.length,location:location(idx+p.prefix.length)};
   });
-  const healthSites=advanced?healthCreditSites(source,profile,location):[];
+  const spellCredit=sites.find(site=>site.kind==='spell-credit');
+  const healthSites=advanced?healthCreditSites(source,profile,location,spellCredit):[];
   sites.push(...healthSites);
   const start=source.indexOf('_fireKitMove(e,t,s){'),end=source.indexOf('default:return!0}}_swingAt',start);
   if(start<0||end<start)throw Error('Could not identify recruit skill dispatch.');

@@ -31,6 +31,39 @@ test('HP is measured per target for both credit orders and matched to the origin
   assert.deepEqual([read(0,-60,100),read(0,30,50),read(1,7,100),read(1,0,100)],[40,50,7,0]);
 });
 
+test('spell and weapon credit share the resolved HP call across client argument changes',()=>{
+  const ctx=ledger();
+  for(const file of ['client-bindings','client-builds'])
+    vm.runInContext(fs.readFileSync(path.join(__dirname,'../IdleTK-Browser-Meter',file+'.js'),'utf8'),ctx);
+  const spell=vm.runInContext("supportSites.find(p=>p.kind==='spell-credit')",ctx);
+  const probes=vm.runInContext('[...probes,...advancedProbes]',ctx);
+  for(const [build,arg] of [['722672a1fed8','i'],[null,'r']]){
+    const profile=ctx.clientProfile(build);
+    const source=[...probes,spell,...profile.extra].map(p=>{
+      const site=profile.site(p);
+      return site.prefix+site.anchor;
+    }).concat('_fireKitMove(e,t,s){default:return!0}}_swingAt').join('\n');
+    const plan=ctx.layout(source,true,[spell],profile);
+    const credit=plan.sites.find(site=>site.kind==='spell-credit');
+    assert.equal(credit.anchor,'n.recordDamage(l,'+arg+')');
+    const hp=plan.healthSites.find(site=>site.anchor===credit.anchor);
+    assert.deepEqual(hp.location,credit.location);
+    for(const [remaining,expected] of [[60,100],[-55,45],[-100,0]]){
+      const tracker={};
+      vm.runInNewContext(hp.action,{tracker,e:{currentHp:remaining},l:100});
+      const {site,effective}=tracker.health;
+      const frame={...credit.location,scriptId:'game'};
+      const capped=ctx.verifiedHitHealth(plan.healthSites,site,effective,[frame],'game');
+      const rows=[{amount:70},{amount:30,support:true}];
+      ctx.allocateEffectiveDamage(rows,capped,100);
+      assert.equal(rows[0].effectiveRawAmount,expected);
+      assert.equal(rows[0].effectiveAmount,Math.min(70,expected));
+      assert.equal(rows[1].effectiveAmount,Math.max(0,expected-70));
+      assert.equal(ctx.verifiedHitHealth(plan.healthSites,site,effective,[],'game'),null);
+    }
+  }
+});
+
 test('support only receives the HP its bonus removed and rounded shares conserve damage',()=>{
   const ctx=ledger();
   function split(cap){

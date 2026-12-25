@@ -407,6 +407,7 @@ body.hidePortraits #combatBreakdown img.portrait {display:none}
 .combatBar :focus-visible {outline:2px solid #9edcff;outline-offset:-2px}
 #scopeControl,.sourceFilter {display:flex;align-items:center;flex-wrap:wrap;gap:7px;font-size:13px;font-weight:600}
 #scopeControl {margin-left:auto;min-width:0;max-width:100%}
+#combatHpNote {margin:6px 12px;font-size:12px;line-height:1.4}
 #combatBreakdown [role=tabpanel] {min-width:0;padding:10px 12px}
 #combatBreakdown h3 {margin:3px 0 8px;color:#432d1a;font:700 15px var(--display)}
 .rosterBody,.skillScopeBody {display:flex;align-items:flex-start;gap:12px}
