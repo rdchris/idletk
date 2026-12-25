@@ -14,13 +14,14 @@ function lineupTime(parent,ended){
   const time=lineupElement(parent,'time','',huntDateFormat.format(ended));
   time.dateTime=new Date(ended).toISOString();
 }
-function renderHuntParty(parent,run,profiles,dpsLabel='DPS',{compact=false,bagBelowWeapon=compact,celebrate=false}={}){
+function renderHuntParty(parent,run,profiles,dpsLabel='DPS',{compact=false,celebrate=false}={}){
   const party=lineupElement(parent,'div','huntParty');
+  if(run.members.length===9)party.classList.add('nineMembers');
   if(!run.members.length){lineupElement(party,'span','','Party lineup unavailable');return}
   const members=[...run.members].sort((a,b)=>Number(b.role==='Player')-Number(a.role==='Player')||a.name.localeCompare(b.name));
   for(const member of members){
     const tile=lineupElement(party,'figure','huntMember'),art=lineupElement(tile,'div','huntModel');
-    art.append(memberAvatar(member,profiles.get(member.name),undefined,!bagBelowWeapon,{celebrate}));
+    art.append(memberAvatar(member,profiles.get(member.name),undefined,false,{celebrate}));
     const caption=lineupElement(tile,'figcaption');
     lineupElement(caption,'strong','',member.name);
     const items=member.items.filter(identifiedPartyWeapon);
@@ -32,8 +33,11 @@ function renderHuntParty(parent,run,profiles,dpsLabel='DPS',{compact=false,bagBe
     }
     if(!items.length||items.length<member.items.length)
       lineupElement(caption,'span','huntWeapon',items.length?'Partial weapon readings':'Weapon unrecorded');
-    if(bagBelowWeapon&&(member.role==='Player'||isSoniaName(member.name))&&(!compact||member.bagItems?.length))
-      caption.append(soniaBagBadge(member.bagItems,member.bagSource));
+    if((member.role==='Player'||isSoniaName(member.name))&&(!compact||member.bagItems?.length)){
+      const relics=lineupElement(party,'div','partyRelics');
+      lineupElement(relics,'strong','',member.name+' · Relics');
+      relics.append(soniaBagBadge(member.bagItems,member.bagSource));
+    }
     if(!compact&&Object.hasOwn(member,'effectiveDamage')){
       const damage=hideOverkill?member.effectiveDamage:member.damage;
       lineupElement(caption,'small','memberRate',leaderboardScore(member.dps)+' '+dpsLabel+' · '+leaderboardScore(damage)+' damage');
@@ -96,7 +100,8 @@ function renderHuntLeaders(parent,current,history,notice){
       if(!i||run[key]!==leaders[i-1][key])rank=i+1;
       const li=lineupElement(list,'li',run.id===current.id?'rankCurrent':'');
       li.value=rank;
-      const summary=lineupElement(li,'div','rankSummary');
+      const details=lineupElement(li,'details','rankLineup');
+      const summary=lineupElement(details,'summary','rankSummary');
       lineupElement(summary,'span','huntRank',String(rank).padStart(2,'0'));
       const entry=lineupElement(summary,'span','rankEntry');
       lineupElement(entry,'strong','',run.cave||'Unknown cave');
@@ -111,7 +116,11 @@ function renderHuntLeaders(parent,current,history,notice){
       if(xp)score=totalIsScore?totalXpRateText(run.totalXpRate):leaderboardScore(run.xpRate)+' XP/hr without charms';
       if(key==='sentryMs')score=formatSentryDuration(run.sentryMs);
       lineupElement(summary,'strong','rankRate',score);
-      renderHuntParty(li,{members:run.roster},history.profiles,'Sentry DPS');
+      lineupElement(summary,'span','rankToggle','Party');
+      details.ontoggle=()=>{
+        if(details.open&&details.children.length===1)
+          renderHuntParty(details,{members:run.roster},history.profiles,'Sentry DPS');
+      };
     });
     if(!leaders.length){
       const missing=xp&&!toggle.checked?'verified charm-free XP':'recorded '+rankMetricNames[metric.value];
@@ -217,10 +226,10 @@ function renderCaveHistory(root,report,history){
   lineupElement(panel,'h2','',(cave?cave+' · ':'')+'Hunt comparison');
   renderRecentComparison(panel,current,history);
   const notice=lineupElement(panel,'p','huntRecord');notice.setAttribute('role','status');
-  const columns=lineupElement(panel,'div','huntColumns'),lineups=lineupElement(columns,'div','huntLineups');
-  renderLineupRow(lineups,current,current,profiles);
+  const columns=lineupElement(panel,'div','huntColumns');
+  renderLineupRow(columns,current,current,profiles);
   renderHuntLeaders(columns,current,history,notice);
-  const previous=lineupElement(lineups,'div','pastHunts');
+  const previous=lineupElement(columns,'div','pastHunts');
   if(hunts.length){
     const toolbar=lineupElement(previous,'div','previousLineups');
     lineupElement(toolbar,'h3','','Previous parties');

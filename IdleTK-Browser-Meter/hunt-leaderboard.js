@@ -190,7 +190,7 @@ function rankHuntCard(h,rank,metric,weighted,includeCharms){
     fact('Poet max mana',formatPoetMana(h.context?.manaRange));
     const vita=h.context?.vita;
     fact('Max vita',vita ? (vita.low===vita.high ? huntNumber(vita.low) : huntNumber(vita.low)+'–'+huntNumber(vita.high)) : 'Insufficient coverage');
-    renderHuntParty(body,{members:h.roster},rankProfiles,'Sentry DPS',{bagBelowWeapon:true});
+    renderHuntParty(body,{members:h.roster},rankProfiles,'Sentry DPS');
     if(h.context)renderBestHuntBreakdown(body,h.id,h.context,h.revision);
   });
   return row.card;

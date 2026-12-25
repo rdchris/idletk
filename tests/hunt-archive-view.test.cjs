@@ -489,6 +489,35 @@ test('the visible party leaderboard reranks on each committed hunt and loads mis
   assert.match($('rankLatestStatus').textContent, /#1 of 3/);
 });
 
+test('comparison keeps ranks compact and opens each party once with a separate relic row',()=>{
+  const {env}=view();
+  const create=env.document.createElement;
+  env.document.createElement=tag=>{
+    const el=create(tag);
+    if(tag==='select')el.add=option=>{el.value??=option.value;el.append(option)};
+    return el;
+  };
+  env.Option=class {constructor(text,value){Object.assign(this,{text,value})}};
+  env.window.matchMedia=()=>({matches:false});
+  const root=create('section'),notice=create('p');
+  const run={id:'one',duration:1800000,ended:1000000,xpRate:500,totalXpRate:500,
+    roster:[{name:'Sonia',role:'Player',items:['dark_staff'],bagItems:['winter_scepter'],dps:50}]};
+  const basis={leaders:[run]};
+  env.renderHuntLeaders(root,run,{withCharms:basis,profiles:new Map()},notice);
+  const row=root.children[0].lastElementChild.children[0].children[0];
+  assert.equal(row.tag,'details');
+  assert.equal(row.children.length,1);
+  assert.equal(row.children[0].tag,'summary');
+  row.open=true;row.ontoggle();
+  row.open=false;row.ontoggle();
+  row.open=true;row.ontoggle();
+  assert.equal(row.children.length,2);
+  const party=row.children[1];
+  assert.equal(party.children[0].className,'huntMember');
+  assert.equal(party.children[1].className,'partyRelics');
+  assert.equal(party.children[1].lastElementChild.className,'soniaBag');
+});
+
 test('party leaderboard cards retain the absolute XP/hour with charms for every score basis', async () => {
   const {env,$,capture}=view();
   const hunt=capture('party',1,1000,2e6,'Dragon 6',1200000);
