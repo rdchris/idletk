@@ -25,13 +25,10 @@ function renderHuntParty(parent,run,profiles,dpsLabel='DPS',{compact=false,bagBe
     lineupElement(caption,'strong','',member.name);
     const items=member.items.filter(identifiedPartyWeapon);
     for(const item of items){
-      const {label,icon}=rankWeapon(item);
+      const ranked=rankWeapon(item);
       const weapon=lineupElement(caption,'span','huntWeapon');
-      if(icon){
-        const img=lineupElement(weapon,'img');
-        img.alt='';img.loading='lazy';img.onerror=()=>img.remove();img.src='weapon-icons/'+icon+'.png';
-      }
-      lineupElement(weapon,'span','',label);
+      if(ranked.icon)weapon.append(weaponImage(ranked));
+      lineupElement(weapon,'span','',ranked.label);
     }
     if(!items.length||items.length<member.items.length)
       lineupElement(caption,'span','huntWeapon',items.length?'Partial weapon readings':'Weapon unrecorded');

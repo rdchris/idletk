@@ -151,7 +151,8 @@ function updateLootItemIcon(image){
     const bundled=typeof rankWeapon==='function'&&rankWeapon(id).icon;
     image.onerror=()=>{
       image.onerror=()=>{image.hidden=true};
-      if(bundled&&!src)image.src=fallback;
+      if(bundled&&src)image.src='weapon-icons/'+bundled+'.png';
+      else if(bundled)image.src=fallback;
       else image.hidden=true;
     };
     image.src=src??(bundled?'weapon-icons/'+bundled+'.png':fallback);

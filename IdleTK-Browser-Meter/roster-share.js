@@ -37,7 +37,6 @@ function createShareMember(name){
   const image=document.createElement('img');image.alt='';image.className='faceThumb';const art=document.createElement('span');art.className='shareArt';
   const frame=document.createElement('span');frame.className='sharePortrait';frame.append(image);
   const weapon=document.createElement('img');weapon.className='shareWeapon';weapon.alt='';weapon.hidden=true;
-  weapon.onerror=()=>{weapon.hidden=true;art.classList.remove('armed')};
   art.append(frame,weapon);face.append(art);
   $('partyFaces').append(face);
   return {item,button,amount,face,image,art,frame,weapon};
@@ -184,10 +183,19 @@ function drawPartyShare(view,people){
       member.equipped=equipped;
       const weapon=equipped&&rankWeapon(equipped);
       member.weaponLabel=weapon?.label;
-      member.weapon.hidden=!weapon?.icon;
       member.art.classList.toggle('armed',!!weapon?.icon);
-      if(weapon?.icon)member.weapon.src='weapon-icons/'+weapon.icon+'.png';
-      else member.weapon.removeAttribute('src');
+      // A late inventory response must not repaint a new loadout.
+      const sprite=weapon?.icon?weaponImage(weapon):document.createElement('img');
+      sprite.className='shareWeapon';
+      sprite.alt='';
+      sprite.hidden=!weapon?.icon;
+      sprite.onerror=()=>{
+        if(member.weapon!==sprite)return;
+        sprite.hidden=true;
+        member.art.classList.remove('armed');
+      };
+      member.weapon.replaceWith(sprite);
+      member.weapon=sprite;
     }
     const detail=name+' · '+percentage+' · '+(Number.isFinite(row.damage)?fmt.format(row.damage):'—')+' '+unit+(member.weaponLabel?' · '+member.weaponLabel:'');
     member.button.title=detail;member.button.setAttribute('aria-label',detail+' · Show skills and effects');

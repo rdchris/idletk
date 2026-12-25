@@ -80,11 +80,9 @@ function weaponArt(parent,family){
   frame.setAttribute('aria-hidden','true');
   const name=weaponHistoryName(family);
   frame.textContent=name.split(/\s+/).slice(0,2).map(word=>word[0]).join('');
-  const icon=rankWeapon(family).icon||(Object.hasOwn(weaponData,family)?family:null);
-  if(!icon)return;
-  const img=document.createElement('img');
-  img.alt='';img.onerror=()=>img.remove();img.src='weapon-icons/'+encodeURIComponent(icon)+'.png';
-  frame.append(img);
+  const weapon=rankWeapon(family);
+  const icon=weapon.icon||(Object.hasOwn(weaponData,family)?family:null);
+  if(icon)frame.append(weaponImage(weapon,icon));
 }
 function weaponValue(parent,label,value,format=archiveNumber){
   const cell=lineupElement(parent,'span','wrValue');

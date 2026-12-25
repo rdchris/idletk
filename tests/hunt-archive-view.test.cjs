@@ -275,6 +275,31 @@ test('Recent hunts shows the bag recorded for each party while the reports are c
   assert.deepEqual(labels,[['Ee San Spectral leaf+','Winter scepter'],['No active relic'],['Unrecorded']]);
 });
 
+test('all nine Cataclysm families keep distinct local art without a connected game',async()=>{
+  const {env}=view();
+  env.chrome={storage:{local:{get:async()=>({})}}};
+  env.readGameLootIcon=async()=>null;
+  const ids=['goblins_club','heavy_dragon_spear','dragonclaw','trident','moon_sword',
+    'chillbane','dragon_tongue','blue_dragon_longsword','holy_sword'];
+  const images=ids.map(id=>{
+    const weapon=env.rankWeapon('sa_san_'+id+'_ppp');
+    assert.equal(weapon.icon,id);
+    assert.equal(weapon.rank,'Sa San +++');
+    const img=env.weaponImage(weapon);
+    assert.equal(img.src,'weapon-icons/'+id+'.png');
+    return img;
+  });
+  await new Promise(resolve=>setImmediate(resolve));
+  const files=images.map((img,i)=>{
+    assert.equal(img.hidden,false);
+    assert.equal(img.src,'weapon-icons/'+ids[i]+'.png');
+    const bytes=fs.readFileSync('IdleTK-Browser-Meter/'+img.src);
+    assert.equal(bytes.toString('hex',0,8),'89504e470d0a1a0a');
+    return bytes.toString('base64');
+  });
+  assert.equal(new Set(files).size,9);
+});
+
 test('Sonia shows both relic icons in either order and shares inventory art across editions',async()=>{
   const {env}=view(),requests=[];
   env.chrome={storage:{local:{get:async()=>({}),set:async()=>{}}}};

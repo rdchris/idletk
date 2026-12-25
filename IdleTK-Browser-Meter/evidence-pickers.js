@@ -24,8 +24,9 @@ function drawEvidencePicker(id,kind,models){
         const art=document.createElement('span');art.className='weaponArt';art.setAttribute('aria-hidden','true');
         art.textContent='?';
         if(item.icon){
-          const img=document.createElement('img');img.alt='';img.loading='lazy';
-          img.onerror=()=>art.replaceChildren('?');img.src='weapon-icons/'+item.icon+'.png';art.replaceChildren(img);
+          const img=weaponImage(item);
+          img.onerror=()=>art.replaceChildren('?');
+          art.replaceChildren(img);
         }
         button.append(art);
       }

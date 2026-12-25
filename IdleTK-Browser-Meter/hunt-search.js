@@ -348,10 +348,9 @@ function renderMobDebuffs(parent,run){
     const chip=lineupElement(chips,'span','mobDebuffChip');
     chip.title=[label,uptime+' uptime on living mobs ('+active+' of '+sampled+' sampled).',description].filter(Boolean).join('\n');
     if(weapon){
-      const image=lineupElement(chip,'img');
-      image.alt=weapon.label;image.loading='lazy';
-      image.onerror=()=>image.replaceWith(weapon.label);
-      image.src='weapon-icons/'+weapon.icon+'.png';
+      const image=weaponImage(weapon);
+      image.alt=weapon.label;
+      chip.append(image);
       if(rider)lineupElement(chip,'span','',rider.split(' · ').at(-1));
     }else lineupElement(chip,'span','',label);
     lineupElement(chip,'strong','',uptime);

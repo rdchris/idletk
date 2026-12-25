@@ -1,6 +1,6 @@
 const tierPageSize=15;
 const tierNumber = {format: n => meterNumber(n, 2)};
-const tierIcons=new Set(tierCatalog.Weapon.map(([id])=>id));
+
 let tierLimit=tierPageSize,tierData=null,tierEvidence=null,tierRequest=0,tierReading=false;
 let tierCatalogStudy=null,tierPreview=false;
 const poolPrefix='idletk-held-pools:';
@@ -95,11 +95,9 @@ function tierRowSummary(entry, theory, estimate) {
   title.append(name, source);
   const figure = document.createElement('span');
   figure.className = 'tierFigure';
-  if (entry.kind === 'Weapon' && tierIcons.has(entry.id)) {
-    const icon = new Image();
-    icon.alt = ''; icon.loading = 'lazy'; icon.src = 'weapon-icons/' + entry.id + '.png';
-    icon.onerror = () => icon.remove();
-    figure.append(icon);
+  if (entry.kind === 'Weapon') {
+    const weapon=rankWeapon(entry.id);
+    if(weapon.icon)figure.append(weaponImage(weapon));
   }
   const reading = document.createElement('span');
   reading.className = 'tierReading';
