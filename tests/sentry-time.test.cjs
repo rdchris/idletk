@@ -34,7 +34,8 @@ test('Tiger’s Steps survives a journal round trip, retries, gear changes and o
   assert.equal(first.filter(r=>r.palaceFloors).length,1);
   visit(1,7000,'boss');
   ctx.recordPalaceHit({...frame(1,8000,'boss'),boss:true},[
-    {actor:'Sonia',amount:300,effectiveAmount:200},{actor:'Ari',amount:100,effectiveAmount:80}],true);
+    {actor:'Sonia',skill:'Skill support · Wind Master',support:true,amount:300,effectiveAmount:200},
+    {actor:'Ari',skill:'Inferno',amount:100,effectiveAmount:80}],true);
   ctx.recordPalaceHit({...frame(1,8100,'boss'),boss:false},[{actor:'Ari',amount:100,effectiveAmount:100}],true);
   const partial=ctx.segmentRecords(8100)[0];
   visit(1,11000,'failed');
@@ -65,6 +66,9 @@ test('Tiger’s Steps survives a journal round trip, retries, gear changes and o
   assert.equal(ari.phaseDps,40);
   assert.equal(sonia.bossDps,40);
   assert.equal(party.bossDps,56);
+  assert.deepEqual(ari.bossSkills,[{skill:'Inferno',damage:80,events:1,peak:80}]);
+  assert.deepEqual(sonia.bossSkills,[{skill:'Skill support · Wind Master',damage:200,events:1,peak:200}]);
+  assert.equal(retry.members[0].bossSkills,undefined);
   assert.equal(retry.end,18000);
   assert.equal(archive.palaceRates(retry)[0].bossDps,null);
   assert.equal(archive.palaceRates(retry)[0].phaseDps,300);
@@ -73,6 +77,7 @@ test('Tiger’s Steps survives a journal round trip, retries, gear changes and o
       const merged=merge(a,b,true);
       assert.equal(merged.palaceFloors.length,2);
       assert.equal(merged.palaceFloors[0].result,'failed');
+      assert.deepEqual(merged.palaceFloors[0].members[0].bossSkills,sonia.bossSkills);
     }
   }
 });

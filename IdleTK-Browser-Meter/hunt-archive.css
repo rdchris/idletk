@@ -321,6 +321,8 @@ a.rankScore {text-decoration-thickness:1px;text-decoration-color:var(--rank-rule
 .palaceHistory summary { cursor:pointer; line-height:1.8; }
 .palaceHistory summary > * { display:inline-block; margin-right:1.3em; }
 .palaceHistory .palaceBoss { font-weight:bold; }
+.palaceHistory .palaceSkills { border-top:1px solid #ae895d; padding:4px 0; }
+.palaceSkills .palaceTable tbody tr:first-child { font-weight:inherit; }
 .palaceTable { overflow-x:auto; }
 .palaceTable table { width:100%; font-variant-numeric:tabular-nums; }
 .palaceTable :is(td,th):not(:first-child) { text-align:right; white-space:nowrap; }

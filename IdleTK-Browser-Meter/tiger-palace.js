@@ -96,7 +96,9 @@ function palaceCheckpoint(floor){
   return {key:floor.key,number:floor.number,start:floor.start,end:floor.end,sequence:floor.sequence,
     result:floor.result,mode:floor.mode,kind:floor.kind,names:floor.names?.slice(),
     bossMs:floor.bossStart==null?null:floor.bossEnd-floor.bossStart,
-    members:Array.from(floor.members.values(),member=>({...member}))};
+    members:Array.from(floor.members.values(),({bossSkills,...member})=>bossSkills
+      ? {...member,bossSkills:Array.from(bossSkills.values(),entry=>({...entry}))}
+      : member)};
 }
 
 function observePalaceRoom(info,roster){
@@ -120,7 +122,21 @@ function recordPalaceHit(frame,rows,verified){
       if(!known)member.unverified+=row.amount;
     }
     if(!known)floor.unknown+=row.amount;
-    else if(frame.boss)member.boss+=row.effectiveAmount;
+    else if(frame.boss&&row.effectiveAmount>0){
+      // Use the same HP-capped, support-split credit for totals and the breakdown.
+      const damage=row.effectiveAmount;
+      member.boss+=damage;
+      const skills=member.bossSkills??=new Map();
+      const skill=row.skill||'Unidentified';
+      let entry=skills.get(skill);
+      if(!entry){
+        entry={skill,damage:0,events:0,peak:0};
+        skills.set(skill,entry);
+      }
+      entry.damage+=damage;
+      entry.events++;
+      entry.peak=Math.max(entry.peak,damage);
+    }
   }
 }
 

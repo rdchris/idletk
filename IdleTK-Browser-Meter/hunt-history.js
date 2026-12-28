@@ -99,6 +99,35 @@ function palaceRates(floor){
     phaseDps:rate(m.phaseDamage,floor.bossMs)}));
 }
 
+function renderPalaceSkills(detail,members,bossMs){
+  const credited=members.filter(m=>m.boss>0).sort((a,b)=>b.boss-a.boss);
+  if(!credited.length)return;
+  lineupElement(detail,'h4','','Boss damage by ability');
+  if(!credited.some(m=>m.bossSkills?.length)){
+    lineupElement(detail,'p','','This attempt predates ability tracking. Only member totals are available.');
+    return;
+  }
+  lineupElement(detail,'p','','Share is relative to each member’s verified boss damage. Events count damaging hits or support credits, not casts. DPS uses the entire observed boss phase.');
+  for(const member of credited){
+    const group=lineupElement(detail,'details','palaceSkills');
+    const title=lineupElement(group,'summary');
+    lineupElement(title,'strong','',member.name);
+    lineupElement(title,'span','',archiveNumber(member.boss)+' damage');
+    const entries=[...(member.bossSkills||[])].sort((a,b)=>b.damage-a.damage);
+    const rows=entries.map(({skill,damage,events,peak})=>{
+      const source=damageSource(skill);
+      const name=source?source.name+(source.support?' (support)':''):skill;
+      return [name,damage,bossMs>0?damage*1000/bossMs:'—',
+        (100*damage/member.boss).toFixed(2)+'%',events,damage/events,peak];
+    });
+    const missing=member.boss-entries.reduce((sum,e)=>sum+e.damage,0);
+    if(missing>0)lineupElement(group,'p','',archiveNumber(missing)+' damage has no saved ability detail.');
+    if(rows.length)metricTable(lineupElement(group,'div','palaceTable'),
+      ['Ability or weapon','Damage','Boss DPS','Share','Events','Avg / event','Peak'],rows);
+    group.open=member===credited[0];
+  }
+}
+
 function renderPalaceHistory(box,attempts){
   const panel=lineupElement(box,'section','reportViewPanel palaceHistory');
   lineupElement(panel,'h3','','Tiger’s Steps · Floor history');
@@ -134,6 +163,7 @@ function renderPalaceHistory(box,attempts){
         return cells;
       }),{skip:headers.map((_,i)=>i)});
       if(party.unverified)lineupElement(detail,'p','',archiveNumber(party.unverified)+' damage during the boss phase could not be verified. * Partial boss totals exclude those hits.');
+      if(boss||party.boss)renderPalaceSkills(detail,rows.slice(1),floor.bossMs);
     };
     detail.open=counts.size===1&&attempt===1;
   }
