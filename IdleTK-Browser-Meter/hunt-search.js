@@ -1,4 +1,12 @@
 const archivePageSize=30;
+// Keep only list entries, never raw runs. IndexedDB remains authoritative.
+const archiveListCache=new Map();
+function archiveLocalDay(run){
+  const time=huntArchiveDate(run);
+  if(!time)return '';
+  const date=new Date(time);
+  return [date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-');
+}
 let recentHuntId='';
 let preferredRecentScope=localStorage.getItem('ledger-recent-hunt-scope')==='all'?'all':'cave';
 const archiveEntries=new WeakMap(),archiveCaveOrders=new WeakMap();
@@ -487,13 +495,21 @@ function renderArchiveCaveHunts(){
   $('archiveCavePanel').hidden=!cave;
   if(!cave)return;
   $('archiveCaveTitle').textContent=cave.name;
-  $('archiveCaveCount').textContent=cave.hunts.length+' '+(cave.hunts.length===1?'hunt':'hunts')+' · '+cave.rankedCount+' ranked by Sentry DPS';
+  const totalLabel=cave.hunts.length+' '+(cave.hunts.length===1?'hunt':'hunts')+' · '+cave.rankedCount+' ranked by Sentry DPS';
   const rows=$('archiveCaveHunts');rows.replaceChildren();
   let orders=archiveCaveOrders.get(cave);
   if(!orders)archiveCaveOrders.set(cave,orders=new Map());
-  if(!orders.has(archiveSort))orders.set(archiveSort,archiveSort==='sentryDps'?cave.hunts:sortHuntArchive(cave.hunts,archiveSort));
-  for(const run of orders.get(archiveSort).slice(0,archiveHuntLimit))renderArchiveHunt(rows,run,false);
-  $('archiveMoreHunts').hidden=cave.hunts.length<=archiveHuntLimit;
+  if(!orders.has(archiveSort))orders.set(archiveSort,archiveSort==='sentryDps'?cave.hunts:
+    archiveSort==='oldest'?sortHuntArchive(cave.hunts,'date',false):sortHuntArchive(cave.hunts,archiveSort));
+  const day=$('archiveDay').value;
+  $('archiveClearDay').hidden=!day;
+  const ordered=orders.get(archiveSort);
+  const matches=day?ordered.filter(run=>archiveLocalDay(run)===day):ordered;
+  const shown=matches.slice(0,archiveHuntLimit);
+  $('archiveCaveCount').textContent=totalLabel+' · Showing '+shown.length+' of '+matches.length+(day?' on this date':'');
+  for(const run of shown)renderArchiveHunt(rows,run,false);
+  if(!matches.length)lineupElement(rows,'p','','No hunts ended on this date. Choose All dates to see the full cave history.');
+  $('archiveMoreHunts').hidden=matches.length<=archiveHuntLimit;
   if(archiveCaveFocus){
     archiveCaveFocus=false;$('archiveCaveTitle').focus({preventScroll:true});
     $('archiveCavePanel').scrollIntoView({block:'start'});
@@ -691,6 +707,10 @@ function refreshHuntArchive(){
           request=archiveRequest;
           await readHuntArchive(request);
         }while(request!==archiveRequest);
+      }catch(error){
+        $('archiveProgress').hidden=false;
+        $('archiveProgress').textContent='Could not finish loading hunts. '+error.message;
+        throw error;
       }finally{archiveRefresh=null}
     });
   }
@@ -698,11 +718,12 @@ function refreshHuntArchive(){
 }
 async function readHuntArchive(request){
   const entries=[],sprites=new Map(),recentVisible=!$('recent-hunts').hidden;
-  const leaders=[];
-  await visitHuntSummaries((hunt,segments)=>{
+  const leaders=[],seen=new Set(),progress=$('archiveProgress');
+  progress.hidden=false;
+  progress.textContent='Reading saved hunts…';
+  function append(entry,leader){
+    seen.add(entry.id);
     if(request!==archiveRequest)return;
-    let entry=archiveEntries.get(hunt);
-    if(!entry){entry=huntArchiveEntry(hunt,segments);archiveEntries.set(hunt,entry)}
     for(const member of entry.roster){
       if(!member.portrait)continue;
       const shared=sprites.get(member.portrait);
@@ -710,16 +731,30 @@ async function readHuntArchive(request){
       else sprites.set(member.portrait,member.portrait);
     }
     entries.push(entry);
+    if(entries.length===1||entries.length%10===0)
+      progress.textContent='Reading saved hunts… '+entries.length+' found';
     if(recentVisible){
-      const leader=huntBoardEntry(hunt);
       if(leader){
         const location=entry.locations.length===1?entry.locations[0]:null;
         leaders.push({...leader,run:{...entry,caveKey:location?.key,
           caveName:location?.name||entry.locations.map(c=>c.name).join(' / ')}});
       }
     }
-  },true);
+  }
+  await visitHuntSummaries((hunt,segments,meta)=>{
+    let entry=archiveEntries.get(hunt);
+    if(!entry){entry=huntArchiveEntry(hunt,segments);archiveEntries.set(hunt,entry)}
+    const leader=huntBoardEntry(hunt);
+    if(meta?.revision)archiveListCache.set(meta.id,{revision:meta.revision,entry,leader});
+    append(entry,leader);
+  },true,{reuseSummary(meta){
+    const cached=archiveListCache.get(meta.id);
+    if(!cached||cached.revision!==meta.revision)return false;
+    append(cached.entry,cached.leader);
+    return true;
+  }});
   if(request!==archiveRequest)return;
+  for(const id of archiveListCache.keys())if(!seen.has(id))archiveListCache.delete(id);
   const next=buildHuntArchive(entries,recentVisible?recentHuntId:'');
   next.leaders=leaders;
   const cave=next.caves.find(c=>c.key===selectedArchiveCave);
@@ -736,6 +771,9 @@ async function readHuntArchive(request){
     loadLineupProfiles(roster,portraits)
   ]);
   if(request!==archiveRequest)return;
+  progress.hidden=!entries.length;
+  const days=entries.map(archiveLocalDay).filter(Boolean).sort();
+  progress.textContent=entries.length+' saved hunts'+(days.length?' · '+days[0]+' through '+days.at(-1):'');
   huntArchive=next;huntArchiveArt=art;huntArchiveProfiles=portraits;archiveReports=new Map();
   renderHuntArchive();
 }
@@ -750,12 +788,15 @@ function openHuntArchive(route){
   let cave='';
   try{cave=decodeURIComponent(route||'')}catch{}
   if(selectedArchiveCave!==cave){
+    $('archiveDay').value='';
     selectedArchiveCave=cave;archiveHuntLimit=archivePageSize;archiveCaveFocus=!!cave;
     $('huntDetails').hidden=true;detailVersion++;
   }
   if(huntArchive)renderArchiveCaveHunts();
   return refreshHuntArchive().catch(fail);
 }
+$('archiveDay').onchange=()=>{archiveHuntLimit=archivePageSize;renderArchiveCaveHunts()};
+$('archiveClearDay').onclick=()=>{$('archiveDay').value='';$('archiveDay').onchange()};
 $('archiveHuntSort').onchange=event=>{
   archiveSort=event.target.value;archiveHuntLimit=archivePageSize;renderArchiveCaveHunts();
 };

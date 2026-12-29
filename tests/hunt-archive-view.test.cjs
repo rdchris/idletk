@@ -1170,3 +1170,52 @@ test('completion, checkpoint and review refreshes never scan the archive concurr
   assert.equal(peak,1);
   assert.equal(scans,2);
 });
+
+test('oldest first and hunt date include records beyond the first 30 without changing DPS rank',async()=>{
+  const {env,$,capture}=view();
+  const hunts=Array.from({length:35},(_,i)=>capture('day'+i,new Date(2026,10,27+i,12).getTime(),100000+i,1e6,'Dragon 6',1000000));
+  env.visitHuntSummaries=async visit=>hunts.forEach(h=>visit(env.summarizeHunt(h),h.segments));
+  await env.openHuntArchive('dragon 6');
+  const rows=()=>$('archiveCaveHunts').children;
+  assert.equal(rows().length,30);
+  assert.equal(rows()[0].dataset.huntEntry,'day34');
+  assert.match($('archiveProgress').textContent,/35 saved hunts/);
+  $('archiveHuntSort').onchange({target:{value:'oldest'}});
+  assert.equal(rows()[0].dataset.huntEntry,'day0');
+  assert.match(rows()[0].children[0].children[0].children[2].textContent,/#35 of 35/);
+  $('archiveDay').value='2026-11-28';
+  $('archiveDay').onchange();
+  assert.equal(rows().length,1);
+  assert.equal(rows()[0].dataset.huntEntry,'day1');
+  assert.equal($('archiveMoreHunts').hidden,true);
+  $('archiveClearDay').onclick();
+  $('archiveMoreHunts').onclick();
+  assert.equal(rows().length,35);
+});
+
+test('archive list reuses only unchanged revisions and drops removed hunts',async()=>{
+  const {env,$,capture}=view();
+  let reads=0,revision='original',active=true;
+  env.visitHuntSummaries=async(visit,only,options)=>{
+    const meta={id:'one',revision};
+    if(!active||options.reuseSummary(meta))return;
+    const h=capture('one',12000000,25000,1e6,'Dragon 6',1000000);
+    reads++;
+    visit(env.summarizeHunt(h),h.segments,meta);
+  };
+  await env.openHuntArchive();
+  await env.openHuntArchive('dragon 6');
+  assert.equal(reads,1);
+  assert.equal($('archiveCaveHunts').children.length,1);
+  revision='original-effective';
+  await env.refreshHuntArchive();
+  revision='updated-effective';
+  await env.refreshHuntArchive();
+  assert.equal(reads,3);
+  active=false;
+  await env.refreshHuntArchive();
+  assert.equal($('archiveCaves').children.length,0);
+  active=true;
+  await env.refreshHuntArchive();
+  assert.equal(reads,4);
+});
