@@ -44,14 +44,25 @@ function attributionSites(source,profile){
     sites.push({kind,resolved:true,prefix,anchor,action});
   }
   const relation=(profile?.code('dt')||'dt')+'.attackRelation(e,this)';
-  site('swing-bonus','let r=Math.max(1,Math.floor(a*(i-1)));e.currentHp-=r,','this._creditDamage(r,t)',
-    'tracker.hits.bonus(this,t,i,r,'+relation+')');
-  site('frostbite-mark','c.playerVenomMultiplier=1,','c.playerVenomSource=a.player',
-    "tracker.hits.mark(c,this,'Frostbite',h)");
-  site('venom-blade-mark','e.playerVenomMultiplier=1,','e.playerVenomSource=this._scene.player',
-    "tracker.hits.mark(e,this,'Venom Blade',a)");
-  site('player-venom-mark','r.playerVenomMultiplier=1,','r.playerVenomSource=n',
-    "tracker.hits.mark(r,n,'blind_mage',f)");
+  if(profile?.code('kk')==='I2'){
+    site('swing-bonus','let i=Math.max(1,Math.floor(n*(r-1)));e.currentHp-=i,','this._creditDamage(i,t)',
+      'tracker.hits.bonus(this,t,r,i,'+relation+')');
+    site('frostbite-mark','c.playerVenomMultiplier=1,','c.playerVenomSource=n.player',
+      "tracker.hits.mark(c,this,'Frostbite',f)");
+    site('venom-blade-mark','e.playerVenomMultiplier=1,','e.playerVenomSource=this._scene.player',
+      "tracker.hits.mark(e,this,'Venom Blade',n)");
+    site('player-venom-mark','i.playerVenomMultiplier=1,','i.playerVenomSource=a',
+      "tracker.hits.mark(i,a,'blind_mage',h)");
+  }else{
+    site('swing-bonus','let r=Math.max(1,Math.floor(a*(i-1)));e.currentHp-=r,','this._creditDamage(r,t)',
+      'tracker.hits.bonus(this,t,i,r,'+relation+')');
+    site('frostbite-mark','c.playerVenomMultiplier=1,','c.playerVenomSource=a.player',
+      "tracker.hits.mark(c,this,'Frostbite',h)");
+    site('venom-blade-mark','e.playerVenomMultiplier=1,','e.playerVenomSource=this._scene.player',
+      "tracker.hits.mark(e,this,'Venom Blade',a)");
+    site('player-venom-mark','r.playerVenomMultiplier=1,','r.playerVenomSource=n',
+      "tracker.hits.mark(r,n,'blind_mage',f)");
+  }
   site('shared-venom-tick','this.currentHp-=t,','this.playerVenomSource?.recordDamage?.(t,\"dot:venom\")',
     'tracker.hits.tick(this,t)');
   const writers=(source.match(/\.playerVenomSource\s*=(?!=)/g)||[]).length;
@@ -132,10 +143,10 @@ function healthCreditSites(source,profile,location,spellCredit){
     add(match.index+match[0].length-call.length,call,target,amount,true);
   }
   // The player's swing and cleaves credit before the subtraction.
-  const pre=/this\.recordDamage\(([\w$]+(?:\.[\w$]+)?),([^;]{1,70}?)\),([\w$]+)\.currentHp-=\1,/g;
+  const pre=/(this\.recordDamage\(([\w$]+(?:\.[\w$]+)?),([^,;]{1,70}?)\)),(?:[\w$]+\(this,([\w$]+),\2,\3,[\w$]+\),)?([\w$]+)\.currentHp-=\2,/g;
   for(const match of source.matchAll(pre)){
-    const call=match[0].slice(0,match[0].indexOf('),'+match[3]+'.currentHp')+1);
-    add(match.index,call,match[3],match[1],false);
+    // A passive notification between credit and debit must name the same victim.
+    if(!match[4]||match[4]===match[5])add(match.index,match[1],match[5],match[2],false);
   }
   // The helper has already debited the target. Reuse the uniquely resolved
   // attribution call so profile-specific source argument names stay in sync.
@@ -161,7 +172,7 @@ function layout(source,advanced=false,extra=[],profile) {
     const text=p.prefix+p.anchor, idx=source.indexOf(text);
     if(idx<0 || source.indexOf(text,idx+1)>=0)throw Error('Unsupported client source at '+p.kind);
     const args=p.kind==='hunt-xp'?p.args+','+charmBonusArgument(source,idx,p.anchor)+
-      ',this.player.level,this.player.ascensionCount,w,this.player.level>=99&&this.player.xp>='+code('pt.xpCap(this.player)'):p.args;
+      ',this.player.level,this.player.ascensionCount,'+code('w','hunt-xp')+',this.player.level>=99&&this.player.xp>='+code('pt.xpCap(this.player)'):p.args;
     return {...p,args,index:idx+p.prefix.length,location:location(idx+p.prefix.length)};
   });
   const spellCredit=sites.find(site=>site.kind==='spell-credit');
@@ -249,11 +260,11 @@ function layout(source,advanced=false,extra=[],profile) {
     const text=prefix+call,i=source.indexOf(text);
     return i<0||source.lastIndexOf(text)!==i?null:[i+prefix.length,i+text.length];
   }
-  const basic=uniqueCall(allyHelper+'(this,r,t)','e.currentHp-=r,e.aggroFromHit?.(),');
-  const chorus=uniqueCall(allyHelper+'(this,u,t)','f.currentHp-=u,f.aggroFromHit?.(),');
-  const ultimate=/tornado_poet:\{cast\([^}]+\},castUltimate\([^}]+?\)\{return ([\w$]+\([^}]+\))\}/.exec(source);
+  const basic=uniqueCall(allyHelper+'(this,i,t)','e.currentHp-=i,e.aggroFromHit?.(),')||uniqueCall(allyHelper+'(this,r,t)','e.currentHp-=r,e.aggroFromHit?.(),');
+  const chorus=uniqueCall(allyHelper+'(this,u,t)','h.currentHp-=u,h.aggroFromHit?.(),')||uniqueCall(allyHelper+'(this,u,t)','f.currentHp-=u,f.aggroFromHit?.(),');
+  const ultimate=/tornado_poet:\{cast\([\s\S]{1,350}?\},castUltimate\([^}]+?\)\{return ([\w$]+\([^}]+\))\}/.exec(source);
   const tornado=ultimate&&uniqueCall(ultimate[1],ultimate[0].slice(0,ultimate[0].lastIndexOf(ultimate[1])));
-  const hitCalls=source.match(/\ba\(f,[\w$]+,Math\.max\(w,[\w$]+\)\*k,u,\{color:7314800\}\)/g);
+  const hitCalls=source.match(/\b[an]\([fh],[\w$]+,Math\.max\([wy],[\w$]+\)\*k,u,\{color:7314800\}\)/g);
   const tornadoHit=hitCalls?.length===1?uniqueCall(hitCalls[0]):null;
   const wisp=scheduled.find(s=>s.weapon==='zibong_blade');
   function inCall(f,id,range){

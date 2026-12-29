@@ -272,7 +272,7 @@ async function connect(){
       if(p.kind==='party'||p.kind==='player'){
         trace='if('+p.when+'){const hp=tracker.health;tracker.health=null;console.debug('+trackerKey+','+
           JSON.stringify(p.kind)+','+args+',hp?.site??-1,hp?.damage===e?hp.effective:null,tracker.palace('+
-          (p.kind==='party'?'n._scene':'this.scene')+',hp?.mob,false))}';
+          (p.kind==='party'?profile.code('n._scene'):'this.scene')+',hp?.mob,false))}';
       }
       if(['spell-credit','spite-credit','wind-credit','chorus-credit','swing-credit','charge-credit','physical-credit'].includes(p.kind)){
         // Send the extra debugger message only when this hit has support to transfer.
@@ -281,9 +281,9 @@ async function connect(){
       if(p.kind==='natural')trace='tracker.activations.finish(this._procActor);'+trace;
       if(p.kind==='player-weapon-roll')trace="tracker.activations.begin(this,this._procSlots[0]===e?'Natural':'Bag natural',o.key);"+trace;
       if(p.kind==='player-weapon-fired')trace='tracker.debuffs.endRoll(this);if('+p.when+'){tracker.activations.finish(this);console.debug('+trackerKey+',"player-weapon-fired",'+p.args+')}';
-      if(p.kind==='forced')trace="if(a.length)tracker.activations.begin(n,n===e.player?'Overcharge':'Retribution',t.key);"+trace;
-      if(p.kind==='spell-credit')trace='tracker.activations.hit(n,e,l);'+trace;
-      if(p.kind==='scene-ready')trace='if(!tracker.scene){const game=this.sys.game;tracker.scene=()=>game.scene.keys.GameScene;'+eyeBinding+boardBinding+mealBinding+charmBonusBinding+crafterBinding+emoteBinding+'tracker.weaponInfo='+profile.code(weaponReader)+';tracker.xpBarFor='+profile.code(xpBarReader)+';tracker.roomInfo=scene=>('+gameRoomInfo.toString()+profile.code(')(scene,ke,Oe,en)')+';console.debug('+trackerKey+',"scene-ready")}';
+      if(p.kind==='forced')trace=profile.code("if(a.length)tracker.activations.begin(n,n===e.player?'Overcharge':'Retribution',t.key);")+trace;
+      if(p.kind==='spell-credit')trace=profile.code('tracker.activations.hit(n,e,l);','spell-credit')+trace;
+      if(p.kind==='scene-ready')trace='if(!tracker.scene){const game=this.sys.game;tracker.scene=()=>game.scene.keys.GameScene;'+eyeBinding+boardBinding+mealBinding+charmBonusBinding+crafterBinding+emoteBinding+'tracker.weaponInfo='+profile.code(weaponReader,'room-ready')+';tracker.xpBarFor='+profile.code(xpBarReader)+';tracker.roomInfo=scene=>('+gameRoomInfo.toString()+profile.code(')(scene,ke,Oe,en)')+';console.debug('+trackerKey+',"scene-ready")}';
       const loc=locations[0],key=loc.lineNumber+':'+loc.columnNumber;
       if(loc.lineNumber!==start.lineNumber||loc.columnNumber>=end.columnNumber){
         if(optional)continue;

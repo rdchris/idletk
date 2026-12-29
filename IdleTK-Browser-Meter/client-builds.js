@@ -96,7 +96,7 @@ const summonSite={kind:'summon-owner',prefix:'o.shift();',anchor:'a._dealtTotal=
   when:'a!==n&&a?._isRecruit&&!n._isRecruit&&!n._isWindMaster',
   args:"a.name,s,n.name||'Troop',a.classId||'Recruit',n._isSpirit?'ally:spirit':'ally:troop'"};
 function currentSite(probe,translate=currentCode){
-  if(probe.kind==='wind-credit')return {...probe,prefix:'a._dealtTotal=(a._dealtTotal??0)+s}',
+  if(probe.kind==='wind-credit')probe= {...probe,prefix:'a._dealtTotal=(a._dealtTotal??0)+s}',
     anchor:'n?._scene?.player?.recordDamage?.(s,n?._isWindMaster?',
     args:"n._scene.player.name,s,tracker.sourced(n._scene.player,'Wind Master',null,s)"};
   const result={...probe};
@@ -316,7 +316,7 @@ const december17Profile=mappedProfile(buildD5fdNames,december14SiteNames,{
 });
 // The unversioned download is identified by its content. Tagged copies
 // also match via the party and player signatures in clientProfile.
-const currentClientBuild='sha256:138d2f6c14bd5228a4e3077762c07cd135f4d5edeaf4b139df8d69ed215570f9';
+const currentClientBuild='sha256:c39eb365e1e86ba3e935b84b4c7941a2d24c51551633271d7770ff23ef7855f0';
 const december22Profile=mappedProfile({
   kk:'cT', Dw:'s7', y_:'Ab', ou:'u_', YDe:'nit', wn:'vs', cV:'Ace', Pm:'o_', Ude:'ux',
   Fr:'br', Bm:'by', n7:'nR', ts:'Mt', en:'tn', pt:'ht', Ft:'$t', ro:'Qo', yh:'Nh',
@@ -382,8 +382,51 @@ const december23Profile=mappedProfile({
   'player-weapon-roll':{prefix:'let r=(a?.alive?a:s[0])??null;if('},
   'player-weapon-fired':{prefix:'hw(this,e,o.key)}finally{'}
 });
+const december29Profile=mappedProfile({
+  n:'a', a:'n', kk:'I2', Dw:'b4', y_:'r1', ou:'gm', YDe:'ig', wn:'ks', cV:'l1e', Pm:'m_', Ude:'_v',
+  Fr:'$r', Bm:'$1', n7:'N8', ts:'ct', en:'Js', pt:'gt', Ft:'Gt', ro:'br', yh:'pf',
+  E1:'ov', RDe:'A$', zm:'a2', Ede:'qHe', Pvt:'hAs', ZS:'v8', VL:'Uee', EDe:'n1e', BNe:'sxt',
+  pf:'w_', Ho:'Br', C_:'ag', Bo:'Kr', B1:'cg', T1:'Gw', A1:'sv', X7:'BN', D1:'bv',
+  kr:'Pc', p7:'Y8', m8:'pte', Dn:'Be', r7:'B8', j0:'k_', H1:'Y1', j4:'O$', k2:'BM',
+  Um:'z1', h4:'r3e', T2:'WM', l0e:'WBe', MV:'S1e', EV:'x1e', bV:'I$', y0e:'ovt', H_:'V1',
+  xa:'uo', Y0:'dg', H7t:'MTs', z1:'Tv', bSt:'QAs', Ms:'xs', FDe:'fSt', KDe:'cSt', IL:'jF',
+  R1:'lv', qL:'Xee', ld:'rm', F0:'sg', XR:'R$', s8:'ste', Zz:'V3e', LNe:'Zkt', jde:'gBe',
+  gl:'mf', i7t:'U5s', Oe:'Pe', dt:'xt', os:'Jt', ke:'xe', Lvt:'fAs', Ade:'VHe', Sde:'zHe',
+  QNe:'pxt', qNe:'_xt', Nvt:'lAs', Ovt:'iAs', J$e:'HOt', Bz:'K3e', KNe:'axt', h7:'yv', g2:'NM',
+  l7:'PM', T_:'sm'
+},{
+  ...december14SiteNames,
+  'room-ready':{a:'a',n:'n'},
+  'heal-player':{f:'h'}, 'heal-ally':{f:'h',v:'S'}, 'heal-group':{f:'h'},
+  'call-wild':{f:'h'}, inspire:{f:'h'}, valor:{f:'h'},
+  'chorus-estimate':{f:'h',h:'f'}, 'chorus-credit':{f:'h'},
+  'poet-sea-breeze':{f:'h',w:'y'}, 'ally-sea-breeze':{i:'r',r:'i',h:'f'},
+  'poet-spite':{f:'h'}, 'wind-master':{f:'h'}, 'poet-retribution':{f:'h',y:'w'},
+  scourge:{f:'h',v:'S',y:'w',w:'y'}, 'poet-requiem':{f:'h',y:'w'},
+  'poet-requiem-effect':{f:'h'}, 'poet-awe':{f:'h',y:'w'}, 'vex-room':{f:'h'},
+  'physical-estimate':{v:'S',M:'R',A:'T',T:'M',w:'y',h:'f'},
+  'physical-credit':{f:'p',h:'_'}, 'amber-drops':{O:'V',R:'M',I:'O'},
+  'hunt-xp':{w:'y'}
+},{
+  ...build9f6SiteOverrides,
+  'room-ready':{anchor:'n(this._mapId)'},
+  natural:{anchor:'_lastProcAt=e,Cg(null,Vje(this),s.key),!0'},
+  'bag-roll':{anchor:'t<e.readyAt||!ng(this,o.chance)'},
+  'physical-credit':{prefix:'this.'},
+  player:{prefix:'recordDamage(e,t){let s=n0t(this,e,this.scene?.time?.now??0);s>0&&this.applyHeal(s),'},
+  'player-weapon-roll':{prefix:'let i=(a?.alive?a:s[0])??null;if('},
+  'player-weapon-fired':{prefix:'Cg(this,e,o.key)}finally{'}
+});
+// These effects now contribute to the same recruit damage base as Valor.
+december29Profile.extra.push(
+  {kind:'battle-chant',resolved:true,prefix:'let b=Be(K8,e(h,"battle_chant_poet"));',
+    anchor:'h.activeEffects?.set?.(E1,',action:"tracker.cast(h,'Battle Chant',u.time.now)"},
+  {kind:'rhyme-walsuk',resolved:true,prefix:'let p=e(h,"rhyme_of_walsuk_poet");',
+    anchor:'ag(h,Kr.RHYME,Be(GO,p)',action:"tracker.cast(h,'Rhyme of Walsuk',u.time.now)"}
+);
 const clientProfiles=new Map([
-  [currentClientBuild,december23Profile],
+  [currentClientBuild,december29Profile],
+  ['sha256:138d2f6c14bd5228a4e3077762c07cd135f4d5edeaf4b139df8d69ed215570f9',december23Profile],
   ['036e9fcf0566',december22LateProfile],
   ['1340642beac8',december22Profile],
   ['d5fd8db9a041',december17Profile],

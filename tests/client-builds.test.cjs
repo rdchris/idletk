@@ -29,7 +29,7 @@ test('unversioned and retagged bundles use the matching party profile', () => {
     const player = profile.site(vm.runInContext("probes.find(site=>site.kind==='player')", meter));
     for (const build of ['future-build', null]) assert.equal(meter.clientProfile(build, source+';'+player.prefix+player.anchor), profile);
   }
-  assert.equal(meter.clientProfile(null).code('kk'), 'vM');
+  assert.equal(meter.clientProfile(null).code('kk'), 'I2');
   const swing=meter.clientProfile('ea86289d086c').site(vm.runInContext("supportSites.find(p=>p.kind==='physical-estimate')",meter));
   assert.equal(swing.prefix+swing.anchor,'E=k*b*w*g*h*v*T*M,I=n.applyDefenseModifiers(E,t,s)');
   assert.equal(meter.clientProfile('c316a79ef396').code('O,I', 'amber-drops'), 'I,C');
@@ -308,4 +308,24 @@ test('binding signatures match literal punctuation and reject duplicate sites', 
   assert.equal(meter.uniqueClientBinding(site,pattern),'$new');
   assert.equal(meter.uniqueClientBinding(site+';'+site,pattern),null);
   assert.equal(meter.uniqueClientBinding(site.replace('Math.max','MathXmax'),pattern),null);
+});
+
+test('December 29 resolves party ownership, support, bag rolls and XP independently of the URL tag',()=>{
+  const party='function I2(a,e,t=a?._scene?.time?.now??0){let s=Number(e)||0';
+  const player='recordDamage(e,t){let s=n0t(this,e,this.scene?.time?.now??0);s>0&&this.applyHeal(s),this.totalDamage+=e';
+  const profile=meter.clientProfile('retagged',party+player);
+  assert.equal(profile,meter.clientProfile('sha256:c39eb365e1e86ba3e935b84b4c7941a2d24c51551633271d7770ff23ef7855f0'));
+  const site=kind=>profile.site(vm.runInContext('[...probes,...supportSites,...insightSites(""),...weaponObservationSites,killXpProbe]',meter).find(p=>p.kind===kind));
+  assert.match(site('party').args,/^a\.name/);
+  assert.match(site('wind-credit').args,/^a\._scene/);
+  assert.equal(site('bag-roll').anchor,'t<e.readyAt||!ng(this,o.chance)');
+  assert.match(site('hunt-xp').prefix,/^y=gt\.grantXP/);
+  assert.equal(profile.code('w','hunt-xp'),'y');
+  assert.match(site('poet-awe').action,/modifier\(k,h,.*b,w\)/);
+  assert.match(site('physical-credit').args,/consume\(_,p.damage\)/);
+  assert.equal(profile.code('n._scene'),'a._scene');
+  assert.equal(profile.code('a.length,n,t.key','forced'),'n.length,a,t.key');
+  assert.equal(profile.code('n,e,l','spell-credit'),'a,e,l');
+  assert.equal(profile.code('/^[a-z]+$/','room-ready'),'/^[a-z]+$/');
+  assert.equal(profile.extra.length,3);
 });
