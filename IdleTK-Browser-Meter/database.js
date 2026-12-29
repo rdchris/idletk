@@ -364,7 +364,7 @@ function trackCompactChanges(tx,queue){
   return {mark,changes};
 }
 
-async function visitCompactEvidenceHunts(visit,{includeExcluded=false,ids,effective=hideOverkill}={}){
+async function visitCompactEvidenceHunts(visit,{includeExcluded=false,ids,effective=hideOverkill,reuseSummary}={}){
   const db=await archiveDB();
   // Keep one consistent transaction, but release each hunt's detailed rows
   // before reading the next. Never queue a get for the entire archive at once.
@@ -375,11 +375,15 @@ async function visitCompactEvidenceHunts(visit,{includeExcluded=false,ids,effect
     tx.onabort=()=>reject(tx.error||Error('Archive read cancelled'));
     function load(meta,next){
       if(!meta||(meta.excluded&&!includeExcluded)){next();return}
+      const view=effective?{...meta,revision:meta.revision+'-effective'}:meta;
+      // Only a matching revision and damage basis may skip the large evidence record.
+      try{if(reuseSummary?.(view)){next();return}}
+      catch(error){reject(error);tx.abort();return}
       const query=store.get(meta.id);
       query.onsuccess=()=>{
         try{
           const rows=query.result?.rows||[];
-          visit(effective?rows.map(effectiveRun):rows,effective?{...meta,revision:meta.revision+'-effective'}:meta);
+          visit(effective?rows.map(effectiveRun):rows,view);
           next();
         }catch(error){reject(error);tx.abort()}
       };
