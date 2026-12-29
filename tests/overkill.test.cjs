@@ -37,15 +37,15 @@ test('spell and weapon credit share the resolved HP call across client argument 
     vm.runInContext(fs.readFileSync(path.join(__dirname,'../IdleTK-Browser-Meter',file+'.js'),'utf8'),ctx);
   const spell=vm.runInContext("supportSites.find(p=>p.kind==='spell-credit')",ctx);
   const probes=vm.runInContext('[...probes,...advancedProbes]',ctx);
-  for(const [build,arg] of [['722672a1fed8','i'],[null,'r']]){
+  for(const [build,arg,actor] of [['722672a1fed8','i','n'],['sha256:138d2f6c14bd5228a4e3077762c07cd135f4d5edeaf4b139df8d69ed215570f9','r','n'],[null,'r','a']]){
     const profile=ctx.clientProfile(build);
     const source=[...probes,spell,...profile.extra].map(p=>{
-      const site=profile.site(p);
+      const site=p.resolved?p:profile.site(p);
       return site.prefix+site.anchor;
     }).concat('_fireKitMove(e,t,s){default:return!0}}_swingAt').join('\n');
     const plan=ctx.layout(source,true,[spell],profile);
     const credit=plan.sites.find(site=>site.kind==='spell-credit');
-    assert.equal(credit.anchor,'n.recordDamage(l,'+arg+')');
+    assert.equal(credit.anchor,actor+'.recordDamage(l,'+arg+')');
     const hp=plan.healthSites.find(site=>site.anchor===credit.anchor);
     assert.deepEqual(hp.location,credit.location);
     for(const [remaining,expected] of [[60,100],[-55,45],[-100,0]]){
@@ -158,4 +158,14 @@ test('an incomplete capped party total keeps the timed review and known member D
   assert.equal(report.rows.find(r=>r.actor==='Recruit').dps,5);
   assert.ok(report.simCheck);
   assert.match(ctx.performanceText(report),/incomplete target HP/);
+});
+
+test('HP credit handles a passive notification only for a matching target and amount',()=>{
+  const ctx=ledger();
+  const call='this.recordDamage(p.damage,ks.currentSource()??"swing")';
+  const source=call+',nv(this,_,p.damage,ks.currentSource()??"swing",e),_.currentHp-=p.damage,';
+  const sites=text=>ctx.healthCreditSites(text,null,i=>i);
+  assert.equal(sites(source)[0].anchor,call);
+  assert.equal(sites(source.replace('this,_','this,m')).length,0);
+  assert.equal(sites(source.replace('_,p.damage','_,q.damage')).length,0);
 });

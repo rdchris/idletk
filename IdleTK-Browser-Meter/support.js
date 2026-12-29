@@ -138,9 +138,9 @@ function buildSupportTracker(onCast,debuffs){
   }
   function partyAmps(scene,now){
     const player=scene?.player,stages=[];
-    for(const [effect,label] of [['poetValor','Valor'],['groupRises',"Hyun Moo's Revival"]]){
+    for(const [effect,label] of [['poetValor','Valor'],['battleChant','Battle Chant'],['rhymeOfWalsuk','Rhyme of Walsuk'],['groupRises',"Hyun Moo's Revival"]]){
       const window=player?.activeEffects?.get(effect),record=lastCast.get(player)?.get(label);
-      if(window?.expiresAt>now&&record&&(label==='Valor'||window.startedAt===record.now))
+      if(window?.expiresAt>now&&record&&(effect!=='groupRises'||window.startedAt===record.now))
         stages.push({caster:player.name,item:record.key,effect});
     }
     if(!stages.length)return;
