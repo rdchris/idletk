@@ -23,11 +23,15 @@ const wayfareProbe={kind:'wayfare-cast',prefix:',',
   when:'n===t.player',args:'n.name,!!t._castViaAuto'};
 const rawAmberLabels={amber:'Plain',dark_amber:'Dark',white_amber:'White',yellow_amber:'Yellow',green_amber:'Green',tarnished_amber:'Tarnished'};
 // The roll contains the original quantities, even if the game banks or sells a drop.
-function reportHuntDrops(scene,room,drops,amberLabels,emit){
+function reportHuntDrops(scene,room,drops,amberLabels,emit,scavenged=[]){
   const items=[];
-  for(const {item,amount} of drops){
+  for(const drop of drops){
+    const {item,amount}=drop;
     const id=item?.identifier;
     if(!id||!Number.isSafeInteger(amount)||amount<=0)continue;
+    // The bonus roll shares objects with the final list. Ignore filtered rewards,
+    // even when a normal drop has the same item ID as the discarded bonus.
+    if(scavenged.includes(drop))items.push({id,name:item.name||id.replaceAll('_',' '),amount,group:'scavenged'});
     if(Object.hasOwn(amberLabels,id)){
       emit('amber-drops',room,amount,id);
       continue;
@@ -67,6 +71,7 @@ function huntLootGoldSites(source){
   return sites.every(p=>source.indexOf(p.prefix+p.anchor)===source.lastIndexOf(p.prefix+p.anchor))?sites:[];
 }
 function insightSites(source=''){
+  const bonus=source.match(/_guarded\("scavenge find",\(\)=>[\w$]+\(this,e,([\w$]+)\.filter\(([\w$]+)=>([\w$]+)\.includes\(\2\)\)\)\)/);
   const anchor=wayfareProbe.prefix+wayfareProbe.anchor;
   const wayfare=source.includes(anchor)&&source.indexOf(anchor)===source.lastIndexOf(anchor);
   // Keep direct kill gold available separately for comparison with earlier captures.
@@ -79,6 +84,9 @@ function insightSites(source=''){
   ...vitaFoodSite(source),
   ...(wayfare?[wayfareProbe]:[]),
   {kind:'kill-count',prefix:'this._recordBossKillIfCapped(e),',anchor:'this.player.totalKills++',when:'true',args:roomFor('this')},
+  bonus?{kind:'amber-drops',resolved:true,prefix:'',
+    anchor:source.match(/this\.noteKeyGrants\([\w$]+\),[\w$]+&&this\.addChatMessage/)?.[0]??'missing loot anchor',
+    action:`tracker.huntDrops(this,${roomFor('this')},${bonus[3]},${JSON.stringify(rawAmberLabels)},tracker.emit,${bonus[1]})`}:
   {kind:'amber-drops',prefix:'',anchor:'this.noteKeyGrants(O),R&&this.addChatMessage',
     action:`tracker.huntDrops(this,${roomFor('this')},I,${JSON.stringify(rawAmberLabels)},tracker.emit)`},
   {kind:'recruit-proc-start',prefix:'?!1:',anchor:'s.run({player:this._procActor',action:"tracker.activations.begin(this._procActor,'Natural',s.key)"},

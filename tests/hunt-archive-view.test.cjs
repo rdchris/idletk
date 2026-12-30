@@ -1219,3 +1219,23 @@ test('archive list reuses only unchanged revisions and drops removed hunts',asyn
   await env.refreshHuntArchive();
   assert.equal(reads,4);
 });
+
+test('San versions share one tracked total, with a separate Goblin’s Club subtotal',()=>{
+  const prefs=new Map([['ledger-tracked-loot-Items',JSON.stringify([['sa_san_surge','Sa san Surge'],['ee_san_surge','Ee san Surge']])]]);
+  const {env,$}=view(prefs),root=$('liveLoot');
+  root.id='liveLoot';
+  const sa={id:'sa_san_surge',name:'Sa san Surge',group:'items',amount:2};
+  const ee={id:'ee_san_surge_pp',name:'Ee san Surge++',group:'items',amount:3};
+  const hunt=env.huntLootTotals([{lootDrops:[sa,{...sa,group:'scavenged'}]},{lootDrops:[ee]}]);
+  env.renderHuntLoot(root,hunt);
+  const [items,club]=root.lastElementChild.children.slice(3);
+  assert.equal(items.lastElementChild.children.length,1);
+  assert.equal(items.lastElementChild.firstElementChild.lastElementChild.textContent,'× 5');
+  assert.equal(club.lastElementChild.firstElementChild.lastElementChild.textContent,'× 2');
+  assert.equal($('lootSummary').children.length,1);
+  assert.equal($('lootSummary').firstElementChild.lastElementChild.textContent,'Surge 5');
+  assert.equal(hunt.lootDrops[0].name,'Sa san Surge');
+  env.renderHuntLoot(root,{lootDrops:[ee]});
+  assert.equal($('lootSummary').firstElementChild.lastElementChild.textContent,'Surge 3');
+  assert.equal(club.lastElementChild.firstElementChild.firstElementChild.children.at(-1).textContent,'No recorded finds');
+});
