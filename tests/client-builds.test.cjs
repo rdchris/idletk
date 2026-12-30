@@ -29,7 +29,7 @@ test('unversioned and retagged bundles use the matching party profile', () => {
     const player = profile.site(vm.runInContext("probes.find(site=>site.kind==='player')", meter));
     for (const build of ['future-build', null]) assert.equal(meter.clientProfile(build, source+';'+player.prefix+player.anchor), profile);
   }
-  assert.equal(meter.clientProfile(null).code('kk'), 'I2');
+  assert.equal(meter.clientProfile(null).code('kk'), 'K2');
   const swing=meter.clientProfile('ea86289d086c').site(vm.runInContext("supportSites.find(p=>p.kind==='physical-estimate')",meter));
   assert.equal(swing.prefix+swing.anchor,'E=k*b*w*g*h*v*T*M,I=n.applyDefenseModifiers(E,t,s)');
   assert.equal(meter.clientProfile('c316a79ef396').code('O,I', 'amber-drops'), 'I,C');
@@ -328,4 +328,22 @@ test('December 29 resolves party ownership, support, bag rolls and XP independen
   assert.equal(profile.code('n,e,l','spell-credit'),'a,e,l');
   assert.equal(profile.code('/^[a-z]+$/','room-ready'),'/^[a-z]+$/');
   assert.equal(profile.extra.length,3);
+});
+
+test('December 30 captures only retained Scavenge rolls, including amber and food',()=>{
+  const profile=meter.clientProfile('sha256:0fd8db4680ffced2b25502daf1ab8a1033526d0e60f6105cf93382bba9773b12');
+  assert.equal(profile.code('w,b,_','hunt-xp'),'k,g,b');
+  assert.equal(profile.code('f,h','physical-credit'),'b,_');
+  const source='this._guarded("scavenge find",()=>KXt(this,e,F.filter(ae=>D.includes(ae))));this.noteKeyGrants(ee),I&&this.addChatMessage';
+  const probe=meter.insightSites(source).find(p=>p.kind==='amber-drops');
+  assert.equal(probe.anchor,'this.noteKeyGrants(ee),I&&this.addChatMessage');
+  const item={identifier:'sa_san_surge',name:'Sa san Surge'};
+  const F=[{item,amount:2},{item,amount:5},{item:{identifier:'amber'},amount:3},{item:{identifier:'egg',master_type:'food'},amount:1}];
+  const D=[{item,amount:7},F[0],F[2],F[3]],events=[];
+  vm.runInNewContext('(function(){'+probe.action+'}).call(scene)',{scene:{_mapId:'room'},D,F,
+    tracker:{huntDrops:meter.reportHuntDrops,emit:(...args)=>events.push(args)}});
+  assert.deepEqual(events[0],['amber-drops','room|',3,'amber']);
+  const drops=JSON.parse(events[1][2]);
+  assert.deepEqual(drops.filter(d=>d.group==='scavenged').map(d=>d.amount),[2,3,1]);
+  assert.deepEqual(drops.filter(d=>d.group==='items').map(d=>d.amount),[7,2]);
 });

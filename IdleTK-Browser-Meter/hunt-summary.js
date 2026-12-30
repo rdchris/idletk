@@ -75,11 +75,12 @@ function addSegmentAmberTypes(totals,segment){
 function addItemDrops(totals,drops){
   if(!Array.isArray(drops))return;
   for(const drop of drops){
-    if(!drop||typeof drop.id!=='string'||typeof drop.name!=='string'||!['food','items'].includes(drop.group)||
+    if(!drop||typeof drop.id!=='string'||typeof drop.name!=='string'||!['food','items','scavenged'].includes(drop.group)||
       !Number.isSafeInteger(drop.amount)||drop.amount<=0)continue;
-    const total=totals.get(drop.id);
+    const key=drop.group==='scavenged'?'scavenged:'+drop.id:drop.id;
+    const total=totals.get(key);
     if(total)total.amount+=drop.amount;
-    else totals.set(drop.id,{id:drop.id,name:drop.name,group:drop.group,amount:drop.amount});
+    else totals.set(key,{id:drop.id,name:drop.name,group:drop.group,amount:drop.amount});
   }
 }
 // Each segment repeats its loot counters on every actor row.
@@ -172,8 +173,28 @@ function lootIcon(icon,id){
 function refreshLootIcons(list){
   for(const image of list.querySelectorAll('img[data-loot-item-id]'))updateLootItemIcon(image);
 }
+function lootFamily(text){
+  return text.replace(/^(?:(?:il|ee|sam|sa|oh|yuk|chil|pal|gu|sip)[ _-]+san[ _-]+|enchanted[ _-]+)+/i,'')
+    .replace(/(?:_p+|\s*\++)$/i,'').trim();
+}
+function groupedLoot(drops,group){
+  const families=new Map();
+  for(const drop of drops??[]){
+    if(drop.group!==group)continue;
+    const key=lootFamily(drop.id);
+    const row=families.get(key);
+    if(row)row.amount+=drop.amount;
+    else families.set(key,{...drop,name:lootFamily(drop.name)});
+  }
+  return [...families.values()].sort((a,b)=>b.amount-a.amount||a.name.localeCompare(b.name));
+}
 function trackedReadings(group){
-  try{return new Map(JSON.parse(localStorage.getItem('ledger-tracked-'+group)))}
+  try{
+    const saved=new Map(JSON.parse(localStorage.getItem('ledger-tracked-'+group)));
+    if(group==='loot-Items'||group==='loot-Scavenged')
+      return new Map([...saved].map(([key,label])=>[lootFamily(key),lootFamily(label)]));
+    return saved;
+  }
   catch{return new Map()}
 }
 function trackingCheckbox(group,key,label,header){
@@ -240,7 +261,7 @@ function renderLootReadings(list,rows){
   });
 }
 function renderHuntLoot(root,hunt,archiveKey,defaultOpen=true){
-  const categories=[['Ambers','amber'],['Gold','raw-gold'],['Food','fried-egg'],['Items','relic-pouch']];
+  const categories=[['Ambers','amber'],['Gold','raw-gold'],['Food','fried-egg'],['Items','relic-pouch'],['Scavenged',null]];
   const livePanel=root.id==='liveLoot';
   if(root.children.length<2){
     if(!root.children.length){
@@ -254,7 +275,9 @@ function renderHuntLoot(root,hunt,archiveKey,defaultOpen=true){
       const panel=document.createElement('details'),summary=document.createElement('summary'),label=document.createElement('span'),
         title=document.createElement('span'),caption=document.createElement('span'),count=document.createElement('strong'),list=document.createElement('ul');
       title.className='lootCategoryLabel';
-      title.append(lootIcon(icon),caption);
+      const emblem=lootIcon(icon);
+      if(!icon){emblem.src='weapon-icons/goblins_club.png';emblem.hidden=false}
+      title.append(emblem,caption);
       label.append(title,count);summary.append(label);panel.append(summary,list);grid.append(panel);
       list.className='lootList';
       restoreLootDisclosure(panel,archiveKey&&archiveKey+':'+category,false);
@@ -264,7 +287,7 @@ function renderHuntLoot(root,hunt,archiveKey,defaultOpen=true){
   const drops=Array.isArray(hunt.lootDrops)?hunt.lootDrops:null;
   const itemsFor=group=>drops?.filter(drop=>drop.group===group)
     .sort((a,b)=>b.amount-a.amount||a.name.localeCompare(b.name))??[];
-  const food=itemsFor('food'),items=itemsFor('items');
+  const food=itemsFor('food'),items=groupedLoot(drops,'items'),scavenged=groupedLoot(drops,'scavenged');
   const hasKillGold=Number.isFinite(hunt.rawGold),hasGatheredGold=Number.isFinite(hunt.gatheredGold);
   const gold=hasGatheredGold?hunt.gatheredGold:hunt.rawGold;
   const goldBreakdown=[];
@@ -272,7 +295,7 @@ function renderHuntLoot(root,hunt,archiveKey,defaultOpen=true){
   if(hasKillGold)goldBreakdown.push({icon:'raw-gold',label:'From kills',amount:hunt.rawGold});
   if(hasGatheredGold&&hasKillGold)goldBreakdown.push({icon:'raw-gold',label:'Chests and automatic sales',amount:gold-hunt.rawGold});
   const quantity=rows=>rows.reduce((total,row)=>total+row.amount,0);
-  const values=[hunt.ambers,gold,drops&&quantity(food),drops&&quantity(items)];
+  const values=[hunt.ambers,gold,drops&&quantity(food),drops&&quantity(items),scavenged.length?quantity(scavenged):null];
   const trackedSummary=[];
   let defaultSummary;
   if(livePanel){
@@ -282,17 +305,17 @@ function renderHuntLoot(root,hunt,archiveKey,defaultOpen=true){
   const asDrops=rows=>rows.map(({id,name,amount})=>({id,label:name,amount,multiplier:true}));
   const breakdowns=[
     amberDrops(hunt).map(({type,label,amount})=>({icon:type,label:type?label+' amber':label,amount,multiplier:true})),
-    goldBreakdown,asDrops(food),asDrops(items)
+    goldBreakdown,asDrops(food),asDrops(items),asDrops(scavenged)
   ];
   const grid=root.lastElementChild;
   categories.forEach(([category],i)=>{
     const panel=grid.children[i],[title,count]=panel.children[0].children[0].children;
     const caption=title.children[1];
-    const label=category==='Gold'&&hasKillGold&&!hasGatheredGold?'Gold from kills':category;
+    const label=category==='Scavenged'?"Goblin's Club · Scavenged":category==='Gold'&&hasKillGold&&!hasGatheredGold?'Gold from kills':category;
     const observed=Number.isFinite(values[i]),value=observed?lootNumber.format(values[i]):'—';
     if(caption.textContent!==label)caption.textContent=label;
     if(count.textContent!==value){count.textContent=value;count.title=observed?'':'Not recorded'}
-    const empty=observed&&category==='Gold'?
+    const empty=category==='Scavenged'?{label:'No recorded finds'}:observed&&category==='Gold'?
       {icon:'raw-gold',label:'Gold gathered from kills, chests and automatic sales.'}:
       {label:observed?'No drops':'Not recorded'};
     const rows=breakdowns[i],group='loot-'+category;
@@ -300,7 +323,7 @@ function renderHuntLoot(root,hunt,archiveKey,defaultOpen=true){
     if(tracked){
       const byKey=new Map();
       for(const row of rows){
-        row.trackKey=category==='Gold'?row.label:(row.id||row.icon||row.label);
+        row.trackKey=category==='Items'||category==='Scavenged'?lootFamily(row.id):category==='Gold'?row.label:(row.id||row.icon||row.label);
         byKey.set(row.trackKey,row);
       }
       for(const [key,label] of tracked){
@@ -310,10 +333,10 @@ function renderHuntLoot(root,hunt,archiveKey,defaultOpen=true){
           row={trackKey:key,label,amount:known?0:null};
           if(category==='Gold')row.icon='raw-gold';
           else if(category==='Ambers'&&Object.hasOwn(rawAmberLabels,key))row.icon=key;
-          else if(category==='Food'||category==='Items')row.id=key;
+          else if(category==='Food'||category==='Items'||category==='Scavenged')row.id=key;
           rows.push(row);
         }
-        trackedSummary.push({label,amount:row.amount,icon:row.icon,id:row.id});
+        trackedSummary.push({label:category==='Scavenged'?'Scavenged '+label:label,amount:row.amount,icon:row.icon,id:row.id});
       }
     }
     renderLootList(panel,rows,empty,group,tracked);
