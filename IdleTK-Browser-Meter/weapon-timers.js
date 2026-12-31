@@ -20,7 +20,7 @@ function readWeaponTimers(scene,weaponInfo,debuffs) {
       if (!state?.cfg) continue;
       const current=state.key===state.cfg.key;
       const relic=i && bag[i-1]?.wproc.key===state.cfg.key ? bag[i-1] : null;
-      add(player,i?'Bag '+i:'Main hand',state.cfg,i?relic?.def?.identifier:held?.item,
+      add(player,i?'Bag '+(relic?relics.indexOf(relic)+1:i):'Main hand',state.cfg,i?relic?.def?.identifier:held?.item,
         current?state.readyAt:null,current?state:null);
     }
     if (player._curseBlade && held?.key && !rows.some(row=>row.slot==='Main hand')) {

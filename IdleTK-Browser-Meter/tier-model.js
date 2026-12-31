@@ -1,11 +1,11 @@
 // Group editions for display, while keeping enhancement fixed in matched swaps.
 function tierFamily(id){
   const base=id.toLowerCase().replace(/[’']/g,'').replace(/[ -]+/g,'_')
-    .replace(/^(?:(?:il|ee|sam|sa)_san_|enchanted_)+/,'').replace(/(?:_p+|\++)$/,'');
+    .replace(/^(?:(?:il|ee|sam|sa|oh|yuk|chil|pal|gu|sip)_san_|enchanted_)+/,'').replace(/(?:_p+|\++)$/,'');
   return weaponAliases[base]||base;
 }
 function tierQuality(id){
-  const rank=id.toLowerCase().replace(/[ -]+/g,'_').match(/^(?:(?:il|ee|sam|sa)_san_|enchanted_)+/);
+  const rank=id.toLowerCase().replace(/[ -]+/g,'_').match(/^(?:(?:il|ee|sam|sa|oh|yuk|chil|pal|gu|sip)_san_|enchanted_)+/);
   const plus=id.match(/(?:_(p+)|(\++))$/);
   return [rank?.[0]||'',plus?(plus[1]||plus[2]).length:0];
 }
@@ -59,8 +59,37 @@ function relicSwapControl(row,items,family){
   const coRelics=[...relics];coRelics[slot]=null;
   return exact?[...equipment.slice(0,4),coRelics,...equipment.slice(5)]:coRelics;
 }
-// Compare only time shared by two different recruit weapons. A change in room,
-// wearer or loadout ends the segment. Each archive hunt gets one vote per family.
+function positionLabel(p){
+  if(p.slot==='main')return 'Main hand';
+  if(p.slot==='unknown')return 'Slot unknown';
+  return (p.slot==='bag'?'Bag ':'Companion ')+(p.number||'?');
+}
+function weaponPositions(r,id,role){
+  const slot=role==='held'?'main':role==='bag'?'bag':'recruit';
+  return Object.values(r.stats?.positions||{}).filter(p=>p.family===id&&p.slot===slot);
+}
+function addPositionEvidence(entry,positions){
+  for(const p of positions){
+    const label=positionLabel(p);
+    const total=(entry.positions??={})[label]??={damage:0,turns:0,denied:0,lost:0,targets:0};
+    for(const k of Object.keys(total))total[k]+=p[k];
+  }
+}
+// Compare each pair at the lower surviving fraction. Only discount the
+// better-exposed eruption damage. Keep natural and support credit intact.
+// With no usable baseline, withhold this comparison instead of grading a zero.
+function orderDiscounts(pair){
+  const turns=pair.map(m=>m.positions||[]);
+  if(!turns.some(rows=>rows.some(p=>p.lost)))return [0,0];
+  if(turns.some(rows=>rows.length!==1))return null;
+  const [a,b]=turns.map(rows=>rows[0]);
+  if(a.turns!==b.turns||!a.turns||[a,b].some((p,i)=>!p.number||p.fired<2||p.targets<3||
+    !Number.isFinite(p.forced)||p.forced<=0||p.forced>pair[i].direct))return null;
+  const exposure=[a,b].map(p=>p.targets/(p.targets+p.lost));
+  const common=Math.min(...exposure);
+  return [a,b].map((p,i)=>p.forced*(1-common/exposure[i]));
+}
+// Compare only shared intervals. Each hunt gets one vote per family.
 function recordRecruitComparisons(segments,hunt,started){
   const pairs=new Map();
   for(const members of segments.values()){
@@ -72,10 +101,15 @@ function recordRecruitComparisons(segments,hunt,started){
       for(const b of unique.slice(i+1)){
         if(a.entry.role!==b.entry.role||a.ms!==b.ms||a.room!==b.room||a.lineup!==b.lineup||a.size!==b.size)continue;
         const ordered=a.entry.id<b.entry.id?[a,b]:[b,a];
+        const discounts=orderDiscounts(ordered);
+        if(!discounts){
+          for(const member of ordered)member.entry.orderSkipped=(member.entry.orderSkipped||0)+1;
+          continue;
+        }
         const key=JSON.stringify([a.entry.role,...ordered.map(m=>m.entry.id)]);
-        if(!pairs.has(key))pairs.set(key,{ms:0,sides:ordered.map(m=>({entry:m.entry,direct:0,support:0}))});
+        if(!pairs.has(key))pairs.set(key,{ms:0,sides:ordered.map(m=>({entry:m.entry,direct:0,support:0,discount:0}))});
         const pair=pairs.get(key);pair.ms+=a.ms;
-        ordered.forEach((m,index)=>{pair.sides[index].direct+=m.direct;pair.sides[index].support+=m.support});
+        ordered.forEach((m,index)=>{pair.sides[index].direct+=m.direct;pair.sides[index].support+=m.support;pair.sides[index].discount+=discounts[index]});
       }
     }
   }
@@ -85,9 +119,9 @@ function recordRecruitComparisons(segments,hunt,started){
     sides.forEach((own,i)=>{
       const peer=sides[1-i],damage=own.direct+own.support,peerDamage=peer.direct+peer.support;
       if(!peerDamage)return;
-      const relative=damage/peerDamage,previous=bestPeer.get(own.entry);
+      const relative=(damage-own.discount)/(peerDamage-peer.discount),previous=bestPeer.get(own.entry);
       if(!previous||relative<previous.relative||(relative===previous.relative&&ms>previous.ms))
-        bestPeer.set(own.entry,{relative,value:Math.min(1,relative),ms,direct:own.direct,support:own.support,peer:peer.entry.id,peerDamage});
+        bestPeer.set(own.entry,{relative,value:Math.min(1,relative),ms,direct:own.direct,support:own.support,discount:own.discount,peerDiscount:peer.discount,peer:peer.entry.id,peerDamage});
     });
   }
   for(const [entry,sample] of bestPeer)(entry.fieldSamples??=[]).push({...sample,hunt,started});
@@ -147,6 +181,8 @@ function makeTierStudy({room='',basis='actor',testGroup='all',heldSettings=heldD
         if(!seen.has(key)){seen.add(key);e.hunts++}
         e.ms+=r.duration;e.damage+=r.damage;
         const credit=role?weaponCredit(r,id,slot):null;
+        const positions=role?weaponPositions(r,id,role):[];
+        if(role)addPositionEvidence(e,positions);
         if(kind==='Weapon'){
           if(credit){e.direct+=credit.direct;e.support=(e.support||0)+credit.support}
           e.natural+=r.stats?.procs?.natural?.damage||0;e.forced+=r.stats?.procs?.forced?.damage||0;
@@ -163,9 +199,12 @@ function makeTierStudy({room='',basis='actor',testGroup='all',heldSettings=heldD
           if(!tracksSupport||(credit?.missingBuff&&role!=='held'))return;
           if((role==='four'||role==='raid')&&r.room){
             if(!recruits.has(segment))recruits.set(segment,[]);
-            recruits.get(segment).push({entry:e,ms:r.duration,room:r.room,lineup:r.lineup,size:r.size,...credit});
+            recruits.get(segment).push({entry:e,ms:r.duration,room:r.room,lineup:r.lineup,size:r.size,positions,...credit});
           }
         }
+        // A complete wipe before the weapon's turn provides no measured
+        // eruption baseline even if another weapon occupied this same slot.
+        if(positions.some(p=>p.lost&&!p.fired))return;
         if(!eligible||!(cap>0)||!r.room||!r.size||r.lfg!==6)return;
         // Held stats also change ordinary hits. A controlled swap keeps progression, other gear,
         // bag and autocasts fixed while allowing the weapon to change equipped mana and vita.
@@ -176,7 +215,9 @@ function makeTierStudy({room='',basis='actor',testGroup='all',heldSettings=heldD
           if(kind!=='Weapon'||(metric==='allies'&&r.size<2))return;
           const members=segmentActors.get(segment).filter(m=>m.actor!==r.actor&&!['Troops','Spirits','Shared venom'].includes(m.actor));
           if(members.length!==r.size-1||members.some(m=>!m.weapon||m.weapon==='Unknown weapon'||m.weapon.startsWith('Effect · ')))return;
-          peerSetup=JSON.stringify(members.map(m=>[m.actor,m.weapon,m.kit||'']).sort((a,b)=>a[0].localeCompare(b[0])));
+          // Keep the complete formation fixed for matched swaps. Old
+          // checkpoints without order remain comparable only with one another.
+          peerSetup=JSON.stringify(members.map(m=>[m.actor,m.weapon,m.kit||'',m.position??null]).sort((a,b)=>a[0].localeCompare(b[0])));
           for(const m of members){
             // Captures from before support accounting already store the original hitter's damage.
             if(metric==='allies'&&m.rawDamage==null&&Object.keys(m.stats?.skills||{}).some(k=>k.startsWith('Weapon support · ')))return;
@@ -185,7 +226,7 @@ function makeTierStudy({room='',basis='actor',testGroup='all',heldSettings=heldD
         }
         // A physical Sentry map may serve several cave tiers.
         const cave=(r.cave||'').trim().toLowerCase().replace(/[_\s]+/g,' ').replace(/([a-z])(\d+)$/, '$1 $2');
-        const context=JSON.stringify([role||kind,r.actor,r.room,cave,r.lineup||'',r.size,raid,role==='held'&&r.heldControl?r.heldControl:cap,rest,peerSetup]);
+        const context=JSON.stringify([role||kind,r.actor,r.room,cave,r.lineup||'',r.size,raid,role==='held'&&r.heldControl?r.heldControl:cap,rest,peerSetup,role?r.position??null:null]);
         const token=JSON.stringify([context,id]);let v=perHunt.get(token);
         if(!v){v={context,id,kind,role,ms:0,damage:0,direct:0,support:0,partyDamage:0,actor:r.actor,room:r.room,cave:r.cave,cap};perHunt.set(token,v)}
         if(credit){v.direct+=credit.direct;v.support+=credit.support}

@@ -608,6 +608,10 @@ function draw(force=false){
   const memberStats=selected&&huntAnalysis.get(selected);
   const analysis=selected?(memberStats?[[selected,memberStats]]:[]):huntAnalysis;
   const scopeAnalysis=combatEffective?Array.from(analysis,([name,stats])=>[name,effectiveStats(stats)]):analysis;
+  if(combatPanel==='legendPanel'){
+    drawLegendary(scopeAnalysis,hunt.elapsed,combatEffective);
+    return;
+  }
   if(combatPanel==='sourcesPanel'){
     const rows=selected?(view.byActor.get(selected)||noDamageRows):view.rows;
     drawSources(rows,hunt.elapsed,scopeDamage,scopeAnalysis,`${revision}:${combatEffective}`,selected);

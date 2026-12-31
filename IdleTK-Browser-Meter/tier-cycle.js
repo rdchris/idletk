@@ -1,6 +1,6 @@
 // Cross-window lock and a hunt-specific receipt keep retries and duplicate end events idempotent.
 const cycleKey='tier-cycle-v1';
-const tierReviewMetric='automatic-weapon-tiers-v5';
+const tierReviewMetric='automatic-weapon-tiers-v6';
 const tierReviewSize=10;
 async function tierRecord(id){
   let result;
@@ -29,6 +29,8 @@ function compareTierRatings(before,after,huntId){
       const sample=entry.fieldSamples.find(s=>s.hunt===huntId);
       if(sample)reason+=' This hunt averaged '+f((sample.direct+sample.support)*1000/sample.ms)+' weapon DPS against '+f(sample.peerDamage*1000/sample.ms)+' for '+readableItem(sample.peer)+' over '+(sample.ms/60000).toFixed(1)+' shared minutes.';
     }else reason=current.source==='Predicted'?'The mechanics prediction applies until comparable hunts establish a measured grade.':'The available comparisons no longer establish a grade.';
+    if(entry.observedGrade&&entry.fieldSamples.some(s=>s.discount||s.peerDiscount))
+      reason+=' The grade adjusts Retribution for targets killed earlier in the cast. Recorded DPS is unchanged.';
     changes.push({kind:entry.kind,id:entry.id,role:entry.role,label:entry.label,name:(entry.role?weaponRoles[entry.role]+' · ':'')+entry.label,
       previous,next,source:current.source,previousSource:old.source,reason});
   }

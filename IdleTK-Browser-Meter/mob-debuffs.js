@@ -4,7 +4,10 @@ function createMobDebuffReader() {
   const applications=new WeakMap(),defensive=new WeakMap(),robeWindows=new WeakMap(),leafWindows=new WeakMap();
   const rolling=new WeakMap();
   function roll(actor,key,state){
-    rolling.set(actor,{key,slot:state===actor._procSlots[0]?'main':'bag'});
+    rolling.set(actor,{key,slot:state===actor._procSlots[0]?'main':'bag',index:actor._procSlots.indexOf(state)});
+  }
+  function rollIndex(actor){
+    return rolling.get(actor)?.index??-1;
   }
   function slotFor(actor,item){
     if(actor?._isRecruit)return 'recruit';
@@ -163,7 +166,7 @@ function createMobDebuffReader() {
     return {room: scene._mapId + '|' + (scene._sentryRoomTick ? scene._sentryReturnMapId || 'Sentry' : ''), now, ends, anyUntil, slotEnds,
       ...readBuffs(scene,now)};
   }
-  return {mark, clear, spreadVenom, read,slotFor,roll,endRoll:a=>rolling.delete(a),defensiveCast,bindRobes,damageSlot,bindLeaf};
+  return {mark, clear, spreadVenom, read,slotFor,roll,rollIndex,endRoll:a=>rolling.delete(a),defensiveCast,bindRobes,damageSlot,bindLeaf};
 }
 
 // Resolve the extra applications from the weapon's own routine. Only its local

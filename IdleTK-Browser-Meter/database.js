@@ -49,6 +49,8 @@ function effectiveStats(stats){
   for(const key of ['skills','procs','buffs','buffCasts','earlierBuffs']){
     if(stats[key])result[key]=Object.fromEntries(Object.entries(stats[key]).map(([id,entry])=>[id,projectDamageEntry(entry)]));
   }
+  if(stats.positions)result.positions=Object.fromEntries(Object.entries(stats.positions).map(([key,p])=>[key,
+    {...p,damage:effectiveValue(p)??NaN,direct:effectiveValue(p,'direct')??NaN,forced:effectiveValue(p,'forced')??NaN,support:effectiveValue(p,'support')??NaN}]));
   if(stats.activations)result.activations=Object.fromEntries(Object.entries(stats.activations).map(([id,s])=>
     [id,{...s,points:(s.points||[]).map(([count,,effective])=>[count,Number.isFinite(effective)?effective:NaN])}]));
   return result;
@@ -257,7 +259,7 @@ function otherAttackDamage(stats,damage,effective=false){
 }
 function weaponCheckpointStats(stats,damage){
   if(!stats)return;
-  return {procs:stats.procs,bags:stats.bags,activations:stats.activations,otherDamage:otherAttackDamage(stats,damage),
+  return {positions:stats.positions,procs:stats.procs,bags:stats.bags,activations:stats.activations,otherDamage:otherAttackDamage(stats,damage),
     effectiveOtherDamage:otherAttackDamage(stats,null,true),
     skills:stats.skills&&Object.fromEntries(Object.entries(stats.skills).filter(([label])=>itemDamageLabel(label)))};
 }
@@ -301,14 +303,14 @@ function compactEvidenceRow(source){
     if(Number.isFinite(cast.healing))healing=(healing??0)+cast.healing;
   }
   return {...(Object.hasOwn(row,'effectiveDamage')&&{effectiveDamage:row.effectiveDamage,effectiveRawDamage:row.effectiveRawDamage,
-    effectiveStandardDamage:row.effectiveStandardDamage,effectiveSupportDamage:row.effectiveSupportDamage}),id,hunt,source:kind,actor,role,player:row.player,poetManaRange:row.poetManaRange,portrait,weapon,bagReading:row.bagReading,kit,room,roomName,lineup,size,partyMode,segment,offsetMs,cave,
+    effectiveStandardDamage:row.effectiveStandardDamage,effectiveSupportDamage:row.effectiveSupportDamage}),id,hunt,source:kind,actor,role,player:row.player,position:row.position,poetManaRange:row.poetManaRange,portrait,weapon,bagReading:row.bagReading,kit,room,roomName,lineup,size,partyMode,segment,offsetMs,cave,
     duration,archiveSentryOnly,sentryRoom,sentryMs,sentryDamageUnavailable,started,date,mana,lfg,lfgObserved,standardDamage,damage,rawDamage,supportDamage,
     hits,control,heldControl,maxVita,kills,xp,charmXp,ambers,amberTypes,lootDrops,rawGold,gatheredGold,combatMs,other,finished,huntComplete,palace,...(row.trial&&{trial:row.trial}),...(row.xpCapped&&{xpCapped:true}),...(row.xpCap&&{xpCap:row.xpCap}),...(row.endXpBar&&{endXpBar:row.endXpBar}),
     ...(row.mobDebuffs&&{mobDebuffs:row.mobDebuffs}),
     ...(row.weaponBuffs&&{weaponBuffs:row.weaponBuffs}),...(row.defensiveSlots&&{defensiveSlots:row.defensiveSlots}),
     ...(row.targetRules&&{targetRules:row.targetRules}),...(row.targetingNote&&{targetingNote:row.targetingNote}),
     ...(row.xpProgress&&{xpProgress:row.xpProgress}),
-    stats:stats?{skills:stats.skills,buffs:stats.buffs,procs:stats.procs,wayfare:stats.wayfare,healing}:undefined};
+    stats:stats?{positions:stats.positions,bags:stats.bags,skills:stats.skills,buffs:stats.buffs,procs:stats.procs,wayfare:stats.wayfare,healing}:undefined};
 }
 
 function putCompactEvidence(tx,id,rows,excluded){

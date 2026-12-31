@@ -192,6 +192,10 @@ function readHuntState(weaponInfo,xpBarFor,charmBalanceFor,mealSupplyFor,trialGe
         item:check?.item||(typeof equipped==='string'?equipped:equipped?.identifier),
         weaponCheck:check,activeProc:a._weaponProc?.key||'',effect:a._weaponProc?.key||a._weaponPassive?.key||''};
   });
+  // Weapon procs skip defensive relics. Preserve physical bag numbering.
+  if(bagItems)roster[0].weaponBags=exactWeapons.map(relic=>({
+    key:relic.wproc.key,position:activeRelics.indexOf(relic)+1,item:relic.def.identifier
+  }));
   const defensiveSlots={};
   for(const [slot,proc] of [['armor',p._armorProc],['helm',p._helmProc],
     ...[...(p._bagArmorProcs||[]),...(p._bagHelmProcs||[])].map(s=>['bag',s?.cfg])]){

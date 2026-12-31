@@ -15,7 +15,31 @@ function makeActivationObserver(emit){
     active.delete(actor);
     emit('activation-sample',actor.name,sample.origin,sample.key,sample.count,sample.damage,...(Number.isFinite(sample.effective)?[sample.effective]:[]));
   }
-  return {begin,hit,finish};
+  // Snapshot reach before the first eruption. Count only deaths among
+  // targets visited by earlier weapons in this synchronous cast.
+  let casts=new WeakMap();
+  function resetOrder(){casts=new WeakMap()}
+  function opportunity(actor,scene,key,now,targets,inReach){
+    if(!actor?._isRecruit)return;
+    const roster=(scene._troopAllies||[]).filter(r=>r?._isRecruit);
+    const index=roster.findIndex(r=>r===actor||r._procActor===actor);
+    if(index<0)return;
+    let cast=casts.get(scene);
+    if(!cast||cast.now!==now||cast.last>=index){
+      cast={now,last:-1,initial:new WeakMap(),visited:new WeakSet()};
+      casts.set(scene,cast);
+      for(const r of roster.slice(index+1)){
+        if(r._alive&&r._procActor&&r._weaponProc)
+          cast.initial.set(r,inReach(r._procActor));
+      }
+    }
+    cast.last=index;
+    const lost=(cast.initial.get(roster[index])||[]).filter(m=>cast.visited.has(m)&&m.alive===false).length;
+    for(const mob of targets)cast.visited.add(mob);
+    emit('weapon-turn',actor.name,key,index+1,targets.length,lost,
+      String(scene._mapId||'')+'|'+String(scene._sentryRoomTick?scene._sentryReturnMapId||'Sentry':''));
+  }
+  return {begin,hit,finish,opportunity,resetOrder};
 }
 // This call occurs after a successful teleport toward an enemy. Ground clicks use a separate path.
 const wayfareProbe={kind:'wayfare-cast',prefix:',',

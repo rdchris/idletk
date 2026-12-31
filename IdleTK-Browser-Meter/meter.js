@@ -144,6 +144,7 @@ chrome.debugger?.onEvent.addListener((t,method,p)=>{
   }
   if(values[1]==='item-drops'){recordItemDrops(values[2],JSON.parse(values[3]));return}
   if(values[1]==='vita-food'){recordVitaFood(...values.slice(2));return}
+  if(values[1]==='weapon-turn'){observeWeaponTurn(...values.slice(2));return}
   if(['activation-sample','bag-roll','bag-overcharge'].includes(values[1])){observeActivation(values.slice(1));return}
   if(values[1]==='wayfare-cast'){recordWayfare(...values.slice(2));return}
   if(values[1]==='hunt-xp'){recordKillXp(...values.slice(2));return}
@@ -281,7 +282,8 @@ async function connect(){
       if(p.kind==='natural')trace='tracker.activations.finish(this._procActor);'+trace;
       if(p.kind==='player-weapon-roll')trace="tracker.activations.begin(this,this._procSlots[0]===e?'Natural':'Bag natural',o.key);"+trace;
       if(p.kind==='player-weapon-fired')trace='tracker.debuffs.endRoll(this);if('+p.when+'){tracker.activations.finish(this);console.debug('+trackerKey+',"player-weapon-fired",'+p.args+')}';
-      if(p.kind==='forced')trace=profile.code("if(a.length)tracker.activations.begin(n,n===e.player?'Overcharge':'Retribution',t.key);")+trace;
+      if(p.kind==='poet-retribution')trace='tracker.activations.resetOrder();'+trace;
+      if(p.kind==='forced')trace=profile.code("try{tracker.activations.opportunity(n,e,t.key,s,a,who=>Pm(e,who,Ude))}catch{}if(a.length)tracker.activations.begin(n,n===e.player?'Overcharge':'Retribution',t.key);")+trace;
       if(p.kind==='spell-credit')trace=profile.code('tracker.activations.hit(n,e,l);','spell-credit')+trace;
       if(p.kind==='scene-ready')trace='if(!tracker.scene){const game=this.sys.game;tracker.scene=()=>game.scene.keys.GameScene;'+eyeBinding+boardBinding+mealBinding+charmBonusBinding+crafterBinding+emoteBinding+'tracker.weaponInfo='+profile.code(weaponReader,'room-ready')+';tracker.xpBarFor='+profile.code(xpBarReader)+';tracker.roomInfo=scene=>('+gameRoomInfo.toString()+profile.code(')(scene,ke,Oe,en)')+';console.debug('+trackerKey+',"scene-ready")}';
       const loc=locations[0],key=loc.lineNumber+':'+loc.columnNumber;
