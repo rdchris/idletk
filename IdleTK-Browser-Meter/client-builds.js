@@ -426,7 +426,7 @@ december29Profile.extra.push(
 );
 const december30Profile=mappedProfile({
   n:'a', a:'n', kk:'K2', Dw:'ET', y_:'h1', ou:'Sp', YDe:'dg', wn:'xs', cV:'A1e', Pm:'w_', Ude:'A5',
-  Fr:'jr', Bm:'$1', n7:'U9', ts:'ft', en:'ea', pt:'yt', Ft:'Wt', ro:'gr', yh:'yc',
+  Fr:'jr', Bm:'z1', n7:'U9', ts:'ft', en:'ea', pt:'yt', Ft:'Wt', ro:'gr', yh:'yc',
   E1:'p5', RDe:'P$', zm:'h2', Ede:'mBe', Pvt:'evs', ZS:'P9', VL:'ete', EDe:'k1e', BNe:'Nxt',
   pf:'v_', Ho:'$r', C_:'lg', Bo:'Wr', B1:'_g', T1:'Qw', A1:'u5', X7:'V8', D1:'E5',
   kr:'$f', p7:'n8', m8:'vte', Dn:'Pe', r7:'q9', j0:'A_', H1:'Z1', j4:'G$', k2:'qM',

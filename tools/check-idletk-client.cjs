@@ -36,6 +36,10 @@ async function main() {
   }
   const sites = vm.runInContext(`
     const profile=clientProfile(null,source);
+    // Trace locations can still match when an equipment helper has been renamed.
+    const passiveNames=new Set(clientBindingPatterns.Bm.map(pattern=>uniqueClientBinding(source,pattern)).filter(Boolean));
+    if(passiveNames.size!==1||!passiveNames.has(profile.code('Bm','room-ready')))
+      throw Error('Cannot verify the passive weapon lookup used for roster and portrait capture.');
     const extra=[...supportSites,...attributionSites(source,profile),...weaponDebuffSites(source),
       ...insightSites(source),...weaponObservationSites,killXpProbe,sceneProbe,roomProbe];
     layout(source,true,extra,profile).sites.length
