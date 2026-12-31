@@ -34,7 +34,7 @@ function showTierHunts(details,samples,id){
   panel.ontoggle=()=>{
     if(!panel.open||panel.children.length>1)return;
     const table=document.createElement('table'),head=table.createTHead().insertRow(),body=table.createTBody();
-    for(const label of ['Hunt','Compared with','Shared min','Direct DPS',tierSupportLabel(id)+' DPS','Total weapon DPS','Peer DPS']){
+    for(const label of ['Hunt','Compared with','Shared min','Direct DPS',tierSupportLabel(id)+' DPS','Total weapon DPS','Peer DPS','Order-adjusted DPS / peer']){
       const th=document.createElement('th');th.scope='col';th.textContent=label;head.append(th);
     }
     for(const s of [...samples].sort((a,b)=>(b.started||0)-(a.started||0))){
@@ -43,7 +43,8 @@ function showTierHunts(details,samples,id){
       link.onclick=()=>openArchivedHunt(s.hunt).catch(fail);
       row.insertCell().append(link);
       const dps=damage=>meterNumber(Math.round(damage*1000/s.ms));
-      for(const value of [readableItem(s.peer),(s.ms/60000).toFixed(1),dps(s.direct),dps(s.support),dps(s.direct+s.support),dps(s.peerDamage)])row.insertCell().textContent=value;
+      for(const value of [readableItem(s.peer),(s.ms/60000).toFixed(1),dps(s.direct),dps(s.support),dps(s.direct+s.support),dps(s.peerDamage),
+        s.discount||s.peerDiscount?dps(s.direct-s.discount)+' / '+dps(s.peerDamage-s.peerDiscount):'—'])row.insertCell().textContent=value;
     }
     const wrap=document.createElement('div');wrap.className='tablewrap';wrap.append(table);panel.append(wrap);
   };
@@ -109,6 +110,15 @@ function tierRowSummary(entry, theory, estimate) {
     recorded.className = 'tierEstimate';
     recorded.textContent = (entry.role==='held'?'Recorded weapon effects':'Recorded weapon DPS')+' · '+dps(direct+support)+' total · '+dps(direct)+' direct · '+dps(support)+' credited '+tierSupportLabel(entry.id).toLowerCase();
     reading.append(recorded);
+  }
+  if(!theory&&entry.positions){
+    for(const [label,p] of Object.entries(entry.positions)){
+      const line=document.createElement('span');
+      line.className='tierEstimate';
+      line.textContent=label+' · '+tierNumber.format(p.damage)+' credited'+(p.turns?
+        ' · '+p.denied+'/'+p.turns+' turns lost'+(p.lost+p.targets?' · '+p.lost+'/'+(p.lost+p.targets)+' targets lost':' · no targets'):'');
+      reading.append(line);
+    }
   }
   if (estimate?.unavailable) {
     const reference = document.createElement('span');
@@ -220,6 +230,7 @@ function printTierList(){
   else if(weapon&&role==='held')context='Matched main-hand grades compare whole-party Sentry DPS with the same party, other gear and build. This includes changes to Sonia’s spells and allies’ damage from her equipped stats.';
   else if(weapon)context='Hunts measure the weapon’s direct damage and credited support per second in Sentry rooms.';
   else context='Matched skill swaps compare '+$('tierBasis').selectedOptions[0].textContent+' in the same setup.';
+  if(!theory&&['four','raid'].includes(role))context+=' Matched swaps keep companion order fixed when known. Observed grades compare Retribution at the lower share of targets left alive. Natural and support damage stay unchanged. Older hunts lack order data.';
   if(reference)context+=' Expand a weapon for the fixed Scales 6 assumptions and evidence.';
   $('tierContext').textContent=context;
   const root=$('tierRows');
@@ -288,6 +299,8 @@ function printTierList(){
         const {hunts,ms}=e.unmeasuredBuff;
         para(hunts+' hunt'+(hunts===1?'':'s')+' over '+(ms/60000).toFixed(1)+' wearer-minutes lacked a separate Vanish damage reading. Matched main-hand swaps can still measure its effect on whole-party DPS.');
       }
+      if(e.orderSkipped)para(e.orderSkipped+' pair comparisons omitted because earlier kills left too little evidence to compare eruptions.');
+      if(e.fieldSamples?.some(s=>s.discount||s.peerDiscount))para('Order adjustment applies only to the score. Each weapon keeps the same fraction of its original target opportunities. The hunt table shows measured DPS alongside the adjusted comparison.');
       if(e.observedGrade){
         para('Median contribution was '+(100*e.score).toFixed(1)+'% of the leading weapon in shared combat time across '+comparisons+' hunts. Wearers and kits can differ.');
       }else if(!e.scores.length&&comparisons){

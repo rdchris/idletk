@@ -1,4 +1,15 @@
-#combatTabs {flex-basis:100%}
+#combatTabs {flex-basis:100%;flex-wrap:wrap}
+#legendRows {font-variant-numeric:tabular-nums}
+#legendRows article {display:grid;grid-template-columns:minmax(9rem,1.2fr) 1fr 1.35fr;align-items:center;gap:6px 16px;border-top:1px solid var(--rule);padding:10px 2px}
+#legendRows article > div {display:grid;gap:4px;overflow-wrap:anywhere}
+#legendRows small {font-size:12px;line-height:1.45}
+#legendRows b {font-size:14px}
+#legendRows .orderBar {display:block;background:#69835b;height:5px;border-radius:3px;overflow:hidden}
+#legendRows .orderBar i {display:block;height:100%;background:#cb7436}
+@media(max-width:620px){
+  #legendRows article {grid-template-columns:1fr 1fr}
+  #legendRows .opportunities {grid-column:1/-1}
+}
 #combatSummary {display:grid;grid-template-columns:1fr 1.2fr;gap:12px 24px;padding:14px;color:#432d1a}
 #combatSummary > div {min-width:0;overflow-wrap:anywhere}
 .combatHeadline {display:grid;align-content:start;gap:3px}

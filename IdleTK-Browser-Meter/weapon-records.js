@@ -261,9 +261,18 @@ function summarizeWeaponRecordHunt(rows){
       if(!defensive||!row.defensiveSlots?.[family]?.length)
         segment.sources.get(effect).set(JSON.stringify([family,slot]),[family,slot]);
       const itemList=e.items.length?[...new Set(e.items)]:[];
+      const placed=new Set();
       function save(slot,items,reading,itemFamily=family){
         const key=JSON.stringify([itemFamily,slot,cave,row.actor,items,row.role||'']);
         if(!lines.has(key))lines.set(key,{family:itemFamily,slot,cave,actor:row.actor,items,role:row.role||'',...emptyWeaponReading()});
+        const line=lines.get(key);
+        for(const p of Object.values(weaponHistoryStats(row)?.positions||{})){
+          if(placed.has(p)||p.family!==family||p.slot!==slot)continue;
+          placed.add(p);
+          const label=positionLabel(p);
+          const pos=((line.positions??={})[label]??={damage:0,turns:0,denied:0,lost:0,targets:0});
+          for(const k of Object.keys(pos))pos[k]+=p[k];
+        }
         if(segment.covered){
           reading.ratedDamage=recordDamage(reading);
           if(slot==='main'&&!segment.manaAssigned&&itemFamily===historyWeaponKey(row.weaponCheck?.item||row.weapon)){

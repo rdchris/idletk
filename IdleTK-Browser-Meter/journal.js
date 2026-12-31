@@ -282,9 +282,9 @@ function journalState(s,info){
   if(s.mealSupply!==undefined)live.mealSupply=s.mealSupply&&{...s.mealSupply,time};
   if(s.expCharms!==undefined)observeCharmBalance(live.charmMeter??={},s.expCharms,time,s.xpBar?.remaining===0);
   const names=s.roster.slice(1).map(a=>a.name).sort().join(' / ');
-  const changed=s.roster.some(p=>{
+  const changed=s.roster.some((p,index)=>{
     const b=bench.get(p.name);
-    return b&&((p.item&&b.weapon&&!b.weapon.startsWith('Effect · ')&&p.item!==b.weapon)||(p.weaponCheck===null&&b.weaponCheck)||
+    return b&&((b.position!=null&&b.position!==index)||(p.item&&b.weapon&&!b.weapon.startsWith('Effect · ')&&p.item!==b.weapon)||(p.weaponCheck===null&&b.weaponCheck)||
       (b.weaponCheck&&p.weaponCheck&&['equippedItemMana','recruitManaFloor'].some(k=>b.weaponCheck[k]!==p.weaponCheck[k]))||
       (b.bagReading!==undefined&&b.bagReading!==p.bagReading)||
       (b.defensiveSlots&&JSON.stringify(b.defensiveSlots)!==JSON.stringify(p.defensiveSlots))||
@@ -300,7 +300,8 @@ function journalState(s,info){
   context=s.room;lineup=names;partySize=s.roster.length;partyMode=s.partyMode??partyMode;
   recordLevelProgress(s.name,s.level,s.ascension,s.max,time);
   observeMana(s.name,s.current,s.max,time);
-  for(const p of s.roster){if(!p.name)continue;const b=benchActor(p.name);if(!b)continue;
+  for(const [index,p] of s.roster.entries()){if(!p.name)continue;const b=benchActor(p.name);if(!b)continue;
+    b.position=index;b.weaponBags=p.weaponBags;
     b.present=true;b.bagReading=p.bagReading;b.defensiveSlots=p.defensiveSlots;if(p.activeProc!==undefined)b.activeProc=p.activeProc;if(p.weaponCheck!==undefined)b.weaponCheck=p.weaponCheck;
     b.role=b.role||p.role;b.weapon=b.weapon||p.item||(p.effect?'Effect · '+p.effect:'');b.kit=b.kit||p.kit||''}
   if(s.wayfareTracked&&s.name){
@@ -417,6 +418,50 @@ function journalEvent(kind,[actor,label,remaining]){
   }
   revision++;updated=true;
 }
+// Separate from skill/proc totals. One row per source, item and position,
+// including attempts that never generate a damage event.
+function positionSource(hit,b){
+  if(typeof tierWeaponBucket!=='function'||hit.skill==='Leaf charge')return;
+  const bucket=tierWeaponBucket(hit.skill);
+  if(!bucket||nonWeapons.has(bucket.id))return;
+  const family=bucket.id,check=b.weaponCheck;
+  const held=check?.key&&tierFamily(check.key)===family||b.weapon&&tierFamily(b.weapon)===family;
+  const rarity=held?check?.rarity||'':'';
+  if(hit.companion>0||b.position>0||hit.role&&hit.role!=='Player'){
+    const number=hit.companion||b.position;
+    return {family,item:held?b.weapon:family,slot:'recruit',number:number||0,rarity};
+  }
+  const bags=b.weaponBags||[];
+  const matches=bags.filter(bag=>tierFamily(bag.key)===family);
+  const index=hit.procIndex;
+  const bag=index>0?bags[index-1]:null;
+  if(bag&&matches.includes(bag))return {family,item:bag.item,slot:'bag',number:bag.position,rarity:'legendary'};
+  if(index===0||hit.effectSlot==='main'||held&&!matches.length&&b.weaponBags&&!(index>0)&&hit.effectSlot!=='bag')
+    return {family,item:held?b.weapon:family,slot:'main',number:0,rarity};
+  if(matches.length===1&&(!held||hit.effectSlot==='bag')&&!(index>0))
+    return {family,item:matches[0].item,slot:'bag',number:matches[0].position,rarity:'legendary'};
+  return {family,item:family,slot:matches.length&&!held?'bag':'unknown',number:0,
+    rarity:matches.length&&!held?'legendary':rarity};
+}
+function positionEntry(stats,source){
+  const id=JSON.stringify([source.family,source.item,source.slot,source.number,source.rarity]);
+  return (stats.positions??={})[id]??={...source,damage:0,effectiveDamage:0,direct:0,effectiveDirect:0,forced:0,effectiveForced:0,
+    support:0,effectiveSupport:0,turns:0,fired:0,denied:0,targets:0,lost:0};
+}
+function observeWeaponTurn(actor,key,number,targets,lost,room){
+  if(!actor||!key||activeCave===''||context!==room||!(number>0))return;
+  const b=benchActor(actor);
+  if(!b)return;
+  const source=positionSource({skill:'Weapon · '+key,companion:number},b);
+  if(!source)return;
+  for(const stats of [b.stats,actorStats(huntAnalysis,actor)].filter(Boolean)){
+    const row=positionEntry(stats,source);
+    row.turns++;row.targets+=targets;row.lost+=lost;
+    if(targets)row.fired++;
+    else if(lost)row.denied++;
+  }
+  updated=true;revision++;
+}
 function journalHit(hit){
   if(hit.side!=='Outgoing'){
     if(activeCave==='')return false;
@@ -438,10 +483,22 @@ function journalHit(hit){
   const b=benchActor(hit.actor);if(!b)return;
   b.role=hit.role||b.role;b.weapon=weapon||b.weapon;b.kit=hit.kit??b.kit;b.rawDamage=(b.rawDamage||0)+(hit.support?0:(hit.rawAmount??hit.amount));if(hit.support)b.supportDamage=(b.supportDamage||0)+hit.amount;b.damage+=hit.amount;if(!hit.support)b.hits++;
   const effective=hit.amount===0?0:hit.effectiveAmount;
+  const source=positionSource(hit,b);
+  if(source&&source.slot!=='recruit'&&source.slot!=='unknown')hit.effectSlot=source.slot;
   addEffective(b,'effectiveDamage',effective);
   addEffective(b,'effectiveSupportDamage',hit.support?effective:0);
   addEffective(b,'effectiveRawDamage',hit.support?0:hit.effectiveRawAmount);
   for(const s of [b.stats,actorStats(huntAnalysis,hit.actor)].filter(Boolean)){
+    if(source){
+      const row=positionEntry(s,source);
+      const field=hit.support?'support':hit.origin==='forced'?'forced':'';
+      row.damage+=hit.amount;addEffective(row,'effectiveDamage',effective);
+      if(!hit.support){row.direct+=hit.amount;addEffective(row,'effectiveDirect',effective)}
+      if(field){
+        row[field]+=hit.amount;
+        addEffective(row,hit.support?'effectiveSupport':'effectiveForced',effective);
+      }
+    }
     const sk=skillStats(s,hit.skill);sk.damage+=hit.amount;
     if(hit.effectSlot&&hit.amount>0){const slots=sk.slots??={};slots[hit.effectSlot]=(slots[hit.effectSlot]||0)+hit.amount}
     addEffective(sk,'effectiveDamage',effective);
@@ -490,7 +547,7 @@ function segmentRecords(time){
     portrait:live.people.get(actor)?.portrait||undefined,bagReading:b.bagReading,...(b.defensiveSlots&&{defensiveSlots:b.defensiveSlots}),
     ...(b.weaponRest&&{weaponRest:[...b.weaponRest.values()].map(reading=>({...reading,items:[...reading.items]}))}),
     room:context==='|'?'':context,roomName:roomNames.get(context.split('|')[0])||'',lineup,size:partySize,partyMode,duration,sentryRoom,sentryMs,supportDamage:b.supportDamage||0,damage:b.damage,rawDamage:b.rawDamage||0,hits:b.hits,
-    control:loadoutSignature,heldControl,maxVita:heldVita,kills:segmentKills,ambers:segmentAmbers,amberTypes:{...segmentAmberTypes},lootDrops,rawGold:segmentRawGold,gatheredGold:segmentGatheredGold,combatMs:combatAt(time),activeProc:b.activeProc,weaponCheck:b.weaponCheck,segment:segmentId,offsetMs:began,cave:currentCaveTitle()||null,xp:segmentXp,charmXp:segmentCharmXp,started,mana:manaSummary(time),other:sentryRoom?Object.values(b.other||{}):undefined,stats:sentryRoom?freezeStats(b.stats,time):b.stats,date:Date.now(),source:'Capture',lfg:6
+    position:b.position,control:loadoutSignature,heldControl,maxVita:heldVita,kills:segmentKills,ambers:segmentAmbers,amberTypes:{...segmentAmberTypes},lootDrops,rawGold:segmentRawGold,gatheredGold:segmentGatheredGold,combatMs:combatAt(time),activeProc:b.activeProc,weaponCheck:b.weaponCheck,segment:segmentId,offsetMs:began,cave:currentCaveTitle()||null,xp:segmentXp,charmXp:segmentCharmXp,started,mana:manaSummary(time),other:sentryRoom?Object.values(b.other||{}):undefined,stats:sentryRoom?freezeStats(b.stats,time):b.stats,date:Date.now(),source:'Capture',lfg:6
   }));
 }
 function rotateSegment(time,finished=false,complete=false){

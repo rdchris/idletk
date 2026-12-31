@@ -93,8 +93,8 @@ for(const [probe,scene,player] of [[probes[0],'n._scene','n._scene?.player'],[pr
 probes[0].args+=",n._weaponPassive?.key||''";
 probes[1].args+=",this._weaponPassive?.cleave&&typeof YDe!=='undefined'&&this._weaponPassive.cleave===YDe.war_axe.cleave";
 const killXpProbe={kind:'hunt-xp',prefix:'w=pt.grantXP(this.player,_,{live:!0,source:"kills"});this.player.',anchor:'recordXp(b)',when:'Number.isFinite(b)&&b>0',args:['b','this.player.name','this.player.mana','this.player.maxMana',roomFor('this'),lineupFor('this'),'this._sentryRoomTick?this._sentryDeadlineWall||0:0'].join(',')};
-probes[0].args+=",tracker.hits.takeBonus(n,e)";
-probes[1].args+=",t==='dot:venom'?tracker.hits.takeTick(this,e):'',tracker.debuffs.damageSlot(this,t??y_??'')";
+probes[0].args+=",tracker.hits.takeBonus(n,e),(n._scene?._troopAllies||[]).filter(x=>x._isRecruit).indexOf(n)+1";
+probes[1].args+=",t==='dot:venom'?tracker.hits.takeTick(this,e):'',tracker.debuffs.damageSlot(this,t??y_??''),tracker.debuffs.rollIndex(this)";
 const advancedProbes=[
   {kind:'cast',prefix:'this._fireKitMove(a,t,e)?(this._kitNextAt.',anchor:'set(a.id,e+a.everyMs',when:"this._isRecruit&&a.kind!=='ambush'&&(a.kind!=='rageClimb'||this._rageLastSwingAt===e)",args:"this.name,a.label,"+windowsFor('this','e')},
   {kind:'ambush',prefix:'s>=u&&(this.',anchor:'_applyKitHit(t,e.coeff*e.mult',when:'this._isRecruit',args:"this.name,e.label,''"},
@@ -317,7 +317,7 @@ function inspectEvent(kind,args,frames,state,plan,scriptId){
       const delayed=plan.delayedWeapon?.(frames,scriptId);
       if(delayed){skill='Weapon · '+delayed;procWeapon=delayed;origin='natural'}
     }
-    return {supportShares:match?.support,poet:args[9],mana:args[10],maxMana:args[11],stamp:args[12],actor,amount,origin,procWeapon,item:args[5]||'',room:args[6]||'',lineup:args[7]||'',windows:args[8]||'',direct:!!match||plan.kindAt(frames,scriptId)==='desperateAttack',role:args[3]||'Recruit',kit:args[4]||'',weapon:weapon||'',skill,target:match?.target||'',side:'Outgoing'};
+    return {supportShares:match?.support,poet:args[9],mana:args[10],maxMana:args[11],stamp:args[12],actor,amount,origin,procWeapon,companion:args[15],item:args[5]||'',room:args[6]||'',lineup:args[7]||'',windows:args[8]||'',direct:!!match||plan.kindAt(frames,scriptId)==='desperateAttack',role:args[3]||'Recruit',kit:args[4]||'',weapon:weapon||'',skill,target:match?.target||'',side:'Outgoing'};
   }
   if(kind==='incoming')return {actor,amount,skill:String(detail||'Unattributed'),side:detail==='self'?'Self cost':'Incoming',target:'Player'};
   if(kind==='player'){
@@ -337,7 +337,9 @@ function inspectEvent(kind,args,frames,state,plan,scriptId){
     const axe=!shared&&args[10]&&(detail==='pas:cleave'||plan.axeZap?.(frames,scriptId));
     const weapon=staff||(axe?'war_axe':String(detail).startsWith('proc:')?detail.slice(5):'');
     const origin=staff||rawDetail==='Unattributed'&&weapon==='zibong_blade'?'natural':weapon?plan.origin?.(frames,scriptId)||'':'';
-    return {poet:args[6],mana:args[7],maxMana:args[8],stamp:args[9],item:shared?'':args[5]||'',room:args[3]||'',lineup:args[4]||'',actor:detail==='dot:venom'?'Shared venom':detail==='ally:spirit'?'Spirits':detail==='ally:troop'?'Troops':actor,amount,role:detail==='dot:venom'?'Unassigned':shared?'Ally':'Player',skill:detail==='dot:venom'?'Venom tick · shared source':weapon?'proc:'+weapon:String(detail),...(weapon?{origin,procWeapon:weapon,effectSlot:args[12]}:{}),target:'',side:'Outgoing'};
+    return {poet:args[6],mana:args[7],maxMana:args[8],stamp:args[9],item:shared?'':args[5]||'',room:args[3]||'',lineup:args[4]||'',actor:detail==='dot:venom'?'Shared venom':detail==='ally:spirit'?'Spirits':detail==='ally:troop'?'Troops':actor,amount,role:detail==='dot:venom'?'Unassigned':shared?'Ally':'Player',skill:detail==='dot:venom'?'Venom tick · shared source':weapon?'proc:'+weapon:String(detail),...(weapon?{origin,procWeapon:weapon,effectSlot:args[12],
+      // Failed rolls can leave a stale index outside the synchronous frame.
+      procIndex:frames.some(f=>f.scriptId===scriptId&&f.functionName.split('.').pop()==='_rollProcSlot')?args[13]:undefined}:{}),target:'',side:'Outgoing'};
   }
   return null;
 }

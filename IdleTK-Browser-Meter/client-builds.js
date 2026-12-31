@@ -444,7 +444,7 @@ const december30Profile=mappedProfile({
   'call-wild':{f:'h',p:'b',m:'p'}, inspire:{f:'h',m:'p'}, valor:{f:'h',p:'b',m:'p'},
   'chorus-estimate':{f:'h',h:'c'}, 'chorus-credit':{f:'h'},
   'poet-sea-breeze':{f:'h',w:'y'}, 'ally-sea-breeze':{i:'r',r:'i',h:'c'},
-  'poet-spite':{f:'h',p:'b'}, 'wind-master':{f:'h'}, 'poet-retribution':{f:'h',y:'w'},
+  'poet-spite':{f:'h',p:'b'}, 'wind-master':{f:'h'}, 'poet-retribution':{f:'h',y:'w',m:'p'},
   scourge:{f:'h',v:'S',y:'w',w:'y'}, 'poet-requiem':{f:'h',y:'w',b:'m'},
   'poet-requiem-effect':{f:'h',b:'m',p:'b'}, 'poet-awe':{f:'h',y:'w',b:'m'}, 'vex-room':{f:'h',c:'f'},
   'physical-estimate':{v:'S',M:'R',A:'T',T:'M',w:'y',h:'c',b:'m'},

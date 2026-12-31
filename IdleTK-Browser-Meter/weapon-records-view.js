@@ -1,4 +1,4 @@
-const weaponRecordCache=effective=>'weapon-slot-records-v8'+(effective?'-effective':'');
+const weaponRecordCache=effective=>'weapon-slot-records-v9'+(effective?'-effective':'');
 const weaponRecordOrders={
   name:{label:'Weapon',value:w=>weaponHistoryName(w.family)},
   averageDps:{label:'Average contributed DPS',value:w=>w.averageDps},
@@ -421,6 +421,10 @@ function renderWeaponRecordHunts(w){
         lineupElement(entry,'strong','',[l.actor,l.role&&l.role!=='Player'?l.role:null].filter(Boolean).join(' · '));
         lineupElement(entry,'span','',l.items.length?l.items.map(i=>rankWeapon(i).label).join(' / '):'Edition unrecorded');
         lineupElement(entry,'span','','Direct '+weaponHistoryFormat(l.hasDirect?l.direct:null)+' · Support '+weaponHistoryFormat(l.hasSupport?l.support:null)+' · Est. mana '+weaponHistoryFormat(l.manaDamage));
+        for(const [label,p] of Object.entries(l.positions||{})){
+          const order=p.turns?' · '+p.denied+' of '+p.turns+' turns lost · '+p.lost+' targets lost':'';
+          lineupElement(entry,'span','wrActorProcs',label+' · '+weaponHistoryFormat(p.damage)+' credited'+order);
+        }
         const counts=Object.keys(weaponTriggerNames).filter(k=>l.triggers[k]?.count!=null).map(k=>
           weaponTriggerNames[k]+' '+weaponHistoryFormat(l.triggers[k].count)+' ('+weaponHistoryFormat(triggerPpm(l,k))+' PPM)');
         if(counts.length)lineupElement(entry,'span','wrActorProcs',counts.join(' · '));
