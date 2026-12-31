@@ -23,15 +23,19 @@ const wayfareProbe={kind:'wayfare-cast',prefix:',',
   when:'n===t.player',args:'n.name,!!t._castViaAuto'};
 const rawAmberLabels={amber:'Plain',dark_amber:'Dark',white_amber:'White',yellow_amber:'Yellow',green_amber:'Green',tarnished_amber:'Tarnished'};
 // The roll contains the original quantities, even if the game banks or sells a drop.
-function reportHuntDrops(scene,room,drops,amberLabels,emit,scavenged=[]){
+function reportHuntDrops(scene,room,drops,amberLabels,emit,findOnly=false){
   const items=[];
   for(const drop of drops){
-    const {item,amount}=drop;
+    const {item}=drop;
+    const amount=findOnly?Math.max(1,Number(drop.amount)||1):drop.amount;
     const id=item?.identifier;
     if(!id||!Number.isSafeInteger(amount)||amount<=0)continue;
-    // The bonus roll shares objects with the final list. Ignore filtered rewards,
-    // even when a normal drop has the same item ID as the discarded bonus.
-    if(scavenged.includes(drop))items.push({id,name:item.name||id.replaceAll('_',' '),amount,group:'scavenged'});
+    // The notification already contains only retained rewards. Ordinary loot
+    // is counted separately, including the amber and food in this subset.
+    if(findOnly){
+      items.push({id,name:item.name||id.replaceAll('_',' '),amount,group:'scavenged'});
+      continue;
+    }
     if(Object.hasOwn(amberLabels,id)){
       emit('amber-drops',room,amount,id);
       continue;
@@ -72,6 +76,8 @@ function huntLootGoldSites(source){
 }
 function insightSites(source=''){
   const bonus=source.match(/_guarded\("scavenge find",\(\)=>[\w$]+\(this,e,([\w$]+)\.filter\(([\w$]+)=>([\w$]+)\.includes\(\2\)\)\)\)/);
+  // Read the filtered array inside the notification function while it is in scope.
+  const notice=bonus&&source.match(/function [\w$]+\(([\w$]+),[\w$]+,([\w$]+)\)\{let [\w$]+=[\w$]+\(\2\);if\(![\w$]+\)return null;let [\w$]+=\x60Scavenged: [^\x60]+\x60;(\1\.addChatMessage\?\.\([\w$]+,[\w$]+,[\w$]+\.FIND\))/);
   const anchor=wayfareProbe.prefix+wayfareProbe.anchor;
   const wayfare=source.includes(anchor)&&source.indexOf(anchor)===source.lastIndexOf(anchor);
   // Keep direct kill gold available separately for comparison with earlier captures.
@@ -84,9 +90,11 @@ function insightSites(source=''){
   ...vitaFoodSite(source),
   ...(wayfare?[wayfareProbe]:[]),
   {kind:'kill-count',prefix:'this._recordBossKillIfCapped(e),',anchor:'this.player.totalKills++',when:'true',args:roomFor('this')},
+  ...(notice?[{kind:'scavenged-drops',resolved:true,prefix:notice[0].slice(0,-notice[3].length),anchor:notice[3],
+    action:`tracker.huntDrops(${notice[1]},${roomFor(notice[1])},${notice[2]},null,tracker.emit,true)`}]:[]),
   bonus?{kind:'amber-drops',resolved:true,prefix:'',
     anchor:source.match(/this\.noteKeyGrants\([\w$]+\),[\w$]+&&this\.addChatMessage/)?.[0]??'missing loot anchor',
-    action:`tracker.huntDrops(this,${roomFor('this')},${bonus[3]},${JSON.stringify(rawAmberLabels)},tracker.emit,${bonus[1]})`}:
+    action:`tracker.huntDrops(this,${roomFor('this')},${bonus[3]},${JSON.stringify(rawAmberLabels)},tracker.emit)`}:
   {kind:'amber-drops',prefix:'',anchor:'this.noteKeyGrants(O),R&&this.addChatMessage',
     action:`tracker.huntDrops(this,${roomFor('this')},I,${JSON.stringify(rawAmberLabels)},tracker.emit)`},
   {kind:'recruit-proc-start',prefix:'?!1:',anchor:'s.run({player:this._procActor',action:"tracker.activations.begin(this._procActor,'Natural',s.key)"},

@@ -342,8 +342,10 @@ function renderHuntLoot(root,hunt,archiveKey,defaultOpen=true){
     renderLootList(panel,rows,empty,group,tracked);
   });
   if(livePanel){
+    const compact=trackedSummary.length?[...trackedSummary]:defaultSummary;
+    if(scavenged.length)compact.push({label:"Goblin's Club",amount:quantity(scavenged)});
     renderLootReadings($('lootSummary'),trackedSummary);
-    renderLootReadings($('simpleLoot'),trackedSummary.length?trackedSummary:defaultSummary);
+    renderLootReadings($('simpleLoot'),compact);
   }
 }
 function addWholeHuntDamage(total,row){
