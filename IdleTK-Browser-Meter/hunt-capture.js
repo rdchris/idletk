@@ -184,7 +184,9 @@ function readHuntState(weaponInfo,xpBarFor,charmBalanceFor,mealSupplyFor,trialGe
   const bagInventory=bags.length&&Array.isArray(p.inventory)?
     [...new Set(p.inventory.map(item=>item?.identifier).filter(id=>typeof id==='string'))]:[];
   const roster=actors.map(a=>{
-      const check=weaponInfo?.(scene,a);
+      // Undefined means unreadable. Only a confirmed empty slot should return null.
+      let check;
+      try{check=weaponInfo?.(scene,a)}catch{/* Keep polling the roster and its portraits. */}
       const equipped=a===p?p.equipment?.[0]:p.clanMembers?.find(m=>m.name===a.name)?.equipment?.weapon;
       return {name:a.name,role:a===p?'Player':a.classId,kit:a===p?undefined:(a._kit||[]).filter(k=>!a._kitDisabled?.has(k.id)).map(k=>k.label).join(' / '),
         item:check?.item||(typeof equipped==='string'?equipped:equipped?.identifier),

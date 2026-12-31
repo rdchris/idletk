@@ -118,7 +118,8 @@ function readRosterArt(weaponInfo,emoteChoices,prepareEmoteAtlas){
       if(typeof description==='string'&&a.knownSpells?.has(id))spells[id]=description.slice(0,450);
     }
     let art;try{art=characterArt(a)}catch{}
-    const portraitItem=weaponInfo?.(scene,a)?.item||'';
+    let portraitItem='';
+    try{portraitItem=weaponInfo?.(scene,a)?.item||''}catch{/* Keep the art and retry equipment on refresh. */}
     return {members:a===scene.player?customNames.concat((scene.player.clanMembers||[]).map(m=>({name:m.name,role:m.classId||'',weapon:m.equipment?.weapon||m.legendaryId||''}))):undefined,name:a.name||'Player',role:a===scene.player?(a.baseClass||'Player'):(a.classId||'Recruit'),...art,pose:"front-idle",spells,
       portraitItem,kit:(a._kit||[]).filter(k=>!a._kitDisabled?.has(k.id)).map(k=>k.label).join(' / '),weapon:a._weaponProc?.key||a._weaponPassive?.key||'',passive:a._weaponPassive?.summary||''};
   });

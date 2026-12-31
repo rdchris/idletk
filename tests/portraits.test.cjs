@@ -25,6 +25,50 @@ function sprite(name, x, y, w, h, action = 'WALK_DOWN_0') {
   return {texture: {frames: {[name + '_' + action]: frame}}};
 }
 
+function equippedParty() {
+  const {env} = artContext('Sonia face', 'Sonia model', 'Ally face', 'Ally model');
+  Object.assign(env, {setInterval() {}, window: {addEventListener() {}}});
+  vm.runInContext(read('hunt-capture.js'), env);
+  const doll = name => ({
+    _appearance: {head: {framePrefix: name}, body: {framePrefix: 'body'}},
+    _head: sprite(name, 5, 4, 33, 18), _body: sprite('body', 13, 10, 38, 55)
+  });
+  const player = {name: 'Sonia', equipment: [{identifier: 'staff'}], paperDoll: doll('Sonia')};
+  const ally = {name: 'Ally', _alive: true, _isRecruit: true, paperDoll: doll('Ally')};
+  const scene = {player, _troopAllies: [ally], inventorySystem: {getByIdentifier: identifier => ({identifier})}};
+  return {env, scene};
+}
+
+test('December 30 equipped roster uses the passive lookup, leaving the trap table alone', () => {
+  const {env, scene} = equippedParty();
+  vm.runInContext(read('client-builds.js'), env);
+  const profile = env.clientProfile('sha256:0fd8db4680ffced2b25502daf1ab8a1033526d0e60f6105cf93382bba9773b12');
+  const weaponInfo = vm.runInNewContext(profile.code(vm.runInContext('weaponReader', env), 'room-ready'), {
+    Sp: () => ({gearIds: {weapon: 'axe'}}), jr: () => null, $1: [null, 'dart'],
+    z1: def => ({key: def.identifier}), U9: () => null, ft: id => id, V8() {}, E5() {}
+  });
+  const {roster} = env.readHuntState.call(scene, weaponInfo);
+  assert.deepEqual(Array.from(roster, r => r.weaponCheck.key), ['staff', 'axe']);
+  const art = env.readRosterArt.call(scene, weaponInfo);
+  assert.deepEqual(Array.from(art, r => [r.face, r.portrait, r.portraitItem]), [
+    ['Sonia face', 'Sonia model', 'staff'], ['Ally face', 'Ally model', 'axe']
+  ]);
+});
+
+test('a failed weapon lookup keeps both portraits and the other member’s equipment', () => {
+  const {env, scene} = equippedParty();
+  const weaponInfo = (_, actor) => {
+    if (actor === scene.player) throw Error('Inventory unavailable');
+    return {item: 'axe'};
+  };
+  const {roster} = env.readHuntState.call(scene, weaponInfo);
+  assert.equal(roster[0].weaponCheck, undefined);
+  assert.equal(roster[0].item, 'staff');
+  assert.equal(roster[1].item, 'axe');
+  const art = env.readRosterArt.call(scene, weaponInfo);
+  assert.deepEqual(Array.from(art, r => [r.face, r.portraitItem]), [['Sonia face', ''], ['Ally face', 'axe']]);
+});
+
 test('standing art retains equipment and chart art reads the entire head frame', () => {
   const {env, canvases: [face, standing], draws} = artContext('face', 'portrait');
   const doll = {_weaponFamily: 'sword', _appearance: {
