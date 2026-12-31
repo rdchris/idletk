@@ -1,6 +1,7 @@
 // Weapon effects cross-checked against the December 2 IdleTK client (9f6aeea5afea).
 const personalProcStaves=new Set(['cursed_staff','corrupted_staff']);
 const weaponData = {
+  ceremonial_blade:{label:'Shadow self',chance:.10,icdMs:12000,summary:'Repeat eligible player and group attacks at half damage for 8 seconds.'},
   "do": {
     "label": "Vanish",
     "chance": 0.05,

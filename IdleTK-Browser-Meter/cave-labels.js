@@ -21,6 +21,8 @@ function caveLabel(room, cave, roomName) {
   const [map, parent] = String(room || '').split('|');
   const known = caveCatalog.get(map.toUpperCase()) || caveCatalog.get(parent?.toUpperCase());
   if (cave && locationName(cave)) {
+    const vortex=/^vortex[ _]?([a-z]+)(?:[ _]?(\d))?$/i.exec(cave);
+    if(vortex)return 'Vortex '+vortex[1][0].toUpperCase()+vortex[1].slice(1).toLowerCase()+(vortex[2]?' '+vortex[2]:'');
     const alias = Object.hasOwn(legacyCaveNames, cave.toLowerCase()) && legacyCaveNames[cave.toLowerCase()];
     if (alias) return alias;
     const label = locationName(cave);

@@ -10,7 +10,7 @@ const segmentFloors=new Map();
 let tracksVitaFood=false;
 let combatMs=0,lastCombat=null,loadoutSignature='',bagObservation=null;
 let previousDebuffFrame=null,segmentDebuffs=null,segmentWeaponBuffs=null,segmentXpProgress=null;
-let segmentTargetRules;
+let segmentTargetRules,segmentVortexBuild;
 function effectClock(){return {observedMs:0,anyMs:0,effects:Object.create(null)}}
 let huntBuffUptime=effectClock(),huntDebuffUptime=effectClock();
 function countEffectInterval(totals,ends,anyUntil,span,covered){
@@ -292,7 +292,11 @@ function journalState(s,info){
   });
   const signature=s.control||'';
   const targetChange=segmentTargetRules!==undefined&&JSON.stringify(segmentTargetRules)!==JSON.stringify(s.targetRules);
-  if(targetChange||(heldControl&&(heldControl!==s.heldControl||heldVita!==s.maxVita))||(loadoutSignature&&signature!==loadoutSignature)||(partySize&&lineup!==names)||(partyMode&&s.partyMode&&partyMode!==s.partyMode)||changed)rotateSegment(time);
+  const gear=s.trialGear;
+  const build=gear?.equipped&&gear?.recruits&&JSON.stringify([gear.build,gear.equipped.find(([k])=>String(k)==='0')?.[2],
+    gear.recruits.map(([name,,items])=>[name,Object.entries(items||{}).filter(([key])=>key!=='weapon')])]);
+  if((segmentVortexBuild&&build!==segmentVortexBuild)||targetChange||(heldControl&&(heldControl!==s.heldControl||heldVita!==s.maxVita))||(loadoutSignature&&signature!==loadoutSignature)||(partySize&&lineup!==names)||(partyMode&&s.partyMode&&partyMode!==s.partyMode)||changed)rotateSegment(time);
+  segmentVortexBuild=build;
   segmentTargetRules=s.targetRules;
   heldControl=s.heldControl||'';heldVita=s.maxVita??null;
   loadoutSignature=signature;
@@ -425,6 +429,7 @@ function positionSource(hit,b){
   const bucket=tierWeaponBucket(hit.skill);
   if(!bucket||nonWeapons.has(bucket.id))return;
   const family=bucket.id,check=b.weaponCheck;
+  if(family==='hand_drum')return {family,item:family,slot:'hand',number:0,rarity:'legendary'};
   const held=check?.key&&tierFamily(check.key)===family||b.weapon&&tierFamily(b.weapon)===family;
   const rarity=held?check?.rarity||'':'';
   if(hit.companion>0||b.position>0||hit.role&&hit.role!=='Player'){
@@ -547,6 +552,7 @@ function segmentRecords(time){
     portrait:live.people.get(actor)?.portrait||undefined,bagReading:b.bagReading,...(b.defensiveSlots&&{defensiveSlots:b.defensiveSlots}),
     ...(b.weaponRest&&{weaponRest:[...b.weaponRest.values()].map(reading=>({...reading,items:[...reading.items]}))}),
     room:context==='|'?'':context,roomName:roomNames.get(context.split('|')[0])||'',lineup,size:partySize,partyMode,duration,sentryRoom,sentryMs,supportDamage:b.supportDamage||0,damage:b.damage,rawDamage:b.rawDamage||0,hits:b.hits,
+    ...(b.role==='Player'&&segmentVortexBuild&&{vortexBuild:segmentVortexBuild}),
     position:b.position,control:loadoutSignature,heldControl,maxVita:heldVita,kills:segmentKills,ambers:segmentAmbers,amberTypes:{...segmentAmberTypes},lootDrops,rawGold:segmentRawGold,gatheredGold:segmentGatheredGold,combatMs:combatAt(time),activeProc:b.activeProc,weaponCheck:b.weaponCheck,segment:segmentId,offsetMs:began,cave:currentCaveTitle()||null,xp:segmentXp,charmXp:segmentCharmXp,started,mana:manaSummary(time),other:sentryRoom?Object.values(b.other||{}):undefined,stats:sentryRoom?freezeStats(b.stats,time):b.stats,date:Date.now(),source:'Capture',lfg:6
   }));
 }
@@ -574,7 +580,7 @@ function rotateSegment(time,finished=false,complete=false){
   // A room or loadout change preserves the last level reading until the next observation.
   const player=segmentXpProgress?.player;
   segmentXpProgress=!finished&&player?{buckets:new Map(),player,at:Math.floor(started+time)}:null;
-  bench.clear();heldControl='';heldVita=null;segmentKills=0;segmentAmbers=0;segmentRawGold=tracksRawGold?0:null;segmentGatheredGold=tracksGatheredGold?0:null;combatMs=0;lastCombat=null;loadoutSignature='';bagObservation=null;segmentXp=0;segmentCharmXp=0;mana=null;poetManaRange=null;partySize=0;partyMode=undefined;context='';lineup='';began=time;segmentId=crypto.randomUUID();revision++;if(finished||pendingSegments.size>=8)flushJournal();
+  bench.clear();segmentVortexBuild=undefined;heldControl='';heldVita=null;segmentKills=0;segmentAmbers=0;segmentRawGold=tracksRawGold?0:null;segmentGatheredGold=tracksGatheredGold?0:null;combatMs=0;lastCombat=null;loadoutSignature='';bagObservation=null;segmentXp=0;segmentCharmXp=0;mana=null;poetManaRange=null;partySize=0;partyMode=undefined;context='';lineup='';began=time;segmentId=crypto.randomUUID();revision++;if(finished||pendingSegments.size>=8)flushJournal();
 }
 let flushRequested=false;
 async function flushJournal(){

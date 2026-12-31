@@ -921,3 +921,22 @@ function catalogSentryRoom(room) {
   const map = typeof room === 'string' && caveCatalog.get(room.split('|')[0].toUpperCase());
   return map ? map.sentry === true : null;
 }
+
+// Vortex depths share physical rooms. Only the live cave system identifies depth.
+for(const [tribe,start,guard,names] of [
+  ['Assassin',2801,2808,"Tranquil Pool|Solemn Stones|Meandering River|Dragonfly Fjords|Rocky Gathering|Giveni's Pond|Lilly Pools|Sandy Retreat"],
+  ['Magus',2811,2818,"Marble Crypt|Deception Valley|Jagged Pass|Marbled Maze|Magicians Den|SimDan's Sanctum|DimSan's Cave|Perilous Cliffs"],
+  ['Hunter',2821,2829,"Shadowed Forest|Deadly Glen|Haunted Grove|Darkened Meadow|Shivering Glade|Acrid Woods|Dusky Plains|Dangerous Fields|Shrouded Pasture"],
+  ['Hillmen',2831,2840,"Grassy Trenches|Forgotten Steps|Treacherous Ascent|Green Downs|Ribbed Passage|Maulers Hills|Troubled Fault|Snake's Rift|Mazed Ridge|Fearful Summit"],
+  ['Anchorite',2841,2848,"Barren Cave|Fists Cave|Minion Domain|Battle Passage|Storp Alley|Desolate Clearing|Oak's Hope|Hope's End|Leap of Faith|Drone's Plateau"],
+  ['Wind',2851,2852,"Shansi Plateau|Crimson Dream|Spiked Crater|Striped Pass|Fiery Gardens|Kenshuans Valley|Mirrored Den"],
+  ['Shadow',2861,2863,"Shadow Halls|Darkened Corridor|Hidden Hall|Secret Storeroom|Meeting Room|Ninja's Alley|Back room|Rogues Tribunal|Eternal Secret"],
+  ['Bandit',2871,2880,"Forbidden Steps|Deadly Descent|Grassy Gorge|Thugs Retreat|Twin Tunnels|Kings Valley|Inner Retreat|Royal Sanctum|Golden Glen|Regal Hills"],
+  ['Dread',2881,2889,"Crystal Waters|Reflective Ponds|Muddy Banks|Watery Rows|Bridge of Delatine|Horseshoe Bend|Yahk Isles|Molteen Delta|Alluvial Streams"],
+  ['Greyhand',2891,2896,"Endless Ridges|Velvet Basin|Quiltar Passage|Sunken Holes|Undulating Hills|Yarsins Valley"],
+  ['Earth',2941,2948,"Memory Grove|Clouded Garden|Forgotten Garden|Misty Garden|Midnight's Garden|Immortal Garden|Divine Garden|Aged Garden|Fabled Garden"],
+  ['Water',2951,2960,"Violet Cove|Purple Maze|Mystic Shores|Coral Depths|Ancient Shells|Starfish Reef|Hidden Cove|Urchin Hideaway|Seahorse Pass|Sea Storm"]
+]){
+  names.split('|').forEach((name,i)=>caveCatalog.set('TK00'+(start+i),{name,cave:'Vortex '+tribe,sentry:start+i===guard}));
+}
+indexCaveRooms('',{TK002961:'First Gateway',TK002962:'Second Gateway',TK002963:'Third Gateway',TK002964:'Vortex',TK003528:'Bodhi Sanctum'});

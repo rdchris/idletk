@@ -26,3 +26,5 @@
 #combatPanel:not([data-simple]) #combatSummary {display:none}
 @media(max-width:520px){#combatSummary {grid-template-columns:1fr}}
 .huntSection:has(> #huntDashboard[hidden]) #huntViewControl > .dashboardViewModes {display:none}
+#vortexLive {padding:10px 0;font-size:13px;line-height:1.5}
+#vortexLive p {font-size:12px;margin:.4em 0}

@@ -1,7 +1,7 @@
 // One archived row is a wielder's checkpoint for one segment. The runs store already
 // merges repeated saves of that checkpoint. Keep hunt identity until peaks are selected.
 const weaponRecordRoles = {
-  main: 'Poet main hand', bag: 'Poet bag relic', recruit: 'Recruit weapons', armor:'Poet body armor', helm:'Poet helm', defensive:'Defensive gear · slot unverified', unknown: 'Unresolved slot'
+  main: 'Poet main hand', hand:'Worn hand', bag: 'Poet bag relic', recruit: 'Recruit weapons', armor:'Poet body armor', helm:'Poet helm', defensive:'Defensive gear · slot unverified', unknown: 'Unresolved slot'
 };
 const weaponTriggerNames={natural:'Natural',overcharge:'Overcharge',retribution:'Retribution',forced:'Unresolved forced'};
 const activationOrigins={'Natural':'natural','Bag natural':'natural','Overcharge':'overcharge','Retribution':'retribution'};
@@ -255,7 +255,7 @@ function summarizeWeaponRecordHunt(rows){
       if(!family)continue;
       const mixed=poet&&(e.held&&e.bag||e.sharedEffect);
       const defensive=poet&&['ice_robes','musical_charm'].includes(family);
-      const slot=poet?(mixed?'unknown':e.bag?'bag':e.held?'main':defensive?'defensive':'unknown'):recruit?'recruit':'unknown';
+      const slot=family==='hand_drum'?'hand':poet?(mixed?'unknown':e.bag?'bag':e.held?'main':defensive?'defensive':'unknown'):recruit?'recruit':'unknown';
       const effect=e.held&&historyWeaponKey(row.weaponCheck?.key)||family;
       if(!segment.sources.has(effect))segment.sources.set(effect,new Map());
       if(!defensive||!row.defensiveSlots?.[family]?.length)

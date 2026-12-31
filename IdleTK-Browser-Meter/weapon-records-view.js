@@ -1,4 +1,4 @@
-const weaponRecordCache=effective=>'weapon-slot-records-v9'+(effective?'-effective':'');
+const weaponRecordCache=effective=>'weapon-slot-records-v10'+(effective?'-effective':'');
 const weaponRecordOrders={
   name:{label:'Weapon',value:w=>weaponHistoryName(w.family)},
   averageDps:{label:'Average contributed DPS',value:w=>w.averageDps},
@@ -43,14 +43,14 @@ async function refreshWeaponRecords(){
         if(!weaponRecordIndex.size)$('wrStatus').textContent='Indexing hunt '+(index.size+1)+' of '+revisions.length+'…';
         const rows=await rawWeaponHunt(meta.id,effective);
         const record=qualifiesLeaderboardDuration(leaderboardCapture(rows).ms)?summarizeWeaponRecordHunt(rows):null;
-        entry={id:[cache,meta.id],revision:meta.revision,record};
+        entry={id:[cache,meta.id],revision:meta.revision,record,vortex:vortexVisits(rows)};
         await transact('reviews','readwrite',store=>store.put(entry));
       }
-      index.set(meta.id,entry);
+      index.set(meta.id,{...entry,excluded:meta.excluded});
     }
     if(effective!==hideOverkill)return;
     weaponRecordIndex=index;
-    const caves=list([...index.values()].flatMap(e=>e.record?.caves||[]));
+    const caves=list([...index.values()].flatMap(e=>[...(e.record?.caves||[]),...(e.vortex||[]).map(v=>v.cave)]));
     options($('wrCave'),caves.map(c=>[c,c]),'All caves');
     updateWeaponRecordScope();
   }catch(error){$('wrStatus').textContent='Could not read the hunt archive. '+error.message}
@@ -62,6 +62,7 @@ async function refreshWeaponRecords(){
 
 function updateWeaponRecordScope(){
   const cave=$('wrCave').value;
+  refreshVortex([...weaponRecordIndex.values()].filter(e=>!e.excluded).flatMap(e=>e.vortex||[]),cave,hideOverkill);
   const records=[...weaponRecordIndex.values()].map(e=>e.record).filter(r=>r?.hunt&&(!cave||r.caves.includes(cave)));
   weaponRecordGroups=collectWeaponRecords(records,cave);
   const families=new Set(weaponRecordGroups.map(w=>w.family)).size;

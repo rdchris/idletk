@@ -9,7 +9,7 @@ function legendaryRows(actors){
       p.forced*p.lost/p.targets:null;
     rows.push({...p,actor,damage,estimate});
   }
-  const order={main:0,bag:1,recruit:2,unknown:3};
+  const order={main:0,bag:1,hand:2,recruit:3,unknown:4};
   return rows.sort((a,b)=>order[a.slot]-order[b.slot]||a.number-b.number||a.actor.localeCompare(b.actor));
 }
 function drawLegendary(actors,ms,effective){
@@ -33,7 +33,12 @@ function drawLegendary(actors,ms,effective){
     add(source,'b',readableItem(p.item).replace(/ p+$/,plus=>'+'.repeat(plus.length-1)).replace(/\b[a-z]/g,c=>c.toUpperCase()));
     add(source,'small',p.actor+' · '+positionLabel(p));
     add(amount,'b',fmt(p.damage)+' damage');
+    add(amount,'small',fmt(ms>0?p.damage*1000/ms:NaN)+' direct DPS');
     add(amount,'small',fmt(ms>0?p.damage*60000/ms:NaN)+' DMG/M');
+    if(['archmagus_staff','hand_drum','sea_staff','ardent_spear','demented_lance','ceremonial_blade'].includes(p.family)){
+      add(turns,'small','Vortex · tagged hits only');
+      continue;
+    }
     const recruit=p.slot==='recruit';
     add(amount,'small',(recruit?'Retribution ':'Overcharge ')+fmt(p.forced));
     if(!p.turns){
@@ -51,5 +56,32 @@ function drawLegendary(actors,ms,effective){
     }
     if(empty)add(turns,'small',empty+' empty at start or unverified');
     if(p.lost)add(turns,'small',p.estimate==null?'Too few hits to estimate loss':'Est. '+fmt(p.estimate)+' damage displaced');
+  }
+}
+
+// The party total already contains the bonus. Back it out for a single-effect
+// scenario. These estimates must never enter the damage or support ledger.
+function drawLiveVortex(state,ms,total,effective){
+  const root=$('vortexLive');
+  if(!root)return;
+  root.hidden=!state?.effects?.length||!(ms>0&&total>0);
+  if(root.hidden)return;
+  root.replaceChildren();
+  const rate=total*1000/ms;
+  const title=document.createElement('strong');
+  title.textContent='Vortex · estimated share of '+meterNumber(Math.round(rate))+(effective?' effective':' gross')+' group DPS';
+  root.append(title);
+  const assumption=document.createElement('p');
+  assumption.textContent='Current effects applied to the hunt average. Model uses 75% coverage, 80% repeatable damage, 50% spells, one roll/s, 4 wounds, 75% player share, half below threshold and 2 bloom targets at 70% damage. Includes tagged hits. Do not add to totals.';
+  root.append(assumption);
+  for(const id of new Set(state.effects)){
+    const drop=vortexDrops.find(d=>d[1]===id);
+    if(!drop)continue;
+    const boost=vortexRate(id,{...state,dps:rate,interval:1,spells:50,player:75,eligible:80,wounds:4,
+      cover:id==='daemon_heart'?(state.ready?100:0):75,low:50,targets:2,retained:70});
+    const row=document.createElement('div');
+    const amount=id==='ardent_spear'?Math.min(rate,boost*rate/(1+.30*.75)):boost*rate/(1+boost);
+    row.textContent=readableItem(id)+' · '+drop[3]+' · '+(Number.isFinite(amount)?'≈ '+meterNumber(Math.round(amount))+' DPS':'—');
+    root.append(row);
   }
 }

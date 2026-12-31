@@ -6,7 +6,7 @@ function exactRoomCave(key,cave){
   if(!(locationName(cave)||caveCatalog.get(map)?.cave||caveCatalog.get(parent)?.cave))return null;
   const name=caveLabel(key,cave);
   // Older family-only captures cannot distinguish tiers that share a physical map.
-  return /^(?:unknown cave|dog|dragon|horse|monkey|ox|pig|rabbit|rat|rooster|sheep|snake|tiger)$/i.test(name)?null:name;
+  return /^(?:unknown cave|vortex [a-z]+|dog|dragon|horse|monkey|ox|pig|rabbit|rat|rooster|sheep|snake|tiger)$/i.test(name)?null:name;
 }
 
 function comparisonCave(report){

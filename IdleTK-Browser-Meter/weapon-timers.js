@@ -27,9 +27,23 @@ function readWeaponTimers(scene,weaponInfo,debuffs) {
       add(player,'Main hand',held,held.item,0,null);
       rows[rows.length-1].needsMana=player.mana<player._curseBlade.mana;
     }
+    const hands={luck_amulet:'Lucky break',hand_drum:'War drum',spirit_mask:'Turned curse',
+      daemon_heart:'Second heart',lurid_eye:'Dread gaze',steel_bracelet:'Iron grip'};
+    for(const [key,label] of Object.entries(hands)){
+      if(!player._vortexFx?.has?.(key))continue;
+      const item=[4,5].map(i=>player.equipment?.[i]).map(piece=>typeof piece==='string'?piece:piece?.identifier)
+        .find(id=>id?.includes(key));
+      const end=key==='daemon_heart'?player._heartReadyAt:key==='luck_amulet'?player._luckReadyAt:null;
+      add(player,'Worn hand',{key,label},item,end,null,true);
+    }
     if (held?.passive) add(player,'Main hand',held,held.item,null,null,true);
     for (const relic of relics) if (relic.wpass && !relic.wproc)
       add(player,'Bag',relic.wpass,relic.def?.identifier,null,null,true);
+  }
+  for(const row of rows){
+    if(row.owner!==player.name)continue;
+    const end=row.key==='ceremonial_blade'?player._shadowSelfUntil:row.key==='luck_amulet'?player._luckyUntil:null;
+    if(end>now)row.active=end-now;
   }
   for (const actor of scene._troopAllies||[]) {
     if (!actor?._isRecruit || !actor._alive) continue;
@@ -54,6 +68,8 @@ function readWeaponTimers(scene,weaponInfo,debuffs) {
 }
 
 function weaponTimerStatus(row) {
+  if(row.slot==='Worn hand'&&row.active>0)return {state:'active',label:'Lucky streak',remaining:row.active};
+  if(row.slot==='Worn hand'&&row.rest>0)return {state:'rest',label:row.key==='daemon_heart'?'Heart recovering':'Streak resting',remaining:row.rest};
   if(row.passive)return {state:'active',label:'Passive effect'};
   if(row.active>0)return {state:'active',label:'In effect',remaining:row.active};
   if(row.rest>0)return {state:'rest',label:'Resting',remaining:row.rest};

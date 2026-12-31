@@ -610,6 +610,7 @@ function draw(force=false){
   const scopeAnalysis=combatEffective?Array.from(analysis,([name,stats])=>[name,effectiveStats(stats)]):analysis;
   if(combatPanel==='legendPanel'){
     drawLegendary(scopeAnalysis,hunt.elapsed,combatEffective);
+    if(typeof drawLiveVortex==='function')drawLiveVortex(selected?null:live.vortex,hunt.elapsed,total,combatEffective);
     return;
   }
   if(combatPanel==='sourcesPanel'){

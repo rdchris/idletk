@@ -242,7 +242,7 @@ function sentryArchiveRun(row){
     ...(Object.hasOwn(row,'effectiveDamage')&&{effectiveDamage:0,effectiveRawDamage:0,effectiveSupportDamage:0})};
 }
 // Retain the weapon ledger outside Sentry without adding ordinary-room hits to Sentry reports.
-const itemDamageLabel=label=>/^(?:Weapon (?:support )?· |proc:)/.test(label)||['Cleave','Radiance','Leaf charge'].includes(label);
+const itemDamageLabel=label=>/^pas:(echo|war_drum|escort|thornbloom|high_tide)$/.test(label)||/^(?:Weapon (?:support )?· |proc:)/.test(label)||['Cleave','Radiance','Leaf charge'].includes(label);
 function otherAttackDamage(stats,damage,effective=false){
   if(!stats?.skills)return null;
   let total=0,other=0;

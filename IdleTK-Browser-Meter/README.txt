@@ -305,3 +305,11 @@ https://www.nexusatlas.com/60atlas/vale.php
 https://www.nexusatlas.com/clans/index.php
 https://www.nexusatlas.com/subpaths/index.php
 https://www.nexusatlas.com/60atlas/musesp.php
+
+Vortex gear and group DPS
+-------------------------
+In Weapons Data, open Vortex gear and select Legendaries, Rares, Armor or All gear. Expand any item for its mechanic and individual comparisons. Change the cave below the panel to narrow the evidence. The default projections use the effect alone. Select a rank for an additional mana estimate against an empty slot. Connect the meter to read available item cards from the game. Changing the inputs changes only the projections.
+
+To compare upgrades, run separate hunts in the same cave and depth with the same party order, skills and gear except for one slot. Stay in the Sentry room for over a minute each time. Alternate setups, ideally several times each. The panel pools visits within a hunt. A matched delta includes everything that changed with the swap. It can be negative. Only three or more hunts on each side with non-overlapping observed DPS ranges earn a measured grade. These comparisons are observational.
+
+During combat open Legendary with the whole party selected. The live Vortex estimate uses current effects and the hunt average. Tagged hits are already in group damage. The estimates never increase the recorded total.

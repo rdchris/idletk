@@ -103,6 +103,7 @@ const roomProbe={kind:'room-ready',prefix:'s("remaining scene setup"),',anchor:'
 function receiveRoom(observed,info){
   if(!observed||observed.room==='|')return;
   const player=observed.roster[0];
+  if(typeof live!=='undefined')live.vortex=observed.vortex;
   if(player?.role==='Player'||player?.name?.toLowerCase()==='sonia'){
     // The new client supplies exact active definitions. Older builds can leave editions ambiguous.
     player.bagReading=observed.bagsKnown?JSON.stringify(observed.bagItems??observed.bags.map(key=>{
@@ -196,6 +197,11 @@ function readHuntState(weaponInfo,xpBarFor,charmBalanceFor,mealSupplyFor,trialGe
   if(bagItems)roster[0].weaponBags=exactWeapons.map(relic=>({
     key:relic.wproc.key,position:activeRelics.indexOf(relic)+1,item:relic.def.identifier
   }));
+  // Append passive relics after proc slots so roll indices remain unchanged.
+  if(bagItems)for(const relic of activeRelics){
+    if(!relic.wproc&&relic.wpass?.key&&relic.def?.identifier)roster[0].weaponBags.push({
+      key:relic.wpass.key,position:activeRelics.indexOf(relic)+1,item:relic.def.identifier});
+  }
   const defensiveSlots={};
   for(const [slot,proc] of [['armor',p._armorProc],['helm',p._helmProc],
     ...[...(p._bagArmorProcs||[]),...(p._bagHelmProcs||[])].map(s=>['bag',s?.cfg])]){
@@ -270,21 +276,31 @@ function readHuntState(weaponInfo,xpBarFor,charmBalanceFor,mealSupplyFor,trialGe
   const huntSettings={eye:readWakingEye?.(p)??'unknown',cycle:scene.caveCycleEnabled,
     sentry:scene.caveCycleWaitForSentry,boss:scene.caveCycleStopForBoss,
     immortal:scene.caveCycleWaitForImmortal,chest:scene.caveCycleWaitForChest};
-  return {timerReminders:{skills,totem,huntSettings},targetRules,trialGear,partyMode,trialRemaining:scene.sentryTimeRemaining,...inventoryFoods(),mealSupply:mealSupplyFor?.(p),roster,bags,bagsKnown,bagInventory,bagItems,control,heldControl,targetFrame,rawWill:p._preCapStats?.will,maxVita:p.maxHp,expCharms:charmBalanceFor?.(p),xpBar:xpBarFor?.(p),name:p.name,level:p.level,ascension:p.ascensionCount,current:p.mana,max:p.maxMana,stamp:scene._sentryRoomTick?scene._sentryDeadlineWall||0:0,
+  const vortex={effects:Array.from(p._vortexFx||[]),armor:p._ownArmor??p.armor,
+    ready:(scene.time?.now??0)>=(p._heartReadyAt??0),mana:p.maxMana,vita:p.maxHp};
+  if([p._weaponProc?.key,...bags].includes('ceremonial_blade'))vortex.effects.push('ceremonial_blade');
+  return {vortex,timerReminders:{skills,totem,huntSettings},targetRules,trialGear,partyMode,trialRemaining:scene.sentryTimeRemaining,...inventoryFoods(),mealSupply:mealSupplyFor?.(p),roster,bags,bagsKnown,bagInventory,bagItems,control,heldControl,targetFrame,rawWill:p._preCapStats?.will,maxVita:p.maxHp,expCharms:charmBalanceFor?.(p),xpBar:xpBarFor?.(p),name:p.name,level:p.level,ascension:p.ascensionCount,current:p.mana,max:p.maxMana,stamp:scene._sentryRoomTick?scene._sentryDeadlineWall||0:0,
     room:String(scene._mapId||'')+'|'+String(scene._sentryRoomTick?(scene._sentryReturnMapId||'Sentry'):'')};
 }
+let vortexCatalogGeneration;
 async function pollHunt(){
   if(!ready||pollBusy)return;pollBusy=true;
   const token=generation,hunt=huntId;
   try{
     const priorRoom=context,priorEpoch=roomEpoch;
     const tracker='globalThis['+JSON.stringify(tag)+']';
-    const expression='(()=>{const t='+tracker+',s=t?.scene?.();if(!s?.player||!s.sys.isActive()||s._mapLoadFailed)return null;return [('+readHuntState.toString()+').call(s,t.weaponInfo,t.xpBarFor,('+readExpCharms.toString()+'),t.mealSupplyFor,'+trialGearReader+',t.readWakingEye),{...t.roomInfo(s),palace:t.palace(s,null,true)},t.readCrafters?.(s),t.xpCharmBonusFor?.(s.player),'+cooldownPollExpression()+']})()';
+    const catalog=typeof vortexCatalogIds==='function'&&vortexCatalogGeneration!==token?
+      '('+readVortexMana.toString()+')(s,'+JSON.stringify(vortexCatalogIds())+')':'null';
+    const expression='(()=>{const t='+tracker+',s=t?.scene?.();if(!s?.player||!s.sys.isActive()||s._mapLoadFailed)return null;return [('+readHuntState.toString()+').call(s,t.weaponInfo,t.xpBarFor,('+readExpCharms.toString()+'),t.mealSupplyFor,'+trialGearReader+',t.readWakingEye),{...t.roomInfo(s),palace:t.palace(s,null,true)},t.readCrafters?.(s),t.xpCharmBonusFor?.(s.player),'+cooldownPollExpression()+','+catalog+']})()';
     const result=await cmd('Runtime.evaluate',{expression,returnByValue:true});
     const observation=result.result?.value;
     if(token!==generation)return;
-    const [character,location,crafters,charmBonus,cooldowns]=observation || [];
+    const [character,location,crafters,charmBonus,cooldowns,vortexMana]=observation || [];
     if(!observation)return;
+    if(vortexMana&&Object.keys(vortexMana).length){
+      vortexCatalogGeneration=token;
+      try{localStorage.setItem(vortexManaKey,JSON.stringify(vortexMana))}catch{}
+    }
     observeAutoSkills(character?.timerReminders,token);
     timerReading=character ? {generation:token,at:crafters?.at ?? Date.now(),jobs:crafters?.jobs,cooldowns,
       eye:character.timerReminders?.huntSettings?.eye,xpBar:character.xpBar,cave:location?.cave,charmBonus} : null;

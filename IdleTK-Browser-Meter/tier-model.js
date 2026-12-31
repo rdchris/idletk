@@ -26,7 +26,9 @@ function weaponRecommendation(entry){
   return {source:'Unrated'};
 }
 // Skill buckets partition credited damage. Proc counters describe many of the same hits.
-const tierPassives={'Cleave':'ghalebs_sword','Radiance':'life_lance','Leaf charge':'spectral_leaf'};
+const tierPassives={
+  'pas:echo':'archmagus_staff','pas:war_drum':'hand_drum','pas:escort':'demented_lance',
+  'pas:thornbloom':'ardent_spear','pas:high_tide':'sea_staff','Cleave':'ghalebs_sword','Radiance':'life_lance','Leaf charge':'spectral_leaf'};
 function tierWeaponBucket(label){
   const match=/^(Weapon support · |Weapon · |proc:)(.+)$/.exec(label);
   const source=match?.[2]||(Object.hasOwn(tierPassives,label)?tierPassives[label]:null);
@@ -60,6 +62,7 @@ function relicSwapControl(row,items,family){
   return exact?[...equipment.slice(0,4),coRelics,...equipment.slice(5)]:coRelics;
 }
 function positionLabel(p){
+  if(p.slot==='hand')return 'Worn hand';
   if(p.slot==='main')return 'Main hand';
   if(p.slot==='unknown')return 'Slot unknown';
   return (p.slot==='bag'?'Bag ':'Companion ')+(p.number||'?');

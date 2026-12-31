@@ -7,7 +7,7 @@ const passiveDamage = new Map([['Cleave', 'ghalebs_sword'], ['Radiance', 'life_l
 
 function damageSource(label) {
   const match = /^(Weapon support · |Weapon · |proc:)(.+)$/.exec(label);
-  const item = match ? match[2].replaceAll(' ', '_') : passiveDamage.get(label);
+  const item = match ? match[2].replaceAll(' ', '_') : passiveDamage.get(label) || (typeof tierPassives!=='undefined' && Object.hasOwn(tierPassives,label) ? tierPassives[label] : null);
   if (item) return {
     kind: 'weapon', name: damageItemNames.get(item) || readableItem(item),
     support: match?.[1] === 'Weapon support · '

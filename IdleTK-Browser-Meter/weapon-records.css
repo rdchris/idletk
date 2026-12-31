@@ -164,3 +164,23 @@
 .wrAverageControl input {accent-color:var(--wr-green)}
 #wrDialog .wrStatsTable :is(th,td) {background:var(--wr-well);color:var(--wr-ink)}
 #wrDialog .wrStatsTable thead th {background:var(--wr-control);color:var(--wr-muted)}
+
+#vortexPanel {margin:0 0 14px;color:var(--wr-ink)}
+#vortexPanel>summary {font-size:16px;color:var(--wr-green);padding:14px}
+.vxBody {padding:0 14px 14px}
+.vxControls {display:flex;gap:8px;flex-wrap:wrap;padding:8px 0}
+.vxControls label {display:grid;gap:4px;font-size:12px;color:var(--wr-muted);flex:1 1 145px}
+.vxControls :is(input,select) {min-width:0;width:100%;box-sizing:border-box;background:var(--wr-control);color:var(--wr-ink);padding:7px;border:1px solid var(--wr-line)}
+#vxRows details,.vxBody>details {color:inherit;background:transparent;border:0;border-top:1px solid var(--wr-line);box-shadow:none;margin:0}
+#vxRows summary {display:grid;grid-template-columns:1.6fr repeat(4,1fr);align-items:center;gap:8px;padding:12px 8px;cursor:pointer}
+#vxRows summary:hover,#vxRows details[open] summary {background:var(--wr-hover)}
+#vxRows summary span {display:grid;gap:3px;overflow-wrap:anywhere}
+#vxRows small,#vortexPanel p {color:var(--wr-muted);font:400 12px/1.5 system-ui}
+#vxRows summary span:nth-child(2) b,#vxRows summary span:nth-child(5) b {color:var(--wr-green)}
+#vxRows .vxCompare {grid-column:1/-1;text-align:right}
+#vxRows summary span:first-child b::before {content:'▸ '}
+#vxRows details[open] summary span:first-child b::before {content:'▾ '}
+@media(max-width:820px){
+  #vxRows summary {grid-template-columns:repeat(2,minmax(0,1fr))}
+  #vxRows summary span:first-child {grid-column:1/-1}
+}

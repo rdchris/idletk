@@ -260,6 +260,9 @@ function layout(source,advanced=false,extra=[],profile) {
     const text=prefix+call,i=source.indexOf(text);
     return i<0||source.lastIndexOf(text)!==i?null:[i+prefix.length,i+text.length];
   }
+  // Companion drum repeats use the regular ally credit helper with no source label.
+  const drum=uniqueCall(allyHelper+'(a,s,n)','t.currentHp-=s,');
+  const drumHit=(frames,id)=>frames.some(f=>inCall(f,id,drum));
   const basic=uniqueCall(allyHelper+'(this,i,t)','e.currentHp-=i,e.aggroFromHit?.(),')||uniqueCall(allyHelper+'(this,r,t)','e.currentHp-=r,e.aggroFromHit?.(),');
   const chorus=uniqueCall(allyHelper+'(this,u,t)','h.currentHp-=u,h.aggroFromHit?.(),')||uniqueCall(allyHelper+'(this,u,t)','f.currentHp-=u,f.aggroFromHit?.(),');
   const ultimate=/tornado_poet:\{cast\([\s\S]{1,350}?\},castUltimate\([^}]+?\)\{return ([\w$]+\([^}]+\))\}/.exec(source);
@@ -280,7 +283,7 @@ function layout(source,advanced=false,extra=[],profile) {
     if(wisp&&frames.some(f=>inCall(f,id,[wisp.start,wisp.end])))return 'proc:zibong_blade';
     return frames.some(f=>inCall(f,id,tornado))&&frames.some(f=>inCall(f,id,tornadoHit))?'Ultimate Tornado':'';
   }
-  return {healthSites,sites,kindAt,origin,directProcCall,delayedWeapon,staffHit,axeZap,allyHelper,swing,untaggedPlayer};
+  return {healthSites,sites,drumHit,kindAt,origin,directProcCall,delayedWeapon,staffHit,axeZap,allyHelper,swing,untaggedPlayer};
 }
 function partyLabel(kind,frames,weapon,color){
   const functions=frames.map(f=>f.functionName.split('.').pop());
@@ -317,11 +320,14 @@ function inspectEvent(kind,args,frames,state,plan,scriptId){
       const delayed=plan.delayedWeapon?.(frames,scriptId);
       if(delayed){skill='Weapon · '+delayed;procWeapon=delayed;origin='natural'}
     }
+    if(plan.drumHit?.(frames,scriptId)){skill='pas:war_drum';origin='';procWeapon=undefined}
     return {supportShares:match?.support,poet:args[9],mana:args[10],maxMana:args[11],stamp:args[12],actor,amount,origin,procWeapon,companion:args[15],item:args[5]||'',room:args[6]||'',lineup:args[7]||'',windows:args[8]||'',direct:!!match||plan.kindAt(frames,scriptId)==='desperateAttack',role:args[3]||'Recruit',kit:args[4]||'',weapon:weapon||'',skill,target:match?.target||'',side:'Outgoing'};
   }
   if(kind==='incoming')return {actor,amount,skill:String(detail||'Unattributed'),side:detail==='self'?'Self cost':'Incoming',target:'Player'};
   if(kind==='player'){
     const summon=state.summon;state.summon=null;
+    if(plan.drumHit?.(frames,scriptId))return {actor:summon?.actor||(detail==='ally:spirit'?'Spirits':'Troops'),role:summon?.role||'Ally',amount,
+      skill:'pas:war_drum',side:'Outgoing',target:'',room:args[3],lineup:args[4],poet:args[6],stamp:args[9]};
     const creditFrame=summon?frames.findIndex(f=>f.scriptId===scriptId&&f.functionName.split('.').pop()==='recordDamage'):-1;
     const caller=creditFrame>=0?frames[creditFrame+1]:null;
     if(summon&&summon.amount===amount&&summon.source===detail&&caller?.scriptId===scriptId&&caller.functionName===plan.allyHelper){
