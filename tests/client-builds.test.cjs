@@ -334,7 +334,8 @@ test('December 30 captures only retained Scavenge rolls, including amber and foo
   const profile=meter.clientProfile('sha256:0fd8db4680ffced2b25502daf1ab8a1033526d0e60f6105cf93382bba9773b12');
   assert.equal(profile.code('w,b,_','hunt-xp'),'k,g,b');
   assert.equal(profile.code('f,h','physical-credit'),'b,_');
-  const source='this._guarded("scavenge find",()=>KXt(this,e,F.filter(ae=>D.includes(ae))));this.noteKeyGrants(ee),I&&this.addChatMessage';
+  const source='function KXt(a,e,t){let s=qea(t);if(!s)return null;let n=`Scavenged: ${s}!`;a.addChatMessage?.(n,IN,Rt.FIND);}'+
+    'this._guarded("scavenge find",()=>KXt(this,e,F.filter(ae=>D.includes(ae))));this.noteKeyGrants(ee),I&&this.addChatMessage';
   const probe=meter.insightSites(source).find(p=>p.kind==='amber-drops');
   assert.equal(probe.anchor,'this.noteKeyGrants(ee),I&&this.addChatMessage');
   const item={identifier:'sa_san_surge',name:'Sa san Surge'};
@@ -342,8 +343,14 @@ test('December 30 captures only retained Scavenge rolls, including amber and foo
   const D=[{item,amount:7},F[0],F[2],F[3]],events=[];
   vm.runInNewContext('(function(){'+probe.action+'}).call(scene)',{scene:{_mapId:'room'},D,F,
     tracker:{huntDrops:meter.reportHuntDrops,emit:(...args)=>events.push(args)}});
+  const notice=meter.insightSites(source).find(p=>p.kind==='scavenged-drops');
+  assert.equal(notice.anchor,'a.addChatMessage?.(n,IN,Rt.FIND)');
+  vm.runInNewContext(notice.action,{a:{_mapId:'room'},t:[...F.filter(x=>D.includes(x)),{item:{identifier:'single'}}],
+    tracker:{huntDrops:meter.reportHuntDrops,emit:(...args)=>events.push(args)}});
+  assert.equal(events.length,3);
+  assert.deepEqual(events[2].slice(0,2),['item-drops','room|']);
   assert.deepEqual(events[0],['amber-drops','room|',3,'amber']);
-  const drops=JSON.parse(events[1][2]);
-  assert.deepEqual(drops.filter(d=>d.group==='scavenged').map(d=>d.amount),[2,3,1]);
+  const drops=[...JSON.parse(events[1][2]),...JSON.parse(events[2][2])];
+  assert.deepEqual(drops.filter(d=>d.group==='scavenged').map(d=>d.amount),[2,3,1,1]);
   assert.deepEqual(drops.filter(d=>d.group==='items').map(d=>d.amount),[7,2]);
 });

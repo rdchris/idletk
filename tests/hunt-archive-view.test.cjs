@@ -1228,6 +1228,7 @@ test('San versions share one tracked total, with a separate Goblin’s Club subt
   const ee={id:'ee_san_surge_pp',name:'Ee san Surge++',group:'items',amount:3};
   const hunt=env.huntLootTotals([{lootDrops:[sa,{...sa,group:'scavenged'}]},{lootDrops:[ee]}]);
   env.renderHuntLoot(root,hunt);
+  assert.equal($('simpleLoot').lastElementChild.lastElementChild.textContent,"Goblin's Club 2");
   const [items,club]=root.lastElementChild.children.slice(3);
   assert.equal(items.lastElementChild.children.length,1);
   assert.equal(items.lastElementChild.firstElementChild.lastElementChild.textContent,'× 5');
