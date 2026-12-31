@@ -22,6 +22,7 @@
       <h2 id="updateTitle">Extension updates</h2>
       <p>GitHub · <a href="https://github.com/rdchris/idletk/tree/main" target="_blank" rel="noopener noreferrer">rdchris/idletk</a> · main</p>
       <p id="extensionUpdateStatus" role="status"></p>
+      <progress id="extensionUpdateProgress" aria-labelledby="extensionUpdateStatus" max="100" hidden></progress>
       <img id="unsupportedPlayer" hidden alt="">
       <div class="extensionUpdateActions">
         <button type="button" id="extensionDownload" hidden>Download ZIP</button>
@@ -42,6 +43,7 @@
   const sourceDetails = document.getElementById('extensionSource');
   const form = document.getElementById('extensionSourceForm');
   const status = document.getElementById('extensionUpdateStatus');
+  const progress = document.getElementById('extensionUpdateProgress');
   const download = document.getElementById('extensionDownload');
   const retry = document.getElementById('extensionRetry');
   const player = document.getElementById('unsupportedPlayer');
@@ -69,16 +71,24 @@
     status.textContent = message;
   }
 
+  function showProgress(message, percent) {
+    if (percent === undefined) progress.removeAttribute('value');
+    else progress.value = percent;
+    progress.hidden = false;
+    status.textContent = message;
+  }
+
   async function run(action, message) {
     if (busy) return;
     busy = true;
     for (const control of controls) control.disabled = true;
     try {
-      if (message) status.textContent = message;
+      if (message) showProgress(message);
       await action();
     } catch (error) {
       render(error.message);
     } finally {
+      progress.hidden = true;
       busy = false;
       for (const control of controls) control.disabled = false;
     }
@@ -139,7 +149,9 @@
     return available?.version || running;
   }
 
-  async function packageBlob(release) {
+  async function downloadPackage(release) {
+    const label = 'Downloading version ' + release.version + '… ';
+    showProgress(label);
     const metadata = await (await githubRequest(
       '/contents/' + packageName + '?ref=' + release.commit, 'application/vnd.github.object+json'
     )).json();
@@ -147,16 +159,26 @@
       throw Error('GitHub returned invalid ZIP information.');
     }
     if (metadata.size > maxZipBytes) throw Error('The GitHub ZIP exceeds the 16 MB update limit.');
+    showProgress(label + '0%', 0);
     const response = await githubRequest('/git/blobs/' + metadata.sha, 'application/vnd.github.raw+json');
-    const zip = await response.blob();
-    if (zip.size !== metadata.size) throw Error('The ZIP download did not match the published file size.');
-    return zip;
+    const bytes = new Uint8Array(metadata.size);
+    const mismatch = 'The ZIP download did not match the published file size.';
+    let received = 0;
+    for await (const chunk of response.body) {
+      if (received + chunk.length > bytes.length) throw Error(mismatch);
+      bytes.set(chunk, received);
+      received += chunk.length;
+      const percent = Math.floor(received * 100 / bytes.length);
+      if (progress.value !== percent) showProgress(label + percent + '%', percent);
+    }
+    if (received !== bytes.length) throw Error(mismatch);
+    return bytes;
   }
 
   async function installRelease(release) {
-    status.textContent = 'Downloading and installing version ' + release.version + '…';
-    const blob = await packageBlob(release);
-    const zip = new Uint8Array(await blob.arrayBuffer()).toBase64();
+    const bytes = await downloadPackage(release);
+    showProgress('Installing version ' + release.version + '…');
+    const zip = bytes.toBase64();
     let result;
     try {
       result = await chrome.runtime.sendNativeMessage('com.rdchris.idletk_updater', {version: release.version, zip});
@@ -177,7 +199,7 @@
       }
       await installRelease(available);
     }
-    status.textContent = 'Saving capture and reconnecting to IdleTK…';
+    showProgress('Saving capture and reconnecting to IdleTK…');
     const result = await chrome.runtime.sendMessage({type: 'reload-extension-update', version, rememberView: localStorage.getItem('ledger-update-start-view') === 'remember'});
     if (!result?.ok) throw Error(result?.error || 'Chrome could not reload the extension.');
   }
@@ -254,7 +276,7 @@
     }, 'Checking GitHub for updates…');
   };
   download.onclick = () => run(async () => {
-    const url = URL.createObjectURL(await packageBlob(available));
+    const url = URL.createObjectURL(new Blob([await downloadPackage(available)], {type:'application/zip'}));
     const link = document.createElement('a');
     link.href = url;
     link.download = packageName;
