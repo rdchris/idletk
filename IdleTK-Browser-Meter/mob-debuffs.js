@@ -195,29 +195,30 @@ function weaponDebuffSites(source) {
     const prefix = source.slice(index - 100, index);
     sites.push({kind: 'debuff-' + kind, resolved: true, prefix, anchor, action: action(match.groups)});
   }
-  const actor=source.includes('o.onSwingLanded?.(this,t,n,s,e)')?'a':'n';
-  const onSwing=actor==='a'?'o.onSwingLanded?.(this,t,n,s,e)':'o.onSwingLanded?.(this,t,a,s,e)';
+  const modern=source.includes('o.onSwingLanded?.(this,t,n,a,e)');
+  const actor=modern?'s':source.includes('o.onSwingLanded?.(this,t,n,s,e)')?'a':'n';
+  const onSwing=modern?'o.onSwingLanded?.(this,t,n,a,e)':actor==='a'?'o.onSwingLanded?.(this,t,n,s,e)':'o.onSwingLanded?.(this,t,a,s,e)';
   if(source.includes(onSwing)&&source.indexOf(onSwing)===source.lastIndexOf(onSwing)){
     sites.push({kind:'weapon-slot-start',resolved:true,prefix:'',anchor:onSwing,action:'tracker.debuffs.roll(this,o.key,e)'});
   }
-  const defensive=/_runDefProc\(e,t\)\{let s=[\w$]+\.enter\(`proc:\$\{e\.key\}`\);try\{return (e\.run\(t\))/.exec(source);
+  const defensive=/_runDefProc\(e,t\)\{let [sa]=[\w$]+\.enter\(`proc:\$\{e\.key\}`\);try\{return (e\.run\(t\))/.exec(source);
   if(defensive)sites.push({kind:'defensive-slot',resolved:true,prefix:defensive[0].slice(0,-defensive[1].length),anchor:defensive[1],
     action:'tracker.debuffs.defensiveCast(this,e.key,!!t.state)'});
-  site('ice_robes','robes-window',/label:"Hyun Moo Spite"\}\),(?<anchor>[\w$]+\(s,this\.fxId,(?<owner>[an])\))/,
+  site('ice_robes','robes-window',/label:"Hyun Moo Spite"\}\),(?<anchor>[\w$]+\([sa],this\.fxId,(?<owner>[ans])\))/,
     ({owner})=>"tracker.debuffs.bindRobes("+owner+")");
   for (const weapon of ['sea_witchs_blade', 'cyclone_robes']) {
     site(weapon, weapon, /(?<anchor>(?<mob>\w+)\.slowAttacks\?\.\(t,(?<duration>[\w$]+),\w+\))/,
       ({mob,duration}) => `if(!${mob}.type?.isDummy)tracker.debuffs.mark(${mob},'_attackSlowUntil','${weapon}',t+${duration})`);
   }
-  site('faerie_light', 'flare', /(?<anchor>t\.blindedUntil=Math\.max\(t\.blindedUntil\?\?0,s\+(?<duration>[\w$]+)\))/,
-    ({duration}) => `tracker.debuffs.mark(t,'blindedUntil','faerie_light',s+${duration})`);
-  site('midnight_cutlass', 'tragedy', /(?<anchor>i\.tragedyUntil=Math\.max\(Number\(i\.tragedyUntil\)\|\|0,t\+(?<duration>[\w$]+)\))/,
-    ({duration}) => `tracker.debuffs.mark(i,'tragedyUntil','midnight_cutlass',t+${duration})`);
-  site('chung_ryong_casque', 'endear', /(?<anchor>a\.showFloatingText\?\.\(i\.x,i\.floatY,"Endeared")/,
+  site('faerie_light', 'flare', /(?<anchor>t\.blindedUntil=Math\.max\(t\.blindedUntil\?\?0,(?<clock>[sa])\+(?<duration>[\w$]+)\))/,
+    ({duration,clock}) => `tracker.debuffs.mark(t,'blindedUntil','faerie_light',${clock}+${duration})`);
+  site('midnight_cutlass', 'tragedy', /(?<anchor>(?<victim>[ir])\.tragedyUntil=Math\.max\(Number\(\k<victim>\.tragedyUntil\)\|\|0,t\+(?<duration>[\w$]+)\))/,
+    ({duration,victim}) => `tracker.debuffs.mark(${victim},'tragedyUntil','midnight_cutlass',t+${duration})`);
+  site('chung_ryong_casque', 'endear', /(?<anchor>[an]\.showFloatingText\?\.\((?<point>[ir])\.x,\k<point>\.floatY,"Endeared")/,
     () => "tracker.debuffs.mark(o,'_charmedUntil','chung_ryong_casque',o._charmedUntil)");
   site('destiny_spear', 'pin', /if\((?<mob>\w+)\.stun\?\.\(t,(?<duration>[\w$]+),13417352\)\)[an]\+\+,(?<anchor>e\.showFloatingText\?\.\(\w+\.x,\w+\.floatY,"PINNED!")/,
     ({mob,duration}) => `tracker.debuffs.mark(${mob},'_holdUntil','Spear Trap · Pin',t+${duration},tracker.debuffs.slotFor(${actor},'destiny_spear'))`);
-  for (const [weapon, name, clock] of [['destiny_spear','Spear Trap · Bleed','t'], ['staff_of_elements','Sect Zap · Drench','s']]) {
+  for (const [weapon, name, clock] of [['destiny_spear','Spear Trap · Bleed','t'], ['staff_of_elements','Sect Zap · Drench',modern?'a':'s']]) {
     site(weapon, weapon + '-ticks', /(?<anchor>e\.time\.delayedCall\((?<delay>[\w$]+\*[\w$]+),\(\)=>\{if\(!(?<mob>\w+)\.alive\)return)/,
       ({mob,delay}) => `tracker.debuffs.mark(${mob},'scheduled','${name}',${clock}+${delay},tracker.debuffs.slotFor(${actor},'${weapon}'))`);
   }

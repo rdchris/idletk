@@ -37,12 +37,12 @@ test('spell and weapon credit share the resolved HP call across client argument 
     vm.runInContext(fs.readFileSync(path.join(__dirname,'../IdleTK-Browser-Meter',file+'.js'),'utf8'),ctx);
   const spell=vm.runInContext("supportSites.find(p=>p.kind==='spell-credit')",ctx);
   const probes=vm.runInContext('[...probes,...advancedProbes]',ctx);
-  for(const [build,arg,actor] of [['722672a1fed8','i','n'],['sha256:138d2f6c14bd5228a4e3077762c07cd135f4d5edeaf4b139df8d69ed215570f9','r','n'],[null,'r','a']]){
+  for(const [build,arg,actor] of [['722672a1fed8','i','n'],['sha256:138d2f6c14bd5228a4e3077762c07cd135f4d5edeaf4b139df8d69ed215570f9','r','n'],['sha256:0fd8db4680ffced2b25502daf1ab8a1033526d0e60f6105cf93382bba9773b12','r','a'],[null,'r','s']]){
     const profile=ctx.clientProfile(build);
     const source=[...probes,spell,...profile.extra].map(p=>{
       const site=p.resolved?p:profile.site(p);
       return site.prefix+site.anchor;
-    }).concat('_fireKitMove(e,t,s){default:return!0}}_swingAt').join('\n');
+    }).concat(profile.code('_fireKitMove(e,t,s){default:return!0}}_swingAt')).join('\n');
     const plan=ctx.layout(source,true,[spell],profile);
     const credit=plan.sites.find(site=>site.kind==='spell-credit');
     assert.equal(credit.anchor,actor+'.recordDamage(l,'+arg+')');

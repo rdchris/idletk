@@ -28,7 +28,7 @@ test('current profile captures the time, live reach and empty turns before the r
       return who.name==='D'?[]:monsters.filter(m=>m.alive);
     }
     const n=w_(e,a,10);
-    vm.runInNewContext(trace,{tracker:{activations},a,e,t,s,n,w_,A5:10});
+    vm.runInNewContext(trace,{tracker:{activations},s:a,e,t,a:s,n,K_:w_,ZS:10});
     activations.finish(a);
   }
   turn(first);x.alive=false;turn(second);y.alive=false;turn(last);turn(outside);
@@ -179,4 +179,22 @@ test('Lucky break is a subset across support transfers and survives archive proj
   Object.assign(env,{$:id=>id==='luckSummary'?summary:{replaceChildren(){}},setText:(n,v)=>n.textContent=v});
   env.drawLegendary(Object.entries(stats),1000,false);
   assert.match(summary.textContent,/1 hit .*100 gross/);
+});
+
+test('January weapon effects use the owner, target and clock from the current client',()=>{
+  const env=context();
+  const sites=env.weaponDebuffSites([
+    'o.onSwingLanded?.(this,t,n,a,e)',
+    '_runDefProc(e,t){let a=vs.enter(`proc:${e.key}`);try{return e.run(t)}',
+    'ice_robes:{label:"Hyun Moo Spite"}),Zf(a,this.fxId,s)}},',
+    'faerie_light:{label:"Flare",t.blindedUntil=Math.max(t.blindedUntil??0,a+d6s)}},',
+    'midnight_cutlass:{label:"Blood Tragedy",r.tragedyUntil=Math.max(Number(r.tragedyUntil)||0,t+I$)}},',
+    'o.venomUntil=Math.max(Number(o.venomUntil)||0,s.venomUntil)'
+  ].join(';'));
+  const action=kind=>sites.find(s=>s.kind===kind).action;
+  assert.match(action('defensive-slot'),/defensiveCast/);
+  assert.equal(action('debuff-robes-window'),'tracker.debuffs.bindRobes(s)');
+  assert.match(action('debuff-flare'),/a\+d6s/);
+  assert.match(action('debuff-tragedy'),/mark\(r,/);
+  assert.equal(action('debuff-venom-spread'),'tracker.debuffs.spreadVenom(s,o,t)');
 });

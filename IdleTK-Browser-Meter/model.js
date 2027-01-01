@@ -44,7 +44,16 @@ function attributionSites(source,profile){
     sites.push({kind,resolved:true,prefix,anchor,action});
   }
   const relation=(profile?.code('dt')||'dt')+'.attackRelation(e,this)';
-  if(profile?.code('kk')==='I2'){
+  if(profile?.code('kk')==='rk'){
+    site('swing-bonus','let i=Math.max(1,Math.floor(n*(r-1)));e.currentHp-=i,','this._creditDamage(i,t)',
+      'tracker.hits.bonus(this,t,r,i,'+relation+')');
+    site('frostbite-mark','f.playerVenomMultiplier=1,','f.playerVenomSource=n.player',
+      "tracker.hits.mark(f,this,'Frostbite',h)");
+    site('venom-blade-mark','e.playerVenomMultiplier=1,','e.playerVenomSource=this._scene.player',
+      "tracker.hits.mark(e,this,'Venom Blade',r)");
+    site('player-venom-mark','i.playerVenomMultiplier=1,','i.playerVenomSource=s',
+      "tracker.hits.mark(i,s,'blind_mage',u)");
+  }else if(profile?.code('kk')==='I2'){
     site('swing-bonus','let i=Math.max(1,Math.floor(n*(r-1)));e.currentHp-=i,','this._creditDamage(i,t)',
       'tracker.hits.bonus(this,t,r,i,'+relation+')');
     site('frostbite-mark','c.playerVenomMultiplier=1,','c.playerVenomSource=n.player',
@@ -180,7 +189,7 @@ function layout(source,advanced=false,extra=[],profile) {
   const spellCredit=sites.find(site=>site.kind==='spell-credit');
   const healthSites=advanced?healthCreditSites(source,profile,location,spellCredit):[];
   sites.push(...healthSites);
-  const start=source.indexOf('_fireKitMove(e,t,s){'),end=source.indexOf('default:return!0}}_swingAt',start);
+  const start=source.indexOf(code('_fireKitMove(e,t,s){')),end=source.indexOf('default:return!0}}_swingAt',start);
   if(start<0||end<start)throw Error('Could not identify recruit skill dispatch.');
   const ranges=[...source.slice(start,end).matchAll(/case"([^"]+)":/g)].map(m=>({kind:m[1],start:start+m.index}));
   function kindAt(frames,scriptId){
@@ -190,7 +199,7 @@ function layout(source,advanced=false,extra=[],profile) {
     }
     return '';
   }
-  const run=source.indexOf('s.run({player:this._procActor'),runEnd=source.indexOf('})!==!1',run);
+  const run=source.indexOf(code('s.run({player:this._procActor')),runEnd=source.indexOf('})!==!1',run);
   const playerCall=code('o.run({player:this,scene:this.scene,now:t,primary:r,landed:s,state:e})','player-weapon-roll');
   const playerRun=source.indexOf(playerCall);
   const playerEnd=playerRun+playerCall.length-1;
@@ -263,7 +272,7 @@ function layout(source,advanced=false,extra=[],profile) {
     return i<0||source.lastIndexOf(text)!==i?null:[i+prefix.length,i+text.length];
   }
   // Companion drum repeats use the regular ally credit helper with no source label.
-  const drum=uniqueCall(allyHelper+'(a,s,n)','t.currentHp-=s,');
+  const drum=uniqueCall(allyHelper+'(s,a,n)','t.currentHp-=a,')||uniqueCall(allyHelper+'(a,s,n)','t.currentHp-=s,');
   const drumHit=(frames,id)=>frames.some(f=>inCall(f,id,drum));
   const basic=uniqueCall(allyHelper+'(this,i,t)','e.currentHp-=i,e.aggroFromHit?.(),')||uniqueCall(allyHelper+'(this,r,t)','e.currentHp-=r,e.aggroFromHit?.(),');
   const chorus=uniqueCall(allyHelper+'(this,u,t)','h.currentHp-=u,h.aggroFromHit?.(),')||uniqueCall(allyHelper+'(this,u,t)','f.currentHp-=u,f.aggroFromHit?.(),');

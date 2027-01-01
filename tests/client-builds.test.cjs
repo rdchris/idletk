@@ -29,7 +29,7 @@ test('unversioned and retagged bundles use the matching party profile', () => {
     const player = profile.site(vm.runInContext("probes.find(site=>site.kind==='player')", meter));
     for (const build of ['future-build', null]) assert.equal(meter.clientProfile(build, source+';'+player.prefix+player.anchor), profile);
   }
-  assert.equal(meter.clientProfile(null).code('kk'), 'K2');
+  assert.equal(meter.clientProfile(null).code('kk'), 'rk');
   const swing=meter.clientProfile('ea86289d086c').site(vm.runInContext("supportSites.find(p=>p.kind==='physical-estimate')",meter));
   assert.equal(swing.prefix+swing.anchor,'E=k*b*w*g*h*v*T*M,I=n.applyDefenseModifiers(E,t,s)');
   assert.equal(meter.clientProfile('c316a79ef396').code('O,I', 'amber-drops'), 'I,C');
@@ -377,4 +377,20 @@ test('renamed modern bundles resolve weapon rolls, staff effects and party owner
   assert.equal(profile.site({kind:'natural'}).anchor,'_lastProcAt=e,fire(null,ally(this),s.key),!0');
   assert.equal(profile.extra[1].anchor,'h.activeEffects?.set?.(effect,');
   assert.equal(meter.discoverClientProfile(source+';t<e.readyAt||!other(this,o.chance)'),null);
+});
+
+test('January 1 maps the current game tag and unversioned combat source to the same profile',()=>{
+  const profile=meter.clientProfile('da250be06530');
+  const party='function rk(s,e,t=s?._scene?.time?.now??0){let a=Number(e)||0';
+  const player='recordDamage(e,t){let a=obt(this,e,this.scene?.time?.now??0);a>0&&this.applyHeal(a),this.totalDamage+=e';
+  assert.equal(meter.clientProfile(null,party+player),profile);
+  assert.equal(profile.code('Bm(n)'), 'd7(s)');
+  assert.equal(profile.code('s.run({player:this._procActor'),'a.run({player:this._procActor');
+  assert.equal(profile.code('/\\s*\\d+$/','room-ready'),'/\\s*\\d+$/');
+  const site=kind=>profile.site(vm.runInContext('[...probes,...supportSites,...weaponObservationSites]',meter).find(x=>x.kind===kind));
+  assert.equal(site('party').prefix+site('party').anchor,party);
+  assert.equal(site('incoming').anchor,'if(!ZT||Bme)return');
+  assert.equal(site('scourge').anchor,'z1e(S,_,OM[y]??6e4,w)');
+  assert.equal(site('physical-estimate').prefix,'I=k*m*w*g*c*S*A*T,R=');
+  assert.match(site('player-weapon-roll').anchor,/primary:i,landed:a/);
 });

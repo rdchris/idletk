@@ -316,7 +316,7 @@ const december17Profile=mappedProfile(buildD5fdNames,december14SiteNames,{
 });
 // The unversioned download is identified by its content. Tagged copies
 // also match via the party and player signatures in clientProfile.
-const currentClientBuild='sha256:0fd8db4680ffced2b25502daf1ab8a1033526d0e60f6105cf93382bba9773b12';
+const currentClientBuild='sha256:7754e33e9ae8280214567787fe4bd7a40d615b157361736e7b1925ff0660248d';
 const december22Profile=mappedProfile({
   kk:'cT', Dw:'s7', y_:'Ab', ou:'u_', YDe:'nit', wn:'vs', cV:'Ace', Pm:'o_', Ude:'ux',
   Fr:'br', Bm:'by', n7:'nR', ts:'Mt', en:'tn', pt:'ht', Ft:'$t', ro:'Qo', yh:'Nh',
@@ -452,8 +452,8 @@ const december30Locals={
   'physical-credit':{f:'b',h:'_'}, 'amber-drops':{O:'ee',R:'I',I:'D'},
   'hunt-xp':{w:'k',_:'b',b:'g'}
 };
-function modernProfile(names,player,roll,ally,chance,chant,effect,rhyme){
-  const profile=mappedProfile(names,december30Locals,{
+function modernProfile(names,player,roll,ally,chance,chant,effect,rhyme,locals=december30Locals,overrides={}){
+  const profile=mappedProfile(names,locals,{
     ...build9f6SiteOverrides,
     'room-ready':{anchor:'n(this._mapId)'},
     natural:{anchor:`_lastProcAt=e,${roll}(null,${ally}(this),s.key),!0`},
@@ -461,7 +461,8 @@ function modernProfile(names,player,roll,ally,chance,chant,effect,rhyme){
     'physical-credit':{prefix:'this.'},
     player:{prefix:player},
     'player-weapon-roll':{prefix:'let i=(a?.alive?a:s[0])??null;if('},
-    'player-weapon-fired':{prefix:`${roll}(this,e,o.key)}finally{`}
+    'player-weapon-fired':{prefix:`${roll}(this,e,o.key)}finally{`},
+    ...overrides
   });
   profile.extra.push(
     {kind:'battle-chant',resolved:true,prefix:`let m=${names.Dn}(${chant},e(h,"battle_chant_poet"));`,
@@ -474,8 +475,34 @@ function modernProfile(names,player,roll,ally,chance,chant,effect,rhyme){
 const december30Profile=modernProfile(december30Names,
   'recordDamage(e,t){let s=I0t(this,e,this.scene?.time?.now??0);s>0&&this.applyHeal(s),',
   'Hg','pUe','fg','Q9','N1','t9');
+const januaryProfile=modernProfile({
+  n:'s', s:'a', a:'n', kk:'rk', Dw:'ZT', y_:'O1', ou:'Bp', YDe:'Ng', wn:'vs',
+  cV:'V7e', Pm:'K_', Ude:'ZS', Fr:'ei', Bm:'d7', n7:'N8', ts:'ht', en:'ea', pt:'gt',
+  Ft:'Yt', ro:'Rr', yh:'kf', E1:'jS', RDe:'N$', zm:'O2', Ede:'bFe', Pvt:'k6s', ZS:'v8',
+  VL:'ise', EDe:'j7e', Bz:'A7e', BNe:'c4t', KNe:'h4t', pf:'$_', Ho:'Qr', C_:'Eg', Bo:'Zr',
+  B1:'Lg', h7:'av', T1:'p2', A1:'FS', X7:'BN', D1:'tv', kr:'ec', p7:'Y8', m8:'Ise',
+  Dn:'Be', g2:'xM', r7:'B8', j0:'G_', H1:'m7', j4:'W$', l7:'AM', k2:'EM', Um:'g7',
+  h4:'z1e', T2:'OM', l0e:'dWe', MV:'fye', EV:'lye', bV:'K$', y0e:'pTt', H_:'y7', xa:'xo',
+  Y0:'Bg', H7t:'WIs', z1:'cv', bSt:'fRs', Ms:'ks', FDe:'wAt', KDe:'yAt', IL:'QW', T_:'xp',
+  R1:'zS', qL:'cse', ld:'Tp', F0:'Tg', XR:'B$', s8:'mse', Zz:'D7e', LNe:'r4t', jde:'KFe',
+  gl:'Zf', i7t:'oIs', Oe:'Le', dt:'vt', os:'Qt', ke:'ke', Lvt:'w6s', Ade:'uFe', Sde:'dFe',
+  QNe:'S4t', qNe:'x4t', Nvt:'g6s', Ovt:'m6s', J$e:'tLt'
+},'recordDamage(e,t){let s=obt(this,e,this.scene?.time?.now??0);s>0&&this.applyHeal(s),',
+  'a3','Eze','Mg','K8','e7','G9',{
+    ...december30Locals,
+    'room-ready':{a:'a',n:'n',s:'s'},
+    'poet-sea-breeze':{f:'h'}, 'poet-retribution':{f:'h',m:'p'},
+    scourge:{f:'h',v:'S'}, 'poet-requiem':{f:'h',b:'m'}, 'poet-awe':{f:'h',b:'m'},
+    'physical-estimate':{v:'S',M:'R',h:'c',b:'m'},
+    'amber-drops':{O:'V',R:'I',I:'D'}
+  },{
+    incoming:{anchor:'if(!Dw||Bme)return'},
+    'room-ready':{prefix:'a("remaining scene setup"),',anchor:'n(this._mapId)'}
+  });
 const clientProfiles=new Map([
-  [currentClientBuild,december30Profile],
+  [currentClientBuild,januaryProfile],
+  ['da250be06530',januaryProfile],
+  ['sha256:0fd8db4680ffced2b25502daf1ab8a1033526d0e60f6105cf93382bba9773b12',december30Profile],
   ['sha256:c39eb365e1e86ba3e935b84b4c7941a2d24c51551633271d7770ff23ef7855f0',december29Profile],
   ['sha256:138d2f6c14bd5228a4e3077762c07cd135f4d5edeaf4b139df8d69ed215570f9',december23Profile],
   ['036e9fcf0566',december22LateProfile],
