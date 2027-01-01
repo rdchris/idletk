@@ -105,13 +105,42 @@ function uniqueClientBinding(source,pattern){
   const match=search.exec(source);
   return match&&!search.exec(source)?match[1]:null;
 }
+// This generation swaps the actor and owner locals and records staff modifiers
+// together. Older signatures can also match unrelated constants in these builds.
+const modernBindings={
+  BNe:['"cursed_staff","corrupted_staff"]),#=6,@=8,@=18e3'],
+  KNe:['"cursed_staff","corrupted_staff"]),@=6,#=8,@=18e3'],
+  Bz:['"cursed_staff","corrupted_staff"]),@=6,@=8,#=18e3'],
+  h7:['.HASTE,@[@]??1.1,#,@,{label:"Inspire"'],
+  g2:[',@=@(#,@(@,"valor_poet"));@.activeEffects'],
+  l7:['"hyun_moo_spite_poet");return @(@,@,@)?(@.activeEffects?.set?.(@,{expiresAt:@+#,'],
+  h4:['function #(@,@,@,@){@(@,@,@,@),@.curseMarkUntil='],
+  y0e:['.length?@(@,@):@(@,@,@)}function #(@,@,@,@){@(@,@,@,@)}function '],
+  T_:['return @.venomUntil=@+#,@.venomTickPct=']
+};
+function modernHelpers(source){
+  const patterns=[
+    '_lastProcAt=e,#(null,@(this),s.key),!0',
+    '_lastProcAt=e,@(null,#(this),s.key),!0',
+    't<e.readyAt||!#(this,o.chance)',
+    'let m=@(#,e(h,"battle_chant_poet"));',
+    'e(h,"battle_chant_poet"));h.activeEffects?.set?.(#,',
+    'e(h,"rhyme_of_walsuk_poet");@(h,@.RHYME,@(#,b)'
+  ];
+  const helpers=patterns.map(pattern=>uniqueClientBinding(source,pattern));
+  return helpers.every(Boolean)?helpers:null;
+}
 function discoverClientProfile(source){
   // Anchor at the damage counter so changes to healing before the credit are harmless.
   const damage=/recordDamage\(e,t\)\{[^{}]{0,400}?(?=this\.totalDamage\+=e\b)/g;
   const player=damage.exec(source);
   if(!player||damage.exec(source))return null;
-  const names={};
-  for(const [key,patterns] of Object.entries(clientBindingPatterns)){
+  const modern=source.includes('(a,e,t=a?._scene?.time?.now??0){let s=Number(e)||0');
+  const helpers=modern&&modernHelpers(source);
+  if(modern&&!helpers)return null;
+  const names=modern?{n:'a',a:'n'}:{};
+  const bindings=modern?{...clientBindingPatterns,...modernBindings}:clientBindingPatterns;
+  for(const [key,patterns] of Object.entries(bindings)){
     const found=new Set();
     for(const pattern of patterns){
       const name=uniqueClientBinding(source,pattern);
@@ -120,6 +149,7 @@ function discoverClientProfile(source){
     if(found.size!==1)return null;
     names[key]=found.values().next().value;
   }
+  if(modern)return modernProfile(names,player[0],...helpers);
   const profile=mappedProfile(names,decemberSiteNames,build9f6SiteOverrides);
   return {...profile,site(probe){
     const site=profile.site(probe);

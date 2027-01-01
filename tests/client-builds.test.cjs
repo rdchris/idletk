@@ -354,3 +354,27 @@ test('December 30 captures only retained Scavenge rolls, including amber and foo
   assert.deepEqual(drops.filter(d=>d.group==='scavenged').map(d=>d.amount),[2,3,1,1]);
   assert.deepEqual(drops.filter(d=>d.group==='items').map(d=>d.amount),[7,2]);
 });
+
+test('renamed modern bundles resolve weapon rolls, staff effects and party ownership together',()=>{
+  const excerpts=readFileSync(path.join(__dirname,'fixtures','client-binding-excerpts.txt'),'utf8');
+  const source=excerpts.replace('function uv(n,e,t=n?', 'function newParty(a,e,t=a?')+[
+    'recordDamage(e,t){this.totalDamage+=e',
+    '"cursed_staff","corrupted_staff"]),weak=6,strong=8,duration=18e3',
+    '.HASTE,table[i]??1.1,haste,p,{label:"Inspire"',
+    ',p=rank(power,e(h,"valor_poet"));h.activeEffects',
+    'function sunder(a,e,t,s){apply(a,e,t,s),a.curseMarkUntil=',
+    '.length?pick(a,s):fallback(a,e,t)}function curse(a,e,t,s){sunder(a,e,t,s)}function next',
+    'return e.venomUntil=t+poison,e.venomTickPct=',
+    '_lastProcAt=e,fire(null,ally(this),s.key),!0',
+    't<e.readyAt||!chance(this,o.chance)',
+    'let m=rank(chant,e(h,"battle_chant_poet"));h.activeEffects?.set?.(effect,',
+    'e(h,"rhyme_of_walsuk_poet");grant(h,types.RHYME,rank(rhyme,b)'
+  ].join(';');
+  const profile=meter.discoverClientProfile(source);
+  assert.ok(profile);
+  assert.equal(profile.code('kk(n,a)'), 'newParty(a,n)');
+  assert.equal(profile.code('BNe,KNe,Bz,h4,y0e,T_'),'weak,strong,duration,sunder,curse,poison');
+  assert.equal(profile.site({kind:'natural'}).anchor,'_lastProcAt=e,fire(null,ally(this),s.key),!0');
+  assert.equal(profile.extra[1].anchor,'h.activeEffects?.set?.(effect,');
+  assert.equal(meter.discoverClientProfile(source+';t<e.readyAt||!other(this,o.chance)'),null);
+});

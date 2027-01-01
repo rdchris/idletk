@@ -424,7 +424,7 @@ december29Profile.extra.push(
   {kind:'rhyme-walsuk',resolved:true,prefix:'let p=e(h,"rhyme_of_walsuk_poet");',
     anchor:'ag(h,Kr.RHYME,Be(GO,p)',action:"tracker.cast(h,'Rhyme of Walsuk',u.time.now)"}
 );
-const december30Profile=mappedProfile({
+const december30Names={
   n:'a', a:'n', kk:'K2', Dw:'ET', y_:'h1', ou:'Sp', YDe:'dg', wn:'xs', cV:'A1e', Pm:'w_', Ude:'A5',
   Fr:'jr', Bm:'z1', n7:'U9', ts:'ft', en:'ea', pt:'yt', Ft:'Wt', ro:'gr', yh:'yc',
   E1:'p5', RDe:'P$', zm:'h2', Ede:'mBe', Pvt:'evs', ZS:'P9', VL:'ete', EDe:'k1e', BNe:'Nxt',
@@ -436,7 +436,8 @@ const december30Profile=mappedProfile({
   gl:'wc', i7t:'LAs', Oe:'De', dt:'St', os:'Jt', ke:'xe', Lvt:'J4s', Ade:'bBe', Sde:'_Be',
   QNe:'Yxt', qNe:'Uxt', Nvt:'Q4s', Ovt:'q4s', J$e:'_9t', Bz:'s1e', KNe:'Lxt', h7:'I5', g2:'UM',
   l7:'VM', T_:'ip'
-},{
+};
+const december30Locals={
   ...december14SiteNames,
   'axe-sweep':{r:'i'}, 'ally-awe':{c:'f'}, 'enlighten-restore':{r:'i',c:'f'},
   'room-ready':{a:'a',n:'n'},
@@ -450,22 +451,29 @@ const december30Profile=mappedProfile({
   'physical-estimate':{v:'S',M:'R',A:'T',T:'M',w:'y',h:'c',b:'m'},
   'physical-credit':{f:'b',h:'_'}, 'amber-drops':{O:'ee',R:'I',I:'D'},
   'hunt-xp':{w:'k',_:'b',b:'g'}
-},{
-  ...build9f6SiteOverrides,
-  'room-ready':{anchor:'n(this._mapId)'},
-  natural:{anchor:'_lastProcAt=e,Hg(null,pUe(this),s.key),!0'},
-  'bag-roll':{anchor:'t<e.readyAt||!fg(this,o.chance)'},
-  'physical-credit':{prefix:'this.'},
-  player:{prefix:'recordDamage(e,t){let s=I0t(this,e,this.scene?.time?.now??0);s>0&&this.applyHeal(s),'},
-  'player-weapon-roll':{prefix:'let i=(a?.alive?a:s[0])??null;if('},
-  'player-weapon-fired':{prefix:'Hg(this,e,o.key)}finally{'}
-});
-december30Profile.extra.push(
-  {kind:'battle-chant',resolved:true,prefix:'let m=Pe(Q9,e(h,"battle_chant_poet"));',
-    anchor:'h.activeEffects?.set?.(N1,',action:"tracker.cast(h,'Battle Chant',u.time.now)"},
-  {kind:'rhyme-walsuk',resolved:true,prefix:'let b=e(h,"rhyme_of_walsuk_poet");',
-    anchor:'lg(h,Wr.RHYME,Pe(t9,b)',action:"tracker.cast(h,'Rhyme of Walsuk',u.time.now)"}
-);
+};
+function modernProfile(names,player,roll,ally,chance,chant,effect,rhyme){
+  const profile=mappedProfile(names,december30Locals,{
+    ...build9f6SiteOverrides,
+    'room-ready':{anchor:'n(this._mapId)'},
+    natural:{anchor:`_lastProcAt=e,${roll}(null,${ally}(this),s.key),!0`},
+    'bag-roll':{anchor:`t<e.readyAt||!${chance}(this,o.chance)`},
+    'physical-credit':{prefix:'this.'},
+    player:{prefix:player},
+    'player-weapon-roll':{prefix:'let i=(a?.alive?a:s[0])??null;if('},
+    'player-weapon-fired':{prefix:`${roll}(this,e,o.key)}finally{`}
+  });
+  profile.extra.push(
+    {kind:'battle-chant',resolved:true,prefix:`let m=${names.Dn}(${chant},e(h,"battle_chant_poet"));`,
+      anchor:`h.activeEffects?.set?.(${effect},`,action:"tracker.cast(h,'Battle Chant',u.time.now)"},
+    {kind:'rhyme-walsuk',resolved:true,prefix:'let b=e(h,"rhyme_of_walsuk_poet");',
+      anchor:`${names.C_}(h,${names.Bo}.RHYME,${names.Dn}(${rhyme},b)`,action:"tracker.cast(h,'Rhyme of Walsuk',u.time.now)"}
+  );
+  return profile;
+}
+const december30Profile=modernProfile(december30Names,
+  'recordDamage(e,t){let s=I0t(this,e,this.scene?.time?.now??0);s>0&&this.applyHeal(s),',
+  'Hg','pUe','fg','Q9','N1','t9');
 const clientProfiles=new Map([
   [currentClientBuild,december30Profile],
   ['sha256:c39eb365e1e86ba3e935b84b4c7941a2d24c51551633271d7770ff23ef7855f0',december29Profile],
