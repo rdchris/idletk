@@ -13,6 +13,22 @@ function legendaryRows(actors){
   return rows.sort((a,b)=>order[a.slot]-order[b.slot]||a.number-b.number||a.actor.localeCompare(b.actor));
 }
 function drawLegendary(actors,ms,effective){
+  const luck=$('luckSummary');
+  if(luck){
+    let hits=0,gross=0;
+    for(const [,stats] of actors)for(const skill of Object.values(stats.skills||{})){
+      hits+=skill.luckyBreakHits||0;
+      gross+=skill.luckyBreakGross||0;
+    }
+    const frame=previousDebuffFrame,age=frame?elapsed()-frame.time:Infinity;
+    const active=frame&&ready&&activeCave&&frame.room===context&&frame.epoch===roomEpoch&&age>=0&&age<=1500&&
+      frame.partyBuffEnds?.['Lucky break']>frame.now+age;
+    const covered=huntBuffUptime.effects['Lucky break']||0;
+    const uptime=covered&&huntBuffUptime.observedMs?' · '+(100*covered/huntBuffUptime.observedMs).toFixed(1)+'% sampled party uptime':'';
+    luck.hidden=!(active||covered||hits||gross);
+    if(!luck.hidden)setText(luck,'Luck amulet · Lucky break'+(active?' ACTIVE':'')+uptime+' · '+hits+(hits===1?' hit':' hits')+' · '+
+      meterNumber(gross)+' gross damage during the buff across all sources in this selection. Includes base damage. Second rolls are unknown.');
+  }
   const rows=legendaryRows(actors),root=$('legendRows');
   const fmt=value=>Number.isFinite(value)?meterNumber(Math.round(value)):'—';
   const total=rows.reduce((sum,p)=>sum+p.damage,0);

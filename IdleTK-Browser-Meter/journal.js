@@ -505,6 +505,12 @@ function journalHit(hit){
       }
     }
     const sk=skillStats(s,hit.skill);sk.damage+=hit.amount;
+    // This is a subset of credited damage, including split support. Never
+    // add it to totals again or claim that the second roll caused a proc.
+    if(hit.luckyBreak){
+      sk.luckyBreakGross=(sk.luckyBreakGross||0)+hit.amount;
+      if(!hit.support)sk.luckyBreakHits=(sk.luckyBreakHits||0)+1;
+    }
     if(hit.effectSlot&&hit.amount>0){const slots=sk.slots??={};slots[hit.effectSlot]=(slots[hit.effectSlot]||0)+hit.amount}
     addEffective(sk,'effectiveDamage',effective);
     if(!hit.support)sk.effectivePeak=sk.effectivePeak===null||!Number.isFinite(effective)?null:Math.max(sk.effectivePeak||0,effective);

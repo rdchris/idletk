@@ -95,6 +95,8 @@ probes[1].args+=",this._weaponPassive?.cleave&&typeof YDe!=='undefined'&&this._w
 const killXpProbe={kind:'hunt-xp',prefix:'w=pt.grantXP(this.player,_,{live:!0,source:"kills"});this.player.',anchor:'recordXp(b)',when:'Number.isFinite(b)&&b>0',args:['b','this.player.name','this.player.mana','this.player.maxMana',roomFor('this'),lineupFor('this'),'this._sentryRoomTick?this._sentryDeadlineWall||0:0'].join(',')};
 probes[0].args+=",tracker.hits.takeBonus(n,e),(n._scene?._troopAllies||[]).filter(x=>x._isRecruit).indexOf(n)+1";
 probes[1].args+=",t==='dot:venom'?tracker.hits.takeTick(this,e):'',tracker.debuffs.damageSlot(this,t??y_??''),tracker.debuffs.rollIndex(this)";
+probes[0].args+=",tracker.debuffs.luckyBreak(n._scene)";
+probes[1].args+=",tracker.debuffs.luckyBreak(this.scene)";
 const advancedProbes=[
   {kind:'cast',prefix:'this._fireKitMove(a,t,e)?(this._kitNextAt.',anchor:'set(a.id,e+a.everyMs',when:"this._isRecruit&&a.kind!=='ambush'&&(a.kind!=='rageClimb'||this._rageLastSwingAt===e)",args:"this.name,a.label,"+windowsFor('this','e')},
   {kind:'ambush',prefix:'s>=u&&(this.',anchor:'_applyKitHit(t,e.coeff*e.mult',when:'this._isRecruit',args:"this.name,e.label,''"},

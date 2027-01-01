@@ -161,6 +161,7 @@ chrome.debugger?.onEvent.addListener((t,method,p)=>{
     state.support={actor:values[2],amount:values[3],shares:values[1]==='spell-credit'&&!values[5]&&!plan.directProcCall(frames,scriptId)?'':values[4],chargeAt:values[1]==='charge-credit'?values[5]:null,caller:frames.find(f=>f.scriptId===scriptId)?.functionName};return
   }
   const health=['party','player'].includes(values[1])?values.splice(-3):[];
+  const luckyUntil=health.length?values.pop():0;
   const hit=inspectEvent(values[1],values.slice(2),frames,state,plan,scriptId);
   if(hit){
     const pending=state.support;state.support=null;
@@ -180,7 +181,9 @@ chrome.debugger?.onEvent.addListener((t,method,p)=>{
       allocateEffectiveDamage(rows,hp,hit.amount);
       if(health[2]){palaceFrame=JSON.parse(health[2]);verified=hp!==null}
     }
+    // Read at damage credit, before any new Lucky break triggered by the hit.
     for(const row of rows){
+      if(Number.isFinite(luckyUntil)&&luckyUntil>0)row.luckyBreak=true;
       if(journalHit(row)===false)continue;
       // The first hit can change rooms and close the preceding journal segment.
       if(palaceFrame)recordPalaceHit(palaceFrame,[row],verified);

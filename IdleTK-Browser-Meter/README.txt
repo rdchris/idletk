@@ -313,3 +313,6 @@ In Weapons Data, open Vortex gear and select Legendaries, Rares, Armor or All ge
 To compare upgrades, run separate hunts in the same cave and depth with the same party order, skills and gear except for one slot. Stay in the Sentry room for over a minute each time. Alternate setups, ideally several times each. The panel pools visits within a hunt. A matched delta includes everything that changed with the swap. It can be negative. Only three or more hunts on each side with non-overlapping observed DPS ranges earn a measured grade. These comparisons are observational.
 
 During combat open Legendary with the whole party selected. The live Vortex estimate uses current effects and the hunt average. Tagged hits are already in group damage. The estimates never increase the recorded total.
+
+Luck amulet — Lucky break
+Combat → Legendary shows the active group timer, sampled uptime and credited hits during the window. Advanced and archived Sentry source tables show gross damage including base damage, even in effective mode. In exported skill records, luckyBreakHits excludes support transfers and luckyBreakGross includes their allocated credit. weaponBuffs.effects.luck_amulet stores sampled milliseconds for the segment. Missing fields do not prove zero procs. No individual second roll is attributed.

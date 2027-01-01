@@ -140,3 +140,43 @@ test('matched weapon swaps separate identical lineups when the companion order c
   }
   assert.equal(study(false),1);assert.equal(study(true),0);
 });
+
+test('Luck amulet uses the owner timer for both damage probes and stops at expiry or unequip',()=>{
+  const env=context(),reader=env.createMobDebuffReader(),profile=env.clientProfile(null);
+  const player={alive:true,activeEffects:new Map(),_luckyUntil:5000,_vortexFx:new Set(['luck_amulet'])};
+  const scene={player,time:{now:4000},_mapId:'s',monsters:[],_troopAllies:[]};
+  player.scene=scene;
+  const frame=reader.read(scene);
+  assert.equal(frame.partyBuffEnds['Lucky break'],5000);
+  assert.equal(frame.buffEnds.luck_amulet,5000);
+  for(const probe of vm.runInContext('probes.slice(0,2)',env)){
+    const code=profile.site(probe).args.split(',').at(-1);
+    const actor=profile.code('n','party');
+    const read=Function(actor,'tracker','return '+code).bind(player,{_scene:scene},{debuffs:reader});
+    assert.equal(read(),5000);
+    scene.time.now=5000;
+    assert.equal(read(),0);
+    scene.time.now=4000;
+    player._vortexFx.clear();
+    assert.equal(read(),0);
+    player._vortexFx.add('luck_amulet');
+  }
+});
+
+test('Lucky break is a subset across support transfers and survives archive projection',()=>{
+  const env=context();
+  const hit={side:'Outgoing',actor:'Mage',skill:'Zap',amount:70,luckyBreak:true};
+  env.journalHit(hit);
+  env.journalHit({...hit,actor:'Poet',skill:'Support',amount:30,support:true});
+  env.journalHit({...hit,luckyBreak:false,amount:50});
+  const stats=env.journalSummary(),party=env.partyAnalysis(Object.entries(stats));
+  assert.equal(party.skills.Zap.damage,120);
+  assert.equal(party.skills.Zap.luckyBreakGross,70);
+  assert.equal(party.skills.Zap.luckyBreakHits,1);
+  assert.equal(party.skills.Support.luckyBreakHits,0);
+  assert.equal(env.effectiveStats(stats.Poet).skills.Support.luckyBreakGross,30);
+  const summary={};
+  Object.assign(env,{$:id=>id==='luckSummary'?summary:{replaceChildren(){}},setText:(n,v)=>n.textContent=v});
+  env.drawLegendary(Object.entries(stats),1000,false);
+  assert.match(summary.textContent,/1 hit .*100 gross/);
+});

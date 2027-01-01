@@ -69,6 +69,12 @@ function createMobDebuffReader() {
     rampage:'Rampage',potence:'Potence',invincible:'Invincibility',employTroop:'Employ Troop',hardenBody:'Harden Body',
     fury:"Tiger's Fury",cunningBuff:"Baekho's Cunning",shadowFigure:'Shadow Figure',venomBlade:'Venom Blade'});
   const recruitBuffs = Object.entries({_ascentUntil:'Ascent',_berserkUntil:'Berserk',_stealthUntil:'Stealth',_venomUntil:'Venom',_immuneUntil:'Immunity'});
+  // The player owns the group window. Do not infer it from a weapon hit,
+  // floating text, or an unexpired timer left behind after unequipping.
+  function luckyBreak(scene){
+    const player=scene?.player,now=scene?.time?.now,end=player?._luckyUntil;
+    return Number.isFinite(now)&&Number.isFinite(end)&&end>now&&player._vortexFx?.has?.('luck_amulet')?end:0;
+  }
   function readBuffs(scene, now) {
     const player=scene.player;
     if(!player?.activeEffects?.get||!Array.isArray(scene._troopAllies))return;
@@ -84,6 +90,10 @@ function createMobDebuffReader() {
         ends[family]=Math.max(ends[family],end);
         markParty(family,end);
       }
+    }
+    if(player._vortexFx?.has?.('luck_amulet')){
+      ends.luck_amulet=luckyBreak(scene);
+      markParty('Lucky break',ends.luck_amulet);
     }
     const recruits=scene._troopAllies.filter(a=>a?._isRecruit&&a._alive);
     const actors=player.alive?[player,...recruits]:recruits;
@@ -166,7 +176,7 @@ function createMobDebuffReader() {
     return {room: scene._mapId + '|' + (scene._sentryRoomTick ? scene._sentryReturnMapId || 'Sentry' : ''), now, ends, anyUntil, slotEnds,
       ...readBuffs(scene,now)};
   }
-  return {mark, clear, spreadVenom, read,slotFor,roll,rollIndex,endRoll:a=>rolling.delete(a),defensiveCast,bindRobes,damageSlot,bindLeaf};
+  return {luckyBreak,mark, clear, spreadVenom, read,slotFor,roll,rollIndex,endRoll:a=>rolling.delete(a),defensiveCast,bindRobes,damageSlot,bindLeaf};
 }
 
 // Resolve the extra applications from the weapon's own routine. Only its local
