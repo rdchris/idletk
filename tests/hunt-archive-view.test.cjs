@@ -1227,7 +1227,13 @@ test('San versions share one tracked total, with a separate Goblin’s Club subt
   const sa={id:'sa_san_surge',name:'Sa san Surge',group:'items',amount:2};
   const ee={id:'ee_san_surge_pp',name:'Ee san Surge++',group:'items',amount:3};
   const hunt=env.huntLootTotals([{lootDrops:[sa,{...sa,group:'scavenged'}]},{lootDrops:[ee]}]);
+  const player={role:'Player',roster:true,equipped:'dark_staff',weapon:'goblins_club',bagReading:'["goblins_club"]'};
+  hunt.people={Sonia:player,Mage:{role:'Mage',roster:true,equipped:'goblins_club'}};
   env.renderHuntLoot(root,hunt);
+  assert.equal(root.lastElementChild.children[4].hidden,true);
+  player.equipped='oh_san_goblins_club_ppp';
+  env.renderHuntLoot(root,hunt);
+  assert.equal(root.lastElementChild.children[4].hidden,false);
   assert.equal($('simpleLoot').lastElementChild.lastElementChild.textContent,"Goblin's Club 2");
   const [items,club]=root.lastElementChild.children.slice(3);
   assert.equal(items.lastElementChild.children.length,1);
@@ -1236,7 +1242,27 @@ test('San versions share one tracked total, with a separate Goblin’s Club subt
   assert.equal($('lootSummary').children.length,1);
   assert.equal($('lootSummary').firstElementChild.lastElementChild.textContent,'Surge 5');
   assert.equal(hunt.lootDrops[0].name,'Sa san Surge');
-  env.renderHuntLoot(root,{lootDrops:[ee]});
+  player.equipped='holy_sword';
+  env.renderHuntLoot(root,hunt);
+  assert.equal(club.hidden,true);
+  assert.equal($('simpleLoot').children.length,1);
+  assert.equal(hunt.lootDrops.length,3);
+  player.equipped='goblins_club';
+  env.renderHuntLoot(root,{lootDrops:[ee],people:hunt.people});
+  assert.equal(club.hidden,false);
   assert.equal($('lootSummary').firstElementChild.lastElementChild.textContent,'Surge 3');
   assert.equal(club.lastElementChild.firstElementChild.firstElementChild.children.at(-1).textContent,'No recorded finds');
+});
+
+test('archived Scavenged panel follows the player weapon during that hunt',()=>{
+  const {env,capture}=view(),root=env.document.createElement('details');
+  const hunt=capture('club',30000,100,1e6,'Dragon 6');
+  const draw=()=>env.renderHuntLoot(root,env.huntArchiveEntry(env.summarizeHunt(hunt),hunt.segments));
+  draw();
+  assert.equal(root.lastElementChild.children[4].hidden,true);
+  env.addHuntRow(hunt,{id:'next|Sonia',hunt:'club',segment:'next',actor:'Sonia',role:'Player',
+    weapon:'sa_san_goblins_club_pp',room:'TK060255',cave:'Dragon 6',source:'Capture',
+    damage:50,duration:1000,sentryRoom:true,date:32000,size:4});
+  draw();
+  assert.equal(root.lastElementChild.children[4].hidden,false);
 });

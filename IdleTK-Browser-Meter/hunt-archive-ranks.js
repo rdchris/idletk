@@ -34,7 +34,7 @@ function huntArchiveEntry(hunt, segments) {
   return {id, date, ended, cave, excluded, complete, ms, sentryMs, sentryPct, sentryDps, sentryDpsPerMana,
     ...huntArchiveContext(hunt, segments),
     manaRange:hunt.manaRange, mobDebuffs: hunt.mobDebuffs, targeting: hunt.targeting, standardDps: hunt.standardDps,totalDamage:hunt.totalDamage,
-    ambers: hunt.ambers, amberTypes: hunt.amberTypes, lootDrops: hunt.lootDrops, rawGold: hunt.rawGold, gatheredGold: hunt.gatheredGold,
+    clubEquipped:hunt.clubEquipped, ambers: hunt.ambers, amberTypes: hunt.amberTypes, lootDrops: hunt.lootDrops, rawGold: hunt.rawGold, gatheredGold: hunt.gatheredGold,
     xp: hunt.xp, rate: hunt.rate, rankXp: hunt.rankXp, rankRate: hunt.rankRate, cap: hunt.cap,
     effectiveSentryDamage:hunt.sentry?.effectiveDamage, sentryCap: hunt.sentryCap, sentryDamage: hunt.sentryDamage, confirmedSentryMs: hunt.confirmedSentryMs,
     roster: rankedHuntRoster(hunt).map(member=>{

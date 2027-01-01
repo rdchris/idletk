@@ -260,9 +260,18 @@ function renderLootReadings(list,rows){
     if(field.textContent!==text)field.textContent=text;
   });
 }
+// Live weapon can be the most recent proc. Only the equipped slot proves ownership.
+function holdsGoblinClub(row,liveSlot=false){
+  if(row.role!=='Player'||row.weaponCheck===null)return false;
+  const item=liveSlot?row.equipped:row.weapon;
+  const check=row.weaponCheck;
+  const id=(check?.item===item&&check?.key)||item||check?.item||row.activeProc;
+  return typeof id==='string'&&lootFamily(id.toLowerCase().replace(/[’']/g,'').replace(/[ -]+/g,'_'))==='goblins_club';
+}
 function renderHuntLoot(root,hunt,archiveKey,defaultOpen=true){
   const categories=[['Ambers','amber'],['Gold','raw-gold'],['Food','fried-egg'],['Items','relic-pouch'],['Scavenged',null]];
   const livePanel=root.id==='liveLoot';
+  const showClub=livePanel?Object.values(hunt.people||{}).some(p=>p.roster&&holdsGoblinClub(p,true)):hunt.clubEquipped===true;
   if(root.children.length<2){
     if(!root.children.length){
       const heading=document.createElement('summary');
@@ -310,6 +319,10 @@ function renderHuntLoot(root,hunt,archiveKey,defaultOpen=true){
   const grid=root.lastElementChild;
   categories.forEach(([category],i)=>{
     const panel=grid.children[i],[title,count]=panel.children[0].children[0].children;
+    if(category==='Scavenged'){
+      panel.hidden=!showClub;
+      if(!showClub)return;
+    }
     const caption=title.children[1];
     const label=category==='Scavenged'?"Goblin's Club · Scavenged":category==='Gold'&&hasKillGold&&!hasGatheredGold?'Gold from kills':category;
     const observed=Number.isFinite(values[i]),value=observed?lootNumber.format(values[i]):'—';
@@ -343,7 +356,7 @@ function renderHuntLoot(root,hunt,archiveKey,defaultOpen=true){
   });
   if(livePanel){
     const compact=trackedSummary.length?[...trackedSummary]:defaultSummary;
-    if(scavenged.length)compact.push({label:"Goblin's Club",amount:quantity(scavenged)});
+    if(showClub&&scavenged.length)compact.push({label:"Goblin's Club",amount:quantity(scavenged)});
     renderLootReadings($('lootSummary'),trackedSummary);
     renderLootReadings($('simpleLoot'),compact);
   }
@@ -359,6 +372,7 @@ function newHuntSummary(id){
 }
 function addHuntRow(h,r){
   addTargetReading(h.targetReadings,r);
+  h.clubEquipped||=holdsGoblinClub(r);
   h.xpCapped||=cappedHuntXp(r);
   h.excluded||=isPalaceRun(r);
   h.sentryOnly||=r.archiveSentryOnly===true;
@@ -428,7 +442,7 @@ function addHuntRow(h,r){
   if(!h.members.has(r.actor))h.members.set(r.actor,new Set());
   h.members.get(r.actor).add(readableItem(r.weapon));
 }
-function summarizeHunt({id,targetReadings,members,models,segments,rooms,roomKeys,actors,supportByActor,caves,complete,endXpBar,xpCapped,damage,excluded,ended,sentry,sentryOnly,wholeByActor,standardDamage,standardComplete}){
+function summarizeHunt({id,clubEquipped,targetReadings,members,models,segments,rooms,roomKeys,actors,supportByActor,caves,complete,endXpBar,xpCapped,damage,excluded,ended,sentry,sentryOnly,wholeByActor,standardDamage,standardComplete}){
   let ms=0,low=Infinity,high=-Infinity,area=0,coverage=0,date=0;
   let capArea=0,capCoverage=0,sentryCapArea=0,sentryCapCoverage=0,confirmedSentryMs=0;
   const debuffs={observedMs:0,anyMs:0,effects:Object.create(null)};
@@ -465,7 +479,7 @@ function summarizeHunt({id,targetReadings,members,models,segments,rooms,roomKeys
   const damageMs=sentryOnly?confirmedSentryMs:ms;
   const standardDps=standardComplete&&ms>0?standardDamage*1000/ms:null;
   const totalDamage=standardComplete?standardDamage:null;
-  return {manaRange:recordedPoetMana(segments.values()),...huntLootTotals(segments.values()),targeting:huntTargetingText(targetReadings),mobDebuffs:debuffs.observedMs?debuffs:null,endXpBar,xpCapped,xpSample,standardDps,totalDamage,wholeByActor,sentry,sentryOnly,damageMs,sentryDamage,sentryDps,sentryDpsPerMana,sentryCap,confirmedSentryMs,sentryMs,sentryPct:sentryPercent(sentryMs,ms),excluded,ended,models,damage,dps:damageMs?damage*1000/damageMs:null,complete,actors,supportByActor,cave:[...caves].join(', '),cap,id,date,roomKeys:[...roomKeys].join(' '),rooms:[...rooms].join(', '),members,incompleteMembers,xp,ms,rankXp,rankRate:killXpPerHour(rankXp,xpSample.ms),rate:killXpPerHour(xp,xpSample.ms),low,high,avg:coverage?area/coverage:null};
+  return {clubEquipped,manaRange:recordedPoetMana(segments.values()),...huntLootTotals(segments.values()),targeting:huntTargetingText(targetReadings),mobDebuffs:debuffs.observedMs?debuffs:null,endXpBar,xpCapped,xpSample,standardDps,totalDamage,wholeByActor,sentry,sentryOnly,damageMs,sentryDamage,sentryDps,sentryDpsPerMana,sentryCap,confirmedSentryMs,sentryMs,sentryPct:sentryPercent(sentryMs,ms),excluded,ended,models,damage,dps:damageMs?damage*1000/damageMs:null,complete,actors,supportByActor,cave:[...caves].join(', '),cap,id,date,roomKeys:[...roomKeys].join(' '),rooms:[...rooms].join(', '),members,incompleteMembers,xp,ms,rankXp,rankRate:killXpPerHour(rankXp,xpSample.ms),rate:killXpPerHour(xp,xpSample.ms),low,high,avg:coverage?area/coverage:null};
 }
 const cachedHuntSummaries=new Map();
 async function visitHuntSummaries(visit,capturedOnly=false,options={}){

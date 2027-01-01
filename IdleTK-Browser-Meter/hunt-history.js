@@ -171,7 +171,7 @@ function renderPalaceHistory(box,attempts){
 
 async function showHunt(id,{actor}={}){
   const selection=archiveHuntDetail={id,actor,effective:hideOverkill};
-  let legacySplit=false,legacyTiming=false;
+  let legacySplit=false,legacyTiming=false,clubEquipped=false;
   const targetReadings=new Map();
   const palaceFloors=new Map();
   let palace=false;
@@ -181,6 +181,7 @@ async function showHunt(id,{actor}={}){
     q.onerror=()=>reject(q.error);q.onsuccess=()=>{
       const c=q.result;if(!c){resolve();return}const r=displayRun(archiveEvidenceRun(c.value),selection.effective);legacySplit||=!Number.isFinite(r.supportDamage)&&!Number.isFinite(r.contributed);
       legacyTiming||=r.sentryDamageUnavailable===true;
+      clubEquipped||=holdsGoblinClub(r);
       addTargetReading(targetReadings,r);
       palace||=isPalaceRun(r);
       collectPalaceFloors(palaceFloors,r.palaceFloors);
@@ -255,7 +256,7 @@ async function showHunt(id,{actor}={}){
   const lootBox=lineupElement(box,'section','reportViewPanel');
   lootBox.id='reportLootPanel';
   mountArchivePanelView(lootBox,{heading:lineupElement(lootBox,'h3','','Loot'),icon:'icons/amber.png'});
-  const drops=huntLootTotals(slices);
+  const drops={...huntLootTotals(slices),clubEquipped};
   const lootSummary=lineupElement(lootBox,'div','reportLootReadings');
   const dropCount=group=>drops.lootDrops?.filter(item=>item.group===group).reduce((n,item)=>n+item.amount,0);
   renderLootReadings(lootSummary,[
